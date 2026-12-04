@@ -26,6 +26,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.conflate
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -88,16 +91,17 @@ fun LuluVoiceCallScreen(
     var coreLicenseChecked by remember { mutableStateOf(false) }
     var modelNotice by remember { mutableStateOf("") }
     var showModelSelection by remember(currentCharacterId) { mutableStateOf(false) }
-    val modelRevision by Live2DAssets.revisions.collectAsState()
-    val visualModelUrl = remember(context, currentCharacterId, modelRevision) {
-        Live2DAssets.modelUrl(context, currentCharacterId)
+    // Voice calls do not touch renderer files or observe the model library.
+    val modelRevision = if (videoEnabled) Live2DAssets.revisions.collectAsState().value else 0L
+    val visualModelUrl = remember(context, currentCharacterId, modelRevision, videoEnabled) {
+        if (videoEnabled) Live2DAssets.modelUrl(context, currentCharacterId) else null
     }
-    val coreReady = remember(context, modelRevision) { Live2DAssets.hasCore(context) }
-    val creatorPreviewFile = remember(context, currentCharacterId, modelRevision) {
-        Live2DAssets.previewFile(context, currentCharacterId)
+    val coreReady = remember(context, modelRevision, videoEnabled) { videoEnabled && Live2DAssets.hasCore(context) }
+    val creatorPreviewFile = remember(context, currentCharacterId, modelRevision, videoEnabled) {
+        if (videoEnabled) Live2DAssets.previewFile(context, currentCharacterId) else null
     }
-    val availableAnimations = remember(context, currentCharacterId, modelRevision) {
-        Live2DAssets.controls(context, currentCharacterId)
+    val availableAnimations = remember(context, currentCharacterId, modelRevision, videoEnabled) {
+        if (videoEnabled) Live2DAssets.controls(context, currentCharacterId) else Live2DModelControls()
     }
     var showAnimationPreview by remember(currentCharacterId) { mutableStateOf(false) }
     var previewExpression by remember(currentCharacterId) { mutableStateOf<String?>(null) }
@@ -138,8 +142,6 @@ fun LuluVoiceCallScreen(
             installCoreIfNeeded()
         }
     }
-    val avatar by AvatarController.states.collectAsState()
-    val mouthLevel = avatar[currentCharacterId]?.mouthOpen ?: 0f
     // Video calls select a previously imported archive; only the Live2D
     // playground installs or removes files. The chosen path also owns touch
     // calibration, so switching never silently copies an uncalibrated duplicate.
@@ -251,20 +253,28 @@ fun LuluVoiceCallScreen(
     val activeArchive = library.archives.firstOrNull { it.id == voiceArchiveId }
     // Only messages belonging to this *connected* call may appear as call
     // captions. List position alone leaked old chat after a cold screen restore.
-    val callMessages = remember(messages, state.callExperienceId, state.callStartedAt) {
-        actualPhoneCaptions(messages, state.callStartedAt)
-    }
-    // Streaming spoken words are rendered a line at a time below; completed
-    // call messages keep their complete, permanent transcript.
-    val visibleCallMessages = remember(callMessages) { callMessages.takeLast(12) }
-
-    LaunchedEffect(visibleCallMessages.lastOrNull()?.id, visibleCallMessages.lastOrNull()?.content,
-        state.partialTranscript, state.playingTranscript) {
-        val rows = visibleCallMessages.size + (if (state.partialTranscript.isNotBlank()) 1 else 0) + (if (state.playingTranscript.isNotBlank()) 1 else 0)
-        if (rows > 0) {
-            withFrameNanos { it }
-            listState.animateScrollToItem(rows)
+    val visibleCallMessages by key(state.callExperienceId, state.callStartedAt, activeConversationId) {
+        produceState<List<LuluChatMessage>>(emptyList(), messages, videoEnabled) {
+            value = if (videoEnabled) emptyList() else withContext(Dispatchers.Default) {
+                recentPhoneCaptions(messages, state.callStartedAt, 12)
+            }
         }
+    }
+
+    // Coalesce rapid subtitle updates, rather than restarting an animation on
+    // every partial ASR token. Full text and permanent transcripts are unchanged.
+    LaunchedEffect(listState, state.callExperienceId, state.callStartedAt, activeConversationId, videoEnabled) {
+        if (videoEnabled) return@LaunchedEffect
+        snapshotFlow { Triple(visibleCallMessages, state.partialTranscript, state.playingTranscript) }
+            .conflate().collect { (captions, partial, playing) ->
+                val rows = captions.size + (if (partial.isNotBlank()) 1 else 0) + (if (playing.isNotBlank()) 1 else 0)
+                if (rows > 0) {
+                    withFrameNanos { it }
+                    val last = listState.layoutInfo.totalItemsCount - 1
+                    if (last >= 0) listState.scrollToItem(minOf(rows, last))
+                }
+                delay(120L)
+            }
     }
     LaunchedEffect(state.phase) {
         if (state.phase == CallPhase.Ended) {
@@ -292,6 +302,8 @@ fun LuluVoiceCallScreen(
                 ),
         ) {
             if (videoEnabled) {
+                val avatar by AvatarController.states.collectAsState()
+                val mouthLevel = avatar[currentCharacterId]?.mouthOpen ?: 0f
                 Live2DFullscreenVideoCall(
                     characterId = currentCharacterId,
                     characterName = state.characterName.ifBlank { characterName },
@@ -367,7 +379,6 @@ fun LuluVoiceCallScreen(
                     TextButton(onClick = {
                         val nextMode = !videoEnabled
                         LuluCallWindowController.setVideoMode(nextMode)
-                        if (nextMode && visualModelUrl != null && !coreReady) installCoreIfNeeded()
                     }) {
                         Icon(if (videoEnabled) Icons.Outlined.VideocamOff else Icons.Outlined.Videocam,
                             contentDescription = null, modifier = Modifier.size(19.dp))
@@ -484,7 +495,7 @@ fun LuluVoiceCallScreen(
                                 Spacer(Modifier.weight(1f))
                             }
                             HorizontalDivider(color = CallLine.copy(alpha = .7f))
-                            if (callMessages.isEmpty() && state.partialTranscript.isBlank() && state.playingTranscript.isBlank()) {
+                            if (visibleCallMessages.isEmpty() && state.partialTranscript.isBlank() && state.playingTranscript.isBlank()) {
                                 Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                                     Text(
                                         when (state.phase) {
@@ -643,7 +654,7 @@ private fun CallCaptionLines(speaker: String, content: String, mine: Boolean, li
     // Each *balanced subtitle bubble* gets its own speaker label.
     // The layout groups short comma clauses before creating the next bubble;
     // one model reply may naturally contain several labeled bubbles.
-    val bubbles = PhoneSubtitleLayout.lines(content)
+    val bubbles = remember(content) { PhoneSubtitleLayout.lines(content) }
     if (bubbles.isEmpty()) return
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         bubbles.forEach { bubble ->

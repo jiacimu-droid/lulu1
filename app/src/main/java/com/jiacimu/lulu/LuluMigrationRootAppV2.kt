@@ -93,7 +93,9 @@ fun LuluMigrationRootAppV2(
     var routeStack by rememberSaveable(initialConversationId, initialRouteName) { mutableStateOf(initialStack) }
     // Draw the styled desktop while role/model stores finish warming.
     val requestedRoute = MigrationRoute.valueOf(routeStack.last())
-    val route = if (startupReady || requestedRoute.opensDuringStartup) requestedRoute else MigrationRoute.Home
+    // Chat can show its own loading shell before the role runtime is ready.
+    val route = if (startupReady || requestedRoute.opensDuringStartup || requestedRoute == MigrationRoute.Chat)
+        requestedRoute else MigrationRoute.Home
     var pendingStartupRoute by remember { mutableStateOf<MigrationRoute?>(null) }
     var pendingStartupConversation by remember { mutableStateOf<String?>(null) }
     val navigationFocusManager = LocalFocusManager.current
@@ -200,7 +202,10 @@ fun LuluMigrationRootAppV2(
     }
 
     fun popRoute() {
-        if (!startupReady && route.opensDuringStartup) pendingStartupRoute = MigrationRoute.Home
+        if (!startupReady && (route.opensDuringStartup || route == MigrationRoute.Chat)) {
+            pendingStartupConversation = null
+            pendingStartupRoute = MigrationRoute.Home
+        }
         if (routeStack.size > 1) routeStack = routeStack.dropLast(1)
     }
 
@@ -226,7 +231,7 @@ fun LuluMigrationRootAppV2(
         routeVisible = chatSessionStarted && route == MigrationRoute.ChatDetail,
     )
 
-    BackHandler(enabled = (startupReady || route.opensDuringStartup) && routeStack.size > 1) {
+    BackHandler(enabled = (startupReady || route.opensDuringStartup || route == MigrationRoute.Chat) && routeStack.size > 1) {
         if (route == MigrationRoute.ChatDetail) closeChatDetail() else popRoute()
     }
 
@@ -373,7 +378,7 @@ fun LuluMigrationRootAppV2(
                                         else {
                                             pendingStartupConversation = null
                                             pendingStartupRoute = target
-                                            if (target.opensDuringStartup) {
+                                            if (target.opensDuringStartup || target == MigrationRoute.Chat) {
                                                 routeStack = listOf(MigrationRoute.Home.name, target.name)
                                             }
                                         }
@@ -383,12 +388,13 @@ fun LuluMigrationRootAppV2(
                                         else {
                                             pendingStartupRoute = null
                                             pendingStartupConversation = id
+                                            routeStack = listOf(MigrationRoute.Home.name, MigrationRoute.Chat.name)
                                         }
                                     },
                                     startupReady = startupReady,
                                 )
 
-                                MigrationRoute.Chat -> MigratedChatHubScreenV2(
+                                MigrationRoute.Chat -> if (startupReady) MigratedChatHubScreenV2(
                                     onBack = ::popRoute,
                                     onOpenConversation = ::openConversation,
                                     onCharacterSettings = { characterId ->
@@ -401,7 +407,7 @@ fun LuluMigrationRootAppV2(
                                         pushRoute(MigrationRoute.WorldBook)
                                     },
                                     onOpenSettings = { pushRoute(MigrationRoute.Settings) },
-                                )
+                                ) else StartupPageLoading("聊天", "正在准备本地聊天数据与角色服务", ::popRoute)
 
                                 MigrationRoute.CharacterCreate -> CharacterCreateScreen(
                                     onBack = ::popRoute,

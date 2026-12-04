@@ -18,6 +18,22 @@ internal fun actualPhoneCaptions(
 }
 
 
+/** Same ordering/filter as actualPhoneCaptions(...).takeLast(limit), without copying the whole call. */
+internal fun recentPhoneCaptions(messages: List<LuluChatMessage>, connectedAt: Instant?, limit: Int): List<LuluChatMessage> {
+    val start = connectedAt ?: return emptyList()
+    if (limit <= 0) return emptyList()
+    val result = ArrayList<LuluChatMessage>(minOf(limit, messages.size))
+    for (index in messages.indices.reversed()) {
+        val item = messages[index]
+        if (item.createdAt >= start && item.sender != LuluChatMessage.Sender.System) {
+            result.add(item)
+            if (result.size == limit) break
+        }
+    }
+    result.reverse()
+    return result
+}
+
 /**
  * Cloud and on-device ASR occasionally hallucinate sound-effect captions from
  * room noise (e.g. （笑）（不幸）). These are not confirmed user words and must

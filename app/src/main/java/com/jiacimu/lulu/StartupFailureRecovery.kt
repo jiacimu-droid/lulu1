@@ -27,6 +27,7 @@ import java.io.StringWriter
 internal object StartupFailureRecovery {
     private const val PREFS = "lulu_startup_failure_diagnostic"
     private const val REPORT = "last_report"
+    private const val RUNTIME_REPORT = "last_runtime_report"
     private var installed = false
     @Volatile private var currentStage = "Activity launching"
     @Volatile private var startupUntil = 0L
@@ -41,8 +42,10 @@ internal object StartupFailureRecovery {
         val app = context.applicationContext
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
-            if (android.os.SystemClock.elapsedRealtime() < startupUntil) {
+            if (startupUntil > 0L) {
                 record(app, currentStage, error)
+            } else {
+                recordRuntime(app, thread, error)
             }
             previous?.uncaughtException(thread, error)
                 ?: run { android.os.Process.killProcess(android.os.Process.myPid()) }
@@ -60,6 +63,23 @@ internal object StartupFailureRecovery {
         .getString(REPORT, null)?.takeIf { it.isNotBlank() }
 
     fun recordCurrent(context: Context, error: Throwable) = record(context, currentStage, error)
+
+    fun latestRuntime(context: Context): String? = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        .getString(RUNTIME_REPORT, null)?.takeIf { it.isNotBlank() }
+
+    // Runtime crashes must not send every subsequent launch into startup recovery.
+    // No messages, model prompts or credentials are added to this diagnostic.
+    private fun recordRuntime(context: Context, thread: Thread, error: Throwable) {
+        runCatching {
+            val runtime = Runtime.getRuntime()
+            val writer = StringWriter()
+            error.printStackTrace(PrintWriter(writer))
+            val report = "运行期崩溃 · ${java.time.Instant.now()}\n线程：${thread.name}\n" +
+                "Java 堆已用：${(runtime.totalMemory() - runtime.freeMemory()) / 1048576} MB / ${runtime.maxMemory() / 1048576} MB\n" +
+                writer.toString().take(6500)
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(RUNTIME_REPORT, report).commit()
+        }
+    }
 
     /** A noncritical peripheral failure must not become a fatal-recovery loop. */
     fun recordWarning(context: Context, stage: String, error: Throwable) {
