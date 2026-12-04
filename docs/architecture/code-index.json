@@ -489,7 +489,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1287
+        "line": 1294
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt",
@@ -1279,11 +1279,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1279
+        "line": 1286
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1417
+        "line": 1424
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MomentsStore.kt",
@@ -4353,7 +4353,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1399
+        "line": 1406
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameAmbientAudio.kt",
@@ -6383,7 +6383,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1295
+        "line": 1302
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ReadingChatReceiptFormatter.kt",
@@ -6529,7 +6529,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1305
+        "line": 1312
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MomentsStore.kt",
@@ -6723,7 +6723,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 168
+        "line": 205
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldFirstExplorationMemory.kt",
@@ -6893,7 +6893,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1314
+        "line": 1321
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt",
@@ -9773,7 +9773,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 940
+        "line": 977
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeStore.kt",
@@ -9841,7 +9841,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 956
+        "line": 993
       }
     ],
     "informativeAction": [
@@ -11299,7 +11299,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1406
+        "line": 1413
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluShoppingAssistPolicy.kt",
@@ -13688,34 +13688,28 @@
         "line": 13
       }
     ],
-    "migrateSavedState": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/LegacyConversationMigration.kt",
-        "line": 16
-      }
-    ],
     "findPrivate": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LegacyConversationMigration.kt",
-        "line": 40
+        "line": 51
       }
     ],
     "createPrivate": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LegacyConversationMigration.kt",
-        "line": 46
+        "line": 57
       }
     ],
     "privateTarget": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LegacyConversationMigration.kt",
-        "line": 63
+        "line": 74
       }
     ],
     "branchTarget": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LegacyConversationMigration.kt",
-        "line": 69
+        "line": 80
       }
     ],
     "LegacyLuluBackupImporter": [
@@ -13731,7 +13725,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 1119
+        "line": 1156
       }
     ],
     "LegacyLuluImportResult": [
@@ -15231,49 +15225,49 @@
     "migrateUserFavorites": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 925
+        "line": 927
       }
     ],
     "removeUserFavorite": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 934
+        "line": 936
       }
     ],
     "CharacterContactPolicy": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1246
+        "line": 1253
       }
     ],
     "CharacterSettings": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1264
+        "line": 1271
       }
     ],
     "CharacterSettingsStore": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1273
+        "line": 1280
       }
     ],
     "CharacterWorldBookRule": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1389
+        "line": 1396
       }
     ],
     "CharacterWorldBookRuleStore": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1395
+        "line": 1402
       }
     ],
     "MigratedDomainStores": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1412
+        "line": 1419
       }
     ],
     "objectOrNull": [
@@ -15665,7 +15659,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ChatHistoryLegacyCompatibilityTest.kt",
-        "line": 542
+        "line": 579
       }
     ],
     "rendered": [
@@ -16969,25 +16963,25 @@
     "recordConversationMessage": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 66
+        "line": 103
       }
     ],
     "recordChatMessage": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 107
+        "line": 144
       }
     ],
     "recordPersonaFeedback": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 149
+        "line": 186
       }
     ],
     "all": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 307
+        "line": 344
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StarWishPlotPlanning.kt",
@@ -16997,79 +16991,79 @@
     "eventsInRange": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 372
+        "line": 409
       }
     ],
     "eventsByIds": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 459
+        "line": 496
       }
     ],
     "deleteEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 510
+        "line": 547
       }
     ],
     "deleteCharacterEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 597
+        "line": 634
       }
     ],
     "deleteEventsByIdPrefix": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 609
+        "line": 646
       }
     ],
     "deleteConversationMessage": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 615
+        "line": 652
       }
     ],
     "deleteConversationData": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 626
+        "line": 663
       }
     ],
     "recentEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 724
+        "line": 761
       }
     ],
     "recentUserActivities": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 886
+        "line": 923
       }
     ],
     "recentXhsReadings": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 895
+        "line": 932
       }
     ],
     "sessionEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 927
+        "line": 964
       }
     ],
     "sessionStatementEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 936
+        "line": 973
       }
     ],
     "exportBackup": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 1101
+        "line": 1138
       }
     ],
     "EventEvidenceKind": [
@@ -26049,7 +26043,7 @@
     "message": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ChatHistoryLegacyCompatibilityTest.kt",
-        "line": 545
+        "line": 582
       }
     ],
     "ChatHistoryPersistenceBaselineTest": [
@@ -32586,7 +32580,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/MigrationActivity.kt",
       "lines": 342,
-      "sha256": "aa33b7b0196b3dbbbdf811927eff0cd25d8561c4949f69c7c984adb767a88018",
+      "sha256": "4b873e9363b71727a5283ebbf22904a523d202d1dbf916d53ed72a52d596268a",
       "symbols": [
         {
           "name": "MigrationActivity",
@@ -40567,32 +40561,28 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/LegacyConversationMigration.kt",
-      "lines": 166,
-      "sha256": "69169bf3418681da72c774931b1c4b8ba68a8375ec99efd73e88fd626d969d3a",
+      "lines": 179,
+      "sha256": "182bedd5a980771151afd3d680a841e0e92745b8945f4b43c45e24c8ca851755",
       "symbols": [
         {
           "name": "LegacyConversationMigration",
           "line": 13
         },
         {
-          "name": "migrateSavedState",
-          "line": 16
-        },
-        {
           "name": "findPrivate",
-          "line": 40
+          "line": 51
         },
         {
           "name": "createPrivate",
-          "line": 46
+          "line": 57
         },
         {
           "name": "privateTarget",
-          "line": 63
+          "line": 74
         },
         {
           "name": "branchTarget",
-          "line": 69
+          "line": 80
         }
       ]
     },
@@ -41977,8 +41967,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-      "lines": 1439,
-      "sha256": "17223bea6e505bfac9df58c0fadf59129a9f0cc2ab5238596e46bb261e2726bc",
+      "lines": 1448,
+      "sha256": "5fdf98082508451e00faccbb08f395f1c0d182f8af9f20b81462326036560c6f",
       "symbols": [
         {
           "name": "LuluChatMessage",
@@ -42102,67 +42092,67 @@
         },
         {
           "name": "migrateUserFavorites",
-          "line": 925
+          "line": 927
         },
         {
           "name": "removeUserFavorite",
-          "line": 934
+          "line": 936
         },
         {
           "name": "CharacterContactPolicy",
-          "line": 1246
+          "line": 1253
         },
         {
           "name": "CharacterSettings",
-          "line": 1264
+          "line": 1271
         },
         {
           "name": "CharacterSettingsStore",
-          "line": 1273
+          "line": 1280
         },
         {
           "name": "initialize",
-          "line": 1279
+          "line": 1286
         },
         {
           "name": "update",
-          "line": 1287
+          "line": 1294
         },
         {
           "name": "create",
-          "line": 1295
+          "line": 1302
         },
         {
           "name": "delete",
-          "line": 1305
+          "line": 1312
         },
         {
           "name": "get",
-          "line": 1314
+          "line": 1321
         },
         {
           "name": "CharacterWorldBookRule",
-          "line": 1389
+          "line": 1396
         },
         {
           "name": "CharacterWorldBookRuleStore",
-          "line": 1395
+          "line": 1402
         },
         {
           "name": "setEnabled",
-          "line": 1399
-        },
-        {
-          "name": "isEnabled",
           "line": 1406
         },
         {
+          "name": "isEnabled",
+          "line": 1413
+        },
+        {
           "name": "MigratedDomainStores",
-          "line": 1412
+          "line": 1419
         },
         {
           "name": "initialize",
-          "line": 1417
+          "line": 1424
         }
       ]
     },
@@ -43808,8 +43798,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-      "lines": 1240,
-      "sha256": "1ee5bf66c75a5b8685bbfb9cb1055d15546b5f2eed618a5c2b1dfb78c8f909e0",
+      "lines": 1277,
+      "sha256": "706911955a0e7232068dbb9d0661a50835508fde2da226405ec6310a55a0870f",
       "symbols": [
         {
           "name": "SharedTimelineEvent",
@@ -43829,87 +43819,87 @@
         },
         {
           "name": "recordConversationMessage",
-          "line": 66
+          "line": 103
         },
         {
           "name": "recordChatMessage",
-          "line": 107
+          "line": 144
         },
         {
           "name": "recordPersonaFeedback",
-          "line": 149
+          "line": 186
         },
         {
           "name": "record",
-          "line": 168
+          "line": 205
         },
         {
           "name": "all",
-          "line": 307
+          "line": 344
         },
         {
           "name": "eventsInRange",
-          "line": 372
+          "line": 409
         },
         {
           "name": "eventsByIds",
-          "line": 459
+          "line": 496
         },
         {
           "name": "deleteEvent",
-          "line": 510
+          "line": 547
         },
         {
           "name": "deleteCharacterEvents",
-          "line": 597
+          "line": 634
         },
         {
           "name": "deleteEventsByIdPrefix",
-          "line": 609
+          "line": 646
         },
         {
           "name": "deleteConversationMessage",
-          "line": 615
+          "line": 652
         },
         {
           "name": "deleteConversationData",
-          "line": 626
+          "line": 663
         },
         {
           "name": "recentEvents",
-          "line": 724
+          "line": 761
         },
         {
           "name": "recentUserActivities",
-          "line": 886
+          "line": 923
         },
         {
           "name": "recentXhsReadings",
-          "line": 895
+          "line": 932
         },
         {
           "name": "sessionEvents",
-          "line": 927
+          "line": 964
         },
         {
           "name": "sessionStatementEvents",
-          "line": 936
+          "line": 973
         },
         {
           "name": "recentContext",
-          "line": 940
+          "line": 977
         },
         {
           "name": "remember",
-          "line": 956
+          "line": 993
         },
         {
           "name": "exportBackup",
-          "line": 1101
+          "line": 1138
         },
         {
           "name": "importBackup",
-          "line": 1119
+          "line": 1156
         }
       ]
     },
@@ -55772,8 +55762,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/ChatHistoryLegacyCompatibilityTest.kt",
-      "lines": 584,
-      "sha256": "c520ba55d41e25f77eb92fa47849175a2f107ec6779389e7028b86d1ec3563e8",
+      "lines": 621,
+      "sha256": "2e8f9a5110603a00d24c90ea8729f6dc74da2eb362422e7c7a7007562e17fc97",
       "symbols": [
         {
           "name": "ChatHistoryLegacyCompatibilityTest",
@@ -55781,11 +55771,11 @@
         },
         {
           "name": "conversation",
-          "line": 542
+          "line": 579
         },
         {
           "name": "message",
-          "line": 545
+          "line": 582
         }
       ]
     },

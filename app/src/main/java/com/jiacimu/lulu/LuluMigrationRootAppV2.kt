@@ -473,6 +473,7 @@ fun LuluMigrationRootAppV2(
                                     OptimizedPerformanceFeatureScreen(::popRoute)
                                 } else StartupPageLoading("性能监测", "正在读取本地日志", ::popRoute)
                                 MigrationRoute.Health -> HealthFeatureScreen(::popRoute)
+                                MigrationRoute.PersonalLedger -> PersonalLedgerScreen(::popRoute)
                                 MigrationRoute.Reading -> StarWishTheaterApp(
                                     onBack = ::popRoute,
                                     initialReadingTarget = readingInitialTitle,
