@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`f6c459bbe76ba0717781037887e41d4c515a704e`
+- 基准提交：`7778045861a9c7ed3a42a5889beb1d9f99682e54`
 - 分支：`main`
 - 已索引文件：1551
-- 已索引代码/文本行：347453
-- 已发现符号：5267
+- 已索引代码/文本行：347661
+- 已发现符号：5272
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -511,16 +511,16 @@
 | `app/src/main/java/com/jiacimu/lulu/data/LearningMaterialSource.kt` | 113 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/LearningResearchPolicy.kt` | 13 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/LegacyConversationMigration.kt` | 179 | 5 |
-| `app/src/main/java/com/jiacimu/lulu/data/LegacyLuluBackupImporter.kt` | 548 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/data/LegacyLuluBackupImporter.kt` | 547 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/LexiconMemoryContext.kt` | 77 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt` | 1603 | 17 |
+| `app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt` | 1776 | 22 |
 | `app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt` | 719 | 15 |
 | `app/src/main/java/com/jiacimu/lulu/data/LocationAddressCache.kt` | 41 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/LuluAppPreferences.kt` | 103 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/LuluAppearance.kt` | 85 | 11 |
 | `app/src/main/java/com/jiacimu/lulu/data/LuluAppearanceStore.kt` | 146 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/LuluAutoBackupWorker.kt` | 194 | 6 |
-| `app/src/main/java/com/jiacimu/lulu/data/LuluBackupManager.kt` | 110 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/data/LuluBackupManager.kt` | 115 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/LuluCloudBackup.kt` | 148 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/data/LuluConversationParentCompatibility.kt` | 10 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/LuluCssRuntime.kt` | 275 | 12 |
@@ -1277,7 +1277,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryAssociationPolicyTest.kt` | 148 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryAuxiliaryIndexPolicyTest.kt` | 22 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryContextPolicyTest.kt` | 133 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/MemoryContinuityTest.kt` | 190 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/MemoryContinuityTest.kt` | 221 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryEvidenceCommitIntegrationTest.kt` | 255 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryEvidenceSelectionTest.kt` | 250 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryExtractionCheckpointTest.kt` | 350 | 1 |
