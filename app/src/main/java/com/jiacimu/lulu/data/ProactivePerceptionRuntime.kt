@@ -991,11 +991,13 @@ object ProactivePerceptionRuntime {
         val requestedSelfDue = if (offline)
             RoleDayScheduleStore.nextSelfDirectedWakeAt(context, characterId, now) else null
         val studyDue = studyWakeAt(context, characterId, now, policy, lastEvaluation?.toEpochMilli() ?: 0L)
-        val chosenDue = studyDue ?: chooseAutonomousWakeTime(ordinaryDue, requestedSelfDue, interval)
+        val chosenDue = studyDue ?: if (authored != null)
+            listOfNotNull(ordinaryDue, requestedSelfDue).minOrNull()!!
+        else chooseAutonomousWakeTime(ordinaryDue, requestedSelfDue, interval)
         val eligibleSelfDue = requestedSelfDue?.takeIf { studyDue == null && it == chosenDue }
         // Reconcile the old personal-only plans on upgrade, without rerolling
         // a stable chosen deadline on every foreground clock check.
-        val signature = "${policy.normalized()}:${ZoneId.systemDefault().id}:self-directed=${eligibleSelfDue ?: "none"}:study=${studyDue ?: "none"}:authored=${authored ?: "none"}:v7"
+        val signature = "${policy.normalized()}:${ZoneId.systemDefault().id}:self-directed=${eligibleSelfDue ?: "none"}:study=${studyDue ?: "none"}:authored=${authored ?: "none"}:v8"
         val plan = PerceptionWakePlanStore.resolve(characterId, anchor, signature) {
             val selectedMinutes = Duration.between(anchor, chosenDue).toMinutes().coerceAtLeast(1L)
             PerceptionWakePlan(characterId, anchor, chosenDue, selectedMinutes, signature)
@@ -2419,6 +2421,7 @@ object ProactivePerceptionRuntime {
                         appendLine("同一轮在线决定的结构错误：" + onlineIssue)
                         appendLine("原在线选择：" + parsed.onlineChoice.ifBlank { "未填写" })
                         appendLine("原在线理由：" + parsed.onlineChoiceReason.ifBlank { "未填写" })
+                        parsed.nextWakeAt?.let { appendLine("本人原定普通醒来时间：$it，字段补正不得任意改写") }
                         parsed.onlineNextChecks?.let { appendLine("本轮原复查安排：$it") }
                         appendLine("当前缺少后续安排的本人责任：" +
                             CompanionSleepHandoff.uncovered(appContext, characterId, Instant.now())
@@ -2469,6 +2472,8 @@ object ProactivePerceptionRuntime {
                         onlineChoice = proposedChoice,
                         onlineChoiceReason = proposedReason.take(220),
                         onlineNextChecks = proposedChecks,
+                        nextWakeAt = parsed.nextWakeAt ?: correction?.optString("nextWakeAt")
+                            ?.let { runCatching { Instant.parse(it) }.getOrNull() },
                     )
                 } else {
                     CompanionPresenceStore.recordPerceptionAttempt(
@@ -5079,7 +5084,9 @@ internal fun adaptivePerceptionMultiplier(
 /** A role's own ordinary sleep deadline never cancels real events or duties. */
 internal fun validAuthoredWakeAt(policy: ProactivePerceptionPolicy, now: Instant, requested: Instant?): Instant? {
     if (!policy.enabled || !policy.adaptiveFrequency || requested == null) return null
-    val earliest = now.plusSeconds(60)
-    val latest = now.plus(Duration.ofMinutes(maxOf(5L, policy.baseIntervalMinutes * 3L)))
-    return requested.takeIf { !it.isBefore(earliest) && !it.isAfter(latest) }
+    // A single authored appointment is not a recurring pulse. Only validate
+    // that it is a representable future clock time; do not cap it by the baseline.
+    return requested.takeIf {
+        runCatching { it.toEpochMilli() > now.toEpochMilli() }.getOrDefault(false)
+    }
 }
