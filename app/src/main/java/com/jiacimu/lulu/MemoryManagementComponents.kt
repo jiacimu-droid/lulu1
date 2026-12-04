@@ -467,6 +467,22 @@ internal fun MemoryManagementSheet(characterId: String, personal: Boolean, memor
             Text("提取与召回状态", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
             val vectorCoverage by MemoryEmbeddingLifecycle.coverageState.collectAsState()
             Text(vectorCoverage[characterId] ?: "向量索引 · 等待后台扫描", fontSize = 12.sp, lineHeight = 18.sp, color = FeatureBlueGray)
+            val vectorManual by MemoryEmbeddingLifecycle.manualState.collectAsState()
+            if (!characterId.startsWith("resident:")) {
+                val rebuilding = characterId in vectorManual
+                OutlinedButton(onClick = {
+                    if (rebuilding) {
+                        MemoryEmbeddingLifecycle.stopManual(characterId)
+                        onNotice("本批次结束后停止主动补建，已建索引保留")
+                    } else if (!MemoryEmbeddingLifecycle.startManual(characterId)) {
+                        onNotice("已有向量维护任务正在运行")
+                    }
+                }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (rebuilding) "停止主动补建" else "测试连接并补建缺失向量")
+                }
+                Text("仅补缺失索引；主动补建可能产生多次 Embedding 费用，可随时停止。线路失败时使用本地召回。",
+                    fontSize = 11.sp, color = FeatureBlueGray, lineHeight = 16.sp)
+            }
             Text("待提取 $backlog 轮 · 已成功下发过的普通记忆 $usedMemories 条（候选命中和失败请求不计）",
                 fontSize = 12.sp, color = FeatureBlueGray, lineHeight = 18.sp)
             Text("上次成功提取：${lastExtractedAt?.atZone(ZoneId.systemDefault())?.format(MemoryDateTimeFormatter) ?: "暂无可追溯记录"}",
@@ -477,7 +493,7 @@ internal fun MemoryManagementSheet(characterId: String, personal: Boolean, memor
                     color = MaterialTheme.colorScheme.error, lineHeight = 18.sp)
             }
             Text("每日小整理 · 每周大整理", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-            Text("开启后自动提取长期事实、情绪和真实日常经历；每日／每周归纳已结束的日历周期内真实经历，并按需核对语义重复。日小结与周大结同时到期时合并为一次后台请求。偏好与习惯由已有成长系统学习，不需要手动按整理。应用停止运行时不会准点调用，下次启动会补查；无变化的批次不重复付费。",
+            Text("开启后自动提取长期事实、情绪和真实日常经历；每日复用有原始来源的提取记忆，每周优先综合日小结，再补充真实经历；归纳有限覆盖，并按需核对语义重复。日小结与周大结同时到期时合并为一次后台请求。偏好与习惯由已有成长系统学习，不需要手动按整理。应用停止运行时不会准点调用，下次启动会补查；无变化的批次不重复付费。",
                 fontSize = 12.sp, lineHeight = 18.sp, color = FeatureBlueGray)
             Text("两种视角：客观记录 ${data.recordCount} · 角色主观 ${data.subjectiveCount}（分别整理，不互相合并）",
                 fontSize = 12.sp, color = FeatureBlueGray)

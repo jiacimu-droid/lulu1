@@ -36,6 +36,8 @@ internal object MemoryEmbeddingLifecycle {
     private var started = false
     private var appContext: Context? = null
     private val manualJobs = ConcurrentHashMap.newKeySet<String>()
+    private val manualStop = ConcurrentHashMap.newKeySet<String>()
+    fun stopManual(role: String) { if (role in manualJobs) manualStop.add(role) }
     private val manual = MutableStateFlow<Set<String>>(emptySet())
     val manualState = manual.asStateFlow()
     private var configRefresh: Job? = null
@@ -68,6 +70,7 @@ internal object MemoryEmbeddingLifecycle {
     @Synchronized
     fun startManual(role: String): Boolean {
         if (role.isBlank() || role.startsWith("resident:") || !manualJobs.add(role)) return false
+        manualStop.remove(role)
         manual.value = manualJobs.toSet()
         scope.launch {
             try {
@@ -95,7 +98,7 @@ internal object MemoryEmbeddingLifecycle {
                 }
                 if (!ok) return@launch
                 var previous = Int.MAX_VALUE
-                while (MemoryModelRuntime.vectorEnabled() && MemoryModelRuntime.embeddingConnection() == connection &&
+                while (role !in manualStop && MemoryModelRuntime.vectorEnabled() && MemoryModelRuntime.embeddingConnection() == connection &&
                     role in MigratedDomainStores.characters.settings.value.keys) {
                     val remaining = safeSync(role) ?: break
                     if (remaining == 0 || remaining >= previous) break
@@ -107,6 +110,7 @@ internal object MemoryEmbeddingLifecycle {
             finally {
                 synchronized(this@MemoryEmbeddingLifecycle) {
                     manualJobs.remove(role)
+                    manualStop.remove(role)
                     manual.value = manualJobs.toSet()
                 }
             }
@@ -115,6 +119,7 @@ internal object MemoryEmbeddingLifecycle {
     }
     private fun manifest(context: Context) = context.getSharedPreferences("lulu_memory_index_manifest_v1", Context.MODE_PRIVATE)
     fun clearRole(role: String) {
+        stopManual(role)
         val app = appContext ?: return
         val storage = manifest(app)
         (storage.getStringSet(role, emptySet()).orEmpty() + signatures.remove(role).orEmpty().keys)
@@ -219,11 +224,13 @@ internal object MemoryEmbeddingLifecycle {
         // Bounded incremental migration avoids billing a whole library on the
         // first app launch. Subsequent emissions and periodic scans resume it.
         missing.take(batchLimit).chunked(BATCH_SIZE).forEach { batch ->
+            if (!MemoryModelRuntime.vectorEnabled() || MemoryModelRuntime.embeddingConnection() != connection ||
+                characterId in manualStop) return@withLock null
             val evidence = batch.joinToString("|") { it.second.key }
             if (!BackgroundModelRequestBudget.claim(app, characterId,
                     "向量索引", "缺失记忆向量", evidence = evidence)) {
                 report(missing.count { (memory, document) -> !MemoryEmbeddingIndex.has(document.key, memory.id) },
-                    "退避等待重试")
+                    "相同批次退避等待重试；暂不重复请求")
                 return@withLock null
             }
             val embedResult = com.jiacimu.lulu.ai.LuluAiServices.gateway
@@ -239,6 +246,7 @@ internal object MemoryEmbeddingLifecycle {
                 return@withLock null
             }
             MemoryModelRuntime.noteEmbeddingSuccess(connection)
+            if (!MemoryModelRuntime.vectorEnabled() || MemoryModelRuntime.embeddingConnection() != connection) return@withLock null
             val currentAux = if (batch.any { MemoryAuxiliaryIndex.isAuxiliary(it.first.id) })
                 MemoryAuxiliaryIndex.entries(characterId).associateBy { it.id } else emptyMap()
             synchronized(SharedExperienceTimeline) {
@@ -254,6 +262,7 @@ internal object MemoryEmbeddingLifecycle {
                     }
                 }
             }
+            report(missing.count { (memory, document) -> !MemoryEmbeddingIndex.has(document.key, memory.id) })
         }
         val touched = missing.take(batchLimit).mapTo(hashSetOf()) { it.first.id }
         active.filter { it.id in touched || previous[it.id] != current[it.id] }.forEach { memory ->

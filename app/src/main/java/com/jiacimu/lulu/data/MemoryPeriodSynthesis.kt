@@ -46,7 +46,7 @@ internal object MemoryPeriodSynthesis {
 
     fun status(context: Context, role: String, kind: String): String {
         val value = prefs(context).getString("status:$role:$kind", null) ?: return "尚未完成过"
-        return if ("正在归纳" in value && role !in running) value.substringBefore(" · ") + " · 上次归纳中断，未标记完成" else value
+        return if (("正在归纳" in value || "正在分层归纳" in value) && role !in running) value.substringBefore(" · ") + " · 上次归纳中断，未标记完成" else value
     }
 
     fun clearRole(context: Context, role: String) {
@@ -95,12 +95,15 @@ internal object MemoryPeriodSynthesis {
             if (period.kind == "week" && it.slot.startsWith("周期归纳:day:")) 100 else it.strength
         }
         val anchors = linkedSetOf<String>()
-        val selected = ordered.filter { memory ->
+        val priorityOrder = if (period.kind == "week")
+            ordered.filter { it.slot.startsWith("周期归纳:day:") } + ordered.filterNot { it.slot.startsWith("周期归纳:day:") }
+        else ordered
+        val selected = priorityOrder.filter { memory ->
             val ids = memory.sourceIds()
             if ((anchors + ids).size > (if (period.kind == "day") 96 else 144)) false
             else { anchors.addAll(ids); true }
         }
-        return selected to eligible.size
+        return selected.sortedBy { it.occurredAt ?: it.createdAt } to eligible.size
     }
 
     /** One background request when either closed period has enough real material.
@@ -237,7 +240,8 @@ internal object MemoryPeriodSynthesis {
                     "已分层归纳：记忆 ${input.memories.size}/${input.eligibleMemoryCount} · 原始来源 ${input.events.size}/${input.eligibleCount}（有限覆盖）；当前有效小结 $persisted 条", completed = true)
             }
         } catch (cancelled: CancellationException) {
-            inputs.forEach { publish(context, role, it.period, "中断；原始证据保留") }
+            inputs.filter { storage.getString("done:$role:${it.period.kind}", null) != it.period.key }
+                .forEach { publish(context, role, it.period, "中断；原始证据保留") }
             throw cancelled
         } catch (_: Exception) {
             inputs.filter { storage.getString("done:$role:${it.period.kind}", null) != it.period.key }

@@ -1239,7 +1239,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingLifecycle.kt",
-        "line": 49
+        "line": 127
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
@@ -1247,7 +1247,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryModelRuntime.kt",
-        "line": 8
+        "line": 38
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryRecallUsageStore.kt",
@@ -14724,10 +14724,20 @@
         "line": 151
       }
     ],
+    "startManual": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingLifecycle.kt",
+        "line": 69
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySemanticConsolidation.kt",
+        "line": 106
+      }
+    ],
     "clearRole": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingLifecycle.kt",
-        "line": 39
+        "line": 117
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryPeriodSynthesis.kt",
@@ -14737,7 +14747,7 @@
     "report": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingLifecycle.kt",
-        "line": 131
+        "line": 210
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySemanticConsolidation.kt",
@@ -14796,34 +14806,58 @@
         "line": 63
       }
     ],
-    "vectorEnabled": [
+    "embeddingBackoffMillis": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryModelRuntime.kt",
-        "line": 18
+        "line": 15
       }
     ],
-    "rerankEnabled": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryModelRuntime.kt",
-        "line": 20
-      }
-    ],
-    "embeddingConnection": [
+    "noteEmbeddingFailure": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryModelRuntime.kt",
         "line": 21
       }
     ],
+    "noteEmbeddingSuccess": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryModelRuntime.kt",
+        "line": 29
+      }
+    ],
+    "validEmbeddingBatch": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryModelRuntime.kt",
+        "line": 32
+      }
+    ],
+    "vectorEnabled": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryModelRuntime.kt",
+        "line": 48
+      }
+    ],
+    "rerankEnabled": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryModelRuntime.kt",
+        "line": 50
+      }
+    ],
+    "embeddingConnection": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryModelRuntime.kt",
+        "line": 51
+      }
+    ],
     "rerankConnection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryModelRuntime.kt",
-        "line": 22
+        "line": 52
       }
     ],
     "extractionConnection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryModelRuntime.kt",
-        "line": 23
+        "line": 53
       }
     ],
     "MemoryPatternNotes": [
@@ -14894,12 +14928,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySemanticConsolidation.kt",
         "line": 99
-      }
-    ],
-    "startManual": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySemanticConsolidation.kt",
-        "line": 106
       }
     ],
     "clearPeriodHistory": [
@@ -41428,20 +41456,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingLifecycle.kt",
-      "lines": 183,
-      "sha256": "d26c4e34113cceacadca7343f5d102c19acedbb9952fb02de440de8d2e4963fa",
+      "lines": 275,
+      "sha256": "d6e7119daf1a15dbd04b46a28e4cc0bb651f5b81a3065c70b652285e33e2094b",
       "symbols": [
         {
+          "name": "startManual",
+          "line": 69
+        },
+        {
           "name": "clearRole",
-          "line": 39
+          "line": 117
         },
         {
           "name": "initialize",
-          "line": 49
+          "line": 127
         },
         {
           "name": "report",
-          "line": 131
+          "line": 210
         }
       ]
     },
@@ -41571,32 +41603,48 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryModelRuntime.kt",
-      "lines": 33,
-      "sha256": "c522fe60a0886050933baee94bfec0c5861d9fa458d04fffa39f8e036654a25b",
+      "lines": 63,
+      "sha256": "22cfb1591723440e075c640f769589d477e6f49b884086ddd1ef3a4d57dedc22",
       "symbols": [
         {
-          "name": "initialize",
-          "line": 8
+          "name": "embeddingBackoffMillis",
+          "line": 15
         },
         {
-          "name": "vectorEnabled",
-          "line": 18
-        },
-        {
-          "name": "rerankEnabled",
-          "line": 20
-        },
-        {
-          "name": "embeddingConnection",
+          "name": "noteEmbeddingFailure",
           "line": 21
         },
         {
+          "name": "noteEmbeddingSuccess",
+          "line": 29
+        },
+        {
+          "name": "validEmbeddingBatch",
+          "line": 32
+        },
+        {
+          "name": "initialize",
+          "line": 38
+        },
+        {
+          "name": "vectorEnabled",
+          "line": 48
+        },
+        {
+          "name": "rerankEnabled",
+          "line": 50
+        },
+        {
+          "name": "embeddingConnection",
+          "line": 51
+        },
+        {
           "name": "rerankConnection",
-          "line": 22
+          "line": 52
         },
         {
           "name": "extractionConnection",
-          "line": 23
+          "line": 53
         }
       ]
     },
@@ -43239,8 +43287,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt",
-      "lines": 743,
-      "sha256": "e75ba9ef0753962906855ed3e9ecea556ea604a43b87cf34a1500b20ce11e1cb",
+      "lines": 747,
+      "sha256": "b9793adfcb39d993a2372069701c9de750af77ef7ccbde42c642511586f42037",
       "symbols": [
         {
           "name": "MemoryRecallResult",
