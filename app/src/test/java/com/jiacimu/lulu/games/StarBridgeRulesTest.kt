@@ -181,6 +181,45 @@ class StarBridgeRulesTest {
             assertTrue(reachable.all{StarBridgeRules.walkable(s,it)})
         }
     }
+    @Test fun freeMovementCanStopBetweenCellCentersAndSlideAtLockedBridge(){
+        val s=StarRun(player=StarCell(11,8))
+        val start=androidx.compose.ui.geometry.Offset(11f,8f)
+        val fractional=starFreeMove(s,start,androidx.compose.ui.geometry.Offset(.23f,.13f))
+        assertEquals(11.23f,fractional.x,.001f)
+        assertEquals(8.13f,fractional.y,.001f)
+        assertEquals(s.player,starCellAt(fractional))
+        val nearEdge=androidx.compose.ui.geometry.Offset(11.45f,8f)
+        val blocked=starFreeMove(s,nearEdge,androidx.compose.ui.geometry.Offset(.2f,.1f))
+        assertEquals(11.45f,blocked.x,.001f)
+        assertEquals(8.1f,blocked.y,.001f)
+        assertEquals(s.player,starCellAt(blocked))
+    }
+    @Test fun continuousJoystickUsesAllAnglesAndCameraRotations(){
+        val screen=androidx.compose.ui.geometry.Offset(.73f,-.41f)
+        for(q in 0..3){
+            val world=starWorldDirection(screen,q)
+            val projected=starVisualOffset(world.x,world.y,0f,1f,q)
+            assertEquals(screen.x,projected.x,.001f)
+            assertEquals(screen.y,projected.y,.001f)
+        }
+    }
+    @Test fun precisePositionRestoreIsCompatibleWithOldSavesAndRejectsWrongCell(){
+        val s=StarRun()
+        val center=androidx.compose.ui.geometry.Offset(s.player.x.toFloat(),s.player.y.toFloat())
+        assertEquals(center,starPrecisePosition(s.json().toString(),s))
+        val raw=s.json().put("preciseX",2.2).put("preciseY",8.3)
+        val restored=starPrecisePosition(raw.toString(),s)
+        assertEquals(2.2f,restored.x,.001f)
+        assertEquals(8.3f,restored.y,.001f)
+        assertEquals(center,starPrecisePosition(raw.put("preciseX",30).toString(),s))
+    }
+    @Test fun continuousTerrainOnlyHasWallsAtRealBoundaryOrHeightChange(){
+        val s=StarRun()
+        assertEquals(0f,starCliffDepth(s,StarCell(3,8),StarCell(4,8)),.001f)
+        assertEquals(.52f,starCliffDepth(s,StarCell(6,8),StarCell(5,8)),.001f)
+        assertEquals(1.65f,starCliffDepth(s,StarCell(11,8),StarCell(12,8)),.001f)
+        assertEquals(.28f,starCliffDepth(s.copy(opened=1),StarCell(12,8),StarCell(12,9)),.001f)
+    }
     @Test fun partnerHoldSurvivesSaveAndRestore(){
         val s=StarRun(partner=StarBridgeRules.otherPlate(0),following=false)
         val restored=StarRun.restore(s.json().toString())

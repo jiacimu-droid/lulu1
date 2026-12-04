@@ -296,6 +296,51 @@ internal object StarBridgeRules {
         else->"三枚星光碎片归位后，两位旅人一起抵达归星之门。"
     }
 }
+// Free coordinates drive the actor and camera. Integer cells are retained only
+// as invisible navigation and puzzle trigger regions for existing saves/rules.
+internal fun starCellAt(p:Offset)=StarCell(p.x.roundToInt(),p.y.roundToInt())
+internal fun starWorldDirection(screen:Offset,quarter:Int):Offset {
+    val x=screen.x*.5f+screen.y
+    val y=screen.y-screen.x*.5f
+    return when(quarter and 3){
+        1 -> Offset(y,-x)
+        2 -> Offset(-x,-y)
+        3 -> Offset(-y,x)
+        else -> Offset(x,y)
+    }
+}
+internal fun starFreeMove(s:StarRun,p:Offset,delta:Offset):Offset {
+    if(s.complete || starCellAt(p)!=s.player)return p
+    val length=delta.getDistance()
+    val d=if(length>.45f)delta*(.45f/length)else delta
+    fun allowed(q:Offset):Boolean {
+        val to=starCellAt(q)
+        return to==s.player || StarBridgeRules.canStep(s,s.player,to)
+    }
+    val target=p+d
+    if(allowed(target))return target
+    // Slide along a wall instead of stopping both axes at a blocked corner.
+    val x=p+Offset(d.x,0f);val y=p+Offset(0f,d.y)
+    return if(abs(d.x)>=abs(d.y)){
+        when{allowed(x)&&x!=p->x;allowed(y)->y;else->p}
+    }else{
+        when{allowed(y)&&y!=p->y;allowed(x)->x;else->p}
+    }
+}
+internal fun starPrecisePosition(raw:String?,run:StarRun):Offset {
+    val center=Offset(run.player.x.toFloat(),run.player.y.toFloat())
+    return runCatching{
+        val json=JSONObject(requireNotNull(raw))
+        if(json.optString("id")!=run.id)return center
+        val p=Offset(json.getDouble("preciseX").toFloat(),json.getDouble("preciseY").toFloat())
+        if(p.x.isFinite()&&p.y.isFinite()&&starCellAt(p)==run.player)p else center
+    }.getOrDefault(center)
+}
+private fun starRunJson(run:StarRun,p:Offset):String {
+    val position=if(p.x.isFinite()&&p.y.isFinite()&&starCellAt(p)==run.player)p
+        else Offset(run.player.x.toFloat(),run.player.y.toFloat())
+    return run.json().put("preciseX",position.x.toDouble()).put("preciseY",position.y.toDouble()).toString()
+}
 private val starSky=Color(0xFF9C9CBF)
 internal fun cameraDelta(dx:Int,dy:Int,quarter:Int):Pair<Int,Int> = when(quarter and 3){
     1 -> -dy to dx
@@ -381,10 +426,12 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
 @Composable internal fun StarBridgeScreen(characterId:String,onExit:()->Unit){
     val context=LocalContext.current
     val prefs=remember(characterId){context.getSharedPreferences("star_bridge_v1",0)}
-    var state by remember(characterId){mutableStateOf(StarRun.restore(prefs.getString("run:"+characterId,null)))}
+    val savedRun=remember(characterId){prefs.getString("run:"+characterId,null)}
+    var state by remember(characterId){mutableStateOf(StarRun.restore(savedRun))}
+    var playerPosition by remember(state.id){mutableStateOf(starPrecisePosition(savedRun,state))}
     var playerGoal by remember { mutableStateOf<StarCell?>(null) }
     var partnerGoal by remember { mutableStateOf<StarCell?>(null) }
-    var stick by remember{mutableStateOf(StarCell(0,0))}
+    var stick by remember{mutableStateOf(Offset.Zero)}
     val follow=state.following
     var showHint by remember{mutableStateOf(false)}
     var zoom by remember{mutableFloatStateOf(1f)}
@@ -421,11 +468,10 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
     var showJournal by remember { mutableStateOf(false) }
     var showMap by remember { mutableStateOf(false) }
     var camera by remember { mutableIntStateOf(prefs.getInt("camera",0) and 3) }
-    // Animate the camera and both physical actors between committed legal tiles.
-    // The puzzle engine continues to use integer positions; interpolation is
-    // presentation-only and never writes extra turns or changes collisions.
-    val playerX by animateFloatAsState(state.player.x.toFloat(),tween(95),label="star-player-x")
-    val playerY by animateFloatAsState(state.player.y.toFloat(),tween(95),label="star-player-y")
+    // Player movement and camera share the actual continuous world position.
+    // Partner path animation still uses committed navigation destinations.
+    val playerX=playerPosition.x
+    val playerY=playerPosition.y
     val playerZ by animateFloatAsState(StarBridgeRules.elevation(state.player).toFloat(),tween(95),label="star-player-z")
     val partnerX by animateFloatAsState(state.partner.x.toFloat(),tween(105),label="star-partner-x")
     val partnerY by animateFloatAsState(state.partner.y.toFloat(),tween(105),label="star-partner-y")
@@ -472,27 +518,44 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
         state=next
         if(next.turn%8==0||next.opened!=previous.opened||next.fragments!=previous.fragments||
             next.memories!=previous.memories||next.discovered!=previous.discovered||next.following!=previous.following||next.id!=previous.id||next.complete)
-            prefs.edit().putString("run:"+characterId,next.json().toString()).apply()
+            prefs.edit().putString("run:"+characterId,starRunJson(next,playerPosition)).apply()
     }
     val latestRun=rememberUpdatedState(state)
+    val latestPosition=rememberUpdatedState(playerPosition)
     DisposableEffect(prefs,characterId){
-        onDispose{prefs.edit().putString("run:"+characterId,latestRun.value.json().toString()).apply()}
+        onDispose{prefs.edit().putString("run:"+characterId,starRunJson(latestRun.value,latestPosition.value)).apply()}
     }
-    LaunchedEffect(state){
+    LaunchedEffect(state,stick!=Offset.Zero,playerGoal){
         delay(450)
-        prefs.edit().putString("run:"+characterId,state.json().toString()).apply()
+        prefs.edit().putString("run:"+characterId,starRunJson(state,playerPosition)).apply()
     }
-    LaunchedEffect(stick,camera,intro,showMap,showJournal,showTalk,confirmRestart,state.id){
-        if(stick==StarCell(0,0)||intro||showMap||showJournal||showTalk||confirmRestart)return@LaunchedEffect
+    fun movePlayer(delta:Offset):Boolean{
+        val before=playerPosition
+        val next=starFreeMove(state,before,delta)
+        if(next==before)return false
+        val cell=starCellAt(next)
+        val moved=if(cell==state.player)state else StarBridgeRules.step(state,cell,false)
+        if(moved.player!=cell)return false
+        playerPosition=next
+        val d=next-before
+        playerDirection=StarCell(if(abs(d.x)<.001f)0 else if(d.x>0)1 else -1,
+            if(abs(d.y)<.001f)0 else if(d.y>0)1 else -1)
+        playerPose="idle"
+        save(moved)
+        return true
+    }
+    LaunchedEffect(stick!=Offset.Zero,camera,intro,showMap,showJournal,showTalk,confirmRestart,state.id){
+        if(stick==Offset.Zero||intro||showMap||showJournal||showTalk||confirmRestart)return@LaunchedEffect
         playerGoal=null
-        while(!state.complete&&stick!=StarCell(0,0)){
-            val step=StarBridgeRules.directionalStep(state,stick.x,stick.y,camera)
-            if(step!=null){
-                playerDirection=StarCell(step.x-state.player.x,step.y-state.player.y)
-                playerPose="idle";playerFrame=(playerFrame+1)%8
-                save(StarBridgeRules.step(state,step,false))
+        var last=withFrameNanos{it}
+        var animationTime=0f
+        while(!state.complete&&stick!=Offset.Zero){
+            val now=withFrameNanos{it}
+            val dt=((now-last)/1_000_000_000f).coerceIn(0f,.04f);last=now
+            if(movePlayer(starWorldDirection(stick,camera)*(7f*dt))){
+                animationTime+=dt
+                if(animationTime>=.1f){playerFrame=(playerFrame+1)%8;animationTime-=.1f}
             }
-            delay(115)
         }
     }
     LaunchedEffect(state.player,state.partner,partnerGoal,follow,state.id){
@@ -547,17 +610,26 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
     LaunchedEffect(state.id,intro,atlas!=null){if(atlas!=null&&!intro&&!state.complete&&state.turn==0)ask()}
     LaunchedEffect(playerGoal,state.id){
         val goal=playerGoal?:return@LaunchedEffect
-        var route=StarBridgeRules.path(state,state.player,goal).orEmpty()
-        var cursor=0
-        while(state.player!=goal&&!state.complete){
-            val step=route.getOrNull(cursor)?:break
-            if(!StarBridgeRules.canStep(state,state.player,step))break
-            cursor++
-            playerDirection=StarCell(step.x-state.player.x,step.y-state.player.y)
-            playerPose="idle";playerFrame=(playerFrame+1)%8
-            save(StarBridgeRules.step(state,step,false));delay(105)
+        val route=StarBridgeRules.path(state,state.player,goal).orEmpty()
+        var last=withFrameNanos{it}
+        var animationTime=0f
+        for(step in route){
+            if(state.complete||stick!=Offset.Zero)break
+            val target=Offset(step.x.toFloat(),step.y.toFloat())
+            while(!state.complete&&stick==Offset.Zero){
+                val remaining=target-playerPosition
+                val distance=remaining.getDistance()
+                if(distance<.0001f)break
+                val now=withFrameNanos{it}
+                val dt=((now-last)/1_000_000_000f).coerceIn(0f,.04f);last=now
+                if(dt<=0f)continue
+                if(!movePlayer(remaining*(minOf(distance,7f*dt)/distance)))break
+                animationTime+=dt
+                if(animationTime>=.1f){playerFrame=(playerFrame+1)%8;animationTime-=.1f}
+            }
+            if(state.player!=step)break
         }
-        playerGoal=null
+        if(playerGoal==goal)playerGoal=null
     }
     LaunchedEffect(partnerGoal,state.id){
         val goal=partnerGoal?:return@LaunchedEffect
@@ -628,7 +700,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                         val score=abs(p.x-a.x)/t+abs(p.y-a.y)/(t*.5f)
                         if(score<=1.02f)cell to score else null
                     }.minByOrNull{it.second}?.first
-                if(goal!=null&&stick==StarCell(0,0)&&StarBridgeRules.path(state,state.player,goal)!=null)playerGoal=goal
+                if(goal!=null&&stick==Offset.Zero&&StarBridgeRules.path(state,state.player,goal)!=null)playerGoal=goal
             }
         }){
             drawRect(Brush.verticalGradient(listOf(Color(0xFF8288B6),Color(0xFFD8BCD2),Color(0xFFF4D3BD))))
@@ -794,7 +866,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                             size=androidx.compose.ui.geometry.Size(t*.66f,t*.26f))
                         val dir=if(index==1)partnerDirection else playerDirection
                         val (vx,vy)=cameraDelta(dir.x,dir.y,camera)
-                        val moving=if(index==1)partnerGoal!=null else playerGoal!=null||stick!=StarCell(0,0)
+                        val moving=if(index==1)partnerGoal!=null else playerGoal!=null||stick!=Offset.Zero
                         val frame=if(index==1)partnerFrame else playerFrame
                         val pose=if(index==1)partnerPose else playerPose
                         with(assets){actor(index==1,pos,t*1.75f,vx-vy,vx+vy,moving,frame,pose)}
@@ -937,14 +1009,14 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
         dismissButton={TextButton(onClick={showTalk=false}){Text("取消")}})
     if(confirmRestart)AlertDialog(onDismissRequest={confirmRestart=false},title={Text("重新开始旅程？")},
         text={Text("当前双人机关进度将重置。其他角色与其他游戏的记录不受影响。")},
-        confirmButton={TextButton(onClick={confirmRestart=false;playerGoal=null;partnerGoal=null;stick=StarCell(0,0);speech="";save(StarRun());intro=true}){Text("重新开始")}},
+        confirmButton={TextButton(onClick={confirmRestart=false;playerGoal=null;partnerGoal=null;stick=Offset.Zero;speech="";save(StarRun());intro=true}){Text("重新开始")}},
         dismissButton={TextButton(onClick={confirmRestart=false}){Text("继续探索")}})
     if(state.complete)AlertDialog(onDismissRequest=onExit,title={Text("星桥重新亮起")},
         text={Text("三枚星光已经找回，两位旅人一起抵达了归星之门。旅程结束，但你们共同走过的路不会消失。")},
         confirmButton={TextButton(onClick=onExit){Text("保存并返回游戏馆")}})
 }
 
-@Composable private fun StarBridgeJoystick(modifier:Modifier,direction:StarCell,onDirection:(StarCell)->Unit){
+@Composable private fun StarBridgeJoystick(modifier:Modifier,direction:Offset,onDirection:(Offset)->Unit){
     val callback by rememberUpdatedState(onDirection)
     Canvas(modifier.pointerInput(Unit){
         awaitEachGesture{
@@ -952,10 +1024,10 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
             fun update(pos:Offset){
                 val d=pos-Offset(size.width/2f,size.height/2f)
                 val r=minOf(size.width,size.height)*.5f
-                if(d.getDistance()<r*.16f){callback(StarCell(0,0));return}
-                val m=maxOf(abs(d.x),abs(d.y))
-                callback(StarCell(if(abs(d.x)<m*.42f)0 else if(d.x>0)1 else -1,
-                    if(abs(d.y)<m*.42f)0 else if(d.y>0)1 else -1))
+                val length=d.getDistance()
+                if(length<r*.16f||r<=0f){callback(Offset.Zero);return}
+                val strength=((length/r-.16f)/.84f).coerceIn(0f,1f)
+                callback(d*(strength/length))
             }
             down.consume();update(down.position)
             try{
@@ -964,7 +1036,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                     if(!change.pressed)break
                     update(change.position);change.consume()
                 }
-            }finally{callback(StarCell(0,0))}
+            }finally{callback(Offset.Zero)}
         }
     }){
         val r=size.minDimension/2f
@@ -978,6 +1050,6 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                 lineTo((p-d*r*.08f+side).x,(p-d*r*.08f+side).y)
                 lineTo((p-d*r*.08f-side).x,(p-d*r*.08f-side).y);close()},Color.White)
         }
-        drawCircle(Color(0xFFE8DDF4),r*.28f,center+Offset(direction.x.toFloat(),direction.y.toFloat())*r*.35f)
+        drawCircle(Color(0xFFE8DDF4),r*.28f,center+direction*r*.48f)
     }
 }
