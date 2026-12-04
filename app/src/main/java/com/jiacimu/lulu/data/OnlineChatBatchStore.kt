@@ -12,10 +12,10 @@ internal object OnlineChatBatchStore {
     // One quiet window per text bubble. Eight seconds gives slower typing time
     // to finish a follow-up bubble; calls use a separate speech turn path.
     // Never grow the wait with message count or trigger the paid API mid-burst.
-    // After a sent bubble, observe locally for a short new-draft grace.
+    // After a sent bubble, preserve the full quiet window for a new draft.
     // A genuinely focused, nonempty next draft takes priority over the clock.
     const val QUIET_MILLIS = 8_000L // process-death / no composer-state fallback
-    const val POST_SEND_OBSERVE_MILLIS = 4_000L
+    const val POST_SEND_OBSERVE_MILLIS = QUIET_MILLIS
     const val DRAFT_IDLE_FALLBACK_MILLIS = 60_000L
     data class Batch(val revision: Long, val dueAtMillis: Long)
     data class PendingChat(val characterId: String, val revision: Long, val manual: Boolean)
@@ -182,8 +182,8 @@ internal object OnlineChatBatchStore {
     }
 
     /** The composer is empty, unfocused or no longer being edited.
-     * Shorten a not-yet-claimed chat's wait to a few seconds, rather than
-     * forcing an extra eight seconds after a message was already sent.
+     * Release the extended draft hold without cutting the normal eight-second
+     * observation window short when the composer becomes empty.
      * Does NOT cancel or start any paid model request. */
     @Synchronized fun onComposerIdle(
         context: Context, characterId: String, atMillis: Long = System.currentTimeMillis(),
