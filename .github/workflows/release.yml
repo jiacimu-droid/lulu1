@@ -102,6 +102,11 @@ jobs:
             sleep "$((attempt * 5))"
           done
 
+      - name: Prepare authorized Wander built-in assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/wander/prepare_distribution.py | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Build phone APK
         timeout-minutes: 40
         run: |
@@ -122,6 +127,8 @@ jobs:
           mkdir -p apk-artifacts
           phone_apk="$(find app/build/outputs/apk/phone -name '*.apk' -print -quit)"
           test -n "$phone_apk"
+          set -o pipefail
+          python3 tools/wander/prepare_distribution.py --verify-apk "$phone_apk" | tee -a "$GITHUB_STEP_SUMMARY"
           # Prevent recurrence of Android 16 ART VerifyError caused by R8
           # rewriting the oversized unified-reply coroutine. Verify final
           # phone APK content, not just Gradle source configuration.
