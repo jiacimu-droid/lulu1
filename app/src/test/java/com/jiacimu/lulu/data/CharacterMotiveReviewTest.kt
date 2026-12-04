@@ -16,7 +16,7 @@ class CharacterMotiveReviewTest {
     private fun motive() = JSONObject("""{"id":"g","status":"active","aim":"接着读这本书",
         "nextStep":"看下一章","reviewAfter":"2026-10-18T15:30:00Z","planEvidenceId":"real-source"}""")
 
-    @Test fun sleepHandoffRecoversOneUnresolvedActionableGoalWithoutInventingCompletion() {
+    @Test fun legacySleepHandoffRetiresWithoutCompletingGoal() {
         val now = Instant.parse("2026-10-18T15:00:00Z")
         val m = motive().apply {
             remove("reviewAfter")

@@ -264,6 +264,7 @@ internal fun proactiveDecisionInstruction(
         if (offered("digital_world_action")) {
             appendLine("如果主动建家具，选择 action=digital_world、worldAction=build_home_item、itemType、name、appearance、position；或选 tool=digital_world_action，将同样字段放入 args（steps 同理）。name 与 appearance 必填，缺项失败；只写在 reason/lifeScene/innerThought 不会建设。")
         }
+        appendLine("开启角色自适应时，onlineDecision.choice=sleep 可选 nextWakeAt（未来带时区ISO时间），在用户基准内自主提前或延长至三倍；关闭则按用户基准。真实日程与目标复查不受此限制。")
         if (directPrivateChat && selectedTools != null && "go_offline" !in selectedTools) {
             appendLine("【本轮即时休眠】确已无事可续且对方意愿适合结束时，可同轮填 onlineDecision={\"choice\":\"sleep\",\"reason\":\"本人真实理由\",\"nextChecks\":[]} 立即下线；否则省略。")
         } else {

@@ -214,7 +214,7 @@ class OnlineChatExperienceTest {
         assertTrue(CompanionSleepHandoff.ensure(context, role, null, now.plusSeconds(1)).ok)
         assertTrue(RoleDayScheduleStore.plans(context, role).isEmpty())
         assertEquals(1, CharacterOpenConcernRuntime.active(
-            CharacterInnerLifeStore.snapshot(role).optJSONArray("openConcerns"), plan.dueAt).size)
+            CharacterInnerLifeStore.snapshot(role).optJSONArray("openConcerns"), now.plusSeconds(300)).size)
     }
 
     @Test fun fiveMinuteReappraisalCanSaveANewConcernAndHandItOffBeforeRest() {
