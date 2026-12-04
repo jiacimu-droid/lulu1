@@ -6,6 +6,7 @@ import com.jiacimu.lulu.ai.CompanionContextMode
 import com.jiacimu.lulu.ai.LuluAiServices
 import com.jiacimu.lulu.core.MemoryEntry
 import com.jiacimu.lulu.core.MemoryKind
+import com.jiacimu.lulu.core.MemoryPerspective
 import com.jiacimu.lulu.core.MemoryTier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -62,7 +63,45 @@ internal object MemoryPeriodSynthesis {
         changes.value += 1
     }
 
-    private data class Input(val period: Period, val events: List<SharedTimelineEvent>, val eligibleCount: Int)
+    private data class Input(
+        val period: Period, val events: List<SharedTimelineEvent>, val eligibleCount: Int,
+        val memories: List<MemoryEntry>, val eligibleMemoryCount: Int,
+        val rawAnchorIds: Set<String>,
+    )
+
+    /** Reuse extracted records, but never trust a summary as independent evidence.
+     * Every offered record must have live original sources within this period. */
+    internal fun selectLayeredRecords(
+        memories: List<MemoryEntry>, events: List<SharedTimelineEvent>, period: Period, zone: ZoneId,
+    ): Pair<List<MemoryEntry>, Int> {
+        val byId = events.associateBy { it.id }
+        val eligible = memories.filter { memory ->
+            val ids = memory.sourceIds().distinct()
+            memory.perspective == MemoryPerspective.Record &&
+                !memory.slot.startsWith("周期归纳:week:") &&
+                (period.kind == "week" || !memory.slot.startsWith("周期归纳:")) &&
+                ids.size in 1..6 && ids.all { id ->
+                    byId[id]?.let { event ->
+                        memory.sourceRevisions[id] == event.revision
+                    } == true
+                }
+        }.distinctBy { it.id }
+        val ranked = eligible.sortedWith(compareByDescending<MemoryEntry> {
+            period.kind == "week" && it.slot.startsWith("周期归纳:day:")
+        }.thenByDescending { it.strength }.thenByDescending { it.occurredAt ?: it.createdAt })
+        val ordered = memoryTemporalCoverage(ranked, period.range(zone),
+            if (period.kind == "day") 72 else 108,
+            { it.occurredAt ?: it.createdAt }, MemoryEntry::id) {
+            if (period.kind == "week" && it.slot.startsWith("周期归纳:day:")) 100 else it.strength
+        }
+        val anchors = linkedSetOf<String>()
+        val selected = ordered.filter { memory ->
+            val ids = memory.sourceIds()
+            if ((anchors + ids).size > (if (period.kind == "day") 96 else 144)) false
+            else { anchors.addAll(ids); true }
+        }
+        return selected to eligible.size
+    }
 
     /** One background request when either closed period has enough real material.
      * Daily and weekly share a call when due together. No whole-history billing on
@@ -77,6 +116,7 @@ internal object MemoryPeriodSynthesis {
         val lastAttempt = storage.getString(attemptKey, null)?.let { runCatching { Instant.parse(it) }.getOrNull() }
         if (lastAttempt != null && !lastAttempt.isAfter(now) && Duration.between(lastAttempt, now) < Duration.ofHours(20)) return
         val protectedIds = protected()
+        val records = LuluRepositories.memory.snapshot(role).filter { MemoryValidityStore.isActive(it.id) }
         val inputs = due.mapNotNull { period ->
             val range = period.range(zone)
             // Never bypass the user's recent-turn protection. If a closed period
@@ -96,8 +136,10 @@ internal object MemoryPeriodSynthesis {
                 publish(context, role, period, "可归纳事件不足；未调用模型，原文保留", completed = true)
                 return@mapNotNull null
             }
-            val limit = if (period.kind == "day") 24 else 36
-            val selected = memoryTemporalCoverage(events.sortedByDescending { it.occurredAt },
+            val (layered, eligibleMemoryCount) = selectLayeredRecords(records, events, period, zone)
+            val sourceIds = layered.flatMapTo(hashSetOf()) { it.sourceIds() }
+            val limit = if (period.kind == "day") 32 else 48
+            val selected = memoryTemporalCoverage(events.filterNot { it.id in sourceIds }.sortedByDescending { it.occurredAt },
                 range, limit, SharedTimelineEvent::occurredAt, SharedTimelineEvent::id) { event ->
                 when (event.evidenceKind) {
                     EventEvidenceKind.UserStatement -> 3
@@ -106,7 +148,9 @@ internal object MemoryPeriodSynthesis {
                     else -> 0
                 }
             }
-            Input(period, selected, count)
+            val rawAnchorIds = selected.mapTo(hashSetOf()) { it.id }
+            val offered = events.filter { it.id in sourceIds || it.id in rawAnchorIds }
+            Input(period, offered, count, layered, eligibleMemoryCount, rawAnchorIds)
         }
         if (inputs.isEmpty()) return
         val connection = MemoryModelRuntime.extractionConnection()
@@ -115,19 +159,26 @@ internal object MemoryPeriodSynthesis {
             return
         }
         val evidence = inputs.joinToString("|") { input ->
-            input.period.key + ":" + input.events.joinToString(",") { "${it.id}@${it.revision}" }
+            input.period.key + ":" + input.events.joinToString(",") { "${it.id}@${it.revision}" } +
+                ":" + input.memories.joinToString(",") { "${it.id}:${it.content.hashCode()}" }
         }
         if (!BackgroundModelRequestBudget.claim(context, role, "记忆维护", "周期经历归纳", now, evidence)) return
         check(storage.edit().putString(attemptKey, now.toString()).commit()) { "周期归纳尝试未能保存" }
         running.add(role)
         try {
-            inputs.forEach { publish(context, role, it.period, "正在归纳 ${it.events.size}/${it.eligibleCount} 条有权限的事件") }
+            inputs.forEach { publish(context, role, it.period,
+                "正在分层归纳：记忆 ${it.memories.size}/${it.eligibleMemoryCount} · 原始来源 ${it.events.size}/${it.eligibleCount}") }
             val facts = inputs.joinToString("\n\n") { input ->
-                "【period=${input.period.key}；${input.period.label}；${input.period.start} 至 ${input.period.end.minusDays(1)}；本次是抽样原始证据 ${input.events.size}/${input.eligibleCount}，不能声称覆盖全部】\n" +
+                "【period=${input.period.key}；${input.period.label}；${input.period.start} 至 ${input.period.end.minusDays(1)}；分层记忆 ${input.memories.size}/${input.eligibleMemoryCount}；原始来源 ${input.events.size}/${input.eligibleCount}，不能声称覆盖全部】\n" +
+                    "【已有提取记忆/日小结（派生线索，不能替代原始证据）】\n" +
+                    input.memories.joinToString("\n") { memory ->
+                        "[来源=${memory.sourceIds().joinToString(",")}] ${memory.content.take(320)}"
+                    } + "\n【对应原始来源及补充经历】\n" +
                     input.events.joinToString("\n") { event ->
                         val body = event.evidenceContent
-                        val excerpt = if (body.length <= 600) body else
-                            body.take(300) + "【中间原文未提供】" + body.takeLast(300)
+                        val limit = if (event.id in input.rawAnchorIds) 480 else 160
+                        val excerpt = if (body.length <= limit) body else
+                            body.take(limit / 2) + "【中间原文未提供】" + body.takeLast(limit / 2)
                         "[id=${event.id}@${event.revision}][${memoryLocalTime(event.occurredAt, zone)}][${event.evidenceKind}][${event.channel}] ${event.speaker}：$excerpt"
                     }
             }
@@ -136,19 +187,23 @@ internal object MemoryPeriodSynthesis {
                 instruction = """
                     按每个提供的 period 分别归纳本人真实可见的历史经历，目的是未来按话题和时间回忆，而不是记录新事实。
                     每个 period 返回一个对象，格式 {"periods":[{"period":"原样复制period","items":[{"topic":"具体主题","content":"带日期、人物、具体经历、条件与可确认的结果","sourceEventIds":["真实id1","真实id2"]}]}]}。
-                    每个 period 最多4条；无值得跨事件串联的真实内容可返回 items=[]。每条引用2至6个直接支持内容的不同事件ID，只能属于该 period，不可编造。
-                    周归纳每条至少有两个不同日期的事件，关注跨日延续、变化、重复经历和未解决的事，不重复逐日摘要。
+                    日小结最多8条，周大结最多10条；按重要主题归纳而不是凑数量，无值得跨事件串联的真实内容可返回 items=[]。已有提取记忆和日小结只是索引线索，必须核对提供的原始来源；若原文节选不足以支持某个细节，省略该细节。每条引用2至6个直接支持内容的不同事件ID，只能属于该 period，不可编造。
+                    周归纳优先综合已有日小结，再由普通提取记忆和补充原文填补空白；每条至少有两个不同日期的事件，关注跨日延续、变化、重复经历和未解决的事，不重复逐日摘要。
                     日归纳关注同日不同事件之间有证据的联系，不按时间接近擅自推断因果。保留用户原话是陈述、角色说法是表达、真实工具回执才是执行结果的区别。
                     不把愿望、计划、主观印象、假设、虚构故事写成事实，不推断睡着、学习完成、满意或人格变化；不改变任何核心记忆、偏好或任务状态。
                     只能归纳实际收到的证据，不说本日/周只发生了这些事情；没有足够证据就留空。仅返回完整 JSON。
                 """.trimIndent(), source = "记忆维护", title = "周期经历归纳",
-                maxTokens = 3_600, contextMode = CompanionContextMode.Isolated,
+                maxTokens = 6_000, contextMode = CompanionContextMode.Isolated,
                 connectionOverride = connection,
             ).getOrThrow()
             val parsed = parse(reply.text, inputs.associate { it.period.key to it.events }, zone)
             // Revalidate the complete offered source set, not only returned IDs.
             // A withdrawn correction can invalidate the model's interpretation.
+            val currentRecords = LuluRepositories.memory.snapshot(role).associateBy { it.id }
             inputs.forEach { input ->
+                check(input.memories.all { currentRecords[it.id] == it && MemoryValidityStore.isActive(it.id) }) {
+                    "归纳期间提取记忆已变化；保留待重试"
+                }
                 val latest = RawTimelineMemoryRecall.liveEvents(role, range = input.period.range(zone))
                     .associateBy { it.id }
                 check(input.events.all { latest[it.id] == it }) { "归纳期间原始证据已变化；保留待重试" }
@@ -179,7 +234,7 @@ internal object MemoryPeriodSynthesis {
                     role,
                 ).size
                 publish(context, role, input.period,
-                    "已审核 ${input.events.size}/${input.eligibleCount} 条；当前有效小结 $persisted 条", completed = true)
+                    "已分层归纳：记忆 ${input.memories.size}/${input.eligibleMemoryCount} · 原始来源 ${input.events.size}/${input.eligibleCount}（有限覆盖）；当前有效小结 $persisted 条", completed = true)
             }
         } catch (cancelled: CancellationException) {
             inputs.forEach { publish(context, role, it.period, "中断；原始证据保留") }
@@ -207,7 +262,7 @@ internal object MemoryPeriodSynthesis {
             val sources = offered[key]?.associateBy { it.id } ?: error("未提供的周期")
             check(key !in result)
             val items = obj.getJSONArray("items")
-            check(items.length() <= 4)
+            check(items.length() <= (if (key.startsWith("week:")) 10 else 8))
             val groups = hashSetOf<Set<String>>()
             result[key] = (0 until items.length()).map { index ->
                 val item = items.getJSONObject(index)
