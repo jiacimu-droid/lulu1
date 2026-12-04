@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-04T16:48:39.595369+00:00",
-  "commit": "30b36df28e3aa71b5bcd08ad5ac0327f9dd75bb9",
+  "generatedAt": "2026-12-04T17:40:44.302500+00:00",
+  "commit": "d1f6955fd3a45883880c55748098633955e5a6e9",
   "branch": "game",
-  "sourceFingerprint": "dd69a3d08601fb0de64e8bf97a0746cde87a1b62926e08cc1c62174d4116afb9",
+  "sourceFingerprint": "b07feaedc7fdc42dfd8e7e0023810955c66caf951cd498a2317eeff199468712",
   "summary": {
     "files": 1533,
-    "lines": 343604,
-    "symbols": 5247
+    "lines": 343832,
+    "symbols": 5252
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -2655,7 +2655,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 535
+        "line": 555
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
@@ -3416,6 +3416,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AppointmentClock.kt",
         "line": 21
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
+        "line": 1418
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ArcadePresentation.kt",
@@ -20201,13 +20205,13 @@
     "lights": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 338
+        "line": 346
       }
     ],
     "scenePosition": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 395
+        "line": 406
       }
     ],
     "stepped": [
@@ -48007,8 +48011,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-      "lines": 556,
-      "sha256": "71f18e33f7f1ed89fafef354530d462b1b928a44b11d1fd7e71eaacc3223a3ae",
+      "lines": 576,
+      "sha256": "32082dfb4d110ee5a3b08dcc0bc995a6b6b64297293768aaa3901dc38410c1f7",
       "symbols": [
         {
           "name": "WanderRolePort",
@@ -48040,15 +48044,15 @@
         },
         {
           "name": "lights",
-          "line": 338
+          "line": 346
         },
         {
           "name": "scenePosition",
-          "line": 395
+          "line": 406
         },
         {
           "name": "close",
-          "line": 535
+          "line": 555
         }
       ]
     },
