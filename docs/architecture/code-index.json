@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-04T15:55:40.440632+00:00",
-  "commit": "f2c2427de64872bcf62edaf2fe4eadf74ef2ec00",
+  "generatedAt": "2026-12-04T16:48:39.595369+00:00",
+  "commit": "30b36df28e3aa71b5bcd08ad5ac0327f9dd75bb9",
   "branch": "game",
-  "sourceFingerprint": "180731e46bee50600221e0ee7e23a09a867af944fb1f30951ebbd622ce07bb72",
+  "sourceFingerprint": "dd69a3d08601fb0de64e8bf97a0746cde87a1b62926e08cc1c62174d4116afb9",
   "summary": {
     "files": 1533,
-    "lines": 343500,
-    "symbols": 5245
+    "lines": 343604,
+    "symbols": 5247
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -267,7 +267,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 104
+        "line": 198
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheater.kt",
@@ -2651,7 +2651,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 432
+        "line": 535
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
@@ -18405,7 +18405,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 56
+        "line": 57
       }
     ],
     "setListener": [
@@ -20151,31 +20151,41 @@
     "WanderRolePort": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 28
+        "line": 29
+      }
+    ],
+    "fail": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
+        "line": 111
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
+        "line": 137
       }
     ],
     "answer": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 108
+        "line": 202
       }
     ],
     "error": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 109
+        "line": 203
       }
     ],
     "lights": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 236
+        "line": 338
       }
     ],
     "scenePosition": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 293
+        "line": 395
       }
     ],
     "stepped": [
@@ -47955,40 +47965,48 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-      "lines": 452,
-      "sha256": "02acd06580ff8c802164e7a8371c5dda4af4b1226d7301abc39ec8c67b07b6f5",
+      "lines": 556,
+      "sha256": "71f18e33f7f1ed89fafef354530d462b1b928a44b11d1fd7e71eaacc3223a3ae",
       "symbols": [
         {
           "name": "WanderRolePort",
-          "line": 28
+          "line": 29
         },
         {
           "name": "setForeground",
-          "line": 56
+          "line": 57
+        },
+        {
+          "name": "fail",
+          "line": 111
+        },
+        {
+          "name": "fail",
+          "line": 137
         },
         {
           "name": "request",
-          "line": 104
+          "line": 198
         },
         {
           "name": "answer",
-          "line": 108
+          "line": 202
         },
         {
           "name": "error",
-          "line": 109
+          "line": 203
         },
         {
           "name": "lights",
-          "line": 236
+          "line": 338
         },
         {
           "name": "scenePosition",
-          "line": 293
+          "line": 395
         },
         {
           "name": "close",
-          "line": 432
+          "line": 535
         }
       ]
     },

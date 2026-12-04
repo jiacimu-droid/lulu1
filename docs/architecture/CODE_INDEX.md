@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`f2c2427de64872bcf62edaf2fe4eadf74ef2ec00`
+- 基准提交：`30b36df28e3aa71b5bcd08ad5ac0327f9dd75bb9`
 - 分支：`game`
 - 已索引文件：1533
-- 已索引代码/文本行：343500
-- 已发现符号：5245
+- 已索引代码/文本行：343604
+- 已发现符号：5247
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -778,7 +778,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/WanderAssetLab.kt` | 136 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/games/WanderModelExport.java` | 117 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/WanderPackStore.java` | 171 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt` | 452 | 8 |
+| `app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt` | 556 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/games/WorldFollowPath.kt` | 56 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt` | 304 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/games/YachtMatchSnapshot.kt` | 95 | 3 |
