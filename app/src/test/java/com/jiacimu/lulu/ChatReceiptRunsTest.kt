@@ -8,6 +8,32 @@ import java.time.ZoneId
 
 class ChatReceiptRunsTest {
     private fun message(id: String, sender: LuluChatMessage.Sender) = LuluChatMessage(id, "chat", sender, id, createdAt = Instant.parse("2026-12-01T03:00:00Z"))
+    @Test fun longHistoryPagesByBubblesBeforeGroupingAndKeepsWithdrawalsHidden() {
+        val records = (1..10_000).map { message("m-$it", LuluChatMessage.Sender.Character) }
+        val recall = message("recall", LuluChatMessage.Sender.System)
+            .copy(content = "[撤回|m-9999] 角色撤回了一条消息。")
+        val hidden = message("hidden", LuluChatMessage.Sender.System)
+            .copy(content = "[共同活动] 某角色留意到了眼前的一幕：庭院飘过一片叶子。")
+        val all = records + listOf(recall, hidden)
+        val recalls = recalledMessageIds(all)
+        val first = recentChatBubblePage(all, recalls, CHAT_BUBBLE_PAGE_SIZE)
+        val second = recentChatBubblePage(all, recalls, CHAT_BUBBLE_PAGE_SIZE * 2)
+        assertEquals(41, first.size)
+        assertEquals(81, second.size)
+        assertEquals(first, second.take(first.size))
+        assertEquals("recall", first.first().id)
+        assertEquals("m-10000", first[1].id)
+        assertFalse(second.any { it.id == "m-9999" || it.id == "hidden" })
+        assertEquals(40, groupChatReceiptRuns(first.take(40).asReversed()).sumOf { it.messages.size })
+        assertEquals(10_002, all.size)
+    }
+
+    @Test fun shortHistoryDoesNotInventAnOlderPage() {
+        val records = listOf(message("one", LuluChatMessage.Sender.User))
+        assertEquals(records, recentChatBubblePage(records, emptySet(), CHAT_BUBBLE_PAGE_SIZE))
+        assertTrue(recentChatBubblePage(emptyList(), emptySet(), CHAT_BUBBLE_PAGE_SIZE).isEmpty())
+    }
+
     @Test fun registrationReceiptShowsOnlyStatusAndImportantTimingWarning() {
         assertEquals("角色来电已登记", compactSystemReceiptText(
             "角色来电已登记 · 明天叫醒主人。可在「日程·约定」查看执行状态。"))
