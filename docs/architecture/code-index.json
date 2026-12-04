@@ -1884,6 +1884,14 @@
         "line": 223
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
+        "line": 52
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
+        "line": 85
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
         "line": 294
       },
@@ -4404,6 +4412,10 @@
         "line": 271
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
+        "line": 38
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseChapterSummaryV5.kt",
         "line": 38
       },
@@ -5239,13 +5251,13 @@
     "currentGrid": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/MigrationDesktopScreenV2.kt",
-        "line": 210
+        "line": 211
       }
     ],
     "slotAt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/MigrationDesktopScreenV2.kt",
-        "line": 211
+        "line": 212
       }
     ],
     "MigrationRoute": [
@@ -5257,7 +5269,7 @@
     "MigrationEmptyScreen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/MigrationRoutes.kt",
-        "line": 54
+        "line": 55
       }
     ],
     "Loading": [
@@ -5424,6 +5436,98 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluPhoneUiOperator.kt",
         "line": 31
+      }
+    ],
+    "add": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerModel.kt",
+        "line": 24
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/SharedListenPlaylists.kt",
+        "line": 91
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
+        "line": 127
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMomentSnapshot.kt",
+        "line": 76
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterThoughtActionHandoff.kt",
+        "line": 93
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/NarrativeEvidenceChain.kt",
+        "line": 53
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/study/StarWishPlotPlanning.kt",
+        "line": 142
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/study/StarWishTheaterPlanningEngine.kt",
+        "line": 554
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt",
+        "line": 2868
+      },
+      {
+        "path": "app/src/main/java/com/wangzan101/mika/core/adb/LocalPortScan.kt",
+        "line": 26
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/StickerWordDocumentTest.kt",
+        "line": 61
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterGrowthTrajectoryLedgerTest.kt",
+        "line": 61
+      }
+    ],
+    "field": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerModel.kt",
+        "line": 39
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt",
+        "line": 406
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt",
+        "line": 453
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt",
+        "line": 495
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/RolePhoneActivity.kt",
+        "line": 95
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/StickerPackArchive.kt",
+        "line": 156
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
+        "line": 215
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt",
+        "line": 146
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
+        "line": 332
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/ProactiveQuietDecisionTest.kt",
+        "line": 578
       }
     ],
     "shouldCapture": [
@@ -5714,44 +5818,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt",
         "line": 347
-      }
-    ],
-    "field": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt",
-        "line": 406
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt",
-        "line": 453
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt",
-        "line": 495
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/RolePhoneActivity.kt",
-        "line": 95
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/StickerPackArchive.kt",
-        "line": 156
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 215
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt",
-        "line": 146
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
-        "line": 332
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/ProactiveQuietDecisionTest.kt",
-        "line": 578
       }
     ],
     "clearAttachment": [
@@ -6454,52 +6520,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfWishFolders.kt",
         "line": 89
-      }
-    ],
-    "add": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/SharedListenPlaylists.kt",
-        "line": 91
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 127
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMomentSnapshot.kt",
-        "line": 76
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterThoughtActionHandoff.kt",
-        "line": 93
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/NarrativeEvidenceChain.kt",
-        "line": 53
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/study/StarWishPlotPlanning.kt",
-        "line": 142
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/study/StarWishTheaterPlanningEngine.kt",
-        "line": 554
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt",
-        "line": 2868
-      },
-      {
-        "path": "app/src/main/java/com/wangzan101/mika/core/adb/LocalPortScan.kt",
-        "line": 26
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/StickerWordDocumentTest.kt",
-        "line": 61
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterGrowthTrajectoryLedgerTest.kt",
-        "line": 61
       }
     ],
     "bindSongId": [
@@ -24362,6 +24382,12 @@
         "line": 10
       }
     ],
+    "PersonalLedgerTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/PersonalLedgerTest.kt",
+        "line": 6
+      }
+    ],
     "PhoneBargeInPolicyTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/PhoneBargeInPolicyTest.kt",
@@ -31902,8 +31928,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-      "lines": 702,
-      "sha256": "dd671fe46f4729501080f22be9a0d86b532edfe528d0513fa2331911848011bf",
+      "lines": 703,
+      "sha256": "00ff75ae28773e1913945b60d4dd55c52d331e06871b0f650c829fd0c18769e7",
       "symbols": [
         {
           "name": "LuluMigrationRootAppV2",
@@ -32590,23 +32616,23 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/MigrationDesktopScreenV2.kt",
-      "lines": 691,
-      "sha256": "f0787a6e8e46379ceddc4367782a5fec729b57db83049efd07947e253c932afd",
+      "lines": 692,
+      "sha256": "56305aa303f0b308b3a02a40eece25f42ad139066b6562e5e1c06b0cec05a752",
       "symbols": [
         {
           "name": "currentGrid",
-          "line": 210
+          "line": 211
         },
         {
           "name": "slotAt",
-          "line": 211
+          "line": 212
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/MigrationRoutes.kt",
-      "lines": 105,
-      "sha256": "f6591331fd161a7b3da9b1e8d4fe7443fbc9615c4c56c9a9f679b7cc2a53812b",
+      "lines": 106,
+      "sha256": "2d6cd7f1f75e9cebb5f9ef04044ead9c765b435924279c1bf812dd040fb38d33",
       "symbols": [
         {
           "name": "MigrationRoute",
@@ -32614,7 +32640,7 @@
         },
         {
           "name": "MigrationEmptyScreen",
-          "line": 54
+          "line": 55
         }
       ]
     },
@@ -32815,6 +32841,40 @@
         {
           "name": "duration",
           "line": 375
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerModel.kt",
+      "lines": 48,
+      "sha256": "e7e4eecd2fd6729b3d468c7dc6fec7b0446cf0081ad5cac0dee4c67293192301",
+      "symbols": [
+        {
+          "name": "add",
+          "line": 24
+        },
+        {
+          "name": "field",
+          "line": 39
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
+      "lines": 326,
+      "sha256": "3b50e1f9f4e9f4eb84594c6b5b541dd3f697b84c4fd64ed12837e8e577e34e84",
+      "symbols": [
+        {
+          "name": "load",
+          "line": 38
+        },
+        {
+          "name": "save",
+          "line": 52
+        },
+        {
+          "name": "save",
+          "line": 85
         }
       ]
     },
@@ -53245,6 +53305,17 @@
         {
           "name": "PerceptionStatusPresentationTest",
           "line": 10
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/PersonalLedgerTest.kt",
+      "lines": 29,
+      "sha256": "6b2f33e43e9a8b0b4039d8fadbaae7a385968a076db74e3b3b8e29c996f1f6dd",
+      "symbols": [
+        {
+          "name": "PersonalLedgerTest",
+          "line": 6
         }
       ]
     },
