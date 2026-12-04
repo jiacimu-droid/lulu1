@@ -14,6 +14,18 @@ internal data class ChatReceiptRun(val messages: List<LuluChatMessage>) {
     val key: String get() = messages.first().id
 }
 
+internal const val CHAT_BUBBLE_PAGE_SIZE = 40
+
+/** Newest visible bubbles, plus one sentinel for the older-history button.
+ * Keep the full recall set so an old withdrawn message never reappears. */
+internal fun recentChatBubblePage(
+    messages: List<LuluChatMessage>,
+    recalledIds: Set<String>,
+    limit: Int,
+): List<LuluChatMessage> = messages.asReversed().asSequence()
+    .filterNot { it.id in recalledIds || isPrivateWorldObservationNotice(it) }
+    .take(limit + 1).toList()
+
 /** Display projection only: keeps every original receipt, link and timestamp. */
 internal fun groupChatReceiptRuns(messages: List<LuluChatMessage>): List<ChatReceiptRun> {
     // Repeated prior.messages + message copies an ever-growing list for every

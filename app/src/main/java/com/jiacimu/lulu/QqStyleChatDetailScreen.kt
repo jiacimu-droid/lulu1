@@ -114,11 +114,9 @@ fun QqStyleChatDetailScreen(
     val messages by MigratedDomainStores.chat.messages(conversationId).collectAsState()
     // Display paging is independent of the model's complete persisted history.
     val recalledIds = remember(messages) { recalledMessageIds(messages) }
-    var runWindow by rememberSaveable(conversationId) { mutableIntStateOf(40) }
+    var runWindow by rememberSaveable(conversationId) { mutableIntStateOf(CHAT_BUBBLE_PAGE_SIZE) }
     val visiblePage = remember(messages, recalledIds, runWindow) {
-        messages.asReversed().asSequence()
-            .filterNot { it.id in recalledIds || isPrivateWorldObservationNotice(it) }
-            .take(runWindow + 1).toList()
+        recentChatBubblePage(messages, recalledIds, runWindow)
     }
     val visibleMessages = remember(visiblePage, runWindow) {
         visiblePage.take(runWindow).asReversed()
@@ -989,7 +987,7 @@ fun QqStyleChatDetailScreen(
                                     windowedRuns.getOrNull(item.index - chatListHeaderCount)
                                         ?.let { run -> run.key to item.offset }
                                 }
-                                runWindow += 40
+                                runWindow += CHAT_BUBBLE_PAGE_SIZE
                             },
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                         ) {
