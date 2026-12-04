@@ -3436,7 +3436,8 @@ object ProactivePerceptionRuntime {
                 editor.remove("authored_wake_chosen_$characterId").remove("authored_wake_due_$characterId")
                     .remove("authored_wake_base_$characterId")
             }
-            editor.apply()
+            if (!editor.commit()) CompanionPresenceStore.recordPerceptionAttempt(characterId,
+                "普通醒来计划未持久保存，沿用默认调度", at)
             ProactivePerceptionScheduler.scheduleNextDue(appContext)
             val next = decision.studyWatchNextAt ?: return
             if (!com.jiacimu.lulu.system.LuluStudyWatch.chooseNextCheck(appContext, characterId, next, at)) {
