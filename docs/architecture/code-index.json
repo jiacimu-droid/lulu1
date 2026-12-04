@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-04T04:32:21.214443+00:00",
-  "commit": "092d0491d9112a16393fc525ef20308d5cfe9a36",
+  "generatedAt": "2026-12-04T04:33:38.971329+00:00",
+  "commit": "6e08bb07c96a81b91d3f72cdb1875b33bf497624",
   "branch": "main",
-  "sourceFingerprint": "630cdfd444e83d2be124a09a5204309883e8bfbc3b2060d38446bc68f70bb21f",
+  "sourceFingerprint": "ba52e62c8467cdea81f4fd08916faf5eb44aa69b1e00ef0ca15eb81b067d54e3",
   "summary": {
     "files": 1564,
-    "lines": 350869,
+    "lines": 350886,
     "symbols": 5311
   },
   "symbolIndex": {
@@ -5443,7 +5443,7 @@
     "duration": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt",
-        "line": 344
+        "line": 361
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatTimingTrace.kt",
@@ -33156,8 +33156,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt",
-      "lines": 659,
-      "sha256": "d76b1c459424a138e5c775ef5a86b73247ef423359bfa48407e86e53e57f5b80",
+      "lines": 676,
+      "sha256": "b9cb035bdabf71a0b0d60273d14ef2682c387b6eccdf4a1d57c620c599cf1fa9",
       "symbols": [
         {
           "name": "OptimizedPerformanceFeatureScreen",
@@ -33165,7 +33165,7 @@
         },
         {
           "name": "duration",
-          "line": 344
+          "line": 361
         }
       ]
     },
