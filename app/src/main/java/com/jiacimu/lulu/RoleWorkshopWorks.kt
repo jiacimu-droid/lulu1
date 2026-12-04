@@ -36,6 +36,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.jiacimu.lulu.data.MigratedDomainStores
 import com.jiacimu.lulu.data.CharacterLifeStore
 import com.jiacimu.lulu.data.WorkshopHtmlWorks
+import com.jiacimu.lulu.data.parentConversationId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
