@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-04T04:33:38.971329+00:00",
-  "commit": "6e08bb07c96a81b91d3f72cdb1875b33bf497624",
+  "generatedAt": "2026-12-04T04:36:02.726007+00:00",
+  "commit": "2c9dae28e667d0af4672424ca33bae68b6c7fdc9",
   "branch": "main",
-  "sourceFingerprint": "ba52e62c8467cdea81f4fd08916faf5eb44aa69b1e00ef0ca15eb81b067d54e3",
+  "sourceFingerprint": "33475334115fdebe12c49ce99fa115f74fe3151abd1210d5102c9ca84d2c3851",
   "summary": {
     "files": 1564,
-    "lines": 350886,
+    "lines": 350890,
     "symbols": 5311
   },
   "symbolIndex": {
@@ -3301,7 +3301,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 421
+        "line": 424
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerHistoryArchive.kt",
@@ -8373,7 +8373,7 @@
     "recordFailure": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 586
+        "line": 587
       }
     ],
     "VisionModelService": [
@@ -9865,7 +9865,7 @@
     "age": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 325
+        "line": 328
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionContactClock.kt",
@@ -9879,7 +9879,7 @@
     "recentContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 350
+        "line": 353
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
@@ -9893,13 +9893,13 @@
     "pendingMethods": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 369
+        "line": 372
       }
     ],
     "reviewContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 388
+        "line": 391
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/HealthRolePerception.kt",
@@ -9909,19 +9909,19 @@
     "reviewMethods": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 399
+        "line": 402
       }
     ],
     "immediateMethods": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 414
+        "line": 417
       }
     ],
     "dependenciesValid": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 529
+        "line": 532
       }
     ],
     "proposals": [
@@ -35087,7 +35087,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
       "lines": 2261,
-      "sha256": "8c8296456c02c6584ca2e7690567953e821a74a3258a2d926973fb2701659500",
+      "sha256": "40ad32c37bab0e258f1f84f9ef5b24795f48df49008f1abc46fe3e064712b6b0",
       "symbols": [
         {
           "name": "ApiConfiguration",
@@ -35574,8 +35574,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-      "lines": 753,
-      "sha256": "86435702d9b25abf3916d47e6197062f8d99b5e61df5a9828672fcda8cc36c3b",
+      "lines": 754,
+      "sha256": "e4455a5830443025741a6074837bc03e1dc761e0ef8e5896516dee3428c587f3",
       "symbols": [
         {
           "name": "enabled",
@@ -35607,7 +35607,7 @@
         },
         {
           "name": "recordFailure",
-          "line": 586
+          "line": 587
         }
       ]
     },
@@ -36816,8 +36816,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-      "lines": 539,
-      "sha256": "015bb0a40796eae4cc8f233b8cb797bf21b3e3a35543b79e92249c8e5e11b648",
+      "lines": 542,
+      "sha256": "db47f3c2c573fbbfd81ee70b6417986ec95bb31d590066696235e03114e6dc15",
       "symbols": [
         {
           "name": "Receipt",
@@ -36841,35 +36841,35 @@
         },
         {
           "name": "age",
-          "line": 325
+          "line": 328
         },
         {
           "name": "recentContext",
-          "line": 350
+          "line": 353
         },
         {
           "name": "pendingMethods",
-          "line": 369
+          "line": 372
         },
         {
           "name": "reviewContext",
-          "line": 388
+          "line": 391
         },
         {
           "name": "reviewMethods",
-          "line": 399
+          "line": 402
         },
         {
           "name": "immediateMethods",
-          "line": 414
+          "line": 417
         },
         {
           "name": "prepare",
-          "line": 421
+          "line": 424
         },
         {
           "name": "dependenciesValid",
-          "line": 529
+          "line": 532
         }
       ]
     },
