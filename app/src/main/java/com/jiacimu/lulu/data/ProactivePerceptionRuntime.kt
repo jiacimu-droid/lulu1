@@ -1714,12 +1714,6 @@ object ProactivePerceptionRuntime {
                     .takeIf(String::isNotBlank)?.let(::appendLine)
                 runCatching { com.jiacimu.lulu.games.LuluGames.store.activeGameContext(characterId) }
                     .getOrDefault("").takeIf(String::isNotBlank)?.let(::appendLine)
-                // One shared app tool, available to both active private chats
-                // and self-initiated life turns. Reading a link never sends it.
-                if (selectedTools == null || "share_xiaohongshu" in selectedTools) {
-                    appendLine(XhsRoleShare.availableContext(characterId))
-                    appendLine("如你自己想分享真实阅读，可用 share_xiaohongshu(evidenceId,comment)，或明确选 latest=true；以实际私聊卡片送达为准。")
-                }
                 // Full gateway already includes the same live scene in compact and detailed world context.
                 // Preserve the legacy non-digital fallback; do not send a second copy for digital lives.
                 if (!digital) appendLine(DigitalWorldLiveScene.context(characterId))

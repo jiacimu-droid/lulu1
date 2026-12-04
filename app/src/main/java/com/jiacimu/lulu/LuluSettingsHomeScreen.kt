@@ -64,21 +64,9 @@ fun LuluSettingsHomeScreen(onBack: () -> Unit, startupReady: Boolean = true) {
             onBack = { page = SettingsHomePage.Home },
             onOpenCapabilities = { page = SettingsHomePage.Capabilities },
         )
-        SettingsHomePage.Integrations -> LuluIntegrationsSettingsScreen(
-            onBack = { page = SettingsHomePage.Home },
-            onOpenBrowserProbe = { page = SettingsHomePage.BrowserProbe },
-            onOpenXhsNativeReader = { page = SettingsHomePage.XhsNativeReader },
-        )
-        // A second standalone browser page used to create a competing SPA.
-        // Both "login website" and "read" now enter the SAME Activity-scoped
-        // reader. Expose its website preview for manual login/verification.
-        SettingsHomePage.BrowserProbe -> LuluXhsNativeReaderScreen(
-            onBack = { page = SettingsHomePage.Integrations },
-            initialShowWebsite = true,
-        )
-        SettingsHomePage.XhsNativeReader -> LuluXhsNativeReaderScreen(
-            onBack = { page = SettingsHomePage.Integrations },
-        )
+        // Older Activity state may still contain one of the retired page names.
+        SettingsHomePage.Integrations, SettingsHomePage.BrowserProbe, SettingsHomePage.XhsNativeReader ->
+            LuluIntegrationsSettingsScreen(onBack = { page = SettingsHomePage.Home })
         SettingsHomePage.Voice -> LuluVoiceSettingsScreen(onBack = { page = SettingsHomePage.Home })
         SettingsHomePage.Memory -> LuluMemorySettingsScreen(onBack = { page = SettingsHomePage.Home })
         SettingsHomePage.Residents -> LuluResidentManagementScreen(onBack = { page = SettingsHomePage.Home })

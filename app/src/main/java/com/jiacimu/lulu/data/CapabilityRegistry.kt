@@ -42,7 +42,7 @@ object CapabilityRegistry {
         Capability("cloud_task", "cloud", "cloud", "persistent task id; file success comes later", false),
     )
     val application = listOf("send_private_message", "send_group_message", "create_group_chat", "send_private_sticker", "send_group_sticker", "send_game_invite", "play_solo_game", "invite_duel_game", "respond_duel_invite",
-        "publish_moment", "set_phone_moments_cover", "set_social_notifications", "like_moment", "comment_moment", "send_friend_request", "respond_friend_request", "send_character_message", "write_journal", "read_self_todo", "manage_self_todo", "read_self_preface", "recall_memory", "write_desktop_widget_note", "decorate_desktop_widget", "start_study_watch", "stop_study_watch", "strict_supervision", "verify_commitment", "schedule_commitment_review", "retire_development_record", "evolve_behavior_policy", "plan_personal_activity", "reschedule_personal_activity", "cancel_personal_activity", "go_offline", "start_call", "read_book", "send_world_invite", "digital_world_action", "set_user_remark", "set_self_nickname", "favorite_user_message", "learn_topic", "self_workshop", "gig_work", "web_search", "image_search", "mcp_tool", "save_photo", "set_self_avatar", "inspect_profile_avatars", "write_phone_memo", "share_xiaohongshu")
+        "publish_moment", "set_phone_moments_cover", "set_social_notifications", "like_moment", "comment_moment", "send_friend_request", "respond_friend_request", "send_character_message", "write_journal", "read_self_todo", "manage_self_todo", "read_self_preface", "recall_memory", "write_desktop_widget_note", "decorate_desktop_widget", "start_study_watch", "stop_study_watch", "strict_supervision", "verify_commitment", "schedule_commitment_review", "retire_development_record", "evolve_behavior_policy", "plan_personal_activity", "reschedule_personal_activity", "cancel_personal_activity", "go_offline", "start_call", "read_book", "send_world_invite", "digital_world_action", "set_user_remark", "set_self_nickname", "favorite_user_message", "learn_topic", "self_workshop", "gig_work", "web_search", "image_search", "mcp_tool", "save_photo", "set_self_avatar", "inspect_profile_avatars", "write_phone_memo")
         .map { Capability(it, if (it == "digital_world_action") "world" else "app", "existing_app_policy", "existing executor persisted result", it in setOf("read_self_todo", "read_self_preface"), retired = it in setOf("write_journal", "recall_memory")) }
     val external = listOf(
         Capability(com.jiacimu.lulu.ai.JevDirections.TOOL, "analysis", "jev", "native TypeSafe response, named probabilities and actual usage; no action chosen", false),
@@ -168,7 +168,6 @@ object CapabilityRegistry {
         "go_offline" to "选择结束当前在线窗口、休息或休眠",
         "self_workshop" to "在创造工坊创作、打磨草稿或发布全屏互动小惊喜/电子信件/小游戏并发送卡片；亦可研发工具与整理记忆",
         "learn_topic" to "围绕自己的真实疑问与兴趣开展专题学习",
-        "share_xiaohongshu" to "分享已实际获得且允许分享的小红书内容",
     )
 
     internal fun decisionPurpose(tool: Capability): String = decisionPurposes[tool.name]
@@ -188,7 +187,7 @@ object CapabilityRegistry {
                 "set_self_avatar", "inspect_profile_avatars"),
             "数字世界与朋友见面" to listOf("digital_world_action", "send_world_invite"),
             "真实联网与手机操作" to listOf("web_search", "image_search", "background_phone",
-                "phone_ui", "capture_screen", "look_camera", "share_xiaohongshu", "cloud_task"),
+                "phone_ui", "capture_screen", "look_camera", "cloud_task"),
             "真实接单与费用记录" to listOf("gig_work"),
             "读书、游戏、音乐" to listOf("read_book", "play_solo_game", "send_game_invite",
                 "invite_duel_game", "respond_duel_invite", "list_media_sessions",

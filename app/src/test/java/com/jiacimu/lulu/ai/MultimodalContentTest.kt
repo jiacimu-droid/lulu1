@@ -49,10 +49,13 @@ class MultimodalContentTest {
         val old = keys.associateWith { prefs.getString(it, null) }
         try {
             val clear = prefs.edit(); keys.forEach { clear.remove(it) }; clear.commit()
-            assertNull(VisionModelService.xhsConnectionOverride(context))
+            assertFalse(VisionModelService.configuration(context).ready)
             prefs.edit().putString(VisionModelService.KEY_BASE_URL, "https://example.test/v1")
                 .putString(VisionModelService.KEY_API_KEY, "test").putString(VisionModelService.KEY_MODEL, "visual").commit()
-            assertEquals(ModelConnection("https://example.test/v1", "test", "visual"), VisionModelService.xhsConnectionOverride(context))
+            val vision = VisionModelService.configuration(context)
+            assertTrue(vision.ready)
+            assertEquals("https://example.test/v1", vision.baseUrl)
+            assertEquals("visual", vision.model)
         } finally {
             val restore = prefs.edit(); old.forEach { (key, value) -> restore.putString(key, value) }; restore.commit()
         }

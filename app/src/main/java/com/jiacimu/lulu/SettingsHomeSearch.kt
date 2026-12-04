@@ -22,8 +22,8 @@ internal val settingsHomeEntries: List<SettingsHomeEntry> = listOf(
     ),
     SettingsHomeEntry(
         "integrations", "模型与连接", "联网与扩展",
-        "阅读记录、网页和图片搜索",
-        "搜索 网页 阅读 浏览器 小红书 设备 手环 插件 网络 MCP",
+        "网页和图片搜索",
+        "搜索 网页 图片 设备 手环 插件 网络 MCP",
     ),
     SettingsHomeEntry(
         "voice", "模型与连接", "语音与音色",

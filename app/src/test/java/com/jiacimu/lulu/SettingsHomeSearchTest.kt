@@ -33,7 +33,7 @@ class SettingsHomeSearchTest {
         assertEquals(listOf("residents"), ids("NPC"))
         assertEquals(listOf("vision"), ids("图片理解"))
         assertEquals(listOf("image"), ids("图像生成"))
-        assertEquals(listOf("integrations"), ids("小红书"))
+        assertTrue(ids("小红书").isEmpty())
         assertEquals(listOf("wishes"), ids("许愿"))
         assertEquals(listOf("donate"), ids("打赏"))
     }
