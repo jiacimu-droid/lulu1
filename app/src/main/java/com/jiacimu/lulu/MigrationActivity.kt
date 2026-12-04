@@ -75,6 +75,7 @@ class MigrationActivity : ComponentActivity() {
 
     private var runtimeInitialized = false
     private val runtimeReady = androidx.compose.runtime.mutableStateOf(false)
+    private val chatDataReady = androidx.compose.runtime.mutableStateOf(false)
     private val desktopReady = androidx.compose.runtime.mutableStateOf(false)
     private val diagnosticsReady = androidx.compose.runtime.mutableStateOf(false)
     /**
@@ -206,6 +207,7 @@ class MigrationActivity : ComponentActivity() {
                     incomingSharedNote = incomingSharedNote.value,
                     onSharedNoteHandled = { incomingSharedNote.value = null },
                     startupReady = runtimeReady.value,
+                    chatDataReady = chatDataReady.value,
                     diagnosticsReady = diagnosticsReady.value,
                 )
                 if (runtimeReady.value) ProactiveIncomingCallOverlay()
@@ -230,6 +232,7 @@ class MigrationActivity : ComponentActivity() {
         StartupFailureRecovery.stage("原始时间线与人物配置")
         SharedExperienceTimeline.initialize(appContext)
         MigratedDomainStores.initialize(appContext)
+        withContext(Dispatchers.Main) { chatDataReady.value = true }
         CharacterIdentityStore.initialize(appContext)
         DigitalWorldStore.initialize(appContext)
         MomentsStore.initialize(appContext)
@@ -323,6 +326,7 @@ class MigrationActivity : ComponentActivity() {
             withContext(Dispatchers.Main) {
                 runtimeInitialized = false
                 runtimeReady.value = false
+                chatDataReady.value = false
                 diagnosticsReady.value = false
                 desktopReady.value = false
                 // Keep all existing stores intact when the new version fails.

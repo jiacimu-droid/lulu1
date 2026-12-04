@@ -447,7 +447,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 260
+        "line": 219
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicObjectiveGuide.kt",
@@ -699,7 +699,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 364
+        "line": 322
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
@@ -2567,7 +2567,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-        "line": 167
+        "line": 160
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEvidenceSelection.kt",
@@ -3049,7 +3049,7 @@
     "send": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DCallStage.kt",
-        "line": 219
+        "line": 218
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentSocialMailbox.kt",
@@ -3075,13 +3075,13 @@
     "angles": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DCallStage.kt",
-        "line": 463
+        "line": 444
       }
     ],
     "faceValues": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DCallStage.kt",
-        "line": 468
+        "line": 449
       }
     ],
     "Capture": [
@@ -3771,15 +3771,15 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 98
+        "line": 90
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 160
+        "line": 122
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 245
+        "line": 207
       }
     ],
     "boundedBody": [
@@ -7443,7 +7443,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 78
+        "line": 70
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseSurvivalApp.kt",
@@ -7957,7 +7957,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-        "line": 107
+        "line": 103
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/InMemoryRepositories.kt",
@@ -13083,13 +13083,13 @@
     "strongest": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-        "line": 162
+        "line": 155
       }
     ],
     "toJson": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 26
+        "line": 24
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandTeamInbox.kt",
@@ -13107,7 +13107,7 @@
     "fromJson": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 39
+        "line": 35
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandTeamInbox.kt",
@@ -13125,67 +13125,67 @@
     "stat": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 42
+        "line": 38
       }
     ],
     "fresh": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 73
+        "line": 65
       }
     ],
     "approach": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 99
+        "line": 91
       }
     ],
     "applyWorldActivity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 153
+        "line": 115
       }
     ],
     "afterFood": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 199
+        "line": 161
       }
     ],
     "appetitePrompt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 210
+        "line": 172
       }
     ],
     "level": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 219
+        "line": 181
       }
     ],
     "afterExploration": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 228
+        "line": 190
       }
     ],
     "afterMeaningfulInteraction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 235
+        "line": 197
       }
     ],
     "endWorldActivity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 256
+        "line": 215
       }
     ],
     "number": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 262
+        "line": 221
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheater.kt",
@@ -13195,43 +13195,43 @@
     "storedOrFresh": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 289
+        "line": 247
       }
     ],
     "sensorySnapshot": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 299
+        "line": 257
       }
     ],
     "onPresenceSleep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 320
+        "line": 278
       }
     ],
     "onPresenceWake": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 331
+        "line": 289
       }
     ],
     "onFoodConsumed": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 380
+        "line": 338
       }
     ],
     "onWorldActivity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 411
+        "line": 369
       }
     ],
     "onWorldActivityEnded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 421
+        "line": 379
       }
     ],
     "listProjects": [
@@ -29669,7 +29669,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterSettingsScreenV2.kt",
       "lines": 787,
-      "sha256": "88ec4ae1c48665a0b6e0ee009e1b7373c6b00b6be3edb0c8aa4ad6d4f2fc16b4",
+      "sha256": "b152042a27ef2b783fbc901722e13fa4a61e53ceb18af1cc30e2865ef204e01e",
       "symbols": [
         {
           "name": "CharacterSettingsScreenV2",
@@ -30922,20 +30922,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DCallStage.kt",
-      "lines": 996,
-      "sha256": "e4a83d06aa35f10fa1a9bfcebdf281a2acf8106a7e5843ec007103bb9ad7b71d",
+      "lines": 977,
+      "sha256": "d2196c84d847d468737b1ac46047d43a8358d6b2d2e211d36bdc7218ac8eba72",
       "symbols": [
         {
           "name": "send",
-          "line": 219
+          "line": 218
         },
         {
           "name": "angles",
-          "line": 463
+          "line": 444
         },
         {
           "name": "faceValues",
-          "line": 468
+          "line": 449
         }
       ]
     },
@@ -35195,7 +35195,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
       "lines": 754,
-      "sha256": "d116f3c274d9bc7bf7bcf39c48cbefd7cc4875baf550a78c7dc09ca07fed4337",
+      "sha256": "33f5b27768dbec8c08b398616066c386f43e0633e91b0db078de0398c69bcb57",
       "symbols": [
         {
           "name": "enabled",
@@ -36974,7 +36974,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
       "lines": 848,
-      "sha256": "1d39c503b702ab668b8bb025a89fa17909ee32c4ae2a40d5059d82e1ace322fb",
+      "sha256": "4711192674661347b931dea525f3eb97fee747dfe35330a92d8ae1f358790b7d",
       "symbols": [
         {
           "name": "CharacterLifeStore",
@@ -37546,7 +37546,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPersonalityArchitecture.kt",
       "lines": 138,
-      "sha256": "769939c9fa780ec0669365fb25425a4a6c963fa4be2c8c1fbe6c834574e2e165",
+      "sha256": "ab22e1f060c5fbb4a73ccc784cb6cf948c3e551ea153b318f4b571fbd148897e",
       "symbols": [
         {
           "name": "promptSection",
@@ -37987,7 +37987,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterUnfinishedActionContext.kt",
       "lines": 173,
-      "sha256": "9faa233b2205f0efe378a95cf9ca448731453e0f782118cb34a5d7ec1a7e15eb",
+      "sha256": "2445de8699283283b478f0b775aec61ad3f185f9c7bbe8c42ee5d95134ceae8d",
       "symbols": [
         {
           "name": "Cue",
@@ -39198,8 +39198,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-      "lines": 220,
-      "sha256": "315b61335a281a5d74a8699b7faaab4d87d2f2093593a758d696e3e0a5369471",
+      "lines": 218,
+      "sha256": "d8e9af3948f39cac62e306b133f34199c0b80e4f57611a926c445cf04b9ad72a",
       "symbols": [
         {
           "name": "promptSection",
@@ -39949,8 +39949,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-      "lines": 174,
-      "sha256": "578fbd75397be611e8bdff7ea35570e2e4c135fbbcb409c8dcab6bc6628b7d95",
+      "lines": 167,
+      "sha256": "264d1b5a565d011c0a7ff4b0588fcf02f482ad777b67af7a8349c3c1441fdb8b",
       "symbols": [
         {
           "name": "displayValue",
@@ -39958,126 +39958,126 @@
         },
         {
           "name": "snapshot",
-          "line": 107
+          "line": 103
         },
         {
           "name": "strongest",
-          "line": 162
+          "line": 155
         },
         {
           "name": "render",
-          "line": 167
+          "line": 160
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-      "lines": 429,
-      "sha256": "54b87a6583f7771e71d7d41577e61757b00a80251bd85267b78ea737575f63b4",
+      "lines": 387,
+      "sha256": "c29fde12a30f3abd3e9783a383b261149ae8285ed4247025c8509514b7c7d937",
       "symbols": [
         {
           "name": "toJson",
-          "line": 26
+          "line": 24
         },
         {
           "name": "fromJson",
-          "line": 39
+          "line": 35
         },
         {
           "name": "stat",
-          "line": 42
+          "line": 38
         },
         {
           "name": "fresh",
-          "line": 73
+          "line": 65
         },
         {
           "name": "advance",
-          "line": 78
+          "line": 70
         },
         {
           "name": "bounded",
-          "line": 98
+          "line": 90
         },
         {
           "name": "approach",
-          "line": 99
+          "line": 91
         },
         {
           "name": "applyWorldActivity",
-          "line": 153
+          "line": 115
         },
         {
           "name": "bounded",
-          "line": 160
+          "line": 122
         },
         {
           "name": "afterFood",
-          "line": 199
+          "line": 161
         },
         {
           "name": "appetitePrompt",
-          "line": 210
+          "line": 172
         },
         {
           "name": "level",
-          "line": 219
+          "line": 181
         },
         {
           "name": "afterExploration",
-          "line": 228
+          "line": 190
         },
         {
           "name": "afterMeaningfulInteraction",
-          "line": 235
+          "line": 197
         },
         {
           "name": "bounded",
-          "line": 245
+          "line": 207
         },
         {
           "name": "endWorldActivity",
-          "line": 256
+          "line": 215
         },
         {
           "name": "prompt",
-          "line": 260
+          "line": 219
         },
         {
           "name": "number",
-          "line": 262
+          "line": 221
         },
         {
           "name": "storedOrFresh",
-          "line": 289
+          "line": 247
         },
         {
           "name": "sensorySnapshot",
-          "line": 299
+          "line": 257
         },
         {
           "name": "onPresenceSleep",
-          "line": 320
+          "line": 278
         },
         {
           "name": "onPresenceWake",
-          "line": 331
+          "line": 289
         },
         {
           "name": "context",
-          "line": 364
+          "line": 322
         },
         {
           "name": "onFoodConsumed",
-          "line": 380
+          "line": 338
         },
         {
           "name": "onWorldActivity",
-          "line": 411
+          "line": 369
         },
         {
           "name": "onWorldActivityEnded",
-          "line": 421
+          "line": 379
         }
       ]
     },
@@ -42644,7 +42644,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
       "lines": 321,
-      "sha256": "ba183a0dc26df3b2252db26ee06fc0cdf37e5fd248c5acb29783e0f1cc7040e2",
+      "sha256": "09063ff8fb5a09d5c96e7241f45955d4a41ff7db72f5619f02f7db150832e48c",
       "symbols": [
         {
           "name": "offered",
@@ -42737,7 +42737,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt",
       "lines": 185,
-      "sha256": "582252a3bc0920201035c87af44c3e2e11c5d4356503af111cb734cf77bc01c2",
+      "sha256": "27f5821d285fb657e295e7c19fefda8075526c36aea67f57c3bd48095481b654",
       "symbols": [
         {
           "name": "PerceptionIntervalUnit",
@@ -43533,8 +43533,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyRoutine.kt",
-      "lines": 205,
-      "sha256": "87cdd0d7c1c1d374fb1d8402ae085a3ebe62ccc8360dfee5f71bbe0874c618ab",
+      "lines": 204,
+      "sha256": "d8630f41d27a405612fe1a76b7e413986784424618a084f09bdc7e08293e2ed0",
       "symbols": [
         {
           "name": "plan",
@@ -56341,7 +56341,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
       "lines": 120,
-      "sha256": "bbeaf009ed1c7d526210314a9830445be3bbb6a7530ec91e4632cc2faf20245b",
+      "sha256": "26629e3d52f8c7721106a1a0eaaba9e5a04422a79ce290249571717c7ec90200",
       "symbols": [
         {
           "name": "DriveStateTest",
@@ -56391,8 +56391,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/EmbodiedBodyPhysicsTest.kt",
-      "lines": 387,
-      "sha256": "cd8071a2807d2ce09bf39d7bb258ba0913df96cfae8ba7fc51c0b2f549792a98",
+      "lines": 365,
+      "sha256": "759dc4fa2ca417be4008ca336d62df3d8422c45d16395d41bdcd677c60f80af5",
       "symbols": [
         {
           "name": "EmbodiedBodyPhysicsTest",

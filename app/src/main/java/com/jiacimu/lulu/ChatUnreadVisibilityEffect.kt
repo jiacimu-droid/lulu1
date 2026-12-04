@@ -16,6 +16,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.jiacimu.lulu.data.ChatUnreadStore
 import com.jiacimu.lulu.data.MigratedDomainStores
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Marks a conversation read only when its detail route is truly on screen and the Activity is
@@ -35,14 +37,14 @@ internal fun ChatUnreadVisibilityEffect(
     }
 
     LaunchedEffect(context) {
-        ChatUnreadStore.initialize(context)
-        // Migration baseline: preserve the user's current inbox state when the feature first appears,
-        // rather than marking years of existing conversation history unread.
-        MigratedDomainStores.chat.conversations.value.forEach { conversation ->
-            ChatUnreadStore.ensureBaseline(
-                conversationId = conversation.id,
-                messages = MigratedDomainStores.chat.messages(conversation.id).value,
-            )
+        withContext(Dispatchers.IO) {
+            ChatUnreadStore.initialize(context)
+            MigratedDomainStores.chat.conversations.value.forEach { conversation ->
+                ChatUnreadStore.ensureBaseline(
+                    conversationId = conversation.id,
+                    messages = MigratedDomainStores.chat.messages(conversation.id).value,
+                )
+            }
         }
     }
 
@@ -69,9 +71,12 @@ internal fun ChatUnreadVisibilityEffect(
         messages.lastOrNull()?.id,
     ) {
         if (routeVisible && activityResumed) {
-            ChatUnreadStore.markRead(conversationId, messages)
-            // Keep the legacy persisted counter clear for backwards compatibility with older UI.
-            MigratedDomainStores.chat.markConversationRead(conversationId)
+            val viewedMessages = messages
+            withContext(Dispatchers.IO) {
+                ChatUnreadStore.initialize(context)
+                ChatUnreadStore.markRead(conversationId, viewedMessages)
+                MigratedDomainStores.chat.markConversationRead(conversationId)
+            }
         }
     }
 }
