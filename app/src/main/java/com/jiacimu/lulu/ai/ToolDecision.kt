@@ -260,12 +260,12 @@ internal object ToolDecision {
     // Semantic affordances, not fixed personality-to-action weights or a second motive store.
     internal val motiveQuestions = linkedMapOf(
         "body" to MotiveQuestion("吃喝与生活舒适", "按模拟身体的食欲、饮水欲、舒适和实际库存、余额，眼下是否值得考虑生活照料？", setOf("digital_world_action")),
-        "rest" to MotiveQuestion("休息与独处", "按实际精力、睡眠压力、个人偏好和现场活动判断是否值得考虑休息或独处；系统在线窗口结束或夜间时间本身不代表困倦，也不代表应下线。", setOf("digital_world_action", "plan_personal_activity")),
+        "rest" to MotiveQuestion("休息与独处", "按生活习惯、个人意愿、当天活动与责任判断是否想睡觉、独处或暂时待机；无精力或睡意数值，不因时间强制下线。", setOf("digital_world_action", "plan_personal_activity")),
         "explore" to MotiveQuestion("探索与好奇", "按单调感、已有兴趣、未解问题与最近真实活动，是否值得尝试新体验或进一步了解某事？", setOf("web_search", "image_search", "read_book", "background_phone", "digital_world_action", "learn_topic")),
         "share" to MotiveQuestion("分享与表达", "是否有真实未分享经历、具体感受或观点，结合性格和可见关系，值得考虑表达、分享或私人整理？", setOf("publish_moment", "send_private_message", "send_character_message", "send_group_message", "write_phone_memo")),
         "affiliation" to MotiveQuestion("亲近与共同生活", "结合真实关系、近来互动及本人偏好，是否值得考虑主动联系、陪伴或相约？不是把沉默推断成对方有事。", setOf("send_private_message", "start_call", "send_world_invite", "send_character_message", "send_group_message", "send_game_invite")),
         "care" to MotiveQuestion("关照与责任", "依据最新原话及互动、本人关系与人格、已知近况及未解事情，是否值得关注对方的感受、处境或后续需要？即使此前没有挂心、对方没有明确请求，也应考虑尚未形成的新关切、本人是否会想到后续需要；区分关照的注意方向、已接受的长期义务与当前想实现的结果；不要假定对方真实心情。若已有约定结果目标，比较剩余时间、真实尝试与效果，考虑其他已授权的可逆监督办法及结束/调整现有监督的需要；单纯发言不等于目标达成。是否联系、核实或安排由本人决定。", setOf("verify_commitment", "schedule_commitment_review", "plan_personal_activity", "start_study_watch", "stop_study_watch", "strict_supervision", "create_alarm", "capture_screen", "look_camera", "start_call", "read_self_todo", "manage_self_todo", "read_self_preface")),
-        "play" to MotiveQuestion("玩乐与审美", "按兴趣、精力、近期体验，是否值得考虑游戏、音乐、美感或娱乐？", setOf("play_solo_game", "send_game_invite", "invite_duel_game", "control_music", "sing_song", "play_saved_song", "digital_world_action")),
+        "play" to MotiveQuestion("玩乐与审美", "按兴趣、个人意愿、近期体验，是否值得考虑游戏、音乐、美感或娱乐？", setOf("play_solo_game", "send_game_invite", "invite_duel_game", "control_music", "sing_song", "play_saved_song", "digital_world_action")),
         "create" to MotiveQuestion("创造", "结合最新用户请求（包括做互动小惊喜、在创造工坊打磨草稿或发作品卡片）、本人灵感、兴趣、实际需求和近期创作回执，是否值得展开作品创作/打磨/发送或设计有用工具的能力？区分实际制作与口头承诺。", setOf("self_workshop", "sing_song", "decorate_desktop_widget", "write_desktop_widget_note", "write_phone_memo")),
         "give" to MotiveQuestion("赠予", "结合真实关系、已知喜好、已有赠予愿望、余额库存及之前送达或反馈，是否值得考虑准备礼物、虚拟数字币转账或表达心意？结合最新请求，不等于应该消费。", setOf("digital_world_action", "sing_song", "self_workshop", "send_private_message", "plan_personal_activity")),
         "collect" to MotiveQuestion("收藏", "是否有本人真正珍惜的已见物品、图片或原话，且尚未收藏或有新整理意图？结合审美和真实来源。", setOf("favorite_user_message", "save_photo", "digital_world_action", "write_phone_memo")),

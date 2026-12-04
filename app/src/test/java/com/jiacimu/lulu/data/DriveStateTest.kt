@@ -110,7 +110,7 @@ class DriveStateTest {
         val missing = snapshot.first { it.kind == DriveKind.AFFILIATION }
         assertFalse(missing.evidenceKnown)
         assertEquals("未知", missing.displayValue())
-        assertEquals(0.65, snapshot.first { it.kind == DriveKind.REST }.value, 0.0001)
+        assertFalse(snapshot.any { it.kind == DriveKind.REST })
         assertEquals(DriveKind.CREATION, DriveState.strongest(snapshot)?.kind)
         assertTrue(DriveState.render(snapshot).contains("本人想画画"))
         assertFalse(DriveState.render(snapshot).contains("亲近（100/100）"))

@@ -69,7 +69,7 @@ val recentInteractions: Int = 0,
 /** Current hour in Shanghai time, 0..23. */
 val shanghaiHour: Int = 12,
 val authoredDrives: List<DriveReading> = emptyList(),
-/** Legacy bodily fields kept optional for call-site compatibility. */
+/** Retired legacy inputs; ignored, kept for compatibility only. */
 val energy: Double? = null,
 val sleepPressure: Double? = null,
 /** Human appetite, thirst and sharing desires (0..100). */
@@ -100,10 +100,6 @@ private fun gapValue(gapHours: Long, saturationHours: Long): Double =
 
 private fun countValue(count: Int, saturationCount: Int): Double =
 (count.toDouble() / saturationCount.toDouble()).coerceIn(0.0, 1.0)
-
-private fun restValue(input: DriveInput): Double =
-listOfNotNull(input.sleepPressure?.let { it / 100.0 },
-    input.energy?.let { (100.0 - it) / 100.0 }).maxOrNull()?.coerceIn(0.0, 1.0) ?: 0.0
 
 fun snapshot(input: DriveInput): List<DriveReading> {
 val base = listOfNotNull(
@@ -145,9 +141,6 @@ DriveKind.CARE,
 countValue(input.openItems, 5),
 "当前挂心/动机链与未完事项共${input.openItems}件",
 ),
-    if (input.energy != null || input.sleepPressure != null)
-        DriveReading(DriveKind.REST, restValue(input), "数字身体精力与睡意线索；本人决定是否休息")
-    else null,
 )
 val authored = input.authoredDrives.filter { it.evidenceKnown && it.value.isFinite() && it.value in 0.0..1.0 }
     .distinctBy { it.kind }

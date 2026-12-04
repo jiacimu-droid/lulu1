@@ -35,19 +35,21 @@ class EmbodiedBodyPhysicsTest {
         assertEquals(sip, EmbodiedBodyPhysics.afterFood(sip, "牛奶", 1.0, sip.lastAt.minusSeconds(1)))
     }
 
-    @Test fun standbyDoesNotMakeARestedRoleTiredByClockAlone() {
+    @Test fun standbyDoesNotCreateEnergyOrSleepPressure() {
         val at = Instant.parse("2026-10-26T12:00:00Z")
-        val before = EmbodiedBodySnapshot(lastAt = at, energy = 90.0, sleepPressure = 8.0, recoveryMode = "offline_sleep")
+        val before = EmbodiedBodySnapshot(lastAt = at, recoveryMode = "offline_sleep")
         val after = advance(before, at.plusSeconds(10 * 3600))
-        assertTrue(after.energy >= before.energy)
-        assertTrue(after.sleepPressure <= before.sleepPressure)
+        assertFalse(after.toJson().has("energy"))
+        assertFalse(after.toJson().has("sleepPressure"))
+        assertEquals("offline_sleep", after.recoveryMode)
     }
 
     @Test fun timePassageChangesDigitalSensationWithoutInventingActivity() {
         val original = EmbodiedBodyPhysics.fresh(start)
         val later = advance(original, start.plusSeconds(8 * 3600))
-        assertTrue(later.energy < original.energy)
-        assertTrue(later.sleepPressure > original.sleepPressure)
+        assertTrue(later.boredom > original.boredom)
+        assertFalse(later.toJson().has("energy"))
+        assertFalse(later.toJson().has("sleepPressure"))
         assertTrue(later.recoveryMode.isBlank())
         assertEquals(later, advance(later, start.plusSeconds(8 * 3600)))
     }
@@ -63,9 +65,9 @@ class EmbodiedBodyPhysicsTest {
                 projected, "cafe_consume_coffee", projected.lastAt, null)
             assertFalse(consumed.toJson().has("hunger"))
             assertFalse(consumed.toJson().has("thirst"))
-            assertEquals(4, consumed.toJson().getInt("schemaVersion"))
-            assertEquals(56.0, loaded.energy, 0.001)
-            assertTrue(consumed.energy < loaded.energy)
+            assertFalse(consumed.toJson().has("energy"))
+            assertFalse(consumed.toJson().has("sleepPressure"))
+            assertEquals(5, consumed.toJson().getInt("schemaVersion"))
             assertTrue(consumed.comfort > projected.comfort)
             assertFalse(EmbodiedBodyPhysics.prompt(consumed).contains("饥饿"))
             assertFalse(EmbodiedBodyPhysics.prompt(consumed).contains("口渴"))
@@ -79,8 +81,6 @@ class EmbodiedBodyPhysicsTest {
         val started = EmbodiedBodyPhysics.applyWorldActivity(before, "nap",
             start.plusSeconds(8 * 3600), start.plusSeconds(8 * 3600 + 45 * 60))
         val settled = advance(started, start.plusSeconds(10 * 3600))
-        assertTrue(settled.energy > before.energy)
-        assertTrue(settled.sleepPressure < before.sleepPressure)
         assertEquals("", settled.recoveryMode)
         assertNull(settled.recoveryUntil)
     }
@@ -126,23 +126,20 @@ class EmbodiedBodyPhysicsTest {
         assertNull(stopped.recoveryUntil)
         assertEquals(stopped, advance(stopped, start.minusSeconds(7200)))
         val later = advance(stopped, start.plusSeconds(3 * 3600))
-        assertTrue(later.energy < stopped.energy)
+        assertTrue(later.recoveryMode.isBlank())
+        assertFalse(later.toJson().has("energy"))
     }
 
-    @Test fun offlineSleepRecoversUntilActualWakeAndNeverDoubleCountsAfterResume() {
+    @Test fun offlineStandbyPersistsUntilActualWake() {
         val bedtime = start.plusSeconds(3600)
         val awake = advance(EmbodiedBodyPhysics.fresh(start), bedtime)
         val sleeping = awake.copy(recoveryMode = "offline_sleep", recoveryUntil = null)
         val twoHours = advance(sleeping, bedtime.plusSeconds(7200))
-        assertTrue("Daytime standby must not refill every short wake to full", twoHours.energy in 60.0..85.0)
-        assertTrue(twoHours.sleepPressure in 20.0..50.0)
         assertEquals("offline_sleep", twoHours.recoveryMode)
         val restored = EmbodiedBodySnapshot.fromJson(twoHours.toJson())
         assertEquals(twoHours, restored)
         val resumed = restored!!.copy(recoveryMode = "", recoveryUntil = null)
         val later = advance(resumed, bedtime.plusSeconds(10800))
-        assertTrue(later.energy < resumed.energy)
-        assertTrue(later.sleepPressure > resumed.sleepPressure)
         assertEquals(later, advance(later, later.lastAt))
     }
 
@@ -183,13 +180,11 @@ class EmbodiedBodyPhysicsTest {
         assertEquals(14.0, EmbodiedBodySnapshot.fromJson(legacy)!!.boredom, 0.001)
     }
 
-    @Test fun offlineRecoveryRestoresEnergyWithoutWipingNeedForNovelty() {
+    @Test fun offlineStandbyPreservesNeedForNovelty() {
         val awake = EmbodiedBodyPhysics.fresh(start).copy(
-            energy = 24.0, sleepPressure = 68.0, boredom = 28.0)
+            boredom = 28.0)
         val sleeping = awake.copy(recoveryMode = "offline_sleep")
         val later = advance(sleeping, start.plusSeconds(8 * 3600))
-        assertTrue(later.energy > awake.energy)
-        assertTrue(later.sleepPressure < awake.sleepPressure)
         assertTrue("A sleeping role still has its own independent curiosity",
             later.boredom > awake.boredom)
         assertTrue(later.boredom < 100.0)
@@ -214,8 +209,6 @@ class EmbodiedBodyPhysicsTest {
         assertTrue(twoHours.boredom in 35.0..42.0)
         assertTrue(fourHours.boredom in 57.0..66.0)
         assertTrue(sixHours.boredom in 80.0..90.0)
-        assertTrue(sixHours.energy in 25.0..40.0)
-        assertTrue(sixHours.sleepPressure in 65.0..80.0)
         assertTrue(sixHours.comfort < fresh.comfort)
         assertEquals(sixHours, advance(sixHours, sixHours.lastAt))
     }
@@ -235,17 +228,13 @@ class EmbodiedBodyPhysicsTest {
         val verifiedResearch = EmbodiedBodyPhysics.afterExploration(fresh, start)
         assertTrue(shortWalk.boredom < fresh.boredom)
         assertTrue(verifiedResearch.boredom < shortWalk.boredom)
-        assertEquals(fresh.energy, verifiedResearch.energy, 0.001)
     }
 
-    @Test fun overnightSleepRecoversWithoutFabricatingFoodOrClearingCuriosity() {
+    @Test fun overnightSleepPreservesCuriosity() {
         val nightStart = Instant.parse("2026-10-21T23:00:00Z")
         val tired = EmbodiedBodyPhysics.fresh(nightStart).copy(
-            energy = 20.0, sleepPressure = 80.0,
             boredom = 68.0, recoveryMode = "offline_sleep")
         val morning = advance(tired, nightStart.plusSeconds(8 * 3600))
-        assertTrue(morning.energy >= 90.0)
-        assertTrue(morning.sleepPressure < 10.0)
         assertTrue(morning.boredom >= tired.boredom)
         assertTrue(morning.boredom < 75.0)
         assertEquals("offline_sleep", morning.recoveryMode)
@@ -257,10 +246,10 @@ class EmbodiedBodyPhysicsTest {
         assertEquals(morning, EmbodiedBodySnapshot.fromJson(morning.toJson()))
     }
 
-    @Test fun twoHourlyFifteenMinuteWakesRetainADayRhythmInsteadOfAlwaysRefilling() {
+    @Test fun twoHourlyWakesRetainCuriosity() {
         val morning = Instant.parse("2026-10-22T08:00:00Z")
         // Start a rested morning above the circadian standby level.
-        var body = EmbodiedBodyPhysics.fresh(morning).copy(energy = 90.0, sleepPressure = 8.0)
+        var body = EmbodiedBodyPhysics.fresh(morning)
         val wakes = mutableListOf<EmbodiedBodySnapshot>()
         repeat(7) {
             body = advance(body, body.lastAt.plusSeconds(15 * 60))
@@ -269,33 +258,25 @@ class EmbodiedBodyPhysicsTest {
                 .copy(recoveryMode = "")
             wakes += body
         }
-        assertTrue(wakes.all { it.energy in 45.0..90.0 })
-        assertTrue(wakes.first().energy - wakes.last().energy > 10.0)
-        assertTrue(wakes.last().sleepPressure > wakes.first().sleepPressure + 10.0)
         assertTrue(wakes[1].boredom > 35.0)
         val reloaded = EmbodiedBodySnapshot.fromJson(body.toJson())!!
         assertEquals(body, advance(reloaded, body.lastAt))
     }
 
-    @Test fun variedShortWakeWindowsStillAccumulateCuriosityWithoutFullEnergyResets() {
+    @Test fun variedShortWakeWindowsStillAccumulateCuriosity() {
         // 90-minute/20-minute and 120-minute/15-minute leases must both
         // produce a real day of curiosity without pretending standby is deep sleep.
         val morning = Instant.parse("2026-10-22T08:00:00Z")
         listOf(90L to 20L, 120L to 15L).forEach { (cycle, awakeMinutes) ->
             var body = EmbodiedBodyPhysics.fresh(morning)
-            val energies = mutableListOf<Double>()
             repeat((12 * 60 / cycle).toInt()) { index ->
                 val from = morning.plusSeconds(index * cycle * 60)
                 body = advance(body, from).copy(recoveryMode = "")
-                energies += body.energy
                 body = advance(body, from.plusSeconds(awakeMinutes * 60))
                     .copy(recoveryMode = "offline_sleep")
             }
             val day = advance(body, morning.plusSeconds(12 * 3600))
             assertTrue("Curiosity should become actionable even with sparse wakes", day.boredom >= 72.0)
-            assertTrue("A short lease cannot reset to perfect energy", energies.drop(2).any { it < 75.0 })
-            assertTrue(day.energy in 45.0..90.0)
-            assertTrue(day.sleepPressure in 20.0..65.0)
         }
     }
 
@@ -326,14 +307,12 @@ class EmbodiedBodyPhysicsTest {
 
     @Test fun standbyProjectionIsStableAcrossRefreshesLocalMidnightAndDst() {
         val begin = Instant.parse("2026-10-21T21:35:00Z")
-        val body = EmbodiedBodyPhysics.fresh(begin).copy(energy = 45.0,
-            boredom = 25.0, recoveryMode = "offline_sleep")
+        val body = EmbodiedBodyPhysics.fresh(begin).copy(boredom = 25.0, recoveryMode = "offline_sleep")
         val end = begin.plusSeconds(13 * 3600)
         val once = advance(body, end)
         var frequent = body
         repeat(52) { frequent = advance(frequent, begin.plusSeconds((it + 1) * 15 * 60L)) }
-        listOf(once.energy to frequent.energy, once.sleepPressure to frequent.sleepPressure,
-            once.boredom to frequent.boredom, once.comfort to frequent.comfort).forEach {
+        listOf(once.boredom to frequent.boredom, once.comfort to frequent.comfort).forEach {
             assertEquals(it.first, it.second, 0.000001)
         }
         val dstStart = Instant.parse("2026-11-01T04:30:00Z")
@@ -344,8 +323,8 @@ class EmbodiedBodyPhysicsTest {
         var dstSteps = dstBody
         repeat(20) { dstSteps = EmbodiedBodyPhysics.advance(dstSteps,
             dstStart.plusSeconds((it + 1) * 15 * 60L), ny) }
-        assertEquals(dstOnce.energy, dstSteps.energy, 0.000001)
-        assertTrue(dstOnce.energy in 0.0..100.0)
+        assertEquals(dstOnce.boredom, dstSteps.boredom, 0.000001)
+        assertEquals(dstOnce.comfort, dstSteps.comfort, 0.000001)
     }
 
     @Test fun outdoorTemperatureIsSimulationNotInventedRealWorldWeather() {
@@ -365,8 +344,8 @@ class EmbodiedBodyPhysicsTest {
             .put("sleepPressure", -30)
             .put("hunger", 900).put("thirst", "NaN"))
         assertNotNull(recovered)
-        assertEquals(100.0, recovered!!.energy, 0.001)
-        assertEquals(0.0, recovered.sleepPressure, 0.001)
+        assertFalse(recovered!!.toJson().has("energy"))
+        assertFalse(recovered.toJson().has("sleepPressure"))
         assertFalse(recovered.toJson().has("hunger"))
         assertFalse(recovered.toJson().has("thirst"))
         assertNull(EmbodiedBodySnapshot.fromJson(org.json.JSONObject()))
@@ -376,7 +355,6 @@ class EmbodiedBodyPhysicsTest {
         val before = advance(EmbodiedBodyPhysics.fresh(start), start.plusSeconds(3 * 3600))
         val warm = EmbodiedBodyPhysics.afterMeaningfulInteraction(before, before.lastAt, intensity = 0.8, valence = 0.7)
         assertTrue(warm.boredom < before.boredom)
-        assertTrue(warm.energy < before.energy)
         assertTrue(warm.comfort > before.comfort)
 
         val strained = EmbodiedBodyPhysics.afterMeaningfulInteraction(before, before.lastAt, intensity = 0.8, valence = -0.8)

@@ -12,8 +12,6 @@ import org.json.JSONObject
  */
 internal data class EmbodiedBodySnapshot(
     val lastAt: Instant,
-    val energy: Double = 78.0,
-    val sleepPressure: Double = 22.0,
     val comfort: Double = 78.0,
     /** Simulated desire for novelty; not an emotional diagnosis or a command. */
     val boredom: Double = 14.0,
@@ -24,12 +22,10 @@ internal data class EmbodiedBodySnapshot(
     val recoveryUntil: Instant? = null,
 ) {
     fun toJson(): JSONObject = JSONObject()
-        .put("schemaVersion", 4)
+        .put("schemaVersion", 5)
         .put("foodWant", foodWant)
         .put("drinkWant", drinkWant)
         .put("lastAt", lastAt.toString())
-        .put("energy", energy)
-        .put("sleepPressure", sleepPressure)
         .put("comfort", comfort)
         .put("boredom", boredom)
         .put("recoveryMode", recoveryMode)
@@ -43,8 +39,6 @@ internal data class EmbodiedBodySnapshot(
                 value.optDouble(key, fallback).takeIf(Double::isFinite)?.coerceIn(0.0, 100.0) ?: fallback
             return EmbodiedBodySnapshot(
                 lastAt = last,
-                energy = stat("energy", 78.0),
-                sleepPressure = stat("sleepPressure", 22.0),
                 comfort = stat("comfort", 78.0),
                 boredom = stat("boredom", 14.0),
                 foodWant = stat("foodWant", 32.0),
@@ -66,8 +60,6 @@ internal object EmbodiedBodyPhysics {
     // novelty can change the person's attention without creating food obligations.
     // Pure elapsed-time projection means refresh frequency never changes the rate.
     // Short waking windows must preserve the ongoing lived-day rhythm across standby.
-    private const val AWAKE_ENERGY_DRAIN_PER_HOUR = 8.0
-    private const val AWAKE_SLEEP_PRESSURE_PER_HOUR = 8.5
     private const val AWAKE_COMFORT_DRAIN_PER_HOUR = 2.0
     private const val AWAKE_MONOTONY_PER_HOUR = 12.0
 
@@ -98,36 +90,6 @@ internal object EmbodiedBodyPhysics {
             fun bounded(n: Double) = n.coerceIn(0.0, 100.0)
             fun approach(value: Double, target: Double, rate: Double) =
                 target + (value - target) * kotlin.math.exp(-rate * hours)
-            // A sparse online lease is a resource policy, not 22 hours of restorative sleep.
-            // Daytime standby approaches a circadian level instead of refilling to 100.
-            val energyTarget = when (local.hour) {
-                in 0..6, 23 -> 94.0
-                in 7..10 -> 82.0
-                in 11..16 -> 78.0
-                in 17..21 -> 76.0
-                else -> 76.0
-            }
-            val pressureTarget = when (local.hour) {
-                in 0..6, 23 -> 8.0
-                in 7..10 -> 20.0
-                in 11..16 -> 24.0
-                in 17..21 -> 26.0
-                else -> 26.0
-            }
-            val energy = when {
-                standby -> maxOf(state.energy, approach(state.energy, energyTarget, if (night) 0.65 else 0.24))
-                mode == "sleep" -> state.energy + 12.5 * hours
-                mode == "nap" -> state.energy + 17.0 * hours
-                resting -> state.energy + 5.0 * hours
-                else -> state.energy - AWAKE_ENERGY_DRAIN_PER_HOUR * hours
-            }
-            val pressure = when {
-                standby -> minOf(state.sleepPressure, approach(state.sleepPressure, pressureTarget, if (night) 0.65 else 0.24))
-                mode == "sleep" -> state.sleepPressure - 15.0 * hours
-                mode == "nap" -> state.sleepPressure - 19.0 * hours
-                resting -> state.sleepPressure - 5.0 * hours
-                else -> state.sleepPressure + AWAKE_SLEEP_PRESSURE_PER_HOUR * hours
-            }
             val boredom = when {
                 standby -> approach(state.boredom, 100.0, if (night) 0.006 else 0.12)
                 sleeping -> approach(state.boredom, 100.0, 0.0035)
@@ -141,7 +103,7 @@ internal object EmbodiedBodyPhysics {
             }
             val finished = state.recoveryMode != "offline_sleep" &&
                 (state.recoveryUntil == null || !state.recoveryUntil!!.isAfter(end))
-            state = state.copy(lastAt = end, energy = bounded(energy), sleepPressure = bounded(pressure),
+            state = state.copy(lastAt = end,
                 comfort = bounded(comfort),
                 foodWant = bounded(state.foodWant + hours * if (night || sleeping) 5.0 else 15.0),
                 drinkWant = bounded(state.drinkWant + hours * if (night || sleeping) 7.0 else 19.0),
@@ -187,7 +149,7 @@ internal object EmbodiedBodyPhysics {
             return afterFood(experienced, item.name, 1.0, at).copy(comfort = bounded(current.comfort + item.comfortGain))
         }
         return when (activityId) {
-            in DigitalWorldEconomy.workIds -> experienced.copy(energy=bounded(current.energy-3.0),comfort=bounded(current.comfort-1.0))
+            in DigitalWorldEconomy.workIds -> experienced.copy(comfort=bounded(current.comfort-1.0))
             in DigitalWorldEconomy.consumeActions -> afterFood(experienced, DigitalWorldEconomy.productFor(activityId).name, 1.0, at)
             "slow_drink" -> afterFood(experienced, "温水", 1.0, at).copy(comfort = bounded(current.comfort + 3.0))
             "have_snack" -> afterFood(experienced, "原味饼干", 1.0, at).copy(comfort = bounded(current.comfort + 2.0))
@@ -231,7 +193,7 @@ internal object EmbodiedBodyPhysics {
         }
 
     /** Genuine emotionally engaged conversation or creative work gently couples mind and body:
-     * relieves monotony, spends a little mental energy, and nudges comfort by real affect valence. */
+     * relieves monotony and nudges comfort by real affect valence. */
     fun afterMeaningfulInteraction(
         before: EmbodiedBodySnapshot,
         at: Instant,
@@ -243,12 +205,9 @@ internal object EmbodiedBodyPhysics {
         val clampedIntensity = intensity.coerceIn(0.1, 1.0)
         val clampedValence = valence.coerceIn(-1.0, 1.0)
         fun bounded(n: Double) = n.coerceIn(0.0, 100.0)
-        val energyCost = 1.0 + 2.5 * clampedIntensity
         val monotonyRelief = 5.0 + 9.0 * clampedIntensity
         val comfortDelta = clampedValence * (1.5 + 2.5 * clampedIntensity)
         return current.copy(
-            energy = bounded(current.energy - energyCost),
-            sleepPressure = bounded(current.sleepPressure + 0.6 * clampedIntensity),
             boredom = bounded(current.boredom - monotonyRelief),
             comfort = bounded(current.comfort + comfortDelta),
         )
@@ -262,7 +221,6 @@ internal object EmbodiedBodyPhysics {
         fun number(n: Double) = n.toInt().coerceIn(0, 100)
         return buildString {
             appendLine("【数字身体模拟｜持续的身体线索，不是情绪、人格或真实传感器数据】")
-            append("精力=${number(snapshot.energy)}；睡眠压力=${number(snapshot.sleepPressure)}；")
             appendLine("舒适度=${number(snapshot.comfort)}；单调感=${number(snapshot.boredom)}（0—100，均为数字世界内模拟值）。")
             appendLine(appetitePrompt(snapshot))
             if (snapshot.recoveryMode == "offline_sleep") {
@@ -270,7 +228,7 @@ internal object EmbodiedBodyPhysics {
             } else if (snapshot.recoveryMode.isNotBlank() && snapshot.recoveryUntil != null) {
                 appendLine("有真实开始、已存档的${when (snapshot.recoveryMode) { "sleep" -> "睡眠"; "nap" -> "小睡"; else -> "休息" }}活动，预计结束于${snapshot.recoveryUntil}；未到时间不冒充完成。")
             }
-            appendLine("睡眠压力高、精力低可以使本人倾向休息。单调感表示一段生活时间缺少有变化的体验，白天离线也会明显积累，夜间较慢：普通整理、查看时间和吃喝不会自动消除；真正的散步、观察新风景有少量缓解，实际游戏、阅读、探索回执能明显缓解。白天待机适度恢复而不会制造疲惫；夜间与实际睡眠活动恢复更充分，好奇和未解决心事不会被清空。角色可以因兴趣、独处、好奇或无聊想到查知识、看外界、观察风景、找熟人，也可克制或什么都不做。这些只是决策线索，绝非必须搜索、强制发消息或改变性格的阈值，不越过已有权限和费用限制；点单不代表已食用。")
+            appendLine("角色没有精力、困倦或疲劳数值；睡觉和休息是本人自主生活安排，不用于恢复体力。单调感表示一段生活时间缺少有变化的体验，白天离线也会明显积累，夜间较慢：普通整理、查看时间和吃喝不会自动消除；真正的散步、观察新风景有少量缓解，实际游戏、阅读、探索回执能明显缓解。待机和睡觉都不会清空好奇和未解决心事。角色可以因兴趣、独处、好奇或无聊想到查知识、看外界、观察风景、找熟人，也可克制或什么都不做。这些只是决策线索，绝非必须搜索、强制发消息或改变性格的阈值，不越过已有权限和费用限制；点单不代表已食用。")
             val noveltySignal = when {
                 snapshot.boredom >= 75.0 -> "单调感已经很明显：长时间缺少新体验，通常会让本人冒出想换点花样、亲自看看或研究些什么的冲动。请结合自己已有兴趣与真实可做的事，让这种倾向在本轮心理取舍中有具体内容；即使决定不行动，也不是把这股倾向当作不存在。是否去读、搜索、探索、邀玩或暂时独处，仍由本人决定。"
                 snapshot.boredom >= 55.0 -> "单调感正在累积；符合本人兴趣的活动可能比重复日常更有吸引力。"
@@ -278,7 +236,7 @@ internal object EmbodiedBodyPhysics {
                 else -> "暂时不太单调；探索依然可以来自独立兴趣，无须先等到无聊。"
             }
             appendLine("当前探索动机线索：$noveltySignal 数值不是自动行动阈值；真正执行只能来自本人的选择与现有执行器。")
-            appendLine("这些感受可影响注意、节奏、行动选择和数字身体表现；情绪仍由同一角色自己经历和理解形成，短暂休眠不会重置情绪、心事，也不代表每次醒来都精神饱满或必然疲倦。没有真实活动/设备证据不得声称吃过、睡过、触摸过现实人物、测得体温或感受到现实天气。")
+            appendLine("这些感受可影响注意、节奏、行动选择和数字身体表现；情绪仍由同一角色自己经历和理解形成，短暂休眠不会重置情绪、心事，不产生体力消耗或恢复。没有真实活动/设备证据不得声称吃过、睡过、触摸过现实人物、测得体温或感受到现实天气。")
         }.trim()
     }
 }
@@ -393,7 +351,7 @@ internal object EmbodiedBodyRuntime {
             cause = "已核实探索活动")
     }
 
-    /** Confirmed meaningful emotional exchange gently updates simulated mental energy, comfort and monotony. */
+    /** Confirmed meaningful emotional exchange gently updates comfort and monotony. */
     @Synchronized fun onMeaningfulInteraction(
         characterId: String,
         at: Instant = Instant.now(),
