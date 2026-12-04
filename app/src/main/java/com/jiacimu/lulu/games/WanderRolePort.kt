@@ -29,7 +29,7 @@ class WanderRolePort(context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var busy = false
     private val appContext = context.applicationContext
-    private data class Receipt(val token: String, val role: String, val session: String)
+    private data class Receipt(val token: String, val role: String, val session: String, val event: String = "first-lantern")
     private var receipt: Receipt? = null
 
     private data class VoiceLine(val role: String, val session: String, val token: String, val words: String)
@@ -136,19 +136,21 @@ class WanderRolePort(context: Context) {
         if (kind == "remember") {
             val proof = receipt
             if (proof == null || proof.role != role || proof.session != session ||
-                proof.token != data.optString("receipt") || data.optString("event") != "first-lantern") {
+                proof.token != data.optString("receipt") || data.optString("event") != proof.event ||
+                proof.event == "south-lights" && !foreground) {
                 error("没有这位角色的同游回执")
                 return
             }
             val saved = runCatching {
                 SharedExperienceTimeline.initialize(appContext)
-                val eventId = "wander-first-lantern:" + role
+                val source = "wander-" + proof.event
+                val eventId = "$source:" + role
                 if (SharedExperienceTimeline.eventsByIds(role, listOf(eventId)).isEmpty()) {
                     SharedExperienceTimeline.record(
                         eventId = eventId, characterId = role, channel = "共同游戏《与你漫游》",
-                        speaker = "游戏纪念册", content = FIRST_LANTERN,
+                        speaker = "游戏纪念册", content = if(proof.event=="south-lights") SOUTH_LIGHTS else FIRST_LANTERN,
                         occurredAt = Instant.now(), triggerExtraction = false, sessionId = session,
-                        source = "wander-first-lantern", evidenceKind = EventEvidenceKind.Observation,
+                        source = source, evidenceKind = EventEvidenceKind.Observation,
                         expectedRevision = 0L,
                     )
                 }
@@ -167,6 +169,7 @@ class WanderRolePort(context: Context) {
         val station = handMode == "station"
         val east = handMode == "east"
         val arcade = handMode == "arcade"
+        val south = handMode == "southlights"
         val tea = handMode == "tea"
         val teaPhase = data.optString("teaPhase")
         val teaSeat = tea && teaPhase == "seat"
@@ -182,6 +185,12 @@ class WanderRolePort(context: Context) {
             if (!foreground || !session.matches(SESSION) || data.optInt("stage") != 2 ||
                 data.optInt("chapter", -1) != 4 || options.length() != 2 || ids.size != 2 || ids.toSet() != setOf(handChoice, "wait")) {
                 error("这次牵手邀请已不合适"); return
+            }
+        } else if (south) {
+            if (!foreground || !data.optBoolean("voiceForeground") || !session.matches(SESSION) ||
+                data.optInt("stage") != 2 || data.optInt("chapter", -1) != 4 ||
+                options.length() != 4 || ids.toSet() != setOf("wait", "south0", "south1", "south2")) {
+                error("这次南街接线邀请已不合适"); return
             }
         } else if (arcade) {
             if (!foreground || !data.optBoolean("voiceForeground") || !session.matches(SESSION) ||
@@ -223,7 +232,20 @@ class WanderRolePort(context: Context) {
             left.intersect(right.toSet()).size != 1 || selected != null && selected !in 0..2)) {
             error("当前街机灯格已失效"); return
         }
-        val actorOptions = if (arcade) JSONArray().apply {
+        val power = if (south) data.optJSONObject("south") else null
+        val southOrder = listOf(1, 0, 2)
+        val southStep = power?.optInt("step", -1) ?: -1
+        val southSelected = power?.optInt("selected", -1) ?: -1
+        val southMask = power?.optInt("mask", -1) ?: -1
+        val circuits = listOf("A 接三号灯", "B 接一号灯", "C 接二号灯")
+        if (south && (southStep !in 1..3 || southSelected !in 0..2 ||
+            southMask != southOrder.take(southStep - 1).fold(0) { mask, lamp -> mask or (1 shl lamp) })) {
+            error("当前接线进度不完整"); return
+        }
+        val actorOptions = if (south) JSONArray().apply {
+            put(JSONObject().put("id", "wait").put("label", "这次先不接"))
+            circuits.forEachIndexed { i, out -> put(JSONObject().put("id", "south$i").put("label", out)) }
+        } else if (arcade) JSONArray().apply {
             put(JSONObject().put("id", "wait").put("label", "这次先不按"))
             right!!.forEachIndexed { i, n -> put(JSONObject().put("id", "arc$i").put("label", icons[n])) }
         }
@@ -253,6 +275,12 @@ class WanderRolePort(context: Context) {
                 val cz = if (player) 44.04 else 46.13
                 if (node != name || kotlin.math.hypot(x-cx, z-cz) > .60) return null
             }
+            if (south) {
+                val player = key == "player"
+                val name = if (player) "south_view_a" else "south_view_b"
+                val cx = if (player) 145.09 else 143.48
+                if (node != name || kotlin.math.hypot(x-cx, z-65.08) > .36) return null
+            }
             if (east) {
                 if (key == "player" && (x !in 148.0..181.0 || z !in 18.0..52.0)) return null
                 if (key == "companion" && (x !in 117.0..187.0 || z !in 8.0..59.0)) return null
@@ -266,11 +294,11 @@ class WanderRolePort(context: Context) {
             }
             return JSONObject().put("node", node).put("x", x).put("z", z)
         }
-        val exactScene = tea || east || arcade
+        val exactScene = tea || east || arcade || south
         val scenePlayer = if (exactScene) scenePosition("player") else null
         val scenePartner = if (exactScene) scenePosition("companion") else null
         if (exactScene && (scenePlayer == null || scenePartner == null)) {
-            error(when { arcade -> "两人尚未在各自街机前站好"; east -> "这次东广场位置资料不完整"; else -> "这次茶间位置资料不完整" }); return
+            error(when { south -> "两人尚未在各自接线位站好"; arcade -> "两人尚未在各自街机前站好"; east -> "这次东广场位置资料不完整"; else -> "这次茶间位置资料不完整" }); return
         }
         val facts = JSONObject().put("任务阶段",data.optInt("stage").coerceIn(0,2))
             .put("纪念册章节",data.optInt("chapter",-1).coerceIn(-1,4))
@@ -297,6 +325,13 @@ class WanderRolePort(context: Context) {
             if (selected != null) facts.put("玩家已经按的图案", icons[playerRow[selected]])
             "这是现有游戏的一次选择，只从 wait、arc0、arc1、arc2 里选，等待游戏实际执行。"
         } else ""
+        val southInstruction = if (south) {
+            facts.put("现场", "你和玩家站在南街的真实灯墙前。玩家操作选灯台，你操作接线台。配电牌的灯序写着二号、一号、三号。可以不接，或按实际接线选择。")
+            facts.put("当前该亮的灯", southOrder[southStep - 1] + 1)
+            facts.put("玩家已选的灯", southSelected + 1)
+            facts.put("接线牌", JSONArray(circuits))
+            "只从 wait、south0、south1、south2 选一个，别说还未执行的接线已经发生。"
+        } else ""
         val eastInstruction = if (east) {
             facts.put("现场", "玩家在真实的东广场问你要不要去看另一块街牌。你可以拒绝；到达后再读，别提前说出牌上的记号。")
             "这是可拒绝的东广场邀请，只能选择 wait 或 eastread。"
@@ -318,7 +353,7 @@ class WanderRolePort(context: Context) {
                 val reply = withTimeout(20_000) {
                     LuluAiServices.gateway.generate(
                         characterId=role, facts=facts.toString(),
-                        instruction="你和玩家正在《与你漫游》的真实街区。根据现场，从可选动作里选一个 actionId。阶段0要分开点亮两灯，阶段1要会合，阶段2可探索；纪念册章节2要在街尾分别站好拼合夹页，章节3在鸟居分开站好把夹页写入。不要说尚未执行的动作已经完成。$handInstruction$stationInstruction$teaInstruction$eastInstruction$arcadeInstruction 只返回 JSON：{\"actionId\":\"合法id\",\"speech\":\"你自然会说的话，或空字符串\"}。",
+                        instruction="你和玩家正在《与你漫游》的真实街区。根据现场，从可选动作里选一个 actionId。阶段0要分开点亮两灯，阶段1要会合，阶段2可探索；纪念册章节2要在街尾分别站好拼合夹页，章节3在鸟居分开站好把夹页写入。不要说尚未执行的动作已经完成。$handInstruction$stationInstruction$teaInstruction$eastInstruction$arcadeInstruction$southInstruction 只返回 JSON：{\"actionId\":\"合法id\",\"speech\":\"你自然会说的话，或空字符串\"}。",
                         source="游戏 · 与你漫游",title="与你漫游·选择下一步",usage=ModelUsage.Game,
                         contextMode=CompanionContextMode.Full,maxTokens=300,
                     ).getOrThrow()
@@ -327,6 +362,7 @@ class WanderRolePort(context: Context) {
                 if(choice==null || choice.actionId !in ids) error("角色没有选当前可用的动作")
                 else if(role !in MigratedDomainStores.characters.settings.value) error("这位角色已不在通讯录里")
                 else if(station && (!foreground || voiceEpoch != epoch)) error("这次站内选择已取消")
+                else if(south && (!foreground || voiceEpoch != epoch)) error("这次南街接线已取消")
                 else if(arcade && (!foreground || voiceEpoch != epoch)) error("这次街机选择已取消")
                 else if(east && (!foreground || voiceEpoch != epoch)) error("这次东广场选择已取消")
                 else if(tea && (!foreground || voiceEpoch != epoch)) error("这次茶间选择已取消")
@@ -342,6 +378,9 @@ class WanderRolePort(context: Context) {
                     if (choice.actionId == "gate" && data.optInt("stage") == 2 &&
                         data.optInt("chapter", -1) == 3 && session.matches(SESSION)) {
                         receipt = Receipt(UUID.randomUUID().toString(), role, session)
+                        result.put("receipt", receipt?.token)
+                    } else if (south && southStep == 3 && southSelected == 2 && choice.actionId == "south0") {
+                        receipt = Receipt(UUID.randomUUID().toString(), role, session, "south-lights")
                         result.put("receipt", receipt?.token)
                     }
                     answer(result)
@@ -363,6 +402,7 @@ class WanderRolePort(context: Context) {
     }
 
     private companion object {
+        const val SOUTH_LIGHTS = "在《与你漫游》的南街灯町，角色站在接线台，亲自和玩家一道接通三盏路灯。游戏纪念册已保存这段共同经历。"
         const val FIRST_LANTERN = "在《与你漫游》中，角色按自己选定的路线抵达鸟居人行道，与玩家一起把「第一盏为你留的灯」写进纪念册。"
         val SESSION = Regex("[0-9]{10,16}-[a-z0-9]{1,8}")
         val TEA_NODE = Regex("[A-Za-z0-9_-]{1,96}")
