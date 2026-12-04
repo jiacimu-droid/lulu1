@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-04T13:34:38.379134+00:00",
-  "commit": "e7f425bf87d9ef579648af31283689a27cc8b43e",
+  "generatedAt": "2026-12-04T14:21:32.583417+00:00",
+  "commit": "bef194f464189c1ed4ed66dc280ca1625504acce",
   "branch": "main",
-  "sourceFingerprint": "d57944ae1738b1bd3a0d2765b63ec17b9e92d8577802423cdb0bb2c252793ad2",
+  "sourceFingerprint": "bb6f774789f77a3cf90c3cbeb938798100288f0ab7b3333c38495056f180e701",
   "summary": {
     "files": 1551,
-    "lines": 347419,
+    "lines": 347434,
     "symbols": 5274
   },
   "symbolIndex": {
@@ -42490,7 +42490,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/OnlineChatBatchStore.kt",
       "lines": 327,
-      "sha256": "e36efef3434b471bc8cbfb996d6b70cf5bd428b35b7394279859dbe01c9dd2b8",
+      "sha256": "fa9950aeadcb4ad21a42000a30125deb3dc567ebcc2cb60df02743272d134fed",
       "symbols": [
         {
           "name": "Batch",
@@ -57521,8 +57521,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatBatchStoreTest.kt",
-      "lines": 350,
-      "sha256": "5ce9520f342746b0e34d8d78c2265a841954122aa054c8ecdb1ecf181af532f9",
+      "lines": 365,
+      "sha256": "f61b4c39772c53aec3cba8ac67b0fbb58381646f83c5b5666e18b318137ddc32",
       "symbols": [
         {
           "name": "OnlineChatBatchStoreTest",
