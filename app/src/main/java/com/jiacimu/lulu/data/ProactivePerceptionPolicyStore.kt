@@ -38,7 +38,7 @@ data class ProactivePerceptionPolicy(
         quietStartMinutesOfDay = quietStartMinutesOfDay.coerceIn(0, 24 * 60 - 1),
         quietEndMinutesOfDay = quietEndMinutesOfDay.coerceIn(0, 24 * 60 - 1),
         intervalValue = intervalValue.coerceIn(1, 999),
-        onlinePulseSeconds = onlinePulseSeconds.coerceIn(150, 300),
+        onlinePulseSeconds = if (onlinePulseSeconds == 60) 60 else 300,
         adaptiveFrequency = if (enabled) adaptiveFrequency else false,
         quietHoursEnabled = if (enabled) quietHoursEnabled else false,
     )

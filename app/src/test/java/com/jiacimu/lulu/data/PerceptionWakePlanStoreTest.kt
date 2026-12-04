@@ -192,7 +192,8 @@ class PerceptionWakePlanStoreTest {
         assertEquals(120L, defaultPolicy.baseIntervalMinutes)
         assertEquals(300, defaultPolicy.onlinePulseSeconds)
         assertEquals(300, defaultPolicy.copy(onlinePulseSeconds = 300).normalized().onlinePulseSeconds)
-        assertEquals(150, defaultPolicy.copy(onlinePulseSeconds = 1).normalized().onlinePulseSeconds)
+        assertEquals(300, defaultPolicy.copy(onlinePulseSeconds = 150).normalized().onlinePulseSeconds)
+        assertEquals(60, defaultPolicy.copy(onlinePulseSeconds = 60).normalized().onlinePulseSeconds)
         assertEquals(300, defaultPolicy.copy(onlinePulseSeconds = 3_600).normalized().onlinePulseSeconds)
         assertEquals(120L, defaultPolicy.copy(onlinePulseSeconds = 300).baseIntervalMinutes)
     }

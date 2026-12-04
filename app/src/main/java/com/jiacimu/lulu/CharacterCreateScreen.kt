@@ -290,8 +290,8 @@ internal fun CharacterCreateScreen(
                                 onUnitChange = { intervalUnit = it },
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { onlinePulseSeconds = 150 }) {
-                                    Text(if (onlinePulseSeconds == 150) "✓ 2分半" else "2分半")
+                                OutlinedButton(onClick = { onlinePulseSeconds = 60 }) {
+                                    Text(if (onlinePulseSeconds == 60) "✓ 1分钟" else "1分钟")
                                 }
                                 OutlinedButton(onClick = { onlinePulseSeconds = 300 }) {
                                     Text(if (onlinePulseSeconds == 300) "✓ 5分钟" else "5分钟")

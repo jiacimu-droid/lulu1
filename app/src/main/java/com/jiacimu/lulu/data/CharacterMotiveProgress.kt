@@ -11,30 +11,24 @@ internal object CharacterMotiveProgress {
     internal const val DEFAULT_ATTENTION_LEASE_SECONDS = 600L
     internal const val MAX_ATTENTION_LEASE_SECONDS = 1800L
 
-    /** One bounded recovery opportunity, not an invented personal decision. */
-    internal fun ensureSleepHandoff(motive: JSONObject, now: Instant): Boolean {
-        if (!CharacterMotiveState.isActive(motive) || motive.optBoolean("sleepRecoveryDeclined")) return false
-        val outcomes = motive.optJSONArray("outcomes")
-        if (motive.optString("nextStep").isBlank() && (outcomes?.length() ?: 0) == 0) return false
-        val pending = CharacterMotiveReview.from(motive)
-        if (pending != null && !pending.fallback) return false
-        val last = outcomes?.let { it.optJSONObject(it.length() - 1) }
-        val key = last?.optString("id").orEmpty().ifBlank { motive.optString("createdAt") }
-        val evidenceAt = runCatching {
-            Instant.parse(last?.optString("at").orEmpty().ifBlank { motive.optString("createdAt") })
-        }.getOrNull() ?: return false
-        if (key.isBlank() || key == motive.optString("sleepHandoffKey") ||
-            evidenceAt.isAfter(now) || evidenceAt.isBefore(now.minusSeconds(1800))) return false
-        motive.put("sleepHandoffKey", key).put("sleepReviewAt", now.plusSeconds(150).toString())
-        return true
-    }
+    /** Upgrade cleanup: unresolved goals remain in ordinary perception, not a separate sleep timer. */
+    internal fun ensureSleepHandoff(motive: JSONObject, now: Instant): Boolean =
+        motive.remove("sleepReviewAt") != null
 
     internal fun clearAttention(motive: JSONObject) {
         listOf("reviewEverySeconds", "reviewUntil", "attentionReviewAt").forEach { motive.remove(it) }
     }
 
     internal fun attentionInterval(motive: JSONObject): Long? =
-        motive.optLong("reviewEverySeconds").takeIf { it in setOf(60L, 150L, 300L) }
+        when (motive.optLong("reviewEverySeconds")) {
+            60L -> 60L
+            150L, 300L -> 300L // legacy 2.5-minute plans fall back to normal frequency
+            else -> null
+        }
+
+    internal fun attentionDueAt(motive: JSONObject): Instant? =
+        runCatching { Instant.parse(motive.optString("attentionReviewAt")) }.getOrNull()
+            ?.let { if (motive.optLong("reviewEverySeconds") == 150L) it.plusSeconds(150) else it }
 
     internal fun attentionUntil(motive: JSONObject): Instant? =
         runCatching { Instant.parse(motive.optString("reviewUntil")) }.getOrNull()
@@ -44,8 +38,9 @@ internal object CharacterMotiveProgress {
     private fun applyAttention(target: JSONObject, proposal: JSONObject, now: Instant): Boolean {
         if (!proposal.has("reviewEverySeconds")) return false
         val raw = proposal.opt("reviewEverySeconds") as? Number ?: return false
-        val seconds = raw.toLong()
-        if (raw.toDouble() != seconds.toDouble() || seconds !in setOf(0L, 60L, 150L, 300L)) return false
+        val requested = raw.toLong()
+        if (raw.toDouble() != requested.toDouble() || requested !in setOf(0L, 60L, 150L, 300L)) return false
+        val seconds = if (requested == 150L) 300L else requested
         if (seconds == 0L) {
             val changed = attentionInterval(target) != null || !target.optBoolean("sleepRecoveryDeclined") ||
                 target.has("sleepReviewAt")
@@ -59,7 +54,7 @@ internal object CharacterMotiveProgress {
                 ?.takeIf { it.isAfter(now) } ?: return false
         } else now.plusSeconds(DEFAULT_ATTENTION_LEASE_SECONDS)
         val bounded = minOf(until, now.plusSeconds(MAX_ATTENTION_LEASE_SECONDS))
-        val existing = runCatching { Instant.parse(target.optString("attentionReviewAt")) }.getOrNull()
+        val existing = attentionDueAt(target)
         val next = if (attentionInterval(target) == seconds && existing != null && existing.isAfter(now))
             minOf(existing, now.plusSeconds(seconds)) else now.plusSeconds(seconds)
         val before = target.toString()
@@ -72,7 +67,7 @@ internal object CharacterMotiveProgress {
     }
 
     internal fun consumeAttentionDue(motive: JSONObject, at: Instant) {
-        val due = runCatching { Instant.parse(motive.optString("attentionReviewAt")) }.getOrNull()
+        val due = attentionDueAt(motive)
         if (due != null && !due.isAfter(at)) motive.remove("attentionReviewAt")
         val sleepDue = runCatching { Instant.parse(motive.optString("sleepReviewAt")) }.getOrNull()
         if (sleepDue != null && !sleepDue.isAfter(at)) motive.remove("sleepReviewAt")
@@ -85,8 +80,12 @@ internal object CharacterMotiveProgress {
             clearAttention(motive)
             return
         }
-        val old = runCatching { Instant.parse(motive.optString("attentionReviewAt")) }.getOrNull()
-        if (old != null && !old.isAfter(until)) return
+        val old = attentionDueAt(motive)
+        motive.put("reviewEverySeconds", seconds)
+        if (old != null && !old.isAfter(until)) {
+            motive.put("attentionReviewAt", old.toString())
+            return
+        }
         val next = now.plusSeconds(seconds)
         if (!next.isAfter(until)) motive.put("attentionReviewAt", next.toString())
         else motive.remove("attentionReviewAt")
@@ -227,8 +226,7 @@ internal object CharacterMotiveProgress {
         attentionInterval(motive)?.let { seconds ->
             add("本人选择的目标感知：每${seconds}秒；本段关注计划至${motive.optString("reviewUntil")}，可续、降频或停止")
         }
-        motive.optString("attentionReviewAt").trim().takeIf(String::isNotBlank)?.let { add("下一次目标感知：$it") }
-        motive.optString("sleepReviewAt").trim().takeIf(String::isNotBlank)?.let { add("休眠交接补查机会：$it（执行器保底，不是本人已选定的外部动作）") }
+        attentionDueAt(motive)?.let { add("下一次目标感知：$it") }
         repeatedTacticSummary(motive).takeIf(String::isNotBlank)?.let(::add)
     }.joinToString("；")
 

@@ -694,32 +694,10 @@ object ProactivePerceptionScheduler {
         )
     }
 
-    /**
-     * Five minutes means leaving live chat, not forgetting a strong emotion.
-     * Run at most one low-priority follow-up per 90 minutes; do not reopen the
-     * online window or dictate which specific action a character should choose.
-     */
+    /** Emotional context stays in the shared mind; no extra paid sleep wake. */
     fun scheduleEmotionalAftercare(context: Context, characterId: String, delayMillis: Long = 90_000L) {
         if (characterId.isBlank() || !ProactivePerceptionPolicyStore.get(characterId).enabled) return
-        if (!CharacterInnerLifeStore.needsPostOnlineReflection(characterId)) return
-        val app = context.applicationContext
-        val prefs = app.getSharedPreferences("lulu_post_online_aftercare_v1", Context.MODE_PRIVATE)
-        val now = System.currentTimeMillis()
-        if (now - prefs.getLong("scheduled:$characterId", 0L) < 90 * 60_000L) return
-        val request = OneTimeWorkRequestBuilder<ProactivePerceptionWorker>()
-            .setInitialDelay(delayMillis.coerceAtLeast(0L), TimeUnit.MILLISECONDS)
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-            .setInputData(Data.Builder()
-                .putString("trigger", "强烈情绪的后续整理：从真实经历与未完成心愿里，自主决定反思、沟通、实际行动或安静消化；不要机械写日记或发朋友圈")
-                .putString("characterId", characterId)
-                .putBoolean("force", true)
-                .putBoolean("preserveOffline", true)
-                .build())
-            .build()
-        prefs.edit().putLong("scheduled:$characterId", now).apply()
-        WorkManager.getInstance(app).enqueueUniqueWork(
-            "lulu-aftercare-$characterId", ExistingWorkPolicy.KEEP, request,
-        )
+        scheduleNextDue(context)
     }
 
     /**
@@ -1226,10 +1204,9 @@ class ProactivePerceptionWorker(
             // is awake for a newer event. No duplicate paid decision.
             return@runCatching Result.success()
         }
-        if (characterId != null && trigger.startsWith("强烈情绪的后续整理") &&
-            RoleDayScheduleStore.ownConcernChecksCoverActive(applicationContext, characterId, Instant.now())) {
-            // Follow the role's chosen dates instead of buying an earlier
-            // generic aftercare appraisal for these same pending concerns.
+        if (trigger.startsWith("强烈情绪的后续整理")) {
+            // Previously queued automatic aftercare is retired. The actual concern
+            // remains available on the shared ordinary / chosen attention clock.
             return@runCatching Result.success()
         }
         if (preserveOffline && onlineExpiryAtMillis == 0L &&

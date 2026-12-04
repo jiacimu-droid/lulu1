@@ -145,4 +145,15 @@ class AutonomyCallAndReceiptTest {
         assertTrue(DigitalWorldLifeEventStore.isImmediatelyWitnessed(tick("roach")))
         assertFalse(DigitalWorldLifeEventStore.isAmbientMoment(tick("roach")))
     }
+    @Test fun authoredSleepMayBeTwoOrThreeTimesUserBaselineOnlyWhenAdaptive() {
+        val at = java.time.Instant.parse("2026-12-04T09:00:00Z")
+        val policy = ProactivePerceptionPolicy(intervalValue = 1, intervalUnit = PerceptionIntervalUnit.Hours)
+        val twoHours = at.plusSeconds(7200)
+        val threeHours = at.plusSeconds(10800)
+        assertEquals(twoHours, validAuthoredWakeAt(policy, at, twoHours))
+        assertEquals(threeHours, validAuthoredWakeAt(policy, at, threeHours))
+        assertNull(validAuthoredWakeAt(policy.copy(adaptiveFrequency = false), at, twoHours))
+        assertNull(validAuthoredWakeAt(policy, at, at.plusSeconds(10801)))
+        assertNull(validAuthoredWakeAt(policy, at, at.plusSeconds(30)))
+    }
 }

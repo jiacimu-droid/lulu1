@@ -390,7 +390,7 @@ fun CharacterSettingsScreenV2(
                     Text("主动感知", fontWeight = FontWeight.Bold, fontSize = 19.sp)
                     CharacterV2Switch(title = "允许主动感知", checked = perceptionPolicy.enabled) { setPerceptionEnabled(it) }
                     CharacterV2Switch(
-                        title = "由角色自适应频率",
+                        title = "角色自主调整休眠时间",
                         checked = perceptionPolicy.adaptiveFrequency,
                         enabled = perceptionPolicy.enabled,
                     ) { checked ->
@@ -416,8 +416,8 @@ fun CharacterSettingsScreenV2(
                         Text("在线思考间隔", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = {
-                                ProactivePerceptionPolicyStore.update(characterId) { it.copy(onlinePulseSeconds = 150) }
-                            }) { Text(if (perceptionPolicy.onlinePulseSeconds == 150) "✓ 2分半" else "2分半") }
+                                ProactivePerceptionPolicyStore.update(characterId) { it.copy(onlinePulseSeconds = 60) }
+                            }) { Text(if (perceptionPolicy.onlinePulseSeconds == 60) "✓ 1分钟" else "1分钟") }
                             OutlinedButton(onClick = {
                                 ProactivePerceptionPolicyStore.update(characterId) { it.copy(onlinePulseSeconds = 300) }
                             }) { Text(if (perceptionPolicy.onlinePulseSeconds == 300) "✓ 5分钟" else "5分钟") }

@@ -210,16 +210,9 @@ class OnlineChatExperienceTest {
         CompanionOnlineStore.wakeCharacter(role, CompanionOnlineReason.NewActivity,
             "真实用户反馈", perceiveNow = false, now = now)
         assertTrue(CompanionOnlineStore.goOfflineByChoice(role, now))
-        val plan = RoleDayScheduleStore.plans(context, role).single()
-        assertTrue(plan.recoveryConcernCheck)
-        assertFalse(plan.selfInitiated)
-        assertTrue(plan.isConcernCheck())
-        assertEquals(now.plusSeconds(150), plan.dueAt)
+        assertTrue(RoleDayScheduleStore.plans(context, role).isEmpty())
         assertTrue(CompanionSleepHandoff.ensure(context, role, null, now.plusSeconds(1)).ok)
-        assertEquals(1, RoleDayScheduleStore.plans(context, role).size)
-        RoleDayScheduleStore.acknowledgeDueDecisions(context, role, at = plan.dueAt)
-        assertTrue(CompanionSleepHandoff.ensure(context, role, null, plan.dueAt.plusSeconds(1)).ok)
-        assertEquals(1, RoleDayScheduleStore.plans(context, role).size)
+        assertTrue(RoleDayScheduleStore.plans(context, role).isEmpty())
         assertEquals(1, CharacterOpenConcernRuntime.active(
             CharacterInnerLifeStore.snapshot(role).optJSONArray("openConcerns"), plan.dueAt).size)
     }

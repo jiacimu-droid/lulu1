@@ -41,7 +41,8 @@ internal data class CharacterMotiveReview(val id: String, val dueAt: Instant, va
             if (!CharacterMotiveState.isActive(motive)) return null
             val id = motive.optString("id").takeIf(String::isNotBlank) ?: return null
             fun candidate(field: String): CharacterMotiveReview? {
-                val at = runCatching { Instant.parse(motive.optString(field)) }.getOrNull() ?: return null
+                val at = (if (field == "attentionReviewAt") CharacterMotiveProgress.attentionDueAt(motive)
+                    else runCatching { Instant.parse(motive.optString(field)) }.getOrNull()) ?: return null
                 val fields = mutableListOf(id, at.toString(), motive.optString("planEvidenceId"),
                     motive.optString("nextStep"), motive.optString("waitingFor"))
                 // Keep fingerprints of old, criteria-free plans compatible on upgrade.
@@ -54,7 +55,7 @@ internal data class CharacterMotiveReview(val id: String, val dueAt: Instant, va
                 val identity = when (field) {
                     "targetAt", "sleepReviewAt" -> listOf(id, at.toString(), field)
                     "attentionReviewAt" -> listOf(id, at.toString(), field,
-                        motive.optString("reviewEverySeconds"))
+                        CharacterMotiveProgress.attentionInterval(motive).toString())
                     else -> fields
                 }
                 val content = identity.joinToString("\u0000")
@@ -79,7 +80,7 @@ internal data class CharacterMotiveReview(val id: String, val dueAt: Instant, va
                 CharacterMotiveProgress.attentionInterval(motive) != null &&
                     CharacterMotiveProgress.attentionUntil(motive)?.let { !plan.dueAt.isAfter(it) } == true
             }
-            return listOfNotNull(candidate("reviewAfter"), candidate("targetAt"), attention, candidate("sleepReviewAt"))
+            return listOfNotNull(candidate("reviewAfter"), candidate("targetAt"), attention)
                 .filter(::unreviewed).minByOrNull { it.dueAt } ?: candidate("fallbackReviewAt")
         }
 
