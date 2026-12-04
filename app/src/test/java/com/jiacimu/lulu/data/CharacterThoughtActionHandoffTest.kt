@@ -16,6 +16,41 @@ class CharacterThoughtActionHandoffTest {
     private fun concern(item: JSONObject) = JSONObject().put("action", "silent")
         .put("appraisal", JSONObject().put("pendingConcerns", JSONArray().put(item)))
 
+    @Test fun explicitRootNextActionWithoutOuterLabelReachesThePrimaryExecutorOnce() {
+        val args = JSONObject().put("action", "start").put("mode", "lockdown").put("minutes", 53)
+        val chosen = JSONObject().put("tool", "strict_supervision").put("args", args)
+        val original = JSONObject().put("innerThought", "现在锁到八点").put("nextAction", chosen)
+        val normalized = AutonomousActionWireProtocol.normalize(original)
+        assertEquals("tool", normalized.getString("action"))
+        assertEquals("strict_supervision", normalized.getString("tool"))
+        assertEquals(53, normalized.getJSONObject("args").getInt("minutes"))
+        assertFalse(normalized.has("nextAction"))
+        assertNull(CharacterThoughtActionHandoff.actions(normalized))
+        assertTrue(original.has("nextAction"))
+    }
+
+    @Test fun unstructuredThoughtNeverBecomesALockCommand() {
+        val original = JSONObject().put("innerThought", "现在锁到八点")
+        val normalized = AutonomousActionWireProtocol.normalize(original)
+        assertFalse(normalized.has("tool"))
+        assertNull(CharacterThoughtActionHandoff.actions(normalized))
+        val silent = AutonomousActionWireProtocol.normalize(original.put("action", "silent"))
+        assertEquals("silent", silent.getString("action"))
+        assertNull(CharacterThoughtActionHandoff.actions(silent))
+    }
+
+    @Test fun explicitPrivateIdeaMirrorCreditsPrimaryWithoutRepeatingIt() {
+        val chosen = JSONObject().put("tool", "strict_supervision")
+            .put("args", JSONObject().put("action", "start").put("mode", "lockdown").put("minutes", 53))
+        val raw = JSONObject(chosen.toString()).put("action", "tool")
+            .put("appraisal", JSONObject().put("privateIdeas", JSONArray().put(
+                JSONObject().put("thought", "现在监督").put("nextAction",
+                    JSONObject(chosen.toString()).put("motiveId", "study-goal")))))
+        val normalized = AutonomousActionWireProtocol.normalize(raw)
+        assertEquals("study-goal", normalized.getString("motiveId"))
+        assertNull(CharacterThoughtActionHandoff.actions(normalized))
+    }
+
     @Test fun topLevelToolFollowedByOtherEffectThenSameToolKeepsIndependentReceiptAndOwner() {
         val original = JSONObject().put("action", "tool").put("tool", "web_search")
             .put("args", JSONObject().put("query", "same"))

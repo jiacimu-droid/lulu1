@@ -676,11 +676,7 @@ object ToolRouter {
                 val privatePrefaceRead = name == "read_self_preface" &&
                     !SearchReceiptFeedback.requestsPrivateReply(name, args)
                 val criticalActionFailed = !parsed.optBoolean("success") &&
-                    name in setOf(
-                        "strict_supervision", "create_alarm", "cancel_alarm",
-                        "self_workshop", "manage_self_todo", "control_music",
-                        "control_volume", "phone_ui", "background_phone", "start_call"
-                    )
+                    name in SearchReceiptFeedback.criticalActionFailureTools
                 if ((!quietTodoReview && !privatePrefaceRead && name in SearchReceiptFeedback.resultTools &&
                     SharedExperienceTimeline.eventsByIds(characterId, listOf(receiptId))
                         .any(SearchReceiptFeedback::completedEvidence)) || criticalActionFailed) {

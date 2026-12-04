@@ -1799,6 +1799,15 @@ internal object SearchReceiptFeedback {
         "inspect_profile_avatars",
         "read_self_todo", "read_self_preface", "capture_screen", "read_screen", "self_workshop", com.jiacimu.lulu.ai.JevDirections.TOOL)
 
+    /** These state-changing actions already request a bounded result wake on failure.
+     * They are NOT reads, and their failures must not be mistaken for search content. */
+    internal val criticalActionFailureTools = setOf(
+        "strict_supervision", "create_alarm", "cancel_alarm", "self_workshop",
+        "manage_self_todo", "control_music", "control_volume", "phone_ui",
+        "background_phone", "start_call", "send_private_message", "send_group_message",
+        "publish_moment", "look_camera", "start_study_watch", "stop_study_watch",
+    )
+
     /** Use the actual persisted receipt ID, including a pre-execution refusal.
      * A native result ID alone does not prove which request produced it.
      * Missing/withdrawn receipts must never be fabricated as causal sources.
@@ -1841,8 +1850,13 @@ internal object SearchReceiptFeedback {
      * Missing historical parameters conservatively retain the existing wake.
      */
     fun needsImmediatePerception(event: SharedTimelineEvent): Boolean {
-        if (!completedEvidence(event)) return false
+        if (event.source != "tool-router" || event.evidenceKind != EventEvidenceKind.ToolResult) return false
         val receipt = CharacterExperienceLearning.receipt(event) ?: return false
+        // A verified failure of a chosen action must reach the same bounded
+        // feedback scheduler even when the tool does not return search material.
+        if (!receipt.success && receipt.tool in criticalActionFailureTools &&
+            receipt.status in setOf("failed", "denied")) return true
+        if (!completedEvidence(event)) return false
         if (receipt.tool != "web_search" || receipt.success) return true
         val execution = runCatching { JSONObject(event.content) }.getOrNull()
         val args = runCatching {
