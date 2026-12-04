@@ -75,18 +75,35 @@ fun OptimizedPerformanceFeatureScreen(onBack: () -> Unit) {
 @Composable
 private fun FastErrorTab(onClear: () -> Unit) {
     val records by LuluRepositories.performance.errorRecords.collectAsState(initial = emptyList())
+    var expandedId by rememberSaveable { mutableStateOf<String?>(null) }
     PaginatedPerformanceList(
         title = "报错日志",
-        subtitle = "仅渲染当前可见批次，避免大量历史日志拖慢页面。",
+        subtitle = "点开一条报错查看完整日志。",
         records = records,
         keyOf = PerformanceErrorRecord::id,
         onClear = onClear,
     ) { record ->
-        FastPerformanceCard {
-            Text(record.source + record.title.takeIf(String::isNotBlank)?.let { " · $it" }.orEmpty(), fontWeight = FontWeight.Bold)
+        val expanded = expandedId == record.id
+        FastPerformanceCard(modifier = Modifier.clickable { expandedId = if (expanded) null else record.id }) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(record.source + record.title.takeIf(String::isNotBlank)?.let { " · $it" }.orEmpty(),
+                    modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold,
+                    maxLines = if (expanded) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
+                Icon(
+                    if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    if (expanded) "收起报错" else "展开报错",
+                    modifier = Modifier.size(20.dp), tint = FastPerformanceMuted,
+                )
+            }
             Text(record.createdAtMillis.fastDateTime(), color = FastPerformanceMuted, fontSize = 11.sp)
-            HorizontalDivider(color = FastPerformanceBorder)
-            Text(record.message, color = MaterialTheme.colorScheme.error)
+            if (expanded) {
+                HorizontalDivider(color = FastPerformanceBorder)
+                Text(record.message, color = MaterialTheme.colorScheme.error)
+            } else {
+                val preview = record.message.take(240)
+                Text(if (preview.length < record.message.length) "$preview…" else preview,
+                    color = MaterialTheme.colorScheme.error, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
             record.durationMillis?.let { FastMetric("耗时", "$it ms") }
         }
     }
