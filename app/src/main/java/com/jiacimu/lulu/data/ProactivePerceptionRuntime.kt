@@ -240,6 +240,27 @@ object ProactivePerceptionRuntime {
     private const val PREFS_NAME = "lulu_proactive_runtime_v2"
     private const val CALL_CHANNEL_ID = "lulu_proactive_calls"
     private const val ACTION_HISTORY_SIZE = 10
+
+    /** Both the structured sleep choice and the existing go_offline tool use one durable plan. */
+    internal fun persistAuthoredWake(context: Context, characterId: String, at: Instant,
+        requested: Instant?): Boolean {
+        val policy = ProactivePerceptionPolicyStore.get(characterId)
+        val wakeAt = validAuthoredWakeAt(policy, at, requested)
+        val editor = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+        if (wakeAt != null) {
+            editor.putLong("authored_wake_chosen_$characterId", at.toEpochMilli())
+                .putLong("authored_wake_due_$characterId", wakeAt.toEpochMilli())
+                .putLong("authored_wake_base_$characterId", policy.baseIntervalMinutes)
+        } else {
+            editor.remove("authored_wake_chosen_$characterId").remove("authored_wake_due_$characterId")
+                .remove("authored_wake_base_$characterId")
+        }
+        val saved = editor.commit()
+        if (!saved) CompanionPresenceStore.recordPerceptionAttempt(characterId,
+            "普通醒来计划未持久保存，沿用默认调度", at)
+        ProactivePerceptionScheduler.scheduleNextDue(context)
+        return saved && wakeAt != null
+    }
     private val cycleMutex = KeyedWorkMutex()
     private val independentReadScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val independentReads = IndependentReadLane(independentReadScope)
@@ -987,7 +1008,9 @@ object ProactivePerceptionRuntime {
             authoredAt > 0L && anchor.toEpochMilli() <= authoredAt &&
             prefs.getLong("authored_wake_base_$characterId", -1L) == policy.baseIntervalMinutes &&
             authoredDue > authoredAt) Instant.ofEpochMilli(authoredDue) else null
-        val ordinaryDue = deferPastQuietHours(authored ?: anchor.plus(Duration.ofMinutes(interval)), policy)
+        val ordinaryDue = if (authored != null) authored
+        else deferPastQuietHours(anchor.plus(Duration.ofMinutes(interval)),
+            policy, allowTemplate = offline)
         val requestedSelfDue = if (offline)
             RoleDayScheduleStore.nextSelfDirectedWakeAt(context, characterId, now) else null
         val studyDue = studyWakeAt(context, characterId, now, policy, lastEvaluation?.toEpochMilli() ?: 0L)
@@ -997,13 +1020,15 @@ object ProactivePerceptionRuntime {
         val eligibleSelfDue = requestedSelfDue?.takeIf { studyDue == null && it == chosenDue }
         // Reconcile the old personal-only plans on upgrade, without rerolling
         // a stable chosen deadline on every foreground clock check.
-        val signature = "${policy.normalized()}:${ZoneId.systemDefault().id}:self-directed=${eligibleSelfDue ?: "none"}:study=${studyDue ?: "none"}:authored=${authored ?: "none"}:v8"
+        val signature = "${policy.normalized()}:${ZoneId.systemDefault().id}:self-directed=${eligibleSelfDue ?: "none"}:study=${studyDue ?: "none"}:authored=${authored ?: "none"}:v9"
         val plan = PerceptionWakePlanStore.resolve(characterId, anchor, signature) {
             val selectedMinutes = Duration.between(anchor, chosenDue).toMinutes().coerceAtLeast(1L)
             PerceptionWakePlan(characterId, anchor, chosenDue, selectedMinutes, signature)
         }
-        return if (plan.dueAt <= now && isQuietNow(policy, now.atZone(ZoneId.systemDefault()).toLocalTime()))
-            PerceptionWakePlanStore.deferUntil(characterId, deferPastQuietHours(now, policy))?.dueAt ?: plan.dueAt
+        val templateFallback = authored == null && offline && studyDue == null && eligibleSelfDue == null
+        val adjusted = deferPastQuietHours(now, policy, allowTemplate = templateFallback)
+        return if (plan.dueAt <= now && adjusted.isAfter(now))
+            PerceptionWakePlanStore.deferUntil(characterId, adjusted)?.dueAt ?: plan.dueAt
         else plan.dueAt
     }
 
@@ -1037,9 +1062,9 @@ object ProactivePerceptionRuntime {
         return 0.85 + unsignedHash.toDouble() / 0xffff_ffffL.toDouble() * 0.30
     }
 
-    private fun deferPastQuietHours(time: Instant, policy: ProactivePerceptionPolicy): Instant {
-        if (!policy.quietHoursEnabled) return time
-        val zone = ZoneId.systemDefault()
+    internal fun deferPastQuietHours(time: Instant, policy: ProactivePerceptionPolicy,
+        allowTemplate: Boolean = false, zone: ZoneId = ZoneId.systemDefault()): Instant {
+        if (!policy.enforcesQuietHours && !(allowTemplate && policy.quietHoursEnabled)) return time
         val local = time.atZone(zone)
         val start = policy.quietStartMinutesOfDay
         val end = policy.quietEndMinutesOfDay
@@ -1056,7 +1081,7 @@ object ProactivePerceptionRuntime {
     }
 
     private fun isQuietNow(policy: ProactivePerceptionPolicy, time: LocalTime): Boolean {
-        if (!policy.quietHoursEnabled) return false
+        if (!policy.enforcesQuietHours) return false
         val start = policy.quietStartMinutesOfDay
         val end = policy.quietEndMinutesOfDay
         if (start == end) return false
@@ -1936,9 +1961,8 @@ object ProactivePerceptionRuntime {
                     appendLine(onlineTurnCommitmentInstruction(compact = compactCommitmentGuide))
                     appendLine(onlineTurnLifeInstruction(compact = compactCommitmentGuide))
                 }
+                appendLine(ProactivePerceptionPolicyStore.get(characterId).rhythmContext())
                 if (onlineExpiryAtMillis > 0L) {
-                    val wakePolicy = ProactivePerceptionPolicyStore.get(characterId)
-                    appendLine("主动感知基准：${wakePolicy.baseIntervalMinutes}分钟；角色自适应=${wakePolicy.adaptiveFrequency}。开启时可在本轮自主选下一次普通醒来时间，关闭时遵循用户基准。")
                     appendLine(onlineRenewalDecisionInstruction())
                     if (onlineUnread.messageIds.isEmpty() && observedWorld.isEmpty() &&
                         pendingMail.isEmpty() && privateInput.isBlank()) {
@@ -3198,7 +3222,7 @@ object ProactivePerceptionRuntime {
                     localTime = shadowNow.atZone(zoneId).toLocalTime(),
                     policy = ProactiveGatePolicy(
                         enabled = shadowPolicy.enabled,
-                        quietHoursEnabled = shadowPolicy.quietHoursEnabled,
+                        quietHoursEnabled = shadowPolicy.enforcesQuietHours,
                         quietStartMinutesOfDay = shadowPolicy.quietStartMinutesOfDay,
                         quietEndMinutesOfDay = shadowPolicy.quietEndMinutesOfDay,
                     ),
@@ -3429,21 +3453,7 @@ object ProactivePerceptionRuntime {
         if (!saveCommitmentBeforeAction && (execution.success || execution.deliveredReply))
             persistTurnCommitments()
         fun saveStudyCheckAfterSleep(at: Instant) {
-            val wakePolicy = ProactivePerceptionPolicyStore.get(characterId)
-            val wakeAt = validAuthoredWakeAt(wakePolicy, at, decision.nextWakeAt)
-            val wakePrefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val editor = wakePrefs.edit()
-            if (wakeAt != null) {
-                editor.putLong("authored_wake_chosen_$characterId", at.toEpochMilli())
-                    .putLong("authored_wake_due_$characterId", wakeAt.toEpochMilli())
-                    .putLong("authored_wake_base_$characterId", wakePolicy.baseIntervalMinutes)
-            } else {
-                editor.remove("authored_wake_chosen_$characterId").remove("authored_wake_due_$characterId")
-                    .remove("authored_wake_base_$characterId")
-            }
-            if (!editor.commit()) CompanionPresenceStore.recordPerceptionAttempt(characterId,
-                "普通醒来计划未持久保存，沿用默认调度", at)
-            ProactivePerceptionScheduler.scheduleNextDue(appContext)
+            persistAuthoredWake(appContext, characterId, at, decision.nextWakeAt)
             val next = decision.studyWatchNextAt ?: return
             if (!com.jiacimu.lulu.system.LuluStudyWatch.chooseNextCheck(appContext, characterId, next, at)) {
                 CompanionPresenceStore.recordPerceptionAttempt(characterId,

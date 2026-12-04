@@ -397,7 +397,7 @@ fun CharacterSettingsScreenV2(
                         ProactivePerceptionPolicyStore.update(characterId) { it.copy(adaptiveFrequency = checked, rememberedAdaptiveFrequency = checked) }
                     }
                     CharacterV2Switch(
-                        title = "夜间勿扰",
+                        title = if (perceptionPolicy.adaptiveFrequency) "夜间作息参考" else "夜间固定作息",
                         checked = perceptionPolicy.quietHoursEnabled,
                         enabled = perceptionPolicy.enabled,
                     ) { checked ->
@@ -428,10 +428,10 @@ fun CharacterSettingsScreenV2(
                             color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     }
                     if (perceptionPolicy.enabled && perceptionPolicy.quietHoursEnabled) {
-                        CharacterV2TimeRow(label = "勿扰开始", minutesOfDay = perceptionPolicy.quietStartMinutesOfDay) { minutes ->
+                        CharacterV2TimeRow(label = "参考入睡时间", minutesOfDay = perceptionPolicy.quietStartMinutesOfDay) { minutes ->
                             ProactivePerceptionPolicyStore.update(characterId) { it.copy(quietStartMinutesOfDay = minutes) }
                         }
-                        CharacterV2TimeRow(label = "勿扰结束", minutesOfDay = perceptionPolicy.quietEndMinutesOfDay) { minutes ->
+                        CharacterV2TimeRow(label = "参考起床时间", minutesOfDay = perceptionPolicy.quietEndMinutesOfDay) { minutes ->
                             ProactivePerceptionPolicyStore.update(characterId) { it.copy(quietEndMinutesOfDay = minutes) }
                         }
                     }

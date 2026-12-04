@@ -161,4 +161,19 @@ class AutonomyCallAndReceiptTest {
         assertNull(validAuthoredWakeAt(policy, at, at.minusSeconds(1)))
         assertNull(validAuthoredWakeAt(policy, at, java.time.Instant.MAX))
     }
+    @Test fun adaptiveNightTemplateNeverVetoesAuthoredWakeOrGoal() {
+        val zone = java.time.ZoneId.of("Asia/Shanghai")
+        val night = Instant.parse("2026-12-04T20:00:00Z") // 04:00 local
+        val morning = Instant.parse("2026-12-05T00:00:00Z") // 08:00 local
+        val policy = ProactivePerceptionPolicy(quietHoursEnabled = true,
+            quietStartMinutesOfDay = 90, quietEndMinutesOfDay = 480)
+        assertFalse(policy.enforcesQuietHours)
+        assertEquals(night, CharacterMotiveReview.eligibleAt(night, policy, zone))
+        assertEquals(night, ProactivePerceptionRuntime.deferPastQuietHours(night, policy, zone = zone))
+        assertEquals(morning, ProactivePerceptionRuntime.deferPastQuietHours(night, policy,
+            allowTemplate = true, zone = zone))
+        assertEquals(morning, CharacterMotiveReview.eligibleAt(night,
+            policy.copy(adaptiveFrequency = false), zone))
+        assertTrue(policy.rhythmContext().contains("01:30 至 08:00"))
+    }
 }
