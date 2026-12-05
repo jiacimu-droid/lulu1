@@ -363,7 +363,7 @@ object SharedExperienceTimeline {
     /** Read only checkpoint keys, not old photo/receipt/conversation payloads. */
     internal fun perceptionKeyPage(
         characterId: String, now: Instant, after: PerceptionKey? = null, limit: Int = 192,
-        sources: Set<String> = emptySet(),
+        sources: Set<String> = emptySet(), newestFirst: Boolean = false,
     ): List<PerceptionKey> {
         if (characterId.isBlank()) return emptyList()
         val db = helper?.readableDatabase ?: return emptyList()
@@ -376,7 +376,10 @@ object SharedExperienceTimeline {
             if (birth != null) add("occurred_at >= ?")
             // Make the lower bound explicit so each page seeks into the time index.
             // The ID still breaks ties between events with the same millisecond.
-            if (after != null) add("occurred_at >= ? AND (occurred_at > ? OR id > ?)")
+            if (after != null) {
+                val cmp = if (newestFirst) "<" else ">"
+                add("occurred_at ${cmp}= ? AND (occurred_at $cmp ? OR id $cmp ?)")
+            }
         }.joinToString(" AND ")
         val args = buildList {
             add(characterId)
@@ -392,7 +395,9 @@ object SharedExperienceTimeline {
             }
         }.toTypedArray()
         return db.query("timeline_events", arrayOf("id", "occurred_at", "revision"),
-            selection, args, null, null, "occurred_at ASC, id ASC", limit.coerceIn(1, 256).toString()
+            selection, args, null, null,
+            if (newestFirst) "occurred_at DESC, id DESC" else "occurred_at ASC, id ASC",
+            limit.coerceIn(1, 256).toString()
         ).use { cursor ->
             buildList {
                 while (cursor.moveToNext()) add(PerceptionKey(cursor.getString(0),

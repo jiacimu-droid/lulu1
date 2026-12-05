@@ -77,6 +77,10 @@ internal object ToolDecision {
         }
     }
     private val timeoutCooldown = TimeoutCooldown()
+    // Local contention is distinct from provider outage. Skip speculative routing
+    // briefly when it cannot even prepare input within the interactive budget.
+    private val localCooldown = TimeoutCooldown(60_000L)
+    private val diagnosticsScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val routingScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(2))
 
     /** The caller owns the optional decision's lifetime without joining a blocked local read. */
@@ -561,7 +565,8 @@ internal object ToolDecision {
     ): Route? {
         if (!enabled(context) || characterId.startsWith("resident:") && sceneAllowedTools == null) return null
         val routeKey = configurationId(context) ?: return null
-        if (!timeoutCooldown.allows(routeKey, android.os.SystemClock.elapsedRealtime())) return null
+        val routeNow = android.os.SystemClock.elapsedRealtime()
+        if (!timeoutCooldown.allows(routeKey, routeNow) || !localCooldown.allows(routeKey, routeNow)) return null
         val configuration = availableConfigurations(LuluAiServices.connectionStore.library.value)
             .firstOrNull { it.id == routeKey } ?: return null
         val started = System.nanoTime()
@@ -593,6 +598,9 @@ internal object ToolDecision {
             if (providerUnavailable || timeout && phase == "Decision·网络等待" && networkStarted.get()) {
                 timeoutCooldown.timedOut(routeKey, android.os.SystemClock.elapsedRealtime())
             }
+            if (timeout && !networkStarted.get()) {
+                localCooldown.timedOut(routeKey, android.os.SystemClock.elapsedRealtime())
+            }
             val reason = when {
                 timeout && !networkStarted.get() -> "Decision 本地准备或排队超时，尚未发起 Google 请求"
                 phase == "Decision·网络等待" && timeout -> "Decision Google 请求等待超时"
@@ -603,7 +611,7 @@ internal object ToolDecision {
             val fallback = if (compactActorFallback) "角色继续判断并精简可选背景" else "角色继续判断"
             val elapsed = (System.nanoTime() - started) / 1_000_000
             val measured = stages + transport.get()?.stages().orEmpty()
-            routingScope.launch(Dispatchers.IO) {
+            diagnosticsScope.launch {
                 runCatching {
                     LuluRepositories.performance.recordFailedGeneration(
                         source = SOURCE, title = "$reason。$fallback。",
@@ -643,7 +651,7 @@ internal object ToolDecision {
             val measured = stages.drop(2) + transport.get()?.stages().orEmpty()
             val preparationMillis = stages[0].second
             val requestMillis = stages[1].second
-            routingScope.launch(Dispatchers.IO) {
+            diagnosticsScope.launch {
                 runCatching {
                     recordSuccess(sceneLabel, turnTraceId, requestId, result, prepared, resolved,
                         elapsed, preparationMillis, requestMillis, measured)

@@ -370,13 +370,17 @@ internal object CharacterExperienceLearning {
     /** Advance only after an accepted decision sees this batch. Old and rare
      * tools keep their turn even when routine actions dominate recent history. */
     fun pendingMethods(context: Context, role: String, now: Instant,
-                       stillCurrent: () -> Boolean = { true }): List<SharedTimelineEvent> {
+                       stillCurrent: () -> Boolean = { true },
+                       interactive: Boolean = false): List<SharedTimelineEvent> {
         val selected = mutableListOf<SharedTimelineEvent>()
         var after: SharedExperienceTimeline.PerceptionKey? = null
         val limit = 6
         val pageSize = 192
-        while (selected.size < limit && stillCurrent()) {
-            val page = SharedExperienceTimeline.perceptionKeyPage(role, now, after, pageSize, sources = receiptSources)
+        var pages = 0
+        while (selected.size < limit && stillCurrent() && (!interactive || pages < 2)) {
+            pages++
+            val page = SharedExperienceTimeline.perceptionKeyPage(role, now, after, pageSize,
+                sources = receiptSources, newestFirst = interactive)
             if (page.isEmpty() || !stillCurrent()) break
             val pending = PerceptionStimulusLedger.pendingMethodKeys(context, role, page)
             val bodies = SharedExperienceTimeline.eventsByIds(role, pending.map { it.id }).associateBy { it.id }
