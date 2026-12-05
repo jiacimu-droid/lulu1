@@ -3075,6 +3075,31 @@ object ProactivePerceptionRuntime {
         // Shared post-decision commit with foreground chat/voice: write the
         // character's chosen causal state before claiming newly observed facts.
         // An interrupted ancillary write leaves the original stimulus unread.
+        val chosenActionSignature = AutonomousActionTrace.signature(
+            action = decision.action.name.lowercase(),
+            worldAction = decision.worldAction,
+            destination = decision.location,
+            itemId = decision.itemId,
+            activityId = decision.activityId,
+            readingBookId = decision.readingBookId,
+            gameId = decision.gameId,
+            groupId = decision.groupId,
+            tool = decision.tool,
+            text = decision.text,
+        )
+        val executionVariant = listOf(
+            chosenActionSignature, decision.journalTitle, decision.journalContent,
+            decision.toolArgs.toString(), decision.sideActions?.toString().orEmpty(),
+        ).joinToString("|").hashCode().toUInt().toString(16)
+        val shadowRequestId = when {
+            // A new user message is a NEW decision. Never reuse the older
+            // call-end/world-event request key while the user is waiting.
+            messageStimulus != null ->
+                "proactive-chat-${messageStimulus.evidenceId.hashCode().toUInt().toString(16)}-$executionVariant"
+            salientInteraction != null ->
+                "proactive-evidence-${salientInteraction.id.hashCode().toUInt().toString(16)}-$executionVariant"
+            else -> "proactive-${now.toEpochMilli()}"
+        }
         CharacterTurnStateCommit.commit(
             context = appContext,
             characterId = characterId,
@@ -3094,6 +3119,7 @@ object ProactivePerceptionRuntime {
                 appraisedConcern || decision.action != Action.SILENT || canonicalInnerLife != null,
             voiceFingerprint = privateDelta.fingerprint,
             observationId = if (messageStimulus == null) awakeObservationId else "",
+            historyTurnId = shadowRequestId,
             afterCausalRecord = {
                 CharacterExplorationContinuity.remember(appContext, characterId,
                     decision.curiosity, decision.curiosities,
@@ -3122,22 +3148,6 @@ object ProactivePerceptionRuntime {
             CompanionOnlineStore.wakeCharacter(characterId, CompanionOnlineReason.BackgroundPerception,
                 "本人因持续目标决定醒来：${decision.onlineChoiceReason}", perceiveNow = false, now = Instant.now())
         }
-        val chosenActionSignature = AutonomousActionTrace.signature(
-            action = decision.action.name.lowercase(),
-            worldAction = decision.worldAction,
-            destination = decision.location,
-            itemId = decision.itemId,
-            activityId = decision.activityId,
-            readingBookId = decision.readingBookId,
-            gameId = decision.gameId,
-            groupId = decision.groupId,
-            tool = decision.tool,
-            text = decision.text,
-        )
-        val executionVariant = listOf(
-            chosenActionSignature, decision.journalTitle, decision.journalContent,
-            decision.toolArgs.toString(), decision.sideActions?.toString().orEmpty(),
-        ).joinToString("|").hashCode().toUInt().toString(16)
         // Plain speech has its own exact delivery IDs; only other actions need
         // a historical attribution fallback. Snapshot exact potential tool IDs
         // below instead of scanning the whole timeline for every chat bubble.
@@ -3163,15 +3173,6 @@ object ProactivePerceptionRuntime {
         // no new model call, no timeline write, no CharacterInnerLifeStore write.
         // The requestId construction below is moved here unchanged so the
         // shadow decisionId matches the execution requestId exactly.
-        val shadowRequestId = when {
-            // A new user message is a NEW decision. Never reuse the older
-            // call-end/world-event request key while the user is waiting.
-            messageStimulus != null ->
-                "proactive-chat-${messageStimulus.evidenceId.hashCode().toUInt().toString(16)}-$executionVariant"
-            salientInteraction != null ->
-                "proactive-evidence-${salientInteraction.id.hashCode().toUInt().toString(16)}-$executionVariant"
-            else -> "proactive-${now.toEpochMilli()}"
-        }
         val possibleReceiptIds = (listOf(shadowRequestId) +
             (0 until (decision.sideActions?.length() ?: 0)).map { "$shadowRequestId:step:$it" })
             .flatMap { id -> listOf("tool-$characterId-$id", "tool-rejected-$characterId-$id") }
