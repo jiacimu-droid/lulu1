@@ -3613,6 +3613,7 @@ object ProactivePerceptionRuntime {
                 decision.reason, decision.motiveId, null,
                 execution.primarySummary, true, now,
                 causalEvidenceId = actionEvidenceId,
+                historyTurnId = shadowRequestId,
             )
         }
         val newReading = com.jiacimu.lulu.study.ReadingReflectionStore.records.value
@@ -3682,6 +3683,7 @@ object ProactivePerceptionRuntime {
                     else -> "后台主动感知"
                 },
                 now = momentWrittenAt,
+                historyTurnId = shadowRequestId,
                 // Do not let independent online/group psychological snapshots
                 // become anonymous rows that survive clearing their source chat.
                 // Only verified group events can own this lifecycle.
