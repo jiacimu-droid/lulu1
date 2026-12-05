@@ -27,13 +27,15 @@ internal object CharacterStateHistory {
     fun recentEntries(characterId: String, history: List<CompanionPresenceState>, cutoff: Instant): List<CharacterStateHistoryRow> =
         entries(characterId, history, cutoff,
             mind = CharacterInnerLifeStore.historySnapshot(characterId, RECENT_FIELD_LIMIT),
-            maxEntries = RECENT_LIMIT, oldestAt = cutoff.minusSeconds(7L * 24 * 60 * 60))
+            maxEntries = RECENT_LIMIT, oldestAt = cutoff.minusSeconds(7L * 24 * 60 * 60),
+            heartVoiceOnly = true)
 
     fun entries(characterId: String, history: List<CompanionPresenceState>, cutoff: Instant,
         mind: JSONObject = CharacterInnerLifeStore.historySnapshot(characterId, 200),
         decisions: List<CharacterRecordProjection.DecisionMoment> = CharacterRecordProjection.decisions(characterId, cutoff),
         maxEntries: Int = Int.MAX_VALUE,
         oldestAt: Instant = Instant.MIN,
+        heartVoiceOnly: Boolean = false,
     ): List<CharacterStateHistoryRow> {
         fun inWindow(at: Instant) = !at.isAfter(cutoff) && !at.isBefore(oldestAt)
         // The "此刻" panel is a recent preview, not the source of truth.
@@ -41,6 +43,7 @@ internal object CharacterStateHistory {
         // than building hundreds of cards and throwing them away afterward.
         val visibleHistory = if (maxEntries == Int.MAX_VALUE) history else history
             .asSequence().filter { inWindow(it.updatedAt) }
+            .filter { !heartVoiceOnly || (it.showInHistory && it.innerThought.isNotBlank()) }
             .sortedByDescending { it.updatedAt }
             .take(maxEntries.coerceAtLeast(1) * 3).toList()
         val visibleDecisions = if (maxEntries == Int.MAX_VALUE) decisions else decisions
@@ -199,8 +202,15 @@ internal object CharacterStateHistory {
         }
         val visible = compactRepeatedMoments(rows.distinctBy { it.key })
             .sortedWith(compareByDescending<CharacterStateHistoryRow> { it.at }.thenBy { it.key })
-            .take(maxEntries.coerceAtLeast(0))
-        return suppressRepeatedNarration(visible)
+        if (heartVoiceOnly) {
+            // The heart-voice tab is not an action log. A decision, mood,
+            // concern or status alone must not consume a visible history slot.
+            // Use only explicitly authored private narration, never inferred prose.
+            return suppressRepeatedNarration(visible.filter {
+                it.moment?.innerThought?.isNotBlank() == true || it.authoredVoice.isNotBlank()
+            }).filter { display(it).voice.isNotBlank() }.take(maxEntries.coerceAtLeast(0))
+        }
+        return suppressRepeatedNarration(visible.take(maxEntries.coerceAtLeast(0)))
     }
 
 

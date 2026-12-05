@@ -97,7 +97,7 @@ internal fun CompanionPresenceDialog(
                 } ?: Instant.now()
                 val built = withContext(Dispatchers.IO) {
                     if (anchor == null) CharacterStateHistory.recentEntries(characterId, historyToBuild, cutoff)
-                    else CharacterStateHistory.entries(characterId, historyToBuild, cutoff, maxEntries = 50)
+                    else CharacterStateHistory.entries(characterId, historyToBuild, cutoff, maxEntries = 50, heartVoiceOnly = true)
                 }
                 past = built
                 historyLoaded = true
@@ -323,7 +323,7 @@ internal fun CompanionPresenceDialog(
                             Text("正在读取心声历史…", color = Color(0xFF7A7A7E))
                         } else {
                             if (past.isEmpty()) item(key = "empty-history") {
-                                Text(if (messageAnchor == null) "最近 7 天没有心声记录。" else "还没有留下可查看的历史状态。", color = Color(0xFF7A7A7E))
+                                Text(if (messageAnchor == null) "最近 7 天没有心声记录。" else "还没有留下可查看的心声。", color = Color(0xFF7A7A7E))
                             }
                             items(past, key = { it.key }) { entry -> CharacterMomentHistoryCard(characterId, entry) }
                         }

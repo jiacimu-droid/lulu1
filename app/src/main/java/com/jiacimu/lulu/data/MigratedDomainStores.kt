@@ -218,6 +218,7 @@ class InMemoryLuluChatStore : LuluChatStore {
         require(cleanCharacterId.isNotBlank()) { "角色 ID 不能为空" }
         val cleanTitle = title.trim().ifBlank { "未命名角色" }
         synchronized(lock) {
+            check(!MigratedDomainStores.characters.isDeleted(cleanCharacterId)) { "此角色已删除" }
             conversationState.value
                 .filter { it.characterId == cleanCharacterId && it.groupChat == null }
                 .maxByOrNull(LuluConversation::updatedAt)
@@ -965,6 +966,10 @@ class InMemoryLuluChatStore : LuluChatStore {
         synchronized(lock) {
             val current = conversationState.value.firstOrNull { conversation -> conversation.id == conversationId }
                 ?: error("会话不存在：$conversationId。请先通过 ensureConversation 建立角色会话。")
+            val deletedPrivateRole = current.groupChat == null &&
+                MigratedDomainStores.characters.isDeleted(current.characterId)
+            val deletedAuthor = message.authorCharacterId?.let(MigratedDomainStores.characters::isDeleted) == true
+            check(!deletedPrivateRole && !deletedAuthor) { "此角色已删除" }
             appendedConversation = current
             val state = messageStates.getOrPut(conversationId) { MutableStateFlow(emptyList()) }
             val previousMessages = state.value
@@ -1282,20 +1287,23 @@ class CharacterSettingsStore {
     private val state = MutableStateFlow<Map<String, CharacterSettings>>(emptyMap())
     private var prefs: android.content.SharedPreferences? = null
     private val lock = Any()
+    @Volatile private var deletedIds: Set<String> = emptySet()
     val settings: StateFlow<Map<String, CharacterSettings>> = state.asStateFlow()
 
     fun initialize(context: Context) {
         synchronized(lock) {
             if (prefs != null) return
             prefs = context.applicationContext.getSharedPreferences(CHARACTER_PREFS, Context.MODE_PRIVATE)
-            state.value = decodeSettings(prefs?.getString(CHARACTER_STATE, null))
+            deletedIds = prefs?.getStringSet(DELETED_CHARACTERS, emptySet()).orEmpty().toSet()
+            state.value = decodeSettings(prefs?.getString(CHARACTER_STATE, null)).filterKeys { it !in deletedIds }
         }
     }
 
     fun update(settings: CharacterSettings) {
         require(settings.characterId.isNotBlank()) { "角色 ID 不能为空" }
         synchronized(lock) {
-            state.value = state.value + (settings.characterId to settings.characterId.let { settings })
+            if (isDeleted(settings.characterId)) return
+            state.value = state.value + (settings.characterId to settings)
             persistLocked()
         }
     }
@@ -1319,14 +1327,48 @@ class CharacterSettingsStore {
         }
     }
 
+    fun isDeleted(characterId: String): Boolean = characterId in deletedIds
+
+    fun canDeleteUserCharacter(characterId: String): Boolean =
+        characterId.isNotBlank() && characterId != "lulu" && !characterId.startsWith("resident:") &&
+            characterId in state.value && !isDeleted(characterId)
+
+    fun deleteUserCharacter(characterId: String): Boolean = synchronized(lock) {
+        if (!canDeleteUserCharacter(characterId)) return@synchronized false
+        val next = state.value - characterId
+        val removed = deletedIds + characterId
+        val storage = prefs ?: return@synchronized false
+        // One durable write before publishing either state. A stale editor or
+        // an in-flight callback may not re-create a retired ID.
+        val committed = storage.edit()
+            .putString(CHARACTER_STATE, encodeSettings(next))
+            .putStringSet(DELETED_CHARACTERS, removed)
+            .commit()
+        if (!committed) {
+            // SharedPreferences can update its in-memory snapshot even on
+            // failed disk writes. Restore the last accepted values there too.
+            storage.edit()
+                .putString(CHARACTER_STATE, encodeSettings(state.value))
+                .putStringSet(DELETED_CHARACTERS, deletedIds)
+                .commit()
+            return@synchronized false
+        }
+        deletedIds = removed
+        state.value = next
+        true
+    }
+
     fun get(characterId: String): CharacterSettings = state.value[characterId] ?: CharacterSettings(characterId, characterId)
 
     private fun persistLocked() {
         prefs?.edit()?.putString(
             CHARACTER_STATE,
-            JSONArray().apply { state.value.values.forEach { character -> put(encodeCharacter(character)) } }.toString(),
+            encodeSettings(state.value),
         )?.apply()
     }
+
+    private fun encodeSettings(snapshot: Map<String, CharacterSettings>): String =
+        JSONArray().apply { snapshot.values.forEach { put(encodeCharacter(it)) } }.toString()
 
     private fun encodeCharacter(value: CharacterSettings): JSONObject = JSONObject()
         .put("characterId", value.characterId)
@@ -1389,6 +1431,7 @@ class CharacterSettingsStore {
     private companion object {
         const val CHARACTER_PREFS = "lulu_character_store"
         const val CHARACTER_STATE = "state_v1"
+        const val DELETED_CHARACTERS = "deleted_user_character_ids_v1"
 
 
     }

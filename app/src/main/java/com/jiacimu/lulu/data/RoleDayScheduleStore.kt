@@ -1132,6 +1132,7 @@ class RoleScheduleWakeWorker(context: Context, params: WorkerParameters) :
         val role = inputData.getString("roleId").orEmpty()
         val planId = inputData.getString("planId").orEmpty()
         if (role.isBlank() || planId.isBlank()) return Result.failure()
+        if (MigratedDomainStores.characters.isDeleted(role)) return Result.success()
         // Older installed workers have no dueAt field. New workers carry the
         // exact appointment version so an obsolete wake never claims its replacement.
         val encodedDueAt = inputData.getString("dueAt").orEmpty()

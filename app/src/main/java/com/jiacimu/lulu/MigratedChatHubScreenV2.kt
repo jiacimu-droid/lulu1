@@ -232,8 +232,8 @@ internal fun ownerVisibleQqConversations(
     // must not resolve the removed actor via get()'s ID-only fallback.
     conversation.groupChat?.ownerIncluded != false &&
         (conversation.groupChat != null ||
-            !conversation.characterId.startsWith("resident:") ||
-            conversation.characterId in existingCharacterIds)
+            !MigratedDomainStores.characters.isDeleted(conversation.characterId) &&
+            (!conversation.characterId.startsWith("resident:") || conversation.characterId in existingCharacterIds))
 }
 
 @OptIn(ExperimentalFoundationApi::class)

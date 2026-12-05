@@ -89,6 +89,9 @@ object ProactivePerceptionPolicyStore {
     }
 
     fun get(characterId: String): ProactivePerceptionPolicy {
+        if (MigratedDomainStores.characters.isDeleted(characterId)) {
+            return ProactivePerceptionPolicy(enabled = false, adaptiveFrequency = false)
+        }
         mutablePolicies.value[characterId]?.let { return it }
         val legacy = MigratedDomainStores.characters.get(characterId).contactPolicy
         // Native citizens have a genuine independent mind, but twelve

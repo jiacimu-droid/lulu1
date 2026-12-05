@@ -8,7 +8,14 @@ import java.time.Instant
  * Raw timeline deletion is the final source-of-truth cleanup so derived memory cannot survive it.
  */
 object CharacterRecordReset {
-    suspend fun clearAll(characterId: String, now: Instant = Instant.now()) {
+    suspend fun clearAll(characterId: String, now: Instant = Instant.now()) =
+        clear(characterId, now, deleting = false)
+
+    // Unlike reset, deletion removes private threads and never starts a new life.
+    internal suspend fun clearForDeletion(characterId: String, now: Instant = Instant.now()) =
+        clear(characterId, now, deleting = true)
+
+    private suspend fun clear(characterId: String, now: Instant, deleting: Boolean) {
         val cleanId = characterId.trim()
         if (cleanId.isBlank()) return
         CharacterMessageFavorites.clearPending(cleanId)
@@ -19,9 +26,9 @@ object CharacterRecordReset {
                 // A failed chat write must stop the reset before derived memories,
                 // timeline, and origin are erased. Otherwise the UI reports a
                 // fresh start while the old conversation remains on disk.
-                check(MigratedDomainStores.chat.clearConversationMessages(conversation.id)) {
-                    "Cannot clear persisted conversation ${conversation.id}; character reset aborted"
-                }
+                val removed = if (deleting) MigratedDomainStores.chat.deleteConversation(conversation.id)
+                    else MigratedDomainStores.chat.clearConversationMessages(conversation.id)
+                check(removed) { "该角色的私聊记录未能写入" }
             }
 
         // Remove sources before derived stores, so a late extraction cannot revive old history.
@@ -35,7 +42,7 @@ object CharacterRecordReset {
             .filter { cleanId in it.participantIds }.map { it.id }.toSet()
         MeetingExperienceStore.clearCharacterHistory(cleanId, meetingIds)
         MomentsStore.clearCharacterData(cleanId)
-        DigitalWorldStore.clearCharacter(cleanId)
+        if (!deleting) DigitalWorldStore.clearCharacter(cleanId)
 
         LuluRepositories.lexicon.snapshot(cleanId)
             .map { it.id }
@@ -57,6 +64,6 @@ object CharacterRecordReset {
         CompanionPresenceStore.clearCharacter(cleanId)
         CompanionOnlineStore.resetCharacter(cleanId, now)
 
-        DigitalLifeProfileStore.restartOrigin(cleanId, MigratedDomainStores.characters.get(cleanId).displayName, now)
+        if (!deleting) DigitalLifeProfileStore.restartOrigin(cleanId, MigratedDomainStores.characters.get(cleanId).displayName, now)
     }
 }
