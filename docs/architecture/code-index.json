@@ -1103,7 +1103,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2253
+        "line": 2257
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -5871,7 +5871,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 21
+        "line": 77
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
@@ -7077,7 +7077,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 45
+        "line": 103
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicMapCamera.kt",
@@ -7845,19 +7845,19 @@
     "publishVisibleProgress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1927
+        "line": 1931
       }
     ],
     "consumeEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1944
+        "line": 1948
       }
     ],
     "LuluAiServices": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2243
+        "line": 2247
       }
     ],
     "cachedInput": [
@@ -9661,7 +9661,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 57
+        "line": 115
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
@@ -11413,37 +11413,43 @@
     "ChatGenerationActivity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 9
+        "line": 18
       }
     ],
     "Activity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 10
+        "line": 19
+      }
+    ],
+    "markPhase": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
+        "line": 45
       }
     ],
     "isRunning": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 33
+        "line": 90
       }
     ],
     "isWorking": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 38
+        "line": 95
       }
     ],
     "markModelCompleted": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 40
+        "line": 97
       }
     ],
     "clearConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 54
+        "line": 112
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatUnreadStore.kt",
@@ -13943,13 +13949,13 @@
     "recordModelHandoff": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt",
-        "line": 307
+        "line": 313
       }
     ],
     "updateDurations": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt",
-        "line": 461
+        "line": 467
       }
     ],
     "Key": [
@@ -15922,52 +15928,58 @@
         "line": 1252
       }
     ],
+    "phase": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
+        "line": 1267
+      }
+    ],
     "groupSourcesCurrent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1303
+        "line": 1308
       }
     ],
     "affordances": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1474
+        "line": 1481
       }
     ],
     "addBackground": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1586
+        "line": 1594
       }
     ],
     "saveStudyCheckAfterSleep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3458
+        "line": 3468
       }
     ],
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3908
+        "line": 3918
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4111
+        "line": 4121
       }
     ],
     "finishOriginalReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4160
+        "line": 4170
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 5030
+        "line": 5040
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -33378,8 +33390,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt",
-      "lines": 1298,
-      "sha256": "4e3203b704404efa2e78a7df9aa48f7ab8b954a666a11d5783901d46ef7d2722",
+      "lines": 1300,
+      "sha256": "e34eaca6e46f65925ce10ff86907f632744c1f918337aa44178aebf09a76679a",
       "symbols": [
         {
           "name": "QqStyleChatDetailScreen",
@@ -34786,8 +34798,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-      "lines": 2261,
-      "sha256": "40ad32c37bab0e258f1f84f9ef5b24795f48df49008f1abc46fe3e064712b6b0",
+      "lines": 2265,
+      "sha256": "9c392b11c6a79ee431c32e21cdf9578ace594f0722787cfb77f9a27e6adcaa85",
       "symbols": [
         {
           "name": "ApiConfiguration",
@@ -34903,19 +34915,19 @@
         },
         {
           "name": "publishVisibleProgress",
-          "line": 1927
+          "line": 1931
         },
         {
           "name": "consumeEvent",
-          "line": 1944
+          "line": 1948
         },
         {
           "name": "LuluAiServices",
-          "line": 2243
+          "line": 2247
         },
         {
           "name": "initialize",
-          "line": 2253
+          "line": 2257
         }
       ]
     },
@@ -38192,44 +38204,48 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-      "lines": 72,
-      "sha256": "ae93e7c1f2bf7ca43766cea7920d4c792277e3665e0ffbf8bb1835336aa4a5c8",
+      "lines": 130,
+      "sha256": "4923a32f7d4ed8ecf5abb6f56345d9cce87a6c7276e65f6ac2aaabbd43668a14",
       "symbols": [
         {
           "name": "ChatGenerationActivity",
-          "line": 9
+          "line": 18
         },
         {
           "name": "Activity",
-          "line": 10
+          "line": 19
         },
         {
-          "name": "begin",
-          "line": 21
-        },
-        {
-          "name": "isRunning",
-          "line": 33
-        },
-        {
-          "name": "isWorking",
-          "line": 38
-        },
-        {
-          "name": "markModelCompleted",
-          "line": 40
-        },
-        {
-          "name": "end",
+          "name": "markPhase",
           "line": 45
         },
         {
+          "name": "begin",
+          "line": 77
+        },
+        {
+          "name": "isRunning",
+          "line": 90
+        },
+        {
+          "name": "isWorking",
+          "line": 95
+        },
+        {
+          "name": "markModelCompleted",
+          "line": 97
+        },
+        {
+          "name": "end",
+          "line": 103
+        },
+        {
           "name": "clearConversation",
-          "line": 54
+          "line": 112
         },
         {
           "name": "clearCharacter",
-          "line": 57
+          "line": 115
         }
       ]
     },
@@ -40826,8 +40842,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt",
-      "lines": 719,
-      "sha256": "81716ad2dda9ceef2145b04aeb11eb11b566641e52b265d8aee9cdafa08920e8",
+      "lines": 725,
+      "sha256": "db313843247ba0053a624b668b8cfabcf7cc07e696df8907e859409d979a4eff",
       "symbols": [
         {
           "name": "ApiUsageSource",
@@ -40883,11 +40899,11 @@
         },
         {
           "name": "recordModelHandoff",
-          "line": 307
+          "line": 313
         },
         {
           "name": "updateDurations",
-          "line": 461
+          "line": 467
         }
       ]
     },
@@ -42933,8 +42949,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 5108,
-      "sha256": "927d231232b190f57fa5d27e073e2cfe1bec1e5abb45f4d09fe563d859ec898b",
+      "lines": 5118,
+      "sha256": "46b36483dede6ef2ae524fc85087a37e8a96ac6f7a1dd298daadf268b9d43ffe",
       "symbols": [
         {
           "name": "start",
@@ -42981,36 +42997,40 @@
           "line": 1252
         },
         {
+          "name": "phase",
+          "line": 1267
+        },
+        {
           "name": "groupSourcesCurrent",
-          "line": 1303
+          "line": 1308
         },
         {
           "name": "affordances",
-          "line": 1474
+          "line": 1481
         },
         {
           "name": "addBackground",
-          "line": 1586
+          "line": 1594
         },
         {
           "name": "saveStudyCheckAfterSleep",
-          "line": 3458
+          "line": 3468
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3908
+          "line": 3918
         },
         {
           "name": "awaitsReadReply",
-          "line": 4111
+          "line": 4121
         },
         {
           "name": "finishOriginalReceipt",
-          "line": 4160
+          "line": 4170
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 5030
+          "line": 5040
         }
       ]
     },
@@ -55934,8 +55954,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/ChatGenerationActivityPhaseTest.kt",
-      "lines": 31,
-      "sha256": "5142e7400232865ec661cb82b793b357f9f53487b7bc48aaa78aeb35cb8053d7",
+      "lines": 48,
+      "sha256": "67718ff06770d4089e58c2f41c62beccf19c0770f55a101d002ba5dd9039781b",
       "symbols": [
         {
           "name": "ChatGenerationActivityPhaseTest",
