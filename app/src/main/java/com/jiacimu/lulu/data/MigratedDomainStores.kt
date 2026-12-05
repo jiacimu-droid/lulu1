@@ -1330,14 +1330,24 @@ class CharacterSettingsStore {
     fun isDeleted(characterId: String): Boolean = characterId in deletedIds
 
     fun canDeleteUserCharacter(characterId: String): Boolean =
-        characterId.isNotBlank() && characterId != "lulu" && !characterId.startsWith("resident:") &&
-            characterId in state.value && !isDeleted(characterId)
+        characterId.isNotBlank() && characterId in state.value && !isDeleted(characterId)
 
     fun deleteUserCharacter(characterId: String): Boolean = synchronized(lock) {
         if (!canDeleteUserCharacter(characterId)) return@synchronized false
+        persistPermanentDeletionLocked(characterId)
+    }
+
+    // Native-world removal also retires IDs whose role was not created yet.
+    internal fun retireNativeCharacter(characterId: String): Boolean = synchronized(lock) {
+        if (!characterId.startsWith("resident:") || characterId == "resident:") return@synchronized false
+        if (isDeleted(characterId)) return@synchronized true
+        persistPermanentDeletionLocked(characterId)
+    }
+
+    private fun persistPermanentDeletionLocked(characterId: String): Boolean {
         val next = state.value - characterId
         val removed = deletedIds + characterId
-        val storage = prefs ?: return@synchronized false
+        val storage = prefs ?: return false
         // One durable write before publishing either state. A stale editor or
         // an in-flight callback may not re-create a retired ID.
         val committed = storage.edit()
@@ -1351,11 +1361,11 @@ class CharacterSettingsStore {
                 .putString(CHARACTER_STATE, encodeSettings(state.value))
                 .putStringSet(DELETED_CHARACTERS, deletedIds)
                 .commit()
-            return@synchronized false
+            return false
         }
         deletedIds = removed
         state.value = next
-        true
+        return true
     }
 
     fun get(characterId: String): CharacterSettings = state.value[characterId] ?: CharacterSettings(characterId, characterId)
