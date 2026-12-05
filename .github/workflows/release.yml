@@ -1,6 +1,9 @@
 name: Lulu APK
 
 on:
+  push:
+    branches: [game]
+    paths: ['.github/workflows/release.yml']
   workflow_dispatch:
     inputs:
       wander_pack_sha256:
@@ -28,6 +31,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || github.event.repository.private == false
     runs-on: ubuntu-latest
     # A hung Gradle/test step must not occupy the runner/queue for hours.
     # Normal full-phone builds are much shorter; failures still retain logs.
@@ -36,10 +40,14 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Stage the verified private Wander pack
+        if: github.event.repository.private == true
         env:
           GH_TOKEN: ${{ github.token }}
           WANDER_PACK_PIN: ${{ inputs.wander_pack_sha256 }}
         run: bash tools/wander/private-ci.sh stage
+      - name: Prepare public Wander distribution
+        if: github.event.repository.private == false
+        run: python3 tools/wander/prepare_distribution.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -264,6 +272,7 @@ jobs:
         if: (github.ref_name == 'main' || github.ref_name == 'game') && github.event_name != 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
+          PRIVATE_BUILD: ${{ github.event.repository.private }}
           RELEASE_NUMBER: ${{ github.run_number }}
         run: |
           set -euo pipefail
@@ -275,7 +284,8 @@ jobs:
             title="Lulu Game v${RELEASE_NUMBER}"
             release_flags+=(--prerelease --latest=false)
           fi
-          notes="${title}，仅提供 ARM64 手机包（功能完整），构建自 ${GITHUB_SHA}。修复 Android 16 VerifyError：此版未启用 R8 优化、使用原签名支持保留数据覆盖安装；实际运行仍需真机验证。内置与你漫游资源（SHA-256 已校验）。"
+          notes="${title}，仅提供 ARM64 手机包（功能完整），构建自 ${GITHUB_SHA}。修复 Android 16 VerifyError：此版未启用 R8 优化、使用原签名支持保留数据覆盖安装；实际运行仍需真机验证。"
+          if [ "$PRIVATE_BUILD" = true ]; then notes="${notes} 内置与你漫游私有授权资源（SHA-256 已校验）。"; else notes="${notes} 公开版仅包含获准公开分发的资源；已安装的漫游资源保留。"; fi
           if [ "$FULL_TESTS" = true ]; then notes="${notes} 完整 JVM 回归已通过。"; else notes="${notes} 轻量构建，未运行完整 JVM 回归。"; fi
 
           # Game builds publish independently as prereleases so artifact quota
@@ -285,7 +295,9 @@ jobs:
           # test/build; re-check the tag each time in case creation succeeded
           # on the server before the request failed.
           publish_release() {
-            bash tools/wander/private-ci.sh guard || return
+            if [ "$PRIVATE_BUILD" = true ]; then
+              bash tools/wander/private-ci.sh guard || return
+            fi
             if gh release view "$tag" >/dev/null 2>&1; then
               gh release upload "$tag" apk-artifacts/*.apk --clobber || return
               gh release edit "$tag" "${release_flags[@]}" --title "$title" --notes "$notes" || return
