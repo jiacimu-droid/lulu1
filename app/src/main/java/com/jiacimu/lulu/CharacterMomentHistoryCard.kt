@@ -70,8 +70,8 @@ internal fun CharacterMomentHistoryCard(characterId: String, row: CharacterState
         // Show only the factual action label here. Full reasons, proof and
         // outcomes remain behind the existing "关联事件" audit link.
         if (moment.voice.isBlank() && ideas.isEmpty() && row.decisions.isNotEmpty()) {
-            row.decisions.distinctBy { it.id }.forEach { decision ->
-                MomentFactLine("行动", decision.action)
+            row.decisions.map { it.action }.distinct().filterNot { it == heading }.forEach { action ->
+                MomentFactLine("行动", action)
             }
         }
         Row {

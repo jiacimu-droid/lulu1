@@ -186,37 +186,35 @@ class CharacterRecordArchitectureTest {
         assertFalse(CharacterRuntime.personalityRuntimeContext(role).contains("不同的表达方式"))
     }
 
-    @Test fun heartHistoryIgnoresActionOnlyCardsAndDoesNotSpendItsLimitOnThem() {
+    @Test fun onePerceptionTurnJoinsVoiceChoiceAndDeliveryEvenWithDifferentEvidenceAndTimes() {
         val voice = CompanionPresenceState(role, innerThought = "她终于醒了，想先逗她两句。",
-            updatedAt = now, provenanceId = "voice-source")
-        val newerStatus = (1..100).map { index ->
-            CompanionPresenceState(role, statusText = "在数字世界活动 $index",
-                updatedAt = now.plusSeconds(index.toLong()))
-        }
-        val decisions = (1..100).map { index ->
-            CharacterRecordProjection.DecisionMoment("action-$index", now.plusSeconds(index.toLong()),
-                "发送消息", "", "", "different-source-$index")
-        }
-        val rows = CharacterStateHistory.entries(role, listOf(voice) + newerStatus,
-            now.plusSeconds(101), JSONObject(), decisions, maxEntries = 1, heartVoiceOnly = true)
+            updatedAt = now.plusSeconds(90), provenanceId = "voice-source", historyTurnId = "turn-a")
+        val choice = CharacterRecordProjection.DecisionMoment("perception:a", now,
+            "发送消息", "", "", "input-source", "turn-a")
+        val receipt = CharacterRecordProjection.DecisionMoment("proactive-send:sent", now,
+            "发送消息", "", "", "sent-source", "turn-a")
+        val rows = CharacterStateHistory.entries(role, listOf(voice), now.plusSeconds(91),
+            JSONObject(), listOf(choice, receipt))
         assertEquals(1, rows.size)
         assertEquals(voice.innerThought, CharacterStateHistory.display(rows.single()).voice)
-        assertTrue(rows.single().decisions.isEmpty())
-        assertTrue(CharacterStateHistory.entries(role, newerStatus, now.plusSeconds(101),
-            JSONObject(), decisions, heartVoiceOnly = true).isEmpty())
+        assertEquals(setOf(choice.id, receipt.id), rows.single().decisions.map { it.id }.toSet())
+        assertEquals(setOf("voice-source", "input-source", "sent-source"), rows.single().evidenceIds.toSet())
+        val withoutVoice = CharacterStateHistory.entries(role, emptyList(), now.plusSeconds(91),
+            JSONObject(), listOf(choice, receipt))
+        assertEquals(1, withoutVoice.size)
+        assertTrue(CharacterStateHistory.display(withoutVoice.single()).voice.isBlank())
     }
 
-    @Test fun heartHistoryKeepsTwoDistinctVoicesWithinTheSameMinute() {
+    @Test fun distinctTurnsStaySeparateEvenAtTheSameTime() {
         val first = CompanionPresenceState(role, innerThought = "她刚刚醒来，想问问她昨晚睡得怎样。",
-            updatedAt = now)
-        val second = CompanionPresenceState(role, innerThought = "早餐还没吃，先去给自己找点东西。",
-            updatedAt = now.plusSeconds(10))
-        val action = CharacterRecordProjection.DecisionMoment("receipt", now.plusSeconds(3),
-            "发送消息", "", "", "unrelated-receipt")
-        val rows = CharacterStateHistory.entries(role, listOf(first, second),
-            now.plusSeconds(30), JSONObject(), listOf(action), heartVoiceOnly = true)
-        assertEquals(listOf(second.innerThought, first.innerThought),
-            rows.map { CharacterStateHistory.display(it).voice })
+            updatedAt = now, historyTurnId = "turn-a")
+        val action = CharacterRecordProjection.DecisionMoment("receipt", now,
+            "发送消息", "", "", "other-receipt", "turn-b")
+        val rows = CharacterStateHistory.entries(role, listOf(first),
+            now.plusSeconds(30), JSONObject(), listOf(action))
+        assertEquals(2, rows.size)
+        assertTrue(rows.single { it.moment != null }.decisions.isEmpty())
+        assertEquals(action.id, rows.single { it.moment == null }.decisions.single().id)
     }
 
     @Test fun recentHeartHistoryIsBoundedWithoutDeletingOldMoments() {
