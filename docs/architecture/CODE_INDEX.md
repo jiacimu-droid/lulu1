@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`d309531fc1a2d246aed27a2201794a7d393a065c`
+- 基准提交：`72813bd98710e3850d9b465041573c106431ad69`
 - 分支：`main`
 - 已索引文件：1554
-- 已索引代码/文本行：348065
-- 已发现符号：5279
+- 已索引代码/文本行：348123
+- 已发现符号：5282
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -205,7 +205,7 @@
 | `app/src/main/java/com/jiacimu/lulu/OptionalModelRolesSettings.kt` | 138 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/PerceptionStatusPresentation.kt` | 99 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreen.kt` | 544 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt` | 690 | 2 |
+| `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt` | 715 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/PersonalLedgerModel.kt` | 48 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 326 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneBargeInPolicy.kt` | 63 | 4 |
@@ -277,7 +277,7 @@
 | `app/src/main/java/com/jiacimu/lulu/SleepCallContinuationPolicy.kt` | 98 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/SleepGuidanceGuide.kt` | 60 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/SleepNarrativeStore.kt` | 90 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt` | 134 | 9 |
+| `app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt` | 149 | 11 |
 | `app/src/main/java/com/jiacimu/lulu/StatefulCharacterPortrait.kt` | 24 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/StickerFlexibleTextImport.kt` | 200 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/StickerImportManifest.kt` | 129 | 3 |
@@ -1077,7 +1077,7 @@
 | `app/src/test/java/com/jiacimu/lulu/SleepCallContinuationPolicyTest.kt` | 140 | 5 |
 | `app/src/test/java/com/jiacimu/lulu/SleepGuidanceGuideTest.kt` | 55 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/SleepNarrativeStoreTest.kt` | 66 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/StartupFailureRecoveryTest.kt` | 40 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/StartupFailureRecoveryTest.kt` | 58 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/StickerFlexibleTextImportTest.kt` | 86 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/StickerImportManifestTest.kt` | 62 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/StickerPackArchiveTest.kt` | 63 | 1 |
