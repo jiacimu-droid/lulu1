@@ -19,6 +19,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
@@ -29,6 +30,7 @@ import org.json.JSONObject
 class WanderRolePort(context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var busy = false
+    private var generation: Job? = null
     private val appContext = context.applicationContext
     private data class Receipt(val token: String, val role: String, val session: String, val event: String = "first-lantern")
     private var receipt: Receipt? = null
@@ -58,7 +60,10 @@ class WanderRolePort(context: Context) {
     fun setForeground(active: Boolean) {
         if (closed || active == foreground) return
         foreground = active
-        if (!active) cancelVoice(clear = true)
+        if (!active) {
+            cancelVoice(clear = true)
+            generation?.cancel()
+        }
     }
 
     private fun listen(line: VoiceLine, answer: (JSONObject) -> Unit) {
@@ -189,7 +194,7 @@ class WanderRolePort(context: Context) {
         busy = true
         cancelVoice(clear = true)
         val epoch = voiceEpoch
-        scope.launch {
+        generation = scope.launch {
             try {
                 val reply = withTimeout(18_000) {
                     LuluAiServices.gateway.generate(
@@ -214,7 +219,10 @@ class WanderRolePort(context: Context) {
                 else if (words.isBlank()) fail("角色这轮没有说话。")
                 else answer(JSONObject().put("speech", words).put("actionId", action))
             } catch (_: kotlinx.coroutines.TimeoutCancellationException) { fail("游戏模型回应超时。") }
-            catch (e: CancellationException) { throw e }
+            catch (e: CancellationException) {
+                if (!closed) fail("游戏已退到后台，本轮对话已取消。")
+                throw e
+            }
             catch (_: Exception) { fail("游戏模型暂时没接通，请检查「游戏 API」。") }
             finally { busy = false }
         }
@@ -528,7 +536,7 @@ class WanderRolePort(context: Context) {
         busy = true
         cancelVoice(clear = true)
         val epoch = voiceEpoch
-        scope.launch {
+        generation = scope.launch {
             try {
                 val storyGuide = if (roam || meal) "" else
                     "阶段0要分开点亮两灯，阶段1要会合，阶段2可探索；纪念册章节2要在街尾分别站好拼合夹页，章节3在鸟居分开站好把夹页写入。"
@@ -571,7 +579,10 @@ class WanderRolePort(context: Context) {
                     answer(result)
                 }
             } catch(e: kotlinx.coroutines.TimeoutCancellationException) { error("角色这次没有及时回应，未执行动作") }
-            catch(e: CancellationException) { throw e }
+            catch(e: CancellationException) {
+                if (!closed) error("游戏已退到后台，本轮动作未执行")
+                throw e
+            }
             catch(_: Exception) { error("游戏模型未能回应，请检查应用的游戏模型设置") }
             finally { busy=false }
         }

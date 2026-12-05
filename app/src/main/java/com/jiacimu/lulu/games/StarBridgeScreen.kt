@@ -33,6 +33,8 @@ import com.jiacimu.lulu.data.MigratedDomainStores
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.TimeoutCancellationException
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -578,10 +580,11 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
         if(heard.isNotBlank())GameTeamConversationTimeline.recordOwner(context,"star_bridge",snapshot.id,listOf(characterId),heard,false)
         scope.launch{
             try{
-                val reply=LuluAiServices.gateway.generate(characterId=characterId,facts=facts.toString(),
+                val reply=withTimeout(30_000L) { LuluAiServices.gateway.generate(characterId=characterId,facts=facts.toString(),
                     instruction="""你正在和玩家一起探索童话世界《星桥旅伴》。按碑文、两人位置和真实机关进度，自主选择 options 中一个 actionId。花庭需要双人压力板与星盘；回声之塔需要你守住回声台让玩家敲铃；月光回廊需要你守住月镜让玩家接续灯塔、旋转星盘。请根据当前章节选择，不要凭空行动；不要声称尚未发生的事已完成。可以自由说话或沉默，保留自己的性格。只返回 JSON：{"actionId":"合法id","speech":"自然发言或空字符串"}。""",
                     source="游戏 · 星桥旅伴",capturePrivateMoment=true,title="星桥旅伴自主同行",
-                    usage=ModelUsage.Game,contextMode=CompanionContextMode.Full,maxTokens=320).getOrThrow()
+                    usage=ModelUsage.Game,contextMode=CompanionContextMode.Full,maxTokens=320,
+                    readTimeoutMillis=25_000).getOrThrow() }
                 val choice=GameActorChoiceCodec.parse(reply.text)?:error("伙伴没有返回有效动作")
                 if(state.id!=snapshot.id)return@launch
                 require(choice.actionId in options){"伙伴选择了无效动作"}
@@ -602,6 +605,10 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                     if(target==null)"停留在当前位置" else "已选择前往("+target.x+","+target.y+")，尚未到达")
                 com.jiacimu.lulu.data.CharacterObservedMoment.recordScene(characterId,reply,"星桥旅伴",snapshot.id,
                     turnKey=snapshot.turn.toString()+":"+heard.hashCode(),observation=facts.toString().take(1200),outward=choice.speech)
+            }catch(c:TimeoutCancellationException){
+                error="游戏伙伴请求超时，本轮未执行动作"
+                com.jiacimu.lulu.LuluRepositories.performance.recordError(
+                    source="游戏 · 星桥旅伴",title="伙伴请求超时",message=error)
             }catch(c:CancellationException){throw c}
             catch(e:Exception){error=e.message?:"伙伴暂时无法回应"}
             finally{busy=false}

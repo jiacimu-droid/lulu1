@@ -186,18 +186,33 @@ class LuluGameStore internal constructor(context: Context) {
     val state: StateFlow<LuluGameState> = mutableState.asStateFlow()
 
     init {
-        // Delete only retired island data, preserving other games and memory.
-        for(name in listOf("lulu_block_island_game_v1","lulu_block_island_v2",
-            "lulu_expedition_homestead_v1","block_island_v2")){
-            applicationContext.deleteSharedPreferences(name)
+        // Preserve the existing currency migration, without reading/writing the
+        // shared wallet on every process start once its idempotent receipt exists.
+        if (!prefs.getBoolean("legacy-arcade-balance-checked-v1", false)) {
+            val legacy = mutableState.value.coins.toLong()
+            if (legacy > 0) SkyfallLedger(applicationContext).credit("user", "你", legacy, "legacy-arcade-balance-v1")
+            prefs.edit().putBoolean("legacy-arcade-balance-checked-v1", true).apply()
         }
-        val solo=applicationContext.getSharedPreferences("character_solo_world_v1",Context.MODE_PRIVATE)
-        val obsolete=solo.all.keys.filter{it.startsWith("island:")}
-        if(obsolete.isNotEmpty())solo.edit().apply{obsolete.forEach{remove(it)}}.apply()
-        if(prefs.getString(KEY_STATE,null)?.contains("\"type\":\"BlockIsland\"")==true)
-            persist(mutableState.value)
-        val legacy = mutableState.value.coins.toLong()
-        if (legacy > 0) SkyfallLedger(applicationContext).credit("user", "你", legacy, "legacy-arcade-balance-v1")
+    }
+
+    /** Called only when the owner opens the hall, on IO. No chat/memory reset,
+     * current saves, wallet or model request is part of this migration. */
+    internal fun cleanRetiredGames() {
+        if (prefs.getBoolean("retired-island-cleanup-v1", false)) return
+        for (name in listOf("lulu_block_island_game_v1", "lulu_block_island_v2",
+            "lulu_expedition_homestead_v1", "block_island_v2")) {
+            if (applicationContext.getSharedPreferences(name, Context.MODE_PRIVATE).all.isNotEmpty()) {
+                check(applicationContext.deleteSharedPreferences(name)) { "旧游戏存档清理失败：$name" }
+            }
+        }
+        val solo = applicationContext.getSharedPreferences("character_solo_world_v1", Context.MODE_PRIVATE)
+        val obsolete = solo.all.keys.filter { it.startsWith("island:") }
+        if (obsolete.isNotEmpty()) {
+            check(solo.edit().apply { obsolete.forEach { remove(it) } }.commit()) { "旧岛屿独玩存档清理失败" }
+        }
+        // Unsupported record types are ignored by loadState and omitted on
+        // the next ordinary game save. Do not rewrite the live history here.
+        check(prefs.edit().putBoolean("retired-island-cleanup-v1", true).commit())
     }
 
     /** Unfinished Yacht play survives chat navigation, activity recreation and process death. */

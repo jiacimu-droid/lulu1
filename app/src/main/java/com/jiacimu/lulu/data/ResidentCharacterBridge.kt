@@ -92,9 +92,11 @@ internal object ResidentCharacterBridge {
             .filter { it.characterId.startsWith("resident:") && it.displayName == "岑灯" &&
                 nativeResident(it.characterId) == null }
             .map { it.characterId }.toSet()
-        val pending = prefs.getStringSet(PENDING_KEY, emptySet()).orEmpty().toSet() + legacyIds + orphanIds
+        val storedPending = prefs.getStringSet(PENDING_KEY, emptySet()).orEmpty().toSet()
+        val pending = storedPending + legacyIds + orphanIds
         if (pending.isNotEmpty()) {
-            check(prefs.edit().putStringSet(PENDING_KEY, pending).commit())
+            if (pending != storedPending)
+                check(prefs.edit().putStringSet(PENDING_KEY, pending).commit())
             for (id in pending) {
                 if (!MigratedDomainStores.characters.isDeleted(id)) {
                     check(MigratedDomainStores.characters.retireNativeCharacter(id))
@@ -123,14 +125,14 @@ internal object ResidentCharacterBridge {
                     persona = if (oldSeed != null && existing.persona == oldSeed) seed else existing.persona,
                 ))
             }
-            prefs.edit().putString("seed:$id", seed).apply()
+            if (oldSeed != seed) prefs.edit().putString("seed:$id", seed).apply()
             val priorIdentity = prefs.getString("identity-seed:$id", null)
             val writtenIdentity = CharacterIdentityStore.identities.value[id].orEmpty()
-            if (writtenIdentity.isBlank() ||
-                (priorIdentity != null && writtenIdentity == priorIdentity)) {
+            if (writtenIdentity != resident.identity && (writtenIdentity.isBlank() ||
+                (priorIdentity != null && writtenIdentity == priorIdentity))) {
                 CharacterIdentityStore.set(id, resident.identity)
             }
-            prefs.edit().putString("identity-seed:$id", resident.identity).apply()
+            if (priorIdentity != resident.identity) prefs.edit().putString("identity-seed:$id", resident.identity).apply()
             if (!DigitalLifeProfileStore.isResolved(id)) {
                 DigitalLifeProfileStore.registerNewLife(id, resident.name, "数字世界原住民", resident.createdAt)
             }

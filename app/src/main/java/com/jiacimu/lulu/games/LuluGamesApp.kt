@@ -109,6 +109,19 @@ fun LuluGamesApp(
     var endGameError by remember(route) { mutableStateOf("") }
     var gomokuRunId by remember(route) { mutableStateOf(java.util.UUID.randomUUID().toString()) }
     val context = LocalContext.current
+    LaunchedEffect(store) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                store.cleanRetiredGames()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                com.jiacimu.lulu.LuluRepositories.performance.recordError(
+                    source = "游戏迁移", title = "旧游戏存档整理失败",
+                    message = error.message.orEmpty().take(180).ifBlank { "旧游戏数据保留，未影响聊天资料" })
+            }
+        }
+    }
 
     fun stepBack() {
         if (route == GameRoute.Home || returnToCaller) onBack() else route = GameRoute.Home
