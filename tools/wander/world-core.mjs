@@ -129,10 +129,9 @@ export function createWanderWorld(layout,{arcadeUnlocked=false,savedCheckpoint=n
   // Free motion only on authored ground footprints; buildings and map borders
   // block the capsule. Discrete substeps prevent tunnelling even off the path graph.
   const {walkable,allowed,clearLine,heightAt}=createWalkSurface(layout.terrain,(x,z)=>!locked(x,z)&&extraPermit(x,z));
-  function nearestReachable(a){
-    let best=null, dist=Infinity;
-    for(const n of nodes.values()){const d=distance(a,n);if(d<dist&&clearLine(a,n)){best=n;dist=d;}}
-    return best;
+  function reachableEntries(a){
+    return [...nodes.values()].map(n=>({n,d:distance(a,n)}))
+      .sort((u,v)=>u.d-v.d).map(({n})=>n);
   }
   // This single-file porch merges with the city without changing follow
   // behavior elsewhere. A follower gives the doorway to the player;
@@ -314,17 +313,35 @@ export function createWanderWorld(layout,{arcadeUnlocked=false,savedCheckpoint=n
     if(!a||!target)return null;
     // Finish the current edge before changing course; never cut through geometry.
     const mid=(a.route.length||!walkable.length)&&distance(a,get(a.node))>0.00001;
-    const entry=a.offPath?nearestReachable(a):null;
-    if(a.offPath&&!entry)return null;
-    // Graph-only legacy maps can backtrack to the last visited node after
-    // losing a route, without inventing a free-motion shortcut.
-    const base=entry?.id??(mid?(a.route[0]??a.node):a.node);
     const other=otherActor(role),avoid=keepClear(other);
-    if(requireClear&&spacing&&Math.hypot(target.x-other.x,target.z-other.z)<spacing)return null;
-    if(requireClear&&parked(other)&&(mid||entry)&&avoid(a,get(base)))return null;
-    const clear=parked(other)?path(base,dest,avoid):path(base,dest);
-    const p=clear??(requireClear?null:path(base,dest));
-    return p===null?null:mid||entry?[base,...p]:p;
+    // A following companion already yields to the player in tick(). Do not
+    // mistake this temporary moving obstacle for a disconnected street.
+    const canYield=role==="player"&&mode==="follow";
+    if(requireClear&&!canYield&&spacing&&Math.hypot(target.x-other.x,target.z-other.z)<spacing)return null;
+    const stationary=parked(other);
+    // Try visible road entries in distance order, not just the nearest node.
+    const entries=a.offPath&&walkable.length?reachableEntries(a):[get(mid?(a.route[0]??a.node):a.node)];
+    function find(avoidActor){
+      // Reverse reachability avoids repeated weighted searches from dead ends.
+      const seen=new Set([dest]),queue=[target];
+      for(let i=0;i<queue.length;i++)for(const [id] of queue[i].neighbors){
+        const n=get(id);
+        if(!seen.has(id)&&!routeIsLocked(queue[i],n)&&!(avoidActor&&avoid(queue[i],n))){
+          seen.add(id);queue.push(n);
+        }
+      }
+      for(const entry of entries){
+        const join=a.offPath||mid;
+        if(!seen.has(entry.id))continue;
+        if(a.offPath&&walkable.length&&!clearLine(a,entry))continue;
+        if(avoidActor&&join&&avoid(a,entry))continue;
+        const p=path(entry.id,dest,avoidActor?avoid:null);
+        if(p!==null)return join?[entry.id,...p]:p;
+      }
+      return null;
+    }
+    const clear=find(stationary);
+    return clear??(stationary&&(!requireClear||canYield)?find(false):null);
   }
   function routePreview(role,dest){
     const plan=planRoute(role,dest,true);
@@ -455,7 +472,7 @@ export function createWanderWorld(layout,{arcadeUnlocked=false,savedCheckpoint=n
     if(norm<.01)return false;
     // If the shoulder is blocked by a real wall, also try a diagonal
     // retreat. Every candidate must have a continuous, walkable corridor.
-    for(const width of [1.65,1.2,1.0])for(const bias of [0,.45,.85])for(const side of [1,-1]){
+    for(const width of [1.65,1.2,1.0])for(const bias of [0,.45,.85,-.45,-.85])for(const side of [1,-1]){
       const landing={x:c.x+(-vz*side+vx*bias)/norm*width,z:c.z+(vx*side+vz*bias)/norm*width};
       if(!clearLine(c,landing)||Math.hypot(p.x-landing.x,p.z-landing.z)<spacing+.25)continue;
       c.route=[];c.offPath=true;c.yieldTarget=landing;
