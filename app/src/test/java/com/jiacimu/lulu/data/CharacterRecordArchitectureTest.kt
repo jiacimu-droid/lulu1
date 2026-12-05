@@ -205,6 +205,24 @@ class CharacterRecordArchitectureTest {
         assertTrue(CharacterStateHistory.display(withoutVoice.single()).voice.isBlank())
     }
 
+    @Test fun causalVoiceAndLatePresenceShareOneTurnWithoutTimeHeuristic() {
+        val evidence = "long-turn-source"
+        SharedExperienceTimeline.record(evidence, role, "私聊", "用户", "我醒了", now,
+            triggerExtraction = false, source = "message", evidenceKind = EventEvidenceKind.UserStatement)
+        val voice = "她醒了，想问她昨天休息得怎么样。"
+        CharacterInnerLifeStore.recordCausalTransition(role, evidence, null, null, null,
+            "message", voice, "关心她", now, historyTurnId = "long-turn")
+        val presence = CompanionPresenceState(role, innerThought = voice,
+            updatedAt = now.plusSeconds(300), historyTurnId = "long-turn")
+        val receipt = CharacterRecordProjection.DecisionMoment("receipt", now,
+            "发送消息", "", "", "delivery", "long-turn")
+        val rows = CharacterStateHistory.entries(role, listOf(presence), now.plusSeconds(301),
+            decisions = listOf(receipt))
+        assertEquals(1, rows.size)
+        assertEquals(voice, CharacterStateHistory.display(rows.single()).voice)
+        assertTrue(evidence in rows.single().evidenceIds)
+    }
+
     @Test fun distinctTurnsStaySeparateEvenAtTheSameTime() {
         val first = CompanionPresenceState(role, innerThought = "她刚刚醒来，想问问她昨晚睡得怎样。",
             updatedAt = now, historyTurnId = "turn-a")
