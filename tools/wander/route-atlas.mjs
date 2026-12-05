@@ -26,8 +26,12 @@ const streetStops=[
 ];
 export function atlasPlaces(layout,residents=[]){
  const nodes=new Map(layout.nodes.map(n=>[n.id,n]));
- return [...streetStops,...residents.map(r=>[r.meet.id,r.name,'通常能在'+r.area+'遇见这位街坊。',true])]
-  .filter(([id])=>nodes.has(id)).map(([id,name,description,resident=false])=>({id,name,description,resident,point:nodes.get(id)}));
+ const destinations=Array.isArray(layout.destinations)?layout.destinations.filter(d=>typeof d?.label==='string'&&d.label.trim().length&&d.label.trim().length<=12):[];
+ const seen=new Set();
+ return [...streetStops,...destinations.map(d=>[d.id,d.label.trim(),'沿街步行到这个地点。']),
+  ...residents.map(r=>[r.meet.id,r.name,'通常能在'+r.area+'遇见这位街坊。',true])]
+  .filter(([id])=>nodes.has(id)&&!seen.has(id)&&seen.add(id))
+  .map(([id,name,description,resident=false])=>({id,name,description,resident,point:nodes.get(id)}));
 }
 export function mountRouteAtlas(doc,{layout,places,runtime,walk,prepare}){
  const dialog=doc.getElementById('routeAtlas'),plot=doc.getElementById('atlasPlot');

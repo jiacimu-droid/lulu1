@@ -1,7 +1,7 @@
 // Uses actual display frame intervals, not advertised screen Hz. Resolution
 // changes the 3D drawing buffer only. UI, textures and physics stay intact.
 export function frameBudget({weak=false}={}){
- let ceiling=1,scale=1,initialized=false,goal=60,due=null,previous=null,windowStart=null,samples=0,slow=0,stable=0;
+ let ceiling=1,scale=1,initialized=false,battery=false,goal=60,due=null,previous=null,windowStart=null,samples=0,slow=0,stable=0;
  function reset(){due=previous=windowStart=null;samples=slow=stable=0;}
  return {
   size(w,h,dpr){
@@ -12,6 +12,10 @@ export function frameBudget({weak=false}={}){
    return scale;
   },
   reset,
+  setPreference(mode){
+   const next=mode==='battery';if(next===battery)return;
+   battery=next;goal=battery?30:60;reset();
+  },
   frame(t,{measure=true}={}){
    if(!Number.isFinite(t))return {draw:false};
    let changed=false;
@@ -29,7 +33,7 @@ export function frameBudget({weak=false}={}){
       else{goal=30;due=null;}
      }else if(fraction<.10){
       stable++;
-      if(goal===30&&stable>=4){goal=60;due=null;stable=0;}
+      if(!battery&&goal===30&&stable>=4){goal=60;due=null;stable=0;}
       else if(goal===60&&stable>=5&&ceiling-scale>.04){scale=Math.min(ceiling,scale+.06);changed=true;stable=0;}
      }else stable=0;
      samples=slow=0;windowStart=t;

@@ -1,3 +1,4 @@
+import {mountWanderMenu,readWanderPrefs,WANDER_PREFS} from '../../wander/wander-menu.mjs';
 import {RIVER_PHOTO_KEY,riverPortraitFrame} from '../../wander/river-portrait.mjs';
 import {mallLayout,inMall,MALL,MALL_NAME} from '../../wander/mall.mjs';
 import {mountMiniMap} from '../../wander/minimap.mjs';
@@ -1402,9 +1403,10 @@ if(config)try{
  cancelRoute.onclick=stopGuidance;
  $('#closeRouteControls').onclick=()=>showRoutes(false);
  const mappedPlaces=atlasPlaces(config.layout,config.residentPlan);
+ let gameMenu=null;
  const atlas=mountRouteAtlas(document,{
   layout:config.layout,places:mappedPlaces,runtime,walk:guideTo,
-  prepare(mode){orienteerUI?.pause();stopMetroGlance();stopDrive();showRoutes(mode==='controls');},
+  prepare(mode){orienteerUI?.pause();stopMetroGlance();stopDrive();showRoutes(false);gameMenu?.close();if(mode==='controls')gameMenu?.open();},
  });
  const minimap=mountMiniMap(document,{layout:config.layout,places:mappedPlaces,open:id=>atlas.open(id)});
  toggle.onclick=()=>atlas.open();
@@ -1685,7 +1687,7 @@ if(config)try{
  const jar=$('#hideHud'),potionMenu=$('#potionMenu');
  let jarTimer=null,jarHeld=false;
  function showPotions(show){
-  potionMenu.hidden=!show;jar.setAttribute('aria-expanded',String(show));
+  potionMenu.hidden=!show;$('#chrome').classList.toggle('wander-menu-open',show);jar.setAttribute('aria-expanded',String(show));
   jar.setAttribute('aria-label',show?'收起漫游菜单':'展开漫游菜单');
  }
  function cleanScreen(){
@@ -1697,8 +1699,13 @@ if(config)try{
  jar.onpointerup=jar.onpointercancel=jar.onpointerleave=releaseJar;
  jar.oncontextmenu=e=>e.preventDefault();
  jar.onkeydown=e=>{if(e.key==='Escape'){showPotions(false);showRoutes(false);}if(e.key===' '&&e.shiftKey){e.preventDefault();cleanScreen();}};
- jar.onclick=()=>{if(!jarHeld){showRoutes(false);showPotions(potionMenu.hidden);}jarHeld=false;};
+ jar.onclick=()=>{if(!jarHeld){showRoutes(false);if(potionMenu.hidden)stopDrive();showPotions(potionMenu.hidden);}jarHeld=false;};
  $('#restore').onclick=()=>{$('#chrome').classList.remove('clean');$('#restore').hidden=true;jarHeld=false;jar.focus();updateHUD();};
+ let wanderPrefs=readWanderPrefs(null);
+ try{wanderPrefs=readWanderPrefs(localStorage.getItem(WANDER_PREFS));}catch{}
+ gameMenu=mountWanderMenu(document,{runtime,voice,prefs:wanderPrefs,prepare(){stopDrive();showRoutes(false);},
+  closeMenu:()=>showPotions(false),clean:cleanScreen});
+ 
  $('#dismissResident').onclick=()=>{runtime.dismissResident();$('#dismissResident').hidden=true;};
  const speechDock=$('#speechDock');
  function syncSpeech(){

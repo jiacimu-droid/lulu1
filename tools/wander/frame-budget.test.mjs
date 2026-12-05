@@ -34,3 +34,13 @@ test('home is an actual interior and street locations are labeled without using 
  assert.equal(miniMapLocation({x:0,y:0,z:0},places).place.id,'n7');
  assert.equal(miniMapLocation({x:0,y:-30,z:0},places).name,'东京街区');
 });
+
+test('saved battery mode never promotes itself above thirty display slots',()=>{
+ const budget=frameBudget();budget.size(720,350,2);budget.setPreference('battery');
+ let paints=0;
+ for(let n=0;n<600;n++)paints+=Number(budget.frame(n*1000/60).draw);
+ assert(paints>=299&&paints<=301);
+ budget.setPreference('auto');
+ let fast=0;for(let n=600;n<660;n++)fast+=Number(budget.frame(n*1000/60).draw);
+ assert.equal(fast,60);
+});

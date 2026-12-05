@@ -598,6 +598,7 @@ export async function mountWander({THREE,canvas,loader,manifest,lightProfile='am
     return {command,residentLocations:()=>residents?.locations()??[],
     followingResident:()=>residents?.following()??null,
     focusResident(id){residentConversationId=id??null;},
+    setFramePreference(mode){cadence.setPreference(mode);},
     inviteResident:id=>!closed&&!paused&&!recovering&&!contextLost&&!document.hidden&&
       (residents?.lead(id,world.snapshot().player)??false),
     dismissResident:()=>residents?.dismiss(),
