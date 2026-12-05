@@ -554,8 +554,8 @@ fun CharacterSettingsScreenV2(
                 if (canDeleteCharacter) item("manage-delete-character") {
                     CharacterOptionsGroup("危险操作") {
                         CharacterOptionRow(
-                            "删除角色",
-                            "移除角色及其私聊与个人记录",
+                            "彻底删除角色",
+                            "删除角色本身及其私聊与个人记录",
                             destructive = true,
                             enabled = !clearingRecords && !deletingCharacter,
                         ) { confirmDeleteCharacter = true }
@@ -668,6 +668,16 @@ fun CharacterSettingsScreenV2(
                     }
                 }
             }
+            if (detail == CharacterSettingsDetail.Records && canDeleteCharacter) item("records-delete-character") {
+                CharacterOptionsGroup("永久删除") {
+                    CharacterOptionRow(
+                        "彻底删除角色",
+                        "删除角色本身及个人记录，不再保留在角色列表",
+                        destructive = true,
+                        enabled = !clearingRecords && !deletingCharacter,
+                    ) { confirmDeleteCharacter = true }
+                }
+            }
         }
     }
 
@@ -728,7 +738,8 @@ fun CharacterSettingsScreenV2(
             title = { Text("删除「${original.displayName}」？") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("会移除这个角色、停止其主动活动，并清除该角色的私聊和个人记录。其他角色和群聊记录不受影响。此操作无法撤销。")
+                    Text("会永久移除这个角色、停止其主动活动，并清除该角色的私聊和个人记录。其他角色和群聊记录不受影响。此操作无法撤销。")
+                    if (nativeResident != null) Text("该旧居民也会从原居民世界移除，不再自动生成。")
                     if (deleteNotice.isNotBlank()) Text(deleteNotice, color = MaterialTheme.colorScheme.error)
                 }
             },
