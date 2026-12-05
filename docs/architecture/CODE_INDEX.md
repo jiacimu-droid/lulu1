@@ -210,7 +210,7 @@
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreen.kt` | 544 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt` | 715 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/PersonalLedgerModel.kt` | 48 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 326 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 435 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneBargeInPolicy.kt` | 63 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneCallTranscriptFilter.kt` | 57 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneInspectionScreen.kt` | 943 | 2 |
@@ -390,7 +390,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt` | 2753 | 14 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterIntentionContinuation.kt` | 29 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterLearningAgenda.kt` | 302 | 9 |
-| `app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt` | 1040 | 8 |
+| `app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt` | 1052 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterLifeDiagnostics.kt` | 66 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt` | 395 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterLifeSelfReview.kt` | 228 | 3 |

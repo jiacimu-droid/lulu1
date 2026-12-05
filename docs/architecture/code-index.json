@@ -1897,11 +1897,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 52
+        "line": 58
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 85
+        "line": 91
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
@@ -4437,7 +4437,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 38
+        "line": 44
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseChapterSummaryV5.kt",
@@ -7009,7 +7009,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 888
+        "line": 900
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/Live2DSpokenMotionContractTest.kt",
@@ -9029,7 +9029,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 573
+        "line": 585
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
@@ -9663,7 +9663,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 817
+        "line": 829
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -10259,25 +10259,25 @@
     "isMaterialEvidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 303
+        "line": 315
       }
     ],
     "observeInteraction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 461
+        "line": 473
       }
     ],
     "methodKey": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 907
+        "line": 919
       }
     ],
     "matchingActionFeedback": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 1000
+        "line": 1012
       }
     ],
     "register": [
@@ -32949,20 +32949,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-      "lines": 326,
-      "sha256": "3b50e1f9f4e9f4eb84594c6b5b541dd3f697b84c4fd64ed12837e8e577e34e84",
+      "lines": 435,
+      "sha256": "e8ae9992e76d42a9e936946013d09464471e7ff6b21748cbf772692319647a3f",
       "symbols": [
         {
           "name": "load",
-          "line": 38
+          "line": 44
         },
         {
           "name": "save",
-          "line": 52
+          "line": 58
         },
         {
           "name": "save",
-          "line": 85
+          "line": 91
         }
       ]
     },
@@ -37007,8 +37007,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-      "lines": 1040,
-      "sha256": "223274cd78902a1e1d615eaec5a8d1a75a32d1053835271b9b78d1fce1c94351",
+      "lines": 1052,
+      "sha256": "02e9858dbceade846c11a785421f65448ec8c2be4ebcbc65efb41b8e7cf686f7",
       "symbols": [
         {
           "name": "InsightRow",
@@ -37016,31 +37016,31 @@
         },
         {
           "name": "isMaterialEvidence",
-          "line": 303
+          "line": 315
         },
         {
           "name": "observeInteraction",
-          "line": 461
+          "line": 473
         },
         {
           "name": "supports",
-          "line": 573
+          "line": 585
         },
         {
           "name": "invalidateEvidence",
-          "line": 817
+          "line": 829
         },
         {
           "name": "score",
-          "line": 888
+          "line": 900
         },
         {
           "name": "methodKey",
-          "line": 907
+          "line": 919
         },
         {
           "name": "matchingActionFeedback",
-          "line": 1000
+          "line": 1012
         }
       ]
     },
