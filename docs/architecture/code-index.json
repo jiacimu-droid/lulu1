@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T07:39:42.415690+00:00",
-  "commit": "e64197723a935d2823e803e5a5f6325587374611",
+  "generatedAt": "2026-12-05T07:40:36.394574+00:00",
+  "commit": "4acc11295ab0d17dba64b4b3260b0c6cbf6cd00d",
   "branch": "main",
-  "sourceFingerprint": "bacb1d9054e215551afb04f799bc98038dce219e16f44c332e2d6548b8f1631c",
+  "sourceFingerprint": "252db013c0fb86c90aaa665f2400e33f04e56f73545fb4050bad40fd3071c82a",
   "summary": {
     "files": 1556,
-    "lines": 348815,
+    "lines": 348827,
     "symbols": 5295
   },
   "symbolIndex": {
@@ -7033,7 +7033,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 888
+        "line": 900
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/Live2DSpokenMotionContractTest.kt",
@@ -9073,7 +9073,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 573
+        "line": 585
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
@@ -9711,7 +9711,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 817
+        "line": 829
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -10307,25 +10307,25 @@
     "isMaterialEvidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 303
+        "line": 315
       }
     ],
     "observeInteraction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 461
+        "line": 473
       }
     ],
     "methodKey": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 907
+        "line": 919
       }
     ],
     "matchingActionFeedback": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 1000
+        "line": 1012
       }
     ],
     "register": [
@@ -37087,8 +37087,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-      "lines": 1040,
-      "sha256": "223274cd78902a1e1d615eaec5a8d1a75a32d1053835271b9b78d1fce1c94351",
+      "lines": 1052,
+      "sha256": "02e9858dbceade846c11a785421f65448ec8c2be4ebcbc65efb41b8e7cf686f7",
       "symbols": [
         {
           "name": "InsightRow",
@@ -37096,31 +37096,31 @@
         },
         {
           "name": "isMaterialEvidence",
-          "line": 303
+          "line": 315
         },
         {
           "name": "observeInteraction",
-          "line": 461
+          "line": 473
         },
         {
           "name": "supports",
-          "line": 573
+          "line": 585
         },
         {
           "name": "invalidateEvidence",
-          "line": 817
+          "line": 829
         },
         {
           "name": "score",
-          "line": 888
+          "line": 900
         },
         {
           "name": "methodKey",
-          "line": 907
+          "line": 919
         },
         {
           "name": "matchingActionFeedback",
-          "line": 1000
+          "line": 1012
         }
       ]
     },
