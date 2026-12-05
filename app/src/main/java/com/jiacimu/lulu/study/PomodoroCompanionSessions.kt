@@ -340,6 +340,32 @@ class PomodoroCompanionStore private constructor(context: Context) {
     private fun focusDayKey(day: LocalDate) = "focus_day_ms_$day"
     private fun focusHistoryKey(day: LocalDate) = "focus_history_$day"
 
+    /** Lightweight daily totals for calendar charts; no history JSON parsing. */
+    @Synchronized
+    fun focusDailyTotals(from: LocalDate, through: LocalDate,
+        nowMillis: Long = System.currentTimeMillis(),
+        zone: ZoneId = ZoneId.systemDefault()): Map<LocalDate, Long> {
+        if (through.isBefore(from)) return emptyMap()
+        require(java.time.temporal.ChronoUnit.DAYS.between(from, through) < 93)
+        val timer = mutable.value
+        val anchor = prefs.getLong(KEY_FOCUS_ANCHOR, -1L)
+        val runningEnd = focusEnd(timer, nowMillis)
+        val hasRunning = anchor >= 0L && isFocusRunning(timer)
+        val today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate()
+        val totals = linkedMapOf<LocalDate, Long>()
+        var day = from
+        while (!day.isAfter(through) && !day.isAfter(today)) {
+            val start = day.atStartOfDay(zone).toInstant().toEpochMilli()
+            val end = day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+            val running = if (hasRunning)
+                (minOf(end, runningEnd) - maxOf(start, anchor)).coerceAtLeast(0L) else 0L
+            totals[day] = prefs.getLong(focusDayKey(day), 0L) + running
+            day = day.plusDays(1)
+        }
+        return totals
+    }
+
+
     /** Read only the requested day; never load all historical intervals. */
     @Synchronized
     fun focusHistory(day: LocalDate, nowMillis: Long = System.currentTimeMillis(),
