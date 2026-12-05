@@ -1191,11 +1191,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEvolutionRuntime.kt",
-        "line": 97
+        "line": 79
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionProposalRuntime.kt",
-        "line": 33
+        "line": 29
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionStore.kt",
@@ -12575,7 +12575,7 @@
     "maybeEvolve": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEvolutionRuntime.kt",
-        "line": 109
+        "line": 91
       }
     ],
     "DigitalWorldResident": [
@@ -39488,27 +39488,27 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEvolutionRuntime.kt",
-      "lines": 275,
-      "sha256": "b0ab129379343ea92fb8724f75270f63bc1b3fd63070ecf1e6c3e0d0903880e0",
+      "lines": 217,
+      "sha256": "3a3488d76a88392236b65a07133269183eb3efdf84a3dfd02345b95e7f00f711",
       "symbols": [
         {
           "name": "initialize",
-          "line": 97
+          "line": 79
         },
         {
           "name": "maybeEvolve",
-          "line": 109
+          "line": 91
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionProposalRuntime.kt",
-      "lines": 241,
-      "sha256": "14bb7decd89fa156bcb8dc0a953a5c69f2b848f93cd6f7be8520e07ee1986aef",
+      "lines": 190,
+      "sha256": "b3ff4fbb45935b3d917603eeca8f43413b1bf4a2775ad9c8434282f33bb5568c",
       "symbols": [
         {
           "name": "initialize",
-          "line": 33
+          "line": 29
         }
       ]
     },
