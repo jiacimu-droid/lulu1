@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`fd587d8ac718946c5b084e1728a44e72a8dd8453`
+- 基准提交：`f6254347fcaed90302e49c0d07e83539f4c80c9f`
 - 分支：`main`
-- 已索引文件：1554
-- 已索引代码/文本行：348377
-- 已发现符号：5285
+- 已索引文件：1555
+- 已索引代码/文本行：348612
+- 已发现符号：5292
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -169,7 +169,7 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluStyledDropdownCompat.kt` | 98 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetConfigActivity.kt` | 196 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetExtras.kt` | 137 | 5 |
-| `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt` | 478 | 20 |
+| `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt` | 481 | 20 |
 | `app/src/main/java/com/jiacimu/lulu/LuluUpdateNotesDialog.kt` | 38 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluUsageLockSettingsSection.kt` | 15 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluVisionSettingsScreen.kt` | 121 | 1 |
@@ -429,6 +429,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt` | 130 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/data/ChatLexiconAutomation.kt` | 664 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/ChatMemoryAutomation.kt` | 139 | 2 |
+| `app/src/main/java/com/jiacimu/lulu/data/ChatRowStorage.kt` | 187 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/data/ChatTimingTrace.kt` | 43 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/ChatTurnConsistencyAutomation.kt` | 79 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/ChatUnreadStore.kt` | 124 | 6 |
@@ -511,8 +512,8 @@
 | `app/src/main/java/com/jiacimu/lulu/data/LearningCyclePolicy.kt` | 21 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/LearningMaterialSource.kt` | 113 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/LearningResearchPolicy.kt` | 13 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/data/LegacyConversationMigration.kt` | 179 | 5 |
-| `app/src/main/java/com/jiacimu/lulu/data/LegacyLuluBackupImporter.kt` | 547 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/data/LegacyConversationMigration.kt` | 180 | 5 |
+| `app/src/main/java/com/jiacimu/lulu/data/LegacyLuluBackupImporter.kt` | 551 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/LexiconMemoryContext.kt` | 77 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt` | 1776 | 22 |
 | `app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt` | 725 | 15 |
@@ -527,7 +528,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/LuluCssRuntime.kt` | 275 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/data/LuluCssStore.kt` | 86 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/LuluCssTargets.kt` | 116 | 6 |
-| `app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt` | 291 | 19 |
+| `app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt` | 295 | 19 |
 | `app/src/main/java/com/jiacimu/lulu/data/LuluExternalMcp.kt` | 217 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/MeetingExperienceStore.kt` | 628 | 38 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryAssociationPolicy.kt` | 125 | 4 |
@@ -551,7 +552,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryVectorCalibrationStore.kt` | 84 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryWorkingSet.kt` | 198 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryWorkingSetPolicy.kt` | 128 | 5 |
-| `app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt` | 1513 | 49 |
+| `app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt` | 1549 | 49 |
 | `app/src/main/java/com/jiacimu/lulu/data/ModelStructuredOutput.kt` | 383 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/data/MomentFriendAccess.kt` | 146 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/MomentOwnerUnread.kt` | 67 | 3 |
