@@ -56,10 +56,17 @@ object SharedExperienceTimeline {
         com.jiacimu.lulu.study.ReadingReflectionStore.initialize(application)
     }
 
-    fun backfillChatHistory() {
+    suspend fun backfillChatHistoryCooperatively(context: Context) {
         MigratedDomainStores.chat.conversations.value.forEach { conversation ->
             val messages = MigratedDomainStores.chat.messages(conversation.id).value
-            for (batch in messages.chunked(120)) {
+            for (batch in messages.asSequence().chunked(120)) {
+                // Never run a lifetime repair ahead of a live reply. Do not
+                // drop old source records; resume from this batch when idle.
+                while (ChatGenerationActivity.activities.value.isNotEmpty() ||
+                    OnlineChatBatchStore.pendingChats(context).isNotEmpty()) {
+                    kotlinx.coroutines.delay(500L)
+                }
+                kotlinx.coroutines.delay(25L)
                 // Query existing canonical events in bounded batches. Missing,
                 // changed or legacy rows still go through the original repair
                 // path, including ownership, birth and withdrawal checks.
@@ -87,7 +94,7 @@ object SharedExperienceTimeline {
                         val prior = existing[owner]?.get(id)
                         prior != null && isCompleteChatBackfill(prior, message, content)
                     }
-                    if (!unchanged) recordConversationMessage(conversation, message, triggerExtraction = false)
+                    if (!unchanged) MigratedDomainStores.chat.repairTimelineIfCurrent(conversation, message)
                 }
             }
         }

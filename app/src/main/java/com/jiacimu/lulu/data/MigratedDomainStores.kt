@@ -197,10 +197,22 @@ class InMemoryLuluChatStore : LuluChatStore {
         }
     }
 
-    override fun messages(conversationId: String): StateFlow<List<LuluChatMessage>> = synchronized(lock) {
-        messageStates.getOrPut(conversationId) {
-            MutableStateFlow(emptyList())
-        }.asStateFlow()
+    override fun messages(conversationId: String): StateFlow<List<LuluChatMessage>> {
+        // Existing immutable StateFlow snapshots are safe during a durable
+        // write. Opening a chat must not wait for full-history serialization.
+        messageStates[conversationId]?.let { return it.asStateFlow() }
+        return synchronized(lock) {
+            messageStates.getOrPut(conversationId) { MutableStateFlow(emptyList()) }.asStateFlow()
+        }
+    }
+
+    internal fun repairTimelineIfCurrent(conversation: LuluConversation, message: LuluChatMessage) {
+        synchronized(lock) {
+            val live = conversationState.value.firstOrNull { it.id == conversation.id } ?: return
+            if (live.characterId != conversation.characterId || live.groupChat != conversation.groupChat) return
+            if (messageStates[live.id]?.value?.firstOrNull { it.id == message.id } != message) return
+            SharedExperienceTimeline.recordConversationMessage(live, message, triggerExtraction = false)
+        }
     }
 
     /** Read the existing authority without acquiring a mutation lease or creating defaults.
