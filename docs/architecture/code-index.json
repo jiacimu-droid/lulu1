@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T15:43:38.107618+00:00",
-  "commit": "4c48505d78ba78d61830defa1b3ad479c38a1f5a",
+  "generatedAt": "2026-12-05T15:45:35.714850+00:00",
+  "commit": "0c9fcbfcaec81deadd637ddffd6bf7766aa845d0",
   "branch": "main",
-  "sourceFingerprint": "88304b3a22443b4a6b8d0307f564de1d0c0ea19b427438fd52cfafa2d1682715",
+  "sourceFingerprint": "7d2d6b054bdfbde9b97444cc6741437392f8ea334b01147e9a9e9861f0ca34b5",
   "summary": {
     "files": 1556,
-    "lines": 349337,
+    "lines": 349336,
     "symbols": 5302
   },
   "symbolIndex": {
@@ -61062,8 +61062,8 @@
     },
     {
       "path": "preview/ASSET_ORIGINS.md",
-      "lines": 5,
-      "sha256": "4a71d0c5d8e0e841e1a89f0334a8667e4b0c8934f5e4523844e806b9aa73bf81",
+      "lines": 4,
+      "sha256": "9c95d5447ed5004472f69af6ba708079f892b36825e583058f1f15e28fc11ce8",
       "symbols": []
     },
     {

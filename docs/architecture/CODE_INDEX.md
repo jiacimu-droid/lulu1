@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`4c48505d78ba78d61830defa1b3ad479c38a1f5a`
+- 基准提交：`0c9fcbfcaec81deadd637ddffd6bf7766aa845d0`
 - 分支：`main`
 - 已索引文件：1556
-- 已索引代码/文本行：349337
+- 已索引代码/文本行：349336
 - 已发现符号：5302
 
 | 文件 | 行数 | 符号数 |
@@ -1544,7 +1544,7 @@
 | `scripts/generate_code_index.py` | 33 | 0 |
 | `scripts/test_timeline_migration.py` | 28 | 1 |
 | `scripts/verify_phone_apk_bytecode.py` | 51 | 0 |
-| `preview/ASSET_ORIGINS.md` | 5 | 0 |
+| `preview/ASSET_ORIGINS.md` | 4 | 0 |
 | `preview/WORLD_ASSETS.md` | 24 | 0 |
 | `preview/app.js` | 54 | 0 |
 | `preview/arcade/DESIGN.md` | 62 | 0 |
