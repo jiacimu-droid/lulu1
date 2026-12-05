@@ -1,8 +1,9 @@
 package com.jiacimu.lulu.games;
 
 import android.app.Activity;
-import android.content.ActivityNotFoundException;
-import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -12,7 +13,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
+import android.widget.FrameLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import java.io.*;
 import java.util.*;
@@ -22,131 +24,90 @@ import org.json.JSONObject;
 
 /** Isolated offline WebView. Imported packs contain only local JSON and binary models, never executable pages. */
 public final class PrivateWanderActivity extends Activity {
-    private static final int PICK_PACK = 71;
     private static final String ORIGIN = "https://appassets.androidplatform.net";
     private static final String START = ORIGIN + "/assets/wander/index.html";
     private static final Set<String> APP_FILES = new HashSet<>(Arrays.asList(
         "index.html", "play.js", "wandering.css", "jar.svg", "potion.svg"));
     private static final ExecutorService PACK_IO = Executors.newSingleThreadExecutor();
     private WanderPackStore local, bundled;
-    private boolean bundleEmbedded,bundleFailed,bundledReady,localReady;
-    private Button retryBundle;
     private WebView web;
     private WanderRolePort rolePort;
-    private TextView description;
-    private Button picker;
-    private Button playLocal, playBundled;
-    private boolean preparingBundle, importing;
-    private boolean busy(){return preparingBundle||importing;}
+    private boolean preparing, leaving;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         local=new WanderPackStore(getFilesDir(),false);
         bundled=new WanderPackStore(getFilesDir(),true);
-        try{local.recover();bundled.recover();}catch(IOException ignored){}
-        try(InputStream marker=getAssets().open("wander/self-use.marker")){
-            bundleEmbedded=marker.read()>=0;
-        }catch(IOException absent){bundleEmbedded=false;}
-        bundledReady=bundled.canPlay();localReady=local.canPlay();
-        showPicker();
-        if(bundleEmbedded) prepareBundle(state==null);
+        prepareGame();
     }
 
-    private void prepareBundle(boolean enter){
-        if(!bundleEmbedded||busy())return;
-        preparingBundle=true;
-        refreshControls();
-        description.setText("正在准备内置街区…");
+    private void prepareGame(){
+        if(preparing||leaving)return;
+        preparing=true;
+        showStatus("正在进入与你漫游…",true,false);
         PACK_IO.execute(()->{
-            boolean ok;
-            try{
-                // Revalidate after an APK change, and only reuse the cached
-                // slot for this installed base/split set.
-                long stamp=getPackageManager().getPackageInfo(getPackageName(),0).lastUpdateTime;
-                bundled.ensureBundle(()->getAssets().open("wander/bundled-private.zip"),Long.toString(stamp));
-                ok=true;
-            }catch(Exception e){ok=false;}
-            final boolean ready=ok;
-            final boolean retained=bundled.canPlay();
+            try{bundled.recover();}catch(IOException ignored){}
+            try{local.recover();}catch(IOException ignored){}
+            try(InputStream marker=getAssets().open("wander/self-use.marker")){
+                if(marker.read()>=0){
+                    long stamp=getPackageManager().getPackageInfo(getPackageName(),0).lastUpdateTime;
+                    bundled.ensureBundle(()->getAssets().open("wander/bundled-private.zip"),Long.toString(stamp));
+                }
+            }catch(Exception ignored){/* Keep the previously verified pack. */}
+            final WanderPackStore selected=bundled.canPlay()?bundled:local.canPlay()?local:null;
             runOnUiThread(()->{
-                if(isFinishing()||isDestroyed())return;
-                preparingBundle=false;bundleFailed=!ready;bundledReady=retained;
-                refreshControls();
-                if(ready&&enter&&!importing){openGame(bundled);return;}
-                if(importing)return;
-                description.setText(ready?"内置街区已准备好。":retained
-                    ?"这次的内置素材没有更新成功。可以继续玩本机保留的版本，纪念册不受影响。"
-                    :"内置素材没有解包成功。请先留出一些手机存储，再点「重新准备内置素材」。纪念册不会被清除。");
+                preparing=false;
+                if(isFinishing()||isDestroyed()||leaving)return;
+                if(selected!=null)openGame(selected);
+                else showStatus("这个版本暂时不能打开街区。你的游戏进度没有改动。",false,false);
             });
         });
     }
 
-    private void refreshControls(){
-        playBundled.setVisibility(bundleEmbedded||bundledReady?android.view.View.VISIBLE:android.view.View.GONE);
-        playBundled.setText(bundleEmbedded&&!bundleFailed?"进入内置街区":"打开上次的内置街区");
-        playBundled.setEnabled(!busy()&&bundledReady);
-        playLocal.setEnabled(!busy()&&localReady);
-        retryBundle.setVisibility(bundleEmbedded&&(bundleFailed||!bundledReady)&&!busy()?android.view.View.VISIBLE:android.view.View.GONE);
-        picker.setEnabled(!busy());
-    }
-
-    private void showPicker() {
+    private int dp(int value){return Math.round(getResources().getDisplayMetrics().density*value);}
+    private void showStatus(String message,boolean loading,boolean retry){
         closeRolePort();
         destroyWeb();
-        LinearLayout panel = new LinearLayout(this);
+        LinearLayout panel=new LinearLayout(this);
+        panel.setBackgroundColor(Color.WHITE);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setGravity(Gravity.CENTER);
-        int pad = (int) (16 * getResources().getDisplayMetrics().density);
-        panel.setPadding(pad,pad,pad,pad);
-        description = new TextView(this);
+        panel.setPadding(dp(24),dp(16),dp(24),dp(16));
+        if(loading){
+            ProgressBar progress=new ProgressBar(this);
+            progress.setIndeterminateTintList(ColorStateList.valueOf(Color.DKGRAY));
+            panel.addView(progress);
+        }
+        TextView description=new TextView(this);
         description.setGravity(Gravity.CENTER);
-        description.setText(bundleEmbedded
-            ?"与你漫游 · 暮色东京\n内置街区和本地地图分开保存，切换地图不会清空纪念册。"
-            :bundledReady?"当前是普通版 APK，但上次验证好的内置地图还在本机。"
-            :"当前是普通版 APK，不含内置素材。可打开已导入的本地地图；纪念册不受影响。");
+        description.setTextColor(Color.DKGRAY);
+        description.setPadding(0,dp(12),0,dp(12));
+        description.setText(message);
         panel.addView(description);
-        playBundled = new Button(this); playBundled.setText("进入内置街区");
-        playBundled.setOnClickListener(v -> openGame(bundled)); panel.addView(playBundled);
-        retryBundle=new Button(this);retryBundle.setText("重新准备内置素材");
-        retryBundle.setOnClickListener(v->prepareBundle(true));panel.addView(retryBundle);
-        playLocal = new Button(this); playLocal.setText("打开本地地图");
-        playLocal.setOnClickListener(v -> openGame(local)); panel.addView(playLocal);
-        picker = new Button(this); picker.setText("导入城市资源 ZIP");
-        picker.setOnClickListener(v -> choosePack()); panel.addView(picker);
-        Button close = new Button(this); close.setText("返回游戏大厅");
-        close.setOnClickListener(v -> finish()); panel.addView(close);
-        refreshControls();
-        ScrollView scroll=new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.addView(panel);
-        setContentView(scroll);
+        if(retry){
+            Button again=new Button(this);again.setText("再试一次");
+            again.setOnClickListener(v->prepareGame());panel.addView(again);
+        }
+        Button close=new Button(this);close.setText("返回游戏列表");
+        close.setOnClickListener(v->requestExit());panel.addView(close);
+        setContentView(panel);
     }
 
-    private void choosePack() {
-        Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);
-        try { startActivityForResult(pick, PICK_PACK); }
-        catch (ActivityNotFoundException e) { description.setText("找不到系统文件选择器。"); }
-    }
-
-    @Override protected void onActivityResult(int code, int result, Intent data) {
-        super.onActivityResult(code,result,data);
-        if (code != PICK_PACK || result != RESULT_OK || data == null || data.getData() == null || importing) return;
-        Uri uri = data.getData();
-        importing = true; refreshControls(); description.setText("正在校验并导入到本地地图…");
-        PACK_IO.execute(() -> {
-            String error = null;
-            try (InputStream source = getContentResolver().openInputStream(uri)) {
-                if (source == null) throw new IOException("无法读取文件");
-                local.importPack(source);
-            } catch (Exception ex) { error = "导入失败，原地图未替换。请确认选的是街区资源 ZIP。"; }
-            final String outcome = error;
-            final boolean installed=local.canPlay();
-            runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed()) return;
-                importing = false; localReady=installed; refreshControls();
-                description.setText(outcome == null ? "已导入，可以打开本地地图。" : outcome);
+    private void requestExit(){
+        if(leaving||isFinishing())return;
+        leaving=true;
+        final WebView current=web;
+        if(current==null){finish();return;}
+        // Reuse the page's existing checkpoint/cleanup handler before destroying
+        // the WebView. If the renderer is stuck, never trap the player here.
+        final Runnable fallback=()->{if(!isFinishing())finish();};
+        current.postDelayed(fallback,400);
+        try{
+            current.evaluateJavascript("window.dispatchEvent(new Event('pagehide'))",result->{
+                current.removeCallbacks(fallback);
+                if(!isFinishing())finish();
             });
-        });
+        }catch(RuntimeException ignored){fallback.run();}
     }
 
     private static String mime(String s) {
@@ -185,12 +146,7 @@ public final class PrivateWanderActivity extends Activity {
     }
 
     private void openGame(WanderPackStore selected) {
-        if(busy()||web!=null)return;
-        if(!selected.canPlay()){
-            if(selected==bundled){bundledReady=false;refreshControls();if(bundleEmbedded)prepareBundle(true);}
-            else {localReady=false;refreshControls();description.setText("本地地图文件不完整，纪念册没有被清除。");}
-            return;
-        }
+        if(leaving||web!=null)return;
         final File selectedDirectory=selected.directory();
         web=new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);web.getSettings().setDomStorageEnabled(true);
@@ -201,14 +157,12 @@ public final class PrivateWanderActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest req) {return !START.equals(req.getUrl().toString());}
             @Override public void onReceivedError(WebView view,WebResourceRequest req,android.webkit.WebResourceError error) {
                 if(req.isForMainFrame()&&view==web&&!isFinishing()&&!isDestroyed()){
-                    showPicker();
-                    description.setText("游戏页面没有打开，地图文件仍在，可以重试。这不是导入 ZIP 的问题。");
+                    if(!leaving)showStatus("游戏页面没有打开，可以再试一次。",false,true);
                 }
             }
             @Override public boolean onRenderProcessGone(WebView view,android.webkit.RenderProcessGoneDetail detail){
                 if(view==web&&!isFinishing()&&!isDestroyed()){
-                    showPicker();
-                    description.setText("地图文件仍在，但手机的网页渲染进程退出了。关掉其他占内存的应用后可以重试，不用重导素材。");
+                    if(!leaving)showStatus("游戏画面中断了，进度还在，可以再试一次。",false,true);
                 }
                 return true;
             }
@@ -226,12 +180,28 @@ public final class PrivateWanderActivity extends Activity {
                     });}catch(Exception ignored){}
                 });
         }
-        setContentView(web);
+        FrameLayout container=new FrameLayout(this);
+        container.addView(web,new FrameLayout.LayoutParams(-1,-1));
+        Button exit=new Button(this);
+        exit.setAllCaps(false);
+        exit.setText("退出游戏");
+        exit.setTextColor(Color.WHITE);
+        exit.setTextSize(12);
+        exit.setPadding(dp(10),0,dp(10),0);
+        GradientDrawable border=new GradientDrawable();
+        border.setColor(0xEE222222);border.setCornerRadius(dp(9));
+        border.setStroke(dp(1),0x66FFFFFF);
+        exit.setBackground(border);
+        exit.setOnClickListener(v->requestExit());
+        FrameLayout.LayoutParams exitBounds=new FrameLayout.LayoutParams(dp(84),dp(44),Gravity.TOP|Gravity.CENTER_HORIZONTAL);
+        exitBounds.topMargin=dp(6);
+        container.addView(exit,exitBounds);
+        setContentView(container);
         web.loadUrl(START);
     }
 
     @Override protected void onPause(){ if(rolePort!=null)rolePort.setForeground(false); if(web!=null)web.onPause(); super.onPause(); }
     @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();if(rolePort!=null)rolePort.setForeground(true);}
-    @Override public void onBackPressed(){if(web!=null)showPicker();else super.onBackPressed();}
+    @Override public void onBackPressed(){requestExit();}
     @Override protected void onDestroy(){closeRolePort();destroyWeb();super.onDestroy();}
 }

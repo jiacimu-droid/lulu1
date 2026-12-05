@@ -9,17 +9,13 @@ import android.content.ContextWrapper
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
@@ -32,8 +28,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -86,17 +82,6 @@ internal fun invitedCompanionsForGame(
 ): List<String> = if (invitedGameId == currentGameId && state.playWithCharacter) {
     state.selectedCharacterIds.filter(String::isNotBlank).distinct().take(3)
 } else emptyList()
-
-private data class GameLauncher(
-    val id: String,
-    val title: String,
-    val subtitle: String,
-    val icon: ImageVector,
-    val route: GameRoute,
-    val minCharacters: Int = 1,
-    val maxCharacters: Int = 1,
-    val accent: Color = Color(0xFF64708C),
-)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -268,6 +253,14 @@ fun LuluGamesApp(
     }
 
     val darkChrome = route in setOf(GameRoute.RelicEscape, GameRoute.Skyfall)
+    val hallDark = route == GameRoute.Home && MaterialTheme.colorScheme.surface.luminance() < .38f
+    val hallPaper = if (hallDark) Color(0xFF171717) else Color(0xFFFAFAFA)
+    val chromePaper = when {
+        route == GameRoute.Home -> hallPaper
+        darkChrome -> Color(0xFF0B111B)
+        else -> GameDesign.paper
+    }
+    val chromeInk = if (darkChrome || hallDark) Color.White else GameDesign.ink
     val immersivePlay = fullscreenReplayId != null ||
         route in setOf(GameRoute.StarBridge, GameRoute.RelicEscape, GameRoute.MemoryMatch, GameRoute.TurtleSoup, GameRoute.YachtDice, GameRoute.Skyfall)
     // Android ignores adjustResize on FLAG_FULLSCREEN windows. Temporarily
@@ -322,7 +315,7 @@ fun LuluGamesApp(
 
     LuluCssScaffold(
         cssPage = route.cssPage(),
-        containerColor = if (darkChrome) Color(0xFF0B111B) else GameDesign.paper,
+        containerColor = chromePaper,
         topBar = {
             if (!immersivePlay) LuluCssTopAppBar(
                 title = { Text(route.title(), fontWeight = FontWeight.SemiBold) },
@@ -332,7 +325,7 @@ fun LuluGamesApp(
                     }
                 },
                 actions = {
-                    GameChromeAudioButtons(audioChrome.value, if (darkChrome) Color.White else GameDesign.ink)
+                    GameChromeAudioButtons(audioChrome.value, chromeInk)
                     if (route == GameRoute.Gomoku) {
                         TextButton(onClick = { endGameConfirmation = true }) {
                             Text("结束本局", color = GameDesign.ink)
@@ -350,7 +343,7 @@ fun LuluGamesApp(
                     )
                     if (route == GameRoute.Home) {
                         IconButton(onClick = { onReplayCenter?.invoke() ?: run { route = GameRoute.Records } }) {
-                            Icon(Icons.Outlined.History, "游戏记录与回放", tint = Color.White)
+                            Icon(Icons.Outlined.History, "游戏记录与回放", tint = chromeInk)
                         }
                     }
                     ModelArchiveIconButton(
@@ -359,8 +352,8 @@ fun LuluGamesApp(
                         subtitle = "只切换“游戏”应用使用的模型存档；末世求生有自己的独立模型，不会跟着改变。",
                         icon = Icons.Outlined.Memory,
                         contentDescription = "选择游戏模型",
-                        tint = if (darkChrome) Color.White else GameDesign.ink,
-                        accent = if (darkChrome) Color.White else GameDesign.ink,
+                        tint = chromeInk,
+                        accent = chromeInk,
                         background = if (darkChrome) Color(0xFF111620) else GameDesign.paper,
                         ink = if (darkChrome) Color.White else GameDesign.ink,
                         muted = if (darkChrome) Color(0xFFB8C2D3) else GameDesign.muted,
@@ -368,9 +361,9 @@ fun LuluGamesApp(
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = if (darkChrome) Color(0xFF0B111B) else GameDesign.paper,
-                    titleContentColor = if (darkChrome) Color.White else GameDesign.ink,
-                    navigationIconContentColor = if (darkChrome) Color.White else GameDesign.ink,
+                    containerColor = chromePaper,
+                    titleContentColor = chromeInk,
+                    navigationIconContentColor = chromeInk,
                 ),
             )
         },
@@ -535,196 +528,78 @@ private fun GameHome(
     onOpen: (GameRoute) -> Unit,
     onResumeYacht: (String) -> Unit,
 ) {
-    val featured = if (LuluGameEdition.worldGamesEnabled) listOf(
-        GameLauncher("star_bridge", "星桥旅伴", "双人探索浮空花庭、破解星盘和压力机关，找回归途星光。", Icons.Outlined.Explore, GameRoute.StarBridge, 1, 1, Color(0xFF9A82BB)),
-        GameLauncher("relic_escape", "迷雾摸金", "组队搜宝箱、对抗怪物，带战利品回撤离门；失败会失去本局宝物。", Icons.Outlined.Explore, GameRoute.RelicEscape, 0, 3, Color(0xFFF1C785)),
-    ) else emptyList()
-    val classics = listOf(
-        GameLauncher("memory_match", "记忆配对", "单人挑战最少轮次，或选一位角色同桌对战。", Icons.Outlined.GridView, GameRoute.MemoryMatch, 0, 1, Color(0xFF75658C)),
-        GameLauncher("turtle_soup", "海龟汤", "提问、推理，和角色一起破解谜题。", Icons.Outlined.HelpOutline, GameRoute.TurtleSoup, 1, 3, Color(0xFF526E86)),
-        GameLauncher("yacht_dice", "快艇骰子", "五颗骰子掷三次，可单人也可多人同局。", Icons.Outlined.Casino, GameRoute.YachtDice, 0, 3, Color(0xFF667653)),
-        GameLauncher("skyfall", "极限跳伞", "从100米持续下坠 · 没有可见地面 · 时刻增长的倍率。", Icons.Outlined.FlightTakeoff, GameRoute.Skyfall, 0, 3, Color(0xFF426984)),
-        GameLauncher("gomoku", "五子棋", "和角色对弈五子连珠。", Icons.Outlined.GridView, GameRoute.Gomoku, 1, 1, Color(0xFF627D87)),
-        GameLauncher("roleplay", "跑团", "和角色共同进入剧情冒险。", Icons.Outlined.AutoStories, GameRoute.Roleplay, 1, 4, Color(0xFF677D91)),
-    )
-    var wanderAssetsOpen by rememberSaveable { mutableStateOf(false) }
-    if (wanderAssetsOpen) WanderAssetLab(onClose = { wanderAssetsOpen = false })
-    var showClassics by remember { mutableStateOf(true) }
+    val context = LocalContext.current
+    val dark = MaterialTheme.colorScheme.surface.luminance() < .38f
+    val background = if (dark) Color(0xFF171717) else Color(0xFFFAFAFA)
+    val ink = if (dark) Color(0xFFF2F2F2) else Color(0xFF1B1B1B)
+    val muted = if (dark) Color(0xFFB5B5B5) else Color(0xFF626262)
+    val divider = if (dark) Color(0xFF3C3C3C) else Color(0xFFE1E1E1)
+    val entries: List<Pair<String, GameRoute?>> = buildList {
+        if (LuluGameEdition.worldGamesEnabled) {
+            add("与你漫游" to null)
+            add("星桥旅伴" to GameRoute.StarBridge)
+            add("迷雾摸金" to GameRoute.RelicEscape)
+        }
+        add("记忆配对" to GameRoute.MemoryMatch)
+        add("海龟汤" to GameRoute.TurtleSoup)
+        add("快艇骰子" to GameRoute.YachtDice)
+        add("极限跳伞" to GameRoute.Skyfall)
+        add("五子棋" to GameRoute.Gomoku)
+        add("跑团" to GameRoute.Roleplay)
+    }
     val unfinishedYacht = LuluGames.store.yachtMatch()?.takeUnless { it.completed }
     val suspendedYacht = LuluGames.store.suspendedYachtMatches()
-
+    var oldRounds by rememberSaveable { mutableStateOf(false) }
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(Color(0xFFF7F5F0)),
-        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 110.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier.fillMaxSize().background(background),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 26.dp),
     ) {
-        item { GameHallHero() }
-        if (LuluGameEdition.worldGamesEnabled) item {
-            val context = LocalContext.current
-            Surface(
-                onClick = {
-                    context.startActivity(android.content.Intent(
-                        context, PrivateWanderActivity::class.java,
-                    ))
-                },
-                modifier = Modifier.fillMaxWidth(),
-                color = Color(0xFFE2EAF1),
-                shape = RoundedCornerShape(18.dp),
+        items(entries, key = { it.first }) { (title, route) ->
+            val dice = route == GameRoute.YachtDice
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("与你漫游 · 暮色东京", color = GameDesign.ink, fontWeight = FontWeight.Bold)
-                    Text("和原来的角色走进 3D 东京，点灯解谜，收集两人的故事", color = GameDesign.muted, fontSize = 12.sp)
-                }
-            }
-        }
-        if (LuluGameEdition.worldGamesEnabled) item {
-            Surface(
-                onClick = { wanderAssetsOpen = true },
-                modifier = Modifier.fillMaxWidth(),
-                color = Color(0xFFE7EDE4),
-                shape = RoundedCornerShape(18.dp),
-                border = BorderStroke(1.dp, Color(0xFFBFCDBC)),
-            ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("与你漫游 · 素材工作台", color = GameDesign.ink, fontWeight = FontWeight.Bold)
-                    Text("本地读取地图/人物资源，转换与预览真实 3D 模型（开发工具）",
-                        color = GameDesign.muted, fontSize = 12.sp)
-                }
-            }
-        }
-        if (unfinishedYacht != null) {
-            item {
-                val played = unfinishedYacht.scores["user"].orEmpty().size
-                val opponentCount = unfinishedYacht.companionIds.size
-                Surface(
-                    onClick = { onOpen(GameRoute.YachtDice) },
-                    modifier = Modifier.fillMaxWidth(),
-                    color = Color(0xFFE2F1EA),
-                    shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(1.dp, Color(0xFF315E4D).copy(alpha = .45f)),
+                Row(
+                    Modifier.weight(1f).heightIn(min = 60.dp).clickable {
+                        if (route == null) {
+                            context.startActivity(android.content.Intent(context, PrivateWanderActivity::class.java))
+                        } else onOpen(route)
+                    }.padding(horizontal = 6.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 15.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("未完待续 · 快艇骰子", color = Color(0xFF315E4D),
-                                fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            Text("你已完成 $played/13 轮 · ${if (opponentCount == 0) "单人" else "与 $opponentCount 位角色对战"}",
-                                color = GameDesign.ink, fontSize = 12.sp)
-                        }
-                        Text("继续对局 ›", color = Color(0xFF315E4D),
-                            fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(title, color = ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    if (dice && unfinishedYacht != null) {
+                        val played = unfinishedYacht.scores["user"].orEmpty().size
+                        Text("继续 $played/13 轮", color = muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 9.dp))
+                    }
+                    Icon(Icons.Outlined.ChevronRight, null, tint = muted, modifier = Modifier.size(20.dp))
+                }
+                if (dice && suspendedYacht.isNotEmpty()) {
+                    TextButton(onClick = { oldRounds = true }) {
+                        Text("旧局 ${suspendedYacht.size}", color = muted, fontSize = 12.sp)
                     }
                 }
             }
-        }
-        items(suspendedYacht, key = { "paused-yacht-" + it.id }) { paused ->
-            ItemYachtResumeCard(paused, onResumeYacht)
-        }
-        if (LuluGameEdition.worldGamesEnabled) item {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("合作探索", color = GameDesign.ink, fontSize = 18.sp, fontWeight = FontWeight.Black)
-                Text("持久世界 · 共同战斗 · 实际战利品", color = GameDesign.muted, fontSize = 10.sp)
-            }
-        }
-        items(featured, key = { it.id }) { launcher -> GameEntry(launcher, onOpen) }
-        item {
-            Surface(
-                onClick = { showClassics = !showClassics },
-                modifier = Modifier.fillMaxWidth(),
-                color = Color.White,
-                shape = RoundedCornerShape(18.dp),
-                border = BorderStroke(1.dp, Color(0xFFDAD5CB)),
-            ) {
-                Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.SportsEsports, null, tint = GameDesign.muted, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(9.dp))
-                    Text("保留的小游戏 · ${classics.size}", color = GameDesign.ink, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Icon(if (showClassics) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = GameDesign.muted)
-                }
-            }
-        }
-        if (showClassics) {
-            items(classics, key = { it.id }) { launcher -> GameEntry(launcher, onOpen) }
+            Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(1.dp).background(divider))
         }
     }
-}
-
-@Composable
-private fun ItemYachtResumeCard(
-    paused: YachtMatchSnapshot,
-    onResumeYacht: (String) -> Unit,
-) {
-    val round = paused.scores["user"].orEmpty().size
-    Surface(
-        onClick = { onResumeYacht(paused.id) },
-        modifier = Modifier.fillMaxWidth(),
-        color = Color(0xFFFFFFFF),
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, Color(0xFFCBCBD4).copy(alpha = .45f)),
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text("保留的旧局 · 快艇骰子", color = GameDesign.ink, fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold)
-                Text("你已完成 $round/13 轮 · ${paused.companionIds.size} 位同行角色",
-                    color = GameDesign.muted, fontSize = 11.sp)
-            }
-            Text("恢复旧局 ›", color = Color(0xFF427A70), fontSize = 12.sp,
-                fontWeight = FontWeight.Bold)
-        }
-    }
-}
-
-@Composable
-private fun GameHallHero() {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = Color(0xFFFFF9EF),
-        shape = RoundedCornerShape(28.dp),
-        border = BorderStroke(1.dp, Color(0xFFE9DECA)),
-        shadowElevation = 8.dp,
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 154.dp)
-                .background(
-                    Brush.linearGradient(
-                        listOf(Color(0xFFFFE9DB), Color(0xFFFFF5E7), Color(0xFFE7F1EC)),
-                    ),
-                ),
-        ) {
-            Column(
-                Modifier.fillMaxWidth().padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(9.dp),
-            ) {
-                Surface(
-                    color = Color.White.copy(alpha = .72f),
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(.7.dp, Color(0xFFD9C9B5)),
-                ) {
-                    Text(
-                        "已开放 ${GameInvitationCatalog.titles.size} 款游戏 · 均可邀请伙伴",
-                        color = Color(0xFF665D54),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
-                    )
+    if (oldRounds && suspendedYacht.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { oldRounds = false },
+            title = { Text("快艇骰子 · 旧局") },
+            text = {
+                LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                    items(suspendedYacht, key = { it.id }) { paused ->
+                        val round = paused.scores["user"].orEmpty().size
+                        TextButton(onClick = { oldRounds = false; onResumeYacht(paused.id) }) {
+                            Text("恢复 $round/13 轮 · ${paused.companionIds.size} 位同行角色", color = ink)
+                        }
+                    }
                 }
-                Text("今天想玩哪一局？", color = GameDesign.ink, fontSize = 24.sp, fontWeight = FontWeight.Black)
-                Text(
-                    if (LuluGameEdition.worldGamesEnabled) "主舞台拥有连续移动、碰撞、镜头、目标与空间音效；角色可加入，但不再强迫双人。" else "一个人挑战纪录，也能邀请喜欢的人一起玩。",
-                    color = GameDesign.muted,
-                    fontSize = 11.sp,
-                    lineHeight = 17.sp,
-                )
-            }
-        }
+            },
+            confirmButton = { TextButton(onClick = { oldRounds = false }) { Text("返回", color = ink) } },
+        )
     }
 }
 
@@ -1015,89 +890,6 @@ private fun GameReplayScreen(record: LuluGameRecord?, onBack: () -> Unit) {
             UniversalGameReplay(record, onBack = { watchingCharacter = false })
         } else {
             UniversalGameResult(record, onBack = onBack, onReplay = { watchingCharacter = true })
-        }
-    }
-}
-
-@Composable
-private fun GameEntry(launcher: GameLauncher, onOpen: (GameRoute) -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (pressed) .975f else 1f,
-        animationSpec = tween(135),
-        label = "game-card-press",
-    )
-    val tag = when (launcher.route) {
-        GameRoute.RelicEscape -> "探索 · 撤离"
-        GameRoute.StarBridge -> "双人 · 童话解谜"
-        GameRoute.MemoryMatch -> "翻牌 · 单人 / 对战"
-        GameRoute.TurtleSoup -> "提问 · 推理"
-        GameRoute.YachtDice -> "掷骰 · 计分"
-        else -> "一起玩"
-    }
-    Surface(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 132.dp)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clickable(interactionSource = interaction, indication = null) { onOpen(launcher.route) },
-        color = Color.White,
-        shape = RoundedCornerShape(26.dp),
-        border = BorderStroke(1.dp, launcher.accent.copy(alpha = .14f)),
-        shadowElevation = if (pressed) 2.dp else 8.dp,
-    ) {
-        Box(
-            Modifier.fillMaxWidth().background(
-                Brush.horizontalGradient(listOf(
-                    launcher.accent.copy(alpha = .15f),
-                    Color(0xFFFFFDFB),
-                    Color.White,
-                )),
-            ),
-        ) {
-            Box(
-                Modifier.align(Alignment.TopEnd).offset(x = 28.dp, y = (-33).dp)
-                    .size(168.dp).background(
-                        Brush.radialGradient(listOf(launcher.accent.copy(alpha = .28f), Color.Transparent)),
-                        CircleShape,
-                    ),
-            )
-            Icon(
-                launcher.icon, null,
-                tint = launcher.accent.copy(alpha = .10f),
-                modifier = Modifier.align(Alignment.CenterEnd).offset(x = 11.dp).size(128.dp),
-            )
-            Row(Modifier.fillMaxWidth().padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Surface(color = launcher.accent.copy(alpha = .18f),
-                    shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(1.dp, launcher.accent.copy(alpha = .4f)),
-                    modifier = Modifier.size(66.dp)) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(launcher.icon, null, tint = launcher.accent, modifier = Modifier.size(34.dp))
-                    }
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(tag, color = launcher.accent, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-                    Text(launcher.title, color = GameDesign.ink, fontSize = 21.sp,
-                        fontWeight = FontWeight.Black)
-                    Text(launcher.subtitle, color = GameDesign.muted, fontSize = 11.sp,
-                        lineHeight = 17.sp, maxLines = 2)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            if (launcher.minCharacters == 0) "单人或同行"
-                            else if (launcher.maxCharacters > 1) "多人一起玩"
-                            else "双人游玩",
-                            color = GameDesign.muted, fontSize = 10.sp,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text("开始玩", color = launcher.accent, fontSize = 12.sp,
-                            fontWeight = FontWeight.Black)
-                        Icon(Icons.Outlined.ChevronRight, null, tint = launcher.accent,
-                            modifier = Modifier.size(20.dp))
-                    }
-                }
-            }
         }
     }
 }
