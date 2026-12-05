@@ -1092,7 +1092,9 @@ class CompanionModelGateway(
                 "本人可见的社交与数字世界现场" to socialAwarenessSection,
             ) else emptyList()
             val actorContextFinishedAt = System.nanoTime()
+            com.jiacimu.lulu.data.ChatGenerationActivity.markCurrentPhase("等待记忆召回")
             val preparedMemory = pendingMemory?.await()?.getOrThrow()
+            com.jiacimu.lulu.data.ChatGenerationActivity.markCurrentPhase("组装主模型输入")
             val unifiedMemory = preparedMemory?.memory ?: UnifiedMemoryOrchestrator.empty()
             val recallMillis = preparedMemory?.let { (it.finishedAt - it.startedAt) / 1_000_000L } ?: 0L
             val actorContextMillis = (actorContextFinishedAt - actorContextStartedAt) / 1_000_000L
@@ -1387,6 +1389,7 @@ class CompanionModelGateway(
                 networkStages.add("APK·资料读取与召回重叠" to concurrentPreparationMillis)
             }
             var modelStartedAt = 0L
+            com.jiacimu.lulu.data.ChatGenerationActivity.markCurrentPhase("本地模型线路排队")
             val reply = LocalModelRequestScheduler.withPermit(connection.baseUrl, source, title) { waitMillis ->
                 if (LocalModelRequestScheduler.laneKey(connection.baseUrl) != null) {
                     networkStages.add("APK·本地线路排队" to waitMillis)
@@ -1402,6 +1405,7 @@ class CompanionModelGateway(
                 check(ResidentDailyPolicy.recordModelAttemptIfEnabled(connectionStore.appContext, characterId)) {
                     "居民活动已暂停或无法记录请求；本次没有发送模型请求"
                 }
+                com.jiacimu.lulu.data.ChatGenerationActivity.markCurrentPhase("主模型网络请求", handedOff = true)
                 requestHandoffStarted = true
                 LuluRepositories.performance.recordModelHandoff(source, connection.model)
                 modelStartedAt = System.nanoTime()

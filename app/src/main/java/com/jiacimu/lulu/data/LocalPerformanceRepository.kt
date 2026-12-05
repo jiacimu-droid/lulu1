@@ -298,7 +298,13 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
             detail = title, recordedAtMillis = now, traceId = traceId,
             requestId = requestId, model = model, source = source, provider = provider,
             status = failureStatus, requestBodyBytes = requestBodyBytes.coerceAtLeast(0L))
-        update { current -> current.copy(timings = (stages + current.timings).take(TIMING_RECORD_LIMIT)) }
+        update { current ->
+            val error = PerformanceErrorRecord(source = source, title = title,
+                message = "模型=$model；服务=$provider；状态=$failureStatus；trace=$traceId；request=$requestId",
+                durationMillis = durationMillis.coerceAtLeast(0L))
+            current.copy(timings = (stages + current.timings).take(TIMING_RECORD_LIMIT),
+                errors = (listOf(error) + current.errors).take(ERROR_RECORD_LIMIT))
+        }
     }
 
     /** One count per outbound model HTTP handoff, including failed/ambiguous ones.

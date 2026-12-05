@@ -1264,6 +1264,10 @@ object ProactivePerceptionRuntime {
         val awakeReflection = CompanionOnlineStore.isOnline(characterId, now)
         val awakeObservationId = (if (awakeReflection) "online-awareness" else "background-awareness") +
             "-$characterId-${now.toEpochMilli()}"
+        fun phase(label: String) {
+            generationActivityId?.let { ChatGenerationActivity.markPhase(it, label) }
+        }
+        phase("更新世界资料")
         val worldStartedNanos = System.nanoTime()
         val worldTick = if (DigitalLifeProfileStore.isEnabled(characterId)) {
             DigitalWorldLifeEventStore.tick(appContext, characterId, now)
@@ -1274,6 +1278,7 @@ object ProactivePerceptionRuntime {
         // only if the role explicitly chooses observe_scene. A bulletin is
         // not the character choosing to tell the user:
         // only an actual model-selected, executed message can do that.
+        phase("读取聊天与近况")
         val historyStartedNanos = System.nanoTime()
         val messages = MigratedDomainStores.chat.messages(conversation.id).value
         val zoneId = ZoneId.systemDefault()
@@ -1393,6 +1398,7 @@ object ProactivePerceptionRuntime {
             freshStudyFrame?.let { com.jiacimu.lulu.system.LuluScreenFrameHandoff.discard(characterId, it.id) }
             return deferSupersededDecision()
         }
+        phase("读取证据与回执")
         val evidenceStartedNanos = System.nanoTime()
         val sameBubble = { OnlineChatBatchStore.userBubbleVersion(characterId) == initialModelBubbleVersion }
         val (pendingWorld, toolMethodsOffered) = coroutineScope {
@@ -1424,6 +1430,7 @@ object ProactivePerceptionRuntime {
             event.id == requiredInteractionEvidenceId && CharacterCausalAppraisalStage.eligible(event)
         } ?: CharacterCausalAppraisalStage.latestPending(observedWorld)
         // Reuse a recent authorized fix; refresh missing/aging location independently of home monitoring.
+        phase("读取设备和照片")
         val deviceStartedNanos = System.nanoTime()
         // Like the unexecuted model, cancellable read-only context preparation
         // must yield to new owner input. Real observations already saved remain
@@ -1499,6 +1506,7 @@ object ProactivePerceptionRuntime {
         // User photos were already posted to chat. Let the role's normal
         // perception model see their pixels in this SAME decision call.
         // Direct sensory input from the exact tool receipt, not a second vision agent.
+        phase("准备视觉素材")
         val mediaStartedNanos = System.nanoTime()
         if (batchSuperseded() || OnlineChatBatchStore.userBubbleVersion(characterId) != initialModelBubbleVersion)
             return deferSupersededDecision()
@@ -2043,6 +2051,7 @@ object ProactivePerceptionRuntime {
                 val shouldRoute = !continuation.resuming && canRoute &&
                     com.jiacimu.lulu.ai.ToolDecision.enabled(appContext)
                 suspend fun routeAndGenerate(): Result<com.jiacimu.lulu.ai.ModelReply> {
+                    phase(if (shouldRoute) "Decision 筛选与召回" else "主模型输入准备")
                     val route = if (continuation.resuming) {
                         // New result changes the actor's facts, not its identity. Reuse
                         // the existing candidate index only while the live capability set
@@ -2074,6 +2083,7 @@ object ProactivePerceptionRuntime {
                     continuation.route = route
                     focusedChoices = if (decisionAttention == null) unfinishedChoices
                         else route?.focusedCues.orEmpty()
+                    phase("主模型输入准备")
                     return com.jiacimu.lulu.ai.ToolDecision.withExpansion(
                         route, allowExpansion = onlineUnread.messageIds.isEmpty(),
                         showAllWhenNoExpansion = onlineUnread.messageIds.isNotEmpty(),
