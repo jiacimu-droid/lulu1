@@ -34,6 +34,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,6 +64,17 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+private enum class CharacterSettingsDetail(val title: String) {
+    Perception("主动感知"),
+    Voice("语音与通话"),
+    Execution("操作授权"),
+    Growth("自主成长"),
+    Connection("后台连接"),
+    History("成长记录"),
+    Resident("居民运行"),
+    Records("记录管理"),
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -123,11 +137,11 @@ fun CharacterSettingsScreenV2(
     var persona by remember(characterId) { mutableStateOf(original.persona) }
     var proactiveCalls by remember(characterId) { mutableStateOf(original.contactPolicy.proactiveCallsEnabled) }
     var section by remember(characterId) { mutableIntStateOf(0) }
-    var managementPage by remember(characterId) { mutableIntStateOf(0) }
+    var detail by remember(characterId) { mutableStateOf<CharacterSettingsDetail?>(null) }
     val listState = rememberLazyListState()
-    BackHandler(section == 3 && managementPage != 0) { managementPage = 0 }
-    LaunchedEffect(section, managementPage) { listState.scrollToItem(0) }
-    LaunchedEffect(characterId, section, managementPage) {
+    BackHandler(detail != null) { detail = null }
+    LaunchedEffect(section, detail) { listState.scrollToItem(0) }
+    LaunchedEffect(characterId, section, detail) {
         pageFocusRequester.requestFocus()
         keyboard?.hide()
     }
@@ -241,19 +255,18 @@ fun CharacterSettingsScreenV2(
         topBar = {
             LuluCssTopAppBar(
                 title = {
-                    Text(if (section == 3) when (managementPage) {
-                        1 -> "后台连接"
-                        3 -> "学习与成长记录"
-                        4 -> "居民运行"
-                        5 -> "记录管理"
-                        else -> "管理"
-                    } else original.displayName + " · 设置",
-                    fontWeight = FontWeight.SemiBold)
+                    Text(
+                        detail?.title ?: when (section) {
+                            2 -> "陪伴"
+                            3 -> "管理"
+                            else -> original.displayName + " · 设置"
+                        },
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 },
                 navigationIcon = {
                     IconButton(onClick = {
-                        if (section == 3 && managementPage != 0) managementPage = 0
-                        else onBack()
+                        if (detail != null) detail = null else onBack()
                     }) { Icon(Icons.Outlined.ArrowBack, "返回") }
                 },
                 actions = {
@@ -286,14 +299,14 @@ fun CharacterSettingsScreenV2(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            item {
+            if (detail == null) item("character-settings-tabs") {
                 CharacterSectionTabs(listOf("资料", "人格", "陪伴", "管理"),
                     selected = if (section == 4) 3 else section,
                     onSelect = { index ->
                         pageFocusManager.clearFocus(force = true)
                         keyboard?.hide()
                         section = index
-                        managementPage = 0
+                        detail = null
                     })
             }
 
@@ -390,10 +403,35 @@ fun CharacterSettingsScreenV2(
                 }
             }
             }
-            if (section == 2) {
-            item {
+            if (section == 2 && detail == null) {
+                item("companion-interaction") {
+                    CharacterOptionsGroup("互动偏好") {
+                        CharacterOptionRow(
+                            "主动感知",
+                            if (perceptionPolicy.enabled) "已开启" else "已关闭",
+                        ) { detail = CharacterSettingsDetail.Perception }
+                        CharacterOptionDivider()
+                        val calls = if (proactiveCalls) "主动来电已开" else "主动来电已关"
+                        val playback = if (autoPlayVoice) "语音自动播" else "语音手动播"
+                        CharacterOptionRow("语音与通话", "$calls · $playback") {
+                            detail = CharacterSettingsDetail.Voice
+                        }
+                    }
+                }
+                item("companion-permissions") {
+                    CharacterOptionsGroup("角色权限") {
+                        CharacterOptionRow("操作授权", "相机、日程及其他操作权限") {
+                            detail = CharacterSettingsDetail.Execution
+                        }
+                        CharacterOptionDivider()
+                        CharacterOptionRow("自主成长", "人设修改权限与学习额度") {
+                            detail = CharacterSettingsDetail.Growth
+                        }
+                    }
+                }
+            }
+            if (detail == CharacterSettingsDetail.Perception) item("companion-perception") {
                 CharacterV2Card {
-                    Text("主动感知", fontWeight = FontWeight.Bold, fontSize = 19.sp)
                     CharacterV2Switch(title = "允许主动感知", checked = perceptionPolicy.enabled) { setPerceptionEnabled(it) }
                     CharacterV2Switch(
                         title = "角色自主调整休眠时间",
@@ -419,14 +457,18 @@ fun CharacterSettingsScreenV2(
                             },
                             onUnitChange = { unit -> ProactivePerceptionPolicyStore.update(characterId) { it.copy(intervalUnit = unit) } },
                         )
-                        Text("在线思考间隔", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                        Text("在线思考间隔", color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelMedium)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = {
-                                ProactivePerceptionPolicyStore.update(characterId) { it.copy(onlinePulseSeconds = 60) }
-                            }) { Text(if (perceptionPolicy.onlinePulseSeconds == 60) "✓ 1分钟" else "1分钟") }
-                            OutlinedButton(onClick = {
-                                ProactivePerceptionPolicyStore.update(characterId) { it.copy(onlinePulseSeconds = 300) }
-                            }) { Text(if (perceptionPolicy.onlinePulseSeconds == 300) "✓ 5分钟" else "5分钟") }
+                            listOf(60 to "1 分钟", 300 to "5 分钟").forEach { (seconds, label) ->
+                                FilterChip(
+                                    selected = perceptionPolicy.onlinePulseSeconds == seconds,
+                                    onClick = {
+                                        ProactivePerceptionPolicyStore.update(characterId) { it.copy(onlinePulseSeconds = seconds) }
+                                    },
+                                    label = { Text(label) },
+                                )
+                            }
                         }
                     }
                     if (perceptionPolicy.enabled) wakePlans[characterId]?.let { plan ->
@@ -443,15 +485,16 @@ fun CharacterSettingsScreenV2(
                     }
                 }
             }
-            item {
+            if (detail == CharacterSettingsDetail.Voice) item("companion-voice") {
                 CharacterV2Card {
-                    Text("主动来电", fontWeight = FontWeight.Bold, fontSize = 19.sp)
-                    CharacterV2Switch(title = "允许主动来电", checked = proactiveCalls) { proactiveCalls = it; persistDefinition() }
-                }
-            }
-            item {
-                CharacterV2Card {
-                    Text("语音回复", fontWeight = FontWeight.Bold, fontSize = 19.sp)
+                    CharacterV2Switch(title = "允许主动来电", checked = proactiveCalls) {
+                        proactiveCalls = it
+                        persistDefinition()
+                    }
+                    CharacterOptionDivider()
+                    CharacterV2Switch(title = "自动播放语音", checked = autoPlayVoice) { enabled ->
+                        CharacterVoicePreferenceStore.setEnabled(characterId, enabled)
+                    }
                     val voiceProvider = context.getSharedPreferences("lulu_advanced_settings", Context.MODE_PRIVATE)
                         .getString("tts_provider", "system").orEmpty()
                     var editableVoiceId by remember(characterId, voiceProvider) {
@@ -463,44 +506,63 @@ fun CharacterSettingsScreenV2(
                             editableVoiceId = it
                             CharacterVoicePreferenceStore.setPlaybackVoiceId(characterId, it)
                         },
-                        label = { Text("Voice ID") },
+                        label = { Text("音色 ID") },
                         placeholder = { Text("当前服务商：" + CallVoiceConfiguration.label(voiceProvider)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().keepFocusedFieldVisible(),
                     )
-                    CharacterV2Switch(title = "自动播放语音", checked = autoPlayVoice) { enabled -> CharacterVoicePreferenceStore.setEnabled(characterId, enabled) }
 
                 }
             }
+            if (detail == CharacterSettingsDetail.Execution) item("companion-authorization") {
+                CharacterV2Card { CharacterExecutionSettings(characterId) }
             }
-            if (section == 2) {
-                item("companion-authorization") { CharacterV2Card { CharacterExecutionSettings(characterId) } }
-                item("companion-persona-permission") { CharacterV2Card { CharacterDevelopmentSettings(characterId, showHistory = false) } }
-                item("companion-learning-limit") { CharacterV2Card { CharacterLearningSettings(characterId, showHistory = false) } }
+            if (detail == CharacterSettingsDetail.Growth) {
+                item("companion-persona-permission") {
+                    CharacterV2Card { CharacterDevelopmentSettings(characterId, showHistory = false) }
+                }
+                item("companion-learning-limit") {
+                    CharacterV2Card { CharacterLearningSettings(characterId, showHistory = false) }
+                }
             }
-            if (section == 3) {
-                if (managementPage == 0) {
-                    item("manage-connect") {
-                        CharacterManageEntry(
-                            "后台连接",
-                            if (com.jiacimu.lulu.system.LuluWirelessDebugging.hasPriorPairing(context))
-                                "已保存配对" else "未配对",
-                        ) { managementPage = 1 }
-                    }
-                    item("manage-learning") {
-                        CharacterManageEntry("学习与成长记录") { managementPage = 3 }
-                    }
-                    if (nativeResident != null) item("manage-resident") {
-                        CharacterManageEntry("居民运行") { managementPage = 4 }
-                    }
-                    item("manage-records") {
-                        CharacterManageEntry("记录管理") { managementPage = 5 }
-                    }
-                    if (canDeleteCharacter) item("manage-delete-character") {
-                        CharacterManageEntry("删除角色") { confirmDeleteCharacter = true }
+            if (section == 3 && detail == null) {
+                item("manage-runtime") {
+                    CharacterOptionsGroup("运行与连接") {
+                        val paired = com.jiacimu.lulu.system.LuluWirelessDebugging.hasPriorPairing(context)
+                        CharacterOptionRow("后台连接", if (paired) "已保存配对" else "未配对") {
+                            detail = CharacterSettingsDetail.Connection
+                        }
+                        if (nativeResident != null) {
+                            CharacterOptionDivider()
+                            CharacterOptionRow("居民运行", "查看日程与当前活动") {
+                                detail = CharacterSettingsDetail.Resident
+                            }
+                        }
                     }
                 }
-            if (nativeResident != null && managementPage == 4) item {
+                item("manage-history") {
+                    CharacterOptionsGroup("角色记录") {
+                        CharacterOptionRow("成长记录", "查看学习与人设变动") {
+                            detail = CharacterSettingsDetail.History
+                        }
+                        CharacterOptionDivider()
+                        CharacterOptionRow("记录管理", "清空历史，保留角色") {
+                            detail = CharacterSettingsDetail.Records
+                        }
+                    }
+                }
+                if (canDeleteCharacter) item("manage-delete-character") {
+                    CharacterOptionsGroup("危险操作") {
+                        CharacterOptionRow(
+                            "删除角色",
+                            "移除角色及其私聊与个人记录",
+                            destructive = true,
+                            enabled = !clearingRecords && !deletingCharacter,
+                        ) { confirmDeleteCharacter = true }
+                    }
+                }
+            }
+            if (nativeResident != null && detail == CharacterSettingsDetail.Resident) item("manage-resident-detail") {
                 CharacterV2Card {
                     Text("工作与身体", fontWeight = FontWeight.Bold, fontSize = 19.sp)
                     Text("固定职责 · ${nativeResident.identity}")
@@ -582,38 +644,29 @@ fun CharacterSettingsScreenV2(
                     }
                 }
             }
-            if (managementPage == 1) item("manage-wireless") {
+            if (detail == CharacterSettingsDetail.Connection) item("manage-wireless") {
                 CharacterWirelessDebuggingSettings()
             }
-            if (managementPage == 3) {
+            if (detail == CharacterSettingsDetail.History) {
                 item("manage-persona") { CharacterV2Card { CharacterDevelopmentSettings(characterId, showControls = false) } }
                 item("manage-growth") { CharacterV2Card { CharacterLearningSettings(characterId, showControls = false) } }
             }
-            if (managementPage == 5) item("manage-clear") {
-                CharacterV2Card {
-                    OutlinedButton(
-                        onClick = { confirmClearRecords = true },
-                        enabled = !clearingRecords,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    ) {
-                        Icon(Icons.Outlined.DeleteOutline, null)
-                        Spacer(Modifier.width(6.dp))
-                        Text(if (clearingRecords) "正在清除…" else "清除所有记录")
+            if (detail == CharacterSettingsDetail.Records) item("manage-clear") {
+                CharacterOptionsGroup("清空记录") {
+                    CharacterOptionRow(
+                        if (clearingRecords) "正在清理…" else "清除所有记录",
+                        "保留该角色的人设与设置",
+                        destructive = true,
+                        enabled = !clearingRecords && !deletingCharacter,
+                    ) { confirmClearRecords = true }
+                    if (recordNotice.isNotBlank()) {
+                        Text(
+                            recordNotice,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
                     }
-                    if (canDeleteCharacter) {
-                        HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                        OutlinedButton(
-                            onClick = { confirmDeleteCharacter = true },
-                            enabled = !clearingRecords && !deletingCharacter,
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                        ) { Text("删除角色") }
-                    }
-                    if (recordNotice.isNotBlank())
-                        Text(recordNotice, style = MaterialTheme.typography.bodySmall)
                 }
-            }
             }
         }
     }
@@ -821,24 +874,65 @@ internal fun CharacterV2Card(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun CharacterManageEntry(label: String, summary: String? = null, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
-    ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(label, style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold)
-                if (summary != null) Text(summary, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Icon(Icons.Outlined.ChevronRight, contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun CharacterOptionsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Text(
+            title,
+            modifier = Modifier.padding(start = 4.dp).semantics { heading() },
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+        ) {
+            Column(Modifier.fillMaxWidth(), content = content)
         }
+    }
+}
+
+@Composable
+private fun CharacterOptionDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+    )
+}
+
+@Composable
+private fun CharacterOptionRow(
+    label: String,
+    summary: String? = null,
+    destructive: Boolean = false,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val foreground = when {
+        !enabled -> colors.onSurface.copy(alpha = 0.38f)
+        destructive -> colors.error
+        else -> colors.onSurface
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(label, style = MaterialTheme.typography.titleSmall, color = foreground,
+                fontWeight = FontWeight.SemiBold)
+            if (summary != null) Text(summary, style = MaterialTheme.typography.bodySmall,
+                color = if (enabled) colors.onSurfaceVariant else foreground)
+        }
+        Icon(
+            if (destructive) Icons.Outlined.DeleteOutline else Icons.Outlined.ChevronRight,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            tint = if (destructive || !enabled) foreground else colors.onSurfaceVariant,
+        )
     }
 }
