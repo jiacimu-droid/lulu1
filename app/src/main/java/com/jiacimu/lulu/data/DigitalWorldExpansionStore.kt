@@ -136,6 +136,8 @@ internal object DigitalWorldExpansionStore {
         // Disable the actor and clear its current physical presence. Historical
         // messages, meetings and other people's independent memories remain.
         val role = ResidentCharacterBridge.characterId(residentId)
+        appContext?.let { MigratedDomainStores.characters.initialize(it) }
+        check(MigratedDomainStores.characters.retireNativeCharacter(role)) { "居民身份删除未能保存" }
         DigitalLifeProfileStore.retireResident(role)
         // Stop pending alarms as well as new decisions. Keep resolved plans
         // and their actual receipts for historical continuity.
@@ -180,7 +182,6 @@ internal object DigitalWorldExpansionStore {
         runCatching { PerceptionStimulusLedger.clear(role) }
         runCatching { CompanionPresenceStore.clearCharacter(role) }
         runCatching { CompanionOnlineStore.resetCharacter(role) }
-        MigratedDomainStores.characters.delete(role)
         CharacterIdentityStore.delete(role)
         return true
     }
