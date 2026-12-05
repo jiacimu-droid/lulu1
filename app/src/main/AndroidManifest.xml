@@ -310,6 +310,6 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
-        <activity android:name="com.jiacimu.lulu.games.PrivateWanderActivity" android:exported="false" android:screenOrientation="sensorLandscape" android:theme="@android:style/Theme.Material.NoActionBar" />
+        <activity android:name="com.jiacimu.lulu.games.PrivateWanderActivity" android:exported="false" android:screenOrientation="sensorLandscape" android:windowSoftInputMode="adjustResize" android:theme="@android:style/Theme.Material.NoActionBar" />
     </application>
 </manifest>

@@ -1457,7 +1457,13 @@ if(config)try{
  });
  const outfits=mountUniformColors(document,runtime);
  const conversations=window.WanderRoleNative?mountGameConversations(document,{native,session,stopDrive,roleSelect:select,residents:config.residentPlan}):null;
- const talkPartner=$('#talkPartner');
+ const talkPartner=$('#talkPartner'),messageHint=$('#messageHint');
+ let messageHintTimer;
+ function tellWhereToMessage(words){
+  clearTimeout(messageHintTimer);
+  messageHint.textContent=words;messageHint.hidden=false;
+  messageHintTimer=setTimeout(()=>{messageHint.hidden=true;},3300);
+ }
  $('#apiPotion').onclick=()=>conversations?.openSettings();
  $('#apiPotion').disabled=!conversations;
  $('#bookPotion').onclick=()=>{stopDrive();showRoutes(false);showBook('story');};
@@ -1466,10 +1472,11 @@ if(config)try{
   return viewState==='ready'&&!document.hidden&&select.value===role&&!!role&&!runtime.status().vendingFocus&&
    Math.hypot(player.x-companion.x,player.y-companion.y,player.z-companion.z)<5.0;
  }
- talkPartner.onclick=()=>{
-  const role=select.value;if(!canTalkToPartner(role))return;
+ function messageCompanion(){
+  const role=select.value;
+  if(!conversations||!canTalkToPartner(role))return false;
   showRoutes(false);
-  conversations?.open({speaker:'companion',role,name:select.selectedOptions[0].textContent,
+  return conversations.open({speaker:'companion',role,name:select.selectedOptions[0].textContent,
    current:()=>canTalkToPartner(role),choices:()=>{
     const status=runtime.status(),{companion}=runtime.snapshot();
     return canRoam(status)&&!awaiting&&!companion.moving&&!companion.target
@@ -1487,6 +1494,18 @@ if(config)try{
     return at+'。你的三维形象'+(body||'当前同伴')+'和玩家在同一地点。'+
      (outfits.label()?'玩家现在穿着'+outfits.label()+'。':'');
    }});
+ }
+ talkPartner.onclick=()=>{
+  if(document.querySelector('dialog[open]:not(.sceneConversation)'))return;
+  messageHint.hidden=true;
+  gameMenu?.close();
+  if(!conversations){tellWhereToMessage('在露露机里可以给角色发消息。');return;}
+  if(residentUI?.dialog.open){
+   residentUI.message();
+   return;
+  }
+  if(messageCompanion()||residentUI?.message(true))return;
+  tellWhereToMessage(select.value?'走到同伴或街坊身边，就可以发消息。':'靠近一位街坊，或在「角色连接」选择同行角色。');
  };
  const neighborhood=mountNeighborhood(document,{
   runtime,sites:config.residentPlan??[],walk:guideTo,stopDrive,outfits,openResident:person=>residentUI?.navigate(person),
@@ -1691,7 +1710,7 @@ if(config)try{
   jar.setAttribute('aria-label',show?'收起漫游菜单':'展开漫游菜单');
  }
  function cleanScreen(){
-  stopDrive();showRoutes(false);showPotions(false);$('#chrome').classList.add('clean');
+  closeStreetDialogue();stopDrive();showRoutes(false);showPotions(false);$('#chrome').classList.add('clean');
   runtime.mark(null);$('#restore').hidden=false;$('#restore').focus();
  }
  jar.onpointerdown=()=>{jarHeld=false;jarTimer=setTimeout(()=>{jarHeld=true;cleanScreen();},560);};
@@ -1699,11 +1718,23 @@ if(config)try{
  jar.onpointerup=jar.onpointercancel=jar.onpointerleave=releaseJar;
  jar.oncontextmenu=e=>e.preventDefault();
  jar.onkeydown=e=>{if(e.key==='Escape'){showPotions(false);showRoutes(false);}if(e.key===' '&&e.shiftKey){e.preventDefault();cleanScreen();}};
- jar.onclick=()=>{if(!jarHeld){showRoutes(false);if(potionMenu.hidden)stopDrive();showPotions(potionMenu.hidden);}jarHeld=false;};
+ function closeStreetDialogue(){
+  if(residentUI?.dialog.open)residentUI.dialog.close();
+  conversations?.close();
+  messageHint.hidden=true;
+ }
+ jar.onclick=()=>{
+  if(!jarHeld){
+   showRoutes(false);
+   if(potionMenu.hidden){closeStreetDialogue();stopDrive();}
+   showPotions(potionMenu.hidden);
+  }
+  jarHeld=false;
+ };
  $('#restore').onclick=()=>{$('#chrome').classList.remove('clean');$('#restore').hidden=true;jarHeld=false;jar.focus();updateHUD();};
  let wanderPrefs=readWanderPrefs(null);
  try{wanderPrefs=readWanderPrefs(localStorage.getItem(WANDER_PREFS));}catch{}
- gameMenu=mountWanderMenu(document,{runtime,voice,prefs:wanderPrefs,prepare(){stopDrive();showRoutes(false);},
+ gameMenu=mountWanderMenu(document,{runtime,voice,prefs:wanderPrefs,prepare(){closeStreetDialogue();stopDrive();showRoutes(false);},
   closeMenu:()=>showPotions(false),clean:cleanScreen});
  
  $('#dismissResident').onclick=()=>{runtime.dismissResident();$('#dismissResident').hidden=true;};
@@ -1724,7 +1755,7 @@ if(config)try{
   if(b.dataset.node)b.onclick=()=>{stopMetroGlance();metroIntent=false;stopIntent=false;mailIntent=false;cancelHands(true);stopDrive();if(actor==='companion'){invalidateCompanion();}if(runtime.command(actor,{type:'move',node:b.dataset.node==='n12'&&actor==='companion'?'s12':b.dataset.node}))showRoutes(false);};
  }
  $('#follow').onclick=()=>{
-  if(select.value){talkPartner.click();return;}
+  if(select.value){messageCompanion();return;}
   stopDrive();invalidateCompanion();runtime.command('companion',{type:'follow'});showRoutes(false);
  };
  const wheel=$('#sprint'),motion=$('#motionChoices');
@@ -1768,6 +1799,11 @@ if(config)try{
  for(const b of motion.querySelectorAll('[data-motion]'))b.onclick=()=>{gait(b.dataset.motion);motion.hidden=true;};
  $('#zoomIn').onclick=()=>runtime.zoom(-.9);$('#zoomOut').onclick=()=>runtime.zoom(.9);
  const compass={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]};
+ addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&document.querySelector('.sceneConversation[open]')&&!document.querySelector('dialog[open]:not(.sceneConversation)')){
+   e.preventDefault();closeStreetDialogue();
+  }
+ });
  addEventListener('keydown',e=>{if(compass[e.key]&&!e.repeat&&!document.querySelector('dialog[open]')&&!runtime.status().vendingFocus&&!book.open&&!vending.open&&!envelope.open&&!consent.open&&!tasting.menu.open&&!placement.open&&!residentUI?.dialog.open&&!conversations?.isOpen&&!activityBoard.dialog.open&&!e.target?.matches?.('select,input,textarea,[contenteditable]')){e.preventDefault();keys.set(e.key,compass[e.key]);applyDrive();}});
  addEventListener('keyup',e=>{if(keys.delete(e.key))applyDrive();});
  addEventListener('blur',stopDrive);
@@ -2091,7 +2127,7 @@ if(config)try{
    const text='和'+config.residentPlan.find(r=>r.id===following).name+'道别';
    if(dismissResident.textContent!==text)dismissResident.textContent=text;
   }
-  talkPartner.hidden=!conversations||!(ordinaryStreet||benchTalk)||theatreUI.active()||!canTalkToPartner(select.value);
+  talkPartner.hidden=!status.ready||!(ordinaryStreet||benchTalk)||theatreUI.active();
   conversations?.refresh();
   houseUI?.refresh({view:snap,status,chapter:part?.index,visible:ordinaryStreet&&!theatreUI.active()});
   residentUI?.refresh({view:snap,status,chapter:part?.index,visible:ordinaryStreet});

@@ -26,10 +26,10 @@ export function mountWanderMenu(doc,{runtime,voice,prefs,prepare,closeMenu,clean
  const companyInside=make('div',company);companyInside.className='wanderMenuControls';
  const actions=q('routes').querySelector('[data-role="player"]').parentElement;
  make('small',companyInside,'操控谁');
- companyInside.append(actions,q('follow'),q('gameRole'),q('talkPartner'),q('apiPotion'));
+ companyInside.append(actions,q('follow'),q('gameRole'),q('apiPotion'));
  const api=q('apiPotion');api.replaceChildren();make('span',api,'角色连接');
  if(api.disabled)api.hidden=true;
- for(const target of [api,q('talkPartner')])target.addEventListener('click',closeMenu,{capture:true});
+ api.addEventListener('click',closeMenu,{capture:true});
  const playSettings=btn(nav,'⚙︎');playSettings.id='wanderSettingsOpen';playSettings.setAttribute('aria-label','游戏设置');playSettings.setAttribute('aria-haspopup','dialog');
  const shell=make('dialog',doc.body);shell.id='wanderSettings';shell.setAttribute('aria-labelledby','wanderSettingsTitle');
  const settingHead=make('header',shell);
@@ -65,7 +65,7 @@ export function mountWanderMenu(doc,{runtime,voice,prefs,prepare,closeMenu,clean
  fps.onclick=()=>save({frames:prefs.frames==='auto'?'battery':'auto'});
  speech.onclick=()=>save({voice:!prefs.voice});
  function open(){
-  if(shell.open||doc.querySelector('dialog[open]'))return;
+  if(shell.open||doc.querySelector('dialog[open]:not(.sceneConversation)'))return;
   closeMenu();prepare();feedback.hidden=true;shell.showModal();shell.scrollTop=0;
  }
  playSettings.onclick=open;
@@ -76,7 +76,7 @@ export function mountWanderMenu(doc,{runtime,voice,prefs,prepare,closeMenu,clean
  #chromeContent .quick #hideHud{width:46px;height:46px}
  #chromeContent .quick #hideHud img{width:39px;height:43px}
  #wanderSettingsOpen{width:38px;min-height:39px;padding:0;background:#272539e8;border-color:#efdbce72;color:#fff3e3;font-size:21px}
- #chrome.wander-menu-open :is(.primary,.bottomTools,.stick,.speechDock){visibility:hidden}
+ #chrome.wander-menu-open :is(.primary,.bottomTools,.stick,.speechDock,#miniMap){visibility:hidden}
  #chrome.wander-menu-ready #journal{display:none!important}
  #potionMenu{position:absolute;right:0;top:50px;display:block;overflow:auto;overscroll-behavior:contain;width:clamp(205px,40vw,290px);
   max-height:calc(100dvh - 78px);padding:11px;border:1px solid #e1c3d77d;border-radius:13px;background:#1e1b2bec;color:#fff3e7;pointer-events:auto;box-shadow:0 5px 22px #0e09184d}

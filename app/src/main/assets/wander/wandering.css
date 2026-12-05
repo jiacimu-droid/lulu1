@@ -6,10 +6,23 @@
  --moon-line:#bca2bf64;
 }
 .hud button:focus-visible,.wander-sheet button:focus-visible{outline:2px solid #f7cede;outline-offset:2px}
-.top{width:min(39vw,360px);background:linear-gradient(123deg,#18212bee,#241f31d9);border-color:#e4cadd40}
-.top h1{font-family:"Songti SC","Noto Serif CJK SC",serif;font-size:clamp(17px,3.9vh,23px);letter-spacing:.045em}
-.top #goal{color:#f5dccb}
-.topTools{display:flex;flex-wrap:wrap;gap:5px}.topTools:has(button:not([hidden])){margin-top:5px}
+/* The street title and the message composer have separate anchors. */
+.top{position:absolute;top:var(--top);left:var(--left);width:auto;max-width:68vw;padding:0;color:#fff4ea;text-shadow:0 1px 3px #0d0e18,0 2px 9px #0d0e18}
+.top h1{font-family:"Songti SC","Noto Serif CJK SC",serif;font-size:clamp(17px,3.9dvh,23px);line-height:1.3;letter-spacing:.045em}
+.messageDock{position:absolute;top:calc(var(--top) + clamp(30px,7.6dvh,42px));left:var(--left);z-index:4;max-width:calc(100vw - var(--left) - var(--right))}
+#talkPartner{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:6px 9px;background:#281f30e9;color:#ffe6ed;border-color:#d8aab67c}
+#talkPartner[aria-expanded=true]{display:none}
+.messageIcon{display:inline-block;width:15px;height:12px;border:1px solid currentColor;border-radius:3px;position:relative}
+.messageIcon::after{content:'';position:absolute;left:2px;bottom:-3px;width:4px;height:4px;border-bottom:1px solid currentColor;border-left:1px solid currentColor;background:#281f30;transform:skewY(-32deg)}
+#messageComposer{display:flex;align-items:center;gap:4px;width:min(330px,48vw);padding:3px;background:#2b2131f2;border:1px solid #d8aab67c;border-radius:10px;pointer-events:auto}
+#messageComposer input{min-width:0;flex:1;min-height:44px;padding:5px 8px;font:inherit;font-size:16px;color:#fff7ef;background:#1b1620;border:1px solid #ad8ba07a;border-radius:7px}
+#messageComposer button{min-height:44px;padding:4px 7px;background:#e6b8c8;color:#321f2b;border-radius:7px}
+#messageComposer .messageClose{background:transparent;color:#ffe6ed;font-size:19px;padding-inline:8px}
+#messageHint{max-width:min(270px,69vw);margin-top:6px;padding:7px 9px;border-radius:7px;background:#2b2131f5;color:#ffe8ef}
+.objectiveDock{background:#191d2ae8;width:max-content;max-width:100%;padding:5px 9px;color:#f5dccb}
+.objectiveDock p{margin:2px 0}.objectiveDock p:empty{display:none}
+.objectiveDock.map-task-collapsed #goal,.objectiveDock.map-task-collapsed #status{display:none}
+.objectiveDock.map-task-collapsed:has(#firstGuide[hidden]):has(#fault[hidden]){display:none}
 #streetWallet{min-height:42px;padding:4px 9px;background:#342b3c;border-color:#aa829b80;color:#ffdae6}
 .quick{right:var(--right);top:clamp(9px,11dvh,80px);display:grid;justify-items:end;gap:3px}
 .jarButton,.potionButton{
@@ -26,13 +39,44 @@
 .potionButton span{font-size:12px;background:#241d2bdc;padding:4px 6px;border-radius:6px}
 #routes{top:var(--top);right:calc(var(--right) + 66px);max-height:calc(100dvh - 80px);width:min(300px,71vw)}
 #closeRouteControls{width:100%;text-align:left}
-.primary{right:calc(var(--right) + 66px);left:calc(var(--left) + 112px);bottom:var(--bottom)}
+.primary{right:calc(var(--right) + 66px);left:calc(var(--left) + 117px);bottom:var(--bottom);align-items:center}
 .primary>div{max-width:100%}.chapterControls button{white-space:normal;max-width:100%}
 .bottomTools{position:absolute;right:var(--right);bottom:var(--bottom);display:grid;justify-items:end;gap:6px}
 #sprint{width:56px;height:56px;border-radius:50%;border:1px solid #ecd3df8c;box-shadow:inset 0 0 0 4px #19192580;background:#353041df;color:#f7e6ef;padding:4px;touch-action:none}
 #motionChoices{position:absolute;bottom:62px;right:0;display:flex;gap:4px;background:#231f30e6;border-radius:10px;padding:4px}
-.talkShortcut{min-height:42px;background:#28243bd9;color:#f4dfed}
-.speechDock{position:absolute;left:50%;bottom:calc(var(--bottom) + 66px);transform:translateX(-50%);width:min(52vw,510px);padding:10px 38px 10px 13px;background:#221b2be8;pointer-events:auto;max-height:40dvh;overflow:auto}
+.speechDock{position:absolute;left:50%;top:calc(var(--top) + 47px);transform:translateX(-50%);width:max-content;max-width:min(49vw,460px);padding:7px 38px 7px 11px;background:#221b2be8;pointer-events:auto;max-height:29dvh;overflow:auto}
+.sceneConversation{
+ position:absolute;inset:auto auto var(--bottom) 50%;transform:translateX(-50%);width:min(570px,49vw);
+ max-height:calc(100dvh - 82px);margin:0;padding:2px;overflow:visible;color:#fff2ed;background:transparent;border:0;
+ pointer-events:auto;z-index:3;
+}
+.sceneConversation .talkActions{
+ display:grid;gap:4px;width:86%;margin:0 auto 8px;padding:2px 4px;
+ max-height:clamp(89px,34dvh,143px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+}
+.sceneConversation .talkActions button{
+ min-height:43px;padding:6px 10px;white-space:normal;text-align:left;line-height:1.35;
+ border:1px solid #d3a5b684;border-radius:7px;background:#2b2231f0;color:#fff1ec;
+}
+.sceneConversation .talkActions button[data-story]{border-inline-start:3px solid #deb4a8}
+.sceneConversation .talkActions button:focus-visible,.sceneConversation .talkActions button:hover{background:#493447}
+.sceneConversation .talkName{
+ display:table;max-width:calc(100% - 10px);margin:0 0 -1px 10px;padding:5px 12px;line-height:1.2;
+ border:1px solid #d3a5b6a1;border-radius:8px 8px 0 0;background:#403044;color:#ffe3e6;font-size:15px;overflow-wrap:anywhere;
+}
+.sceneConversation .talkPanel{
+ position:relative;display:flex;flex-direction:column;min-height:75px;padding:11px 44px 9px 11px;
+ border:1px solid #d3a5b6a1;border-radius:9px;background:#251b2aee;
+}
+.sceneConversation .talkLine{margin:0;max-height:18dvh;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:15px}
+.sceneConversation .talkProgress,.sceneConversation .talkError,.sceneConversation .talkStatus{margin-bottom:0;font-size:12px;color:#e2beca}
+.sceneConversation .talkError{color:#ffb7af}
+.sceneConversation .talkClose{position:absolute;right:5px;top:5px;width:34px;min-height:34px;padding:0;background:transparent;color:#ffebef;font-size:19px}
+.sceneConversation .talkStatus:empty{display:none}
+#wanderGameChat .talkPanel{padding-right:11px}
+#gameChatStay{align-self:flex-start;min-height:34px;margin-top:5px;padding:3px 9px}
+body.wander-talking :is(.primary,.speechDock,#miniMap,.routeToast){visibility:hidden}
+body.wander-talking #dismissResident{visibility:hidden}
 .speechDock p{overflow-wrap:anywhere;margin:2px 0 6px}
 .speechDock .roleSpeech{color:#ffe5ee}
 #dismissSpeech{position:absolute;right:5px;top:5px;min-height:32px;padding:3px 8px}
@@ -78,8 +122,10 @@
 #activityBoard small{display:block;color:#ddc4e2;font-size:12px;margin:4px 0}
 #activityBoard h3{letter-spacing:.03em}
 @media(max-width:570px) and (orientation:portrait){
- .top{width:min(66vw,330px)}.quick{top:calc(var(--top) + 38px)}
- .speechDock{width:calc(100% - 28px);bottom:calc(var(--bottom) + 110px)}
+ .speechDock{top:auto;bottom:calc(var(--bottom) + 205px);max-width:calc(100% - 28px)}
+ #messageComposer{width:min(330px,calc(100vw - var(--left) - var(--right)))}
+ .sceneConversation{width:calc(100vw - var(--left) - var(--right));bottom:calc(var(--bottom) + clamp(76px,28dvh,112px) + 8px)}
+ .sceneConversation .talkActions{max-height:min(26dvh,143px);width:86%}
  .primary{left:var(--left);right:var(--right);bottom:calc(var(--bottom) + 107px)}
  .routeToast{top:auto;bottom:calc(var(--bottom) + 167px);right:var(--right);max-width:78vw}
  #dismissResident{bottom:calc(var(--bottom) + 165px)}
@@ -88,7 +134,14 @@
 @media(max-height:410px) and (orientation:landscape){
  .quick{top:var(--top);gap:0}.jarButton{height:47px}.jarButton img{height:47px}
  #potionMenu{gap:0}.potionButton{min-height:37px}.potionButton img{height:36px}
- .speechDock{bottom:calc(var(--bottom) + 51px)}
  #sprint{width:49px;height:49px}
  #atlasPlot{height:113px}
+}
+
+@media(max-height:250px){
+ .sceneConversation .talkLine{max-height:27dvh}
+ .sceneConversation .talkPanel{min-height:58px;padding-top:6px;padding-bottom:6px}
+ .sceneConversation .talkName{padding-block:3px}
+ .sceneConversation{bottom:5px;width:min(530px,60vw)}
+ body.wander-talking :is(.stick,.bottomTools){visibility:hidden}
 }

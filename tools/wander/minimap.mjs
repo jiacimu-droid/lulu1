@@ -24,8 +24,8 @@ export function mapPoint(player,point,w,h){
  return [w/2+(point.x-player.x)*scale,h/2+(point.z-player.z)*scale];
 }
 export function mountMiniMap(doc,{layout,places,open}){
- const host=doc.getElementById('chromeContent'),header=host?.querySelector('.top');
- if(!header||!places.length)return {refresh(){}};
+ const host=doc.getElementById('chromeContent'),task=host?.querySelector('#wanderTaskDetails');
+ if(!task||!places.length)return {refresh(){}};
  const create=(tag,parent,text)=>{const n=doc.createElement(tag);if(text)n.textContent=text;parent.append(n);return n;};
  const mini=create('div',host);mini.id='miniMap';mini.hidden=true;
  const map=create('button',mini);map.id='miniMapButton';map.type='button';map.setAttribute('aria-label','打开街区地图');
@@ -39,8 +39,8 @@ export function mountMiniMap(doc,{layout,places,open}){
   button.setAttribute('aria-label','在地图上找家');button.onclick=()=>open(home.id);
  }
  const details=create('button',actions,'任务');details.id='miniMapTasks';details.type='button';
- header.id=header.id||'wanderTaskDetails';details.setAttribute('aria-controls',header.id);
- const toggle=shown=>{header.classList.toggle('map-task-collapsed',!shown);details.setAttribute('aria-expanded',String(shown));};
+ details.setAttribute('aria-controls',task.id);
+ const toggle=shown=>{task.classList.toggle('map-task-collapsed',!shown);details.setAttribute('aria-expanded',String(shown));};
  const nodes=new Map(layout.nodes.map(node=>[node.id,node]));
  const roads=layout.edges.map(([a,b])=>[nodes.get(a),nodes.get(b)]).filter(([a,b])=>a&&b);
  const ctx=canvas.getContext('2d');
@@ -49,7 +49,7 @@ export function mountMiniMap(doc,{layout,places,open}){
  details.onclick=()=>toggle(details.getAttribute('aria-expanded')!=='true');
  const css=create('style',doc.head);
  css.textContent=`
- #miniMap{position:absolute;z-index:2;top:var(--top);left:var(--left);width:clamp(104px,18vw,153px);pointer-events:auto}
+ #miniMap{position:absolute;z-index:2;top:calc(var(--top) + 58px);right:var(--right);width:clamp(100px,16vw,142px);pointer-events:auto}
  #miniMap #miniMapButton{display:block;width:100%;min-height:0;padding:0;border-radius:11px;overflow:hidden;
   border:1px solid #e6e0dda1;background:#182230e9;box-shadow:0 2px 7px #15162555;text-align:left}
  #miniMap canvas{display:block;width:100%;height:clamp(45px,17dvh,77px)}
@@ -57,23 +57,15 @@ export function mountMiniMap(doc,{layout,places,open}){
  #miniMap .miniActions{display:flex;gap:4px;margin-top:3px}
  #miniMap .miniActions button{flex:1;min-height:33px;padding:2px 5px;font-size:12px;border-radius:7px;background:#262535e8;color:#fff0da}
  #miniMapHome{border-color:#ead3a59c}
- body.wander-has-minimap #chromeContent .top{top:calc(var(--top) + clamp(45px,17dvh,77px) + 62px);left:var(--left);
-  bottom:auto;width:min(37vw,290px);max-height:calc(100dvh - clamp(45px,17dvh,77px) - 90px);overflow:auto}
- body.wander-has-minimap #chromeContent .top.map-task-collapsed{padding:0;background:transparent;box-shadow:none;border:0}
- body.wander-has-minimap #chromeContent .map-task-collapsed>:is(h1,#goal,#status){display:none}
- body.wander-has-minimap #chromeContent .map-task-collapsed .topTools{margin:0}
- body.wander-has-minimap #chromeContent .map-task-collapsed .topTools button{font-size:11px;min-height:30px;padding:3px 7px}
- body.wander-has-minimap #chromeContent .map-task-collapsed #fault:not([hidden]){background:#282337;padding:5px}
  #atlasMarkers .atlas-pin.map-home-pin{z-index:2;color:#fff1c8}
  #atlasMarkers .atlas-pin.map-home-pin::before{content:'⌂';transform:none;display:grid;place-items:center;width:21px;height:21px;border-radius:5px;background:#6a4b31;color:#ffecc2;font-weight:700;border-color:#ffe6ab}
  #atlasMarkers .atlas-pin[data-map-label]::after{content:attr(data-map-label);position:absolute;top:31px;left:50%;transform:translateX(-50%);font-size:10px;line-height:1.2;white-space:nowrap;padding:2px 4px;border-radius:4px;background:#161c2be0;color:#fff0d3;pointer-events:none}
- @media(orientation:portrait){body.wander-has-minimap #chromeContent .top{width:min(71vw,305px)}}
  `;
  return {refresh(player,target,preview){
   if(!player||!ctx)return;
   const clean=doc.getElementById('chrome')?.classList.contains('clean');
   if(clean)return;
-  if(mini.hidden){mini.hidden=false;doc.body.classList.add('wander-has-minimap');toggle(false);}
+  if(mini.hidden){mini.hidden=false;toggle(true);}
   const loc=miniMapLocation(player,places);near=loc.place;
   if(label.textContent!==loc.name)label.textContent=loc.name;
   const w=canvas.clientWidth,h=canvas.clientHeight;
