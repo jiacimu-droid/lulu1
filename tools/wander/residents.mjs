@@ -1,6 +1,8 @@
 import {WALKING_RESIDENTS,residentWalk,residentPatrol,bindResidentStride} from './resident-follow.mjs';
 import {makeResidentGaze} from './resident-gaze.mjs';
 import {createWalkSurface} from './world-core.mjs';
+import {inMall} from './mall.mjs';
+import {inShop} from './corner-shop.mjs';
 
 const cast=Object.freeze({
  xiaohua:['小花','老街','n7','center'],
@@ -15,6 +17,31 @@ const edgeGap=(p,a,b)=>{
  const x=b.x-a.x,z=b.z-a.z,t=Math.max(0,Math.min(1,((p.x-a.x)*x+(p.z-a.z)*z)/(x*x+z*z||1)));
  return Math.hypot(p.x-a.x-x*t,p.z-a.z-z*t);
 };
+// Move the two workers to real, reachable points inside their shops.
+// Asset-pack IDs and story IDs remain unchanged.
+function workerSite(r,layout,by,base,sites){
+ const zone=r.id==='xiaohua'?'mall':r.id==='xiaoyan'?'food':null;
+ if(!zone||zone==='mall'&&!layout.mall||zone==='food'&&!layout.cornerShop)return null;
+ const anchors=zone==='mall'?['mall_fashion','mall_lobby','mall_home','mall_jewelry']:['corner_shop_till','corner_shop_guest','corner_shop_aisle','corner_shop_inside'];
+ const inside=zone==='mall'?inMall:inShop;
+ for(const id of anchors){
+  const a=by.get(id);if(!a)continue;
+  for(const d of [2.3,2.7,1.85,3.1])for(let i=0;i<24;i++){
+   const angle=i*Math.PI/12,dx=Math.cos(angle),dz=Math.sin(angle);
+   const p={x:a.x+d*dx,y:a.y,z:a.z+d*dz};
+   const meet={id:r.meet.id,x:p.x-1.25*dx,y:p.y,z:p.z-1.25*dz};
+   if(!inside(p)||!inside(meet)||!base.allowed(p.x,p.z)||!base.allowed(meet.x,meet.z)||
+    !base.clearLine(a,meet)||!base.clearLine(p,meet)||
+    layout.edges.some(([x,z])=>edgeGap(p,by.get(x),by.get(z))<.91)||
+    sites.some(o=>o.id!==r.id&&distance(o.p,p)<2.1))continue;
+   const footprint=[p.x-.34,p.x+.34,p.z-.34,p.z+.34];
+   const guarded=createWalkSurface({...layout.terrain,obstacles:[...(layout.terrain.obstacles??[]),footprint]});
+   if(!guarded.clearLine(a,meet))continue;
+   return {...r,zone,p,meet,anchor:id,yaw:Math.atan2(meet.x-p.x,meet.z-p.z),area:zone==='mall'?'雾汀百货':'街角食品饮品店'};
+  }
+ }
+ return null;
+}
 export function withResidents(manifest){
  if(manifest.residentPlan)return manifest;
  const layout=manifest?.layout,defs=manifest?.appearance?.residents;
@@ -34,6 +61,12 @@ export function withResidents(manifest){
   ids.add(r.id);added.push(n);rects.push([p.x-.34,p.x+.34,p.z-.34,p.z+.34]);
   sites.push({id:r.id,name:data[0],area:data[1],chunk:data[3],url:r.url,
    p:{x:p.x,y:p.y,z:p.z},yaw:r.meet.yaw,meet:n,anchor:anchor.id});
+ }
+ for(let i=0;i<sites.length;i++){
+  const placed=workerSite(sites[i],layout,by,base,sites);
+  if(!placed)continue;
+  sites[i]=placed;added[i]=placed.meet;
+  const p=placed.p;rects[i]=[p.x-.34,p.x+.34,p.z-.34,p.z+.34];
  }
  const terrain={...layout.terrain,obstacles:[...(layout.terrain.obstacles??[]),...rects]},guarded=createWalkSurface(terrain);
  if(sites.some(r=>!guarded.clearLine(by.get(r.anchor),r.meet)))return manifest;
@@ -138,7 +171,7 @@ export function stageResidents({THREE,scene,loader,plan,terrain}){
     outing.root.rotation.y=pose.yaw;
     if(!pose.mode){outing.walk=null;outing=null;}
    }
-   const wanted=new Set(all.filter(s=>s!==outing&&loaded.includes(s.r.chunk)&&distance(player,s.r.p)<(s.desired?23:18))
+   const wanted=new Set(all.filter(s=>s!==outing&&(s.r.zone==='mall'?loaded.length>0:s.r.zone==='food'?loaded.includes('new_street_surface')||loaded.includes('new_street_facades'):loaded.includes(s.r.chunk))&&distance(player,s.r.p)<(s.desired?23:18))
     .sort((a,b)=>distance(player,a.r.p)-distance(player,b.r.p)).slice(0,outing?1:2));
    if(outing)wanted.add(outing);
    for(const s of all){
