@@ -46,6 +46,9 @@ object ProactivePerceptionScheduler {
     private const val ONLINE_WORK = "lulu-perception-online-v1"
     private const val DUE_TAG = "lulu-perception-due-v3"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // Explicit owner replies must not depend on the OS WorkManager launch time
+    // or the main Activity's foreground lifecycle (e.g. returning from a game).
+    private val ownerChatScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(4))
     private val scheduleMutex = Mutex()
     private val bootstrappedReceiptRecovery = AtomicBoolean(false)
     private var foregroundChecks: Job? = null
@@ -515,10 +518,10 @@ object ProactivePerceptionScheduler {
         app: Context, characterId: String, revision: Long, trigger: String,
         requiresUnread: Boolean = true,
     ) {
-        if (!foreground) return
+        if (!foreground && !requiresUnread) return
         val key = characterId to revision
         if (liveChatJobs[key]?.isActive == true) return
-        liveChatJobs[key] = scope.launch {
+        liveChatJobs[key] = ownerChatScope.launch {
             var perceptionFailed = false
             try {
                 // A durable owner-message batch survives an expired online
@@ -579,7 +582,7 @@ object ProactivePerceptionScheduler {
                     // worker passed its wait but BEFORE it claimed perception.
                     // Re-arm that same revision rather than leaving it waiting
                     // for an unrelated five-minute wake.
-                    if (!perceptionFailed && foreground &&
+                    if (!perceptionFailed && (foreground || requiresUnread) &&
                         (requiresUnread || CompanionOnlineStore.isOnline(characterId)) &&
                         OnlineChatBatchStore.dueAt(app, characterId, revision) != null) {
                         ensureForegroundChatReader(app, characterId, revision, trigger, requiresUnread)

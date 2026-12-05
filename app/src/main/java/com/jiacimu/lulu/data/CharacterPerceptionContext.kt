@@ -226,7 +226,8 @@ internal object CharacterPerceptionContext {
 
     fun pending(context: Context, characterId: String, now: Instant,
         requiredEvidenceId: String? = null,
-        stillCurrent: () -> Boolean = { true }): List<SharedTimelineEvent> {
+        stillCurrent: () -> Boolean = { true },
+        interactive: Boolean = false): List<SharedTimelineEvent> {
         ResidentSocialMailbox.initialize(context)
         val letters = ResidentSocialMailbox.pendingIncoming(characterId)
         val incoming = PerceptionStimulusLedger.notYetSeen(context, characterId,
@@ -241,8 +242,14 @@ internal object CharacterPerceptionContext {
         val unhandled = mutableListOf<SharedTimelineEvent>()
         var after: SharedExperienceTimeline.PerceptionKey? = null
         val pageSize = 192
-        while (unhandled.size < 12 && stillCurrent()) {
-            val page = SharedExperienceTimeline.perceptionKeyPage(characterId, now, after, pageSize)
+        // Private chat prioritizes recent evidence and never scans the entire
+        // lifetime to fill a dozen optional slots. Background wakes still
+        // walk oldest-first and can process every pending exact revision.
+        var pages = 0
+        while (unhandled.size < 12 && stillCurrent() && (!interactive || pages < 2)) {
+            pages++
+            val page = SharedExperienceTimeline.perceptionKeyPage(characterId, now, after, pageSize,
+                newestFirst = interactive)
             if (page.isEmpty()) break
             if (!stillCurrent()) return emptyList()
             val unseenKeys = PerceptionStimulusLedger.pendingPerceptionKeys(context, characterId, page)

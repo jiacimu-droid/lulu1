@@ -1404,10 +1404,12 @@ object ProactivePerceptionRuntime {
         val (pendingWorld, toolMethodsOffered) = coroutineScope {
             val world = async(Dispatchers.IO) {
                 CharacterPerceptionContext.pending(appContext, characterId, now,
-                    requiredEvidenceId = requiredInteractionEvidenceId, stillCurrent = sameBubble)
+                    requiredEvidenceId = requiredInteractionEvidenceId, stillCurrent = sameBubble,
+                    interactive = privateDialogue.isNotEmpty())
             }
             val methods = async(Dispatchers.IO) {
-                CharacterExperienceLearning.pendingMethods(appContext, characterId, now, stillCurrent = sameBubble)
+                CharacterExperienceLearning.pendingMethods(appContext, characterId, now, stillCurrent = sameBubble,
+                    interactive = privateDialogue.isNotEmpty())
             }
             world.await() to methods.await()
         }
