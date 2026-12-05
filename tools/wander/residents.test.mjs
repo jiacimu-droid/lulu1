@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as three from '../live2d/node_modules/three/build/three.module.js';
 import {withResidents,nearbyResident,stageResidents} from './residents.mjs';
+import {residentPatrol} from './resident-follow.mjs';
 import {createWalkSurface,createWanderWorld} from './world-core.mjs';
 
 function worldSeed(){
@@ -67,4 +68,20 @@ test('resident models lazy load, animate and release on leaving; a late load can
  level.update(ground,['center'],.1);assert.equal(requests.length,2);
  level.dispose();requests[1].resolve(make());await new Promise(setImmediate);
  assert.equal(disposals.length,2);assert.equal(scene.children.length,0);
+});
+
+test('the two non-shop residents have checked paths and stop when a player approaches',()=>{
+ const plan=withResidents(worldSeed()).residentPlan;
+ assert.equal(plan[0].patrol,undefined);
+ assert.equal(plan[1].patrol,undefined);
+ for(const person of plan.slice(2)){
+  assert.ok(person.patrol?.length>=3);
+  const walk=residentPatrol(person,person.patrol,{clearLine:()=>true});
+  for(let i=0;i<80;i++)walk.step({x:1000,z:1000},null,.1);
+  const before=walk.read().position;
+  assert.notDeepEqual(before,person.p);
+  for(let i=0;i<30;i++)walk.step(before,null,.1);
+  assert.deepEqual(walk.read().position,before);
+  assert.equal(walk.read().moved,0);
+ }
 });
