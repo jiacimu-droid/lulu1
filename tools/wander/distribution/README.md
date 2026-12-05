@@ -13,3 +13,14 @@ Both files must be committed together only if redistribution is permitted. The e
 The CI validates the archive and embeds it into the existing Wander runtime path, then verifies the signed APK contains exactly that pack. Without a declaration, existing public builds remain ordinary builds and the script explicitly reports that no built-in pack was included. A configured but invalid/missing pack fails instead of silently producing an incomplete APK.
 
 The already installed private and local slots and game saves are unaffected. This change only implements the build integration; it does not add an actual model archive or certify the license of prior resources.
+
+## Lulu game manual release
+
+The repository owner's specific public APK approval is recorded in
+`lulu-game-public.json`. Only a manually dispatched build of
+`jiacimu-droid/lulu1:game` in the public repository uses that declaration.
+It reassembles the pinned converted city and wardrobe already in the checkout,
+checks the input hashes and contents, and checks the exact embedded bundle in
+the finished APK. The path named `private/` is legacy storage; this approval is
+for the compiled game APK, not for a standalone or replacement asset archive.
+The main branch, automated builds, and private-repository route are unchanged.

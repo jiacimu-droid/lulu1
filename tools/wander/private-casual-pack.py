@@ -158,7 +158,10 @@ def prepare(base, fitted, out):
             src=old.read(row)
             result=graft(src,outfit) if row.filename=='models/player.glb' else src
             total+=len(result)
-            new.writestr(row.filename,result)
+            # Use the pinned source's timestamps so stage and APK verification
+            # can independently reproduce exactly the same archive bytes.
+            new.writestr(zipfile.ZipInfo(row.filename, row.date_time), result,
+                         compress_type=zipfile.ZIP_DEFLATED, compresslevel=6)
         if total>100*1024*1024:raise ValueError('Private outfit exceeds Android pack limit')
     print('Private outfit embedded in stock player; unpacked bytes:',total)
 if __name__=='__main__':

@@ -10,6 +10,9 @@ import pathlib
 import re
 import shutil
 import struct
+import subprocess
+import sys
+import tempfile
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -44,10 +47,60 @@ def declaration():
             raise ValueError("Wander source SHA-256 mismatch")
     return source, sha
 
-def selected_pack():
+def approved_lulu_checkout():
+    if not (os.environ.get("GITHUB_ACTIONS") == "true"
+            and os.environ.get("GITHUB_REPOSITORY") == "jiacimu-droid/lulu1"
+            and os.environ.get("GITHUB_REF") == "refs/heads/game"
+            and os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"):
+        return False
+    event = json.loads(pathlib.Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+    return event.get("repository", {}).get("private") is False
+
+
+def approved_lulu_pack(staging):
+    approval = json.loads((DIST / "lulu-game-public.json").read_text(encoding="utf-8"))
+    pins = (approval["base_sha256"], approval["outfit_sha256"])
+    count = approval["parts"]
+    if (approval.get("public_redistribution_authorized") is not True
+            or not approval.get("license_notice", "").strip()
+            or not all(isinstance(p, str) and re.fullmatch(r"[a-f0-9]{64}", p) for p in pins)
+            or type(count) is not int or not 1 <= count <= 60):
+        raise ValueError("Invalid approval for public Lulu game assets")
+    if (DIST / "distribution.json").exists() or (DIST / "pack.zip").exists():
+        raise ValueError("Do not mix public Lulu split pack with another distribution")
+    source = DIST / "private"  # Legacy storage location; only the pinned version is approved.
+    names = [source / f"part-{i:02d}" for i in range(count)]
+    if set(source.glob("part-*")) != set(names):
+        raise ValueError("Approved Lulu pack has a missing or extra part")
+    for part in names:
+        if part.is_symlink() or not part.is_file() or not 0 < part.stat().st_size <= 3_000_000:
+            raise ValueError("Invalid Lulu pack part")
+    base, output = staging / "base.zip", staging / "city-pack.zip"
+    with base.open("xb") as dest:
+        for part in names:
+            with part.open("rb") as stream:
+                shutil.copyfileobj(stream, dest, 1024 * 1024)
+    outfit = source / "casual.glb.gz"
+    if outfit.is_symlink() or not outfit.is_file() or not 0 < outfit.stat().st_size <= MIB:
+        raise ValueError("Invalid Lulu outfit file")
+    for path, pin in zip((base, outfit), pins):
+        with path.open("rb") as stream:
+            if digest(stream) != pin:
+                raise ValueError("Approved Lulu asset SHA-256 mismatch")
+    subprocess.run([sys.executable, str(DIST.parent / "private-casual-pack.py"),
+                    str(base), str(outfit), str(output)], check=True)
+    with output.open("rb") as stream:
+        return output, digest(stream)
+
+
+def selected_pack(staging=None):
     pack = os.environ.get("WANDER_AUTHORIZED_PRIVATE_PACK")
     pin = os.environ.get("WANDER_AUTHORIZED_PRIVATE_SHA256")
     if pack is None and pin is None:
+        if approved_lulu_checkout():
+            if staging is None:
+                raise ValueError("Public Lulu game pack requires an isolated staging directory")
+            return approved_lulu_pack(staging)
         return declaration()
     if not pack or not pin or not re.fullmatch(r"[a-f0-9]{64}", pin):
         raise ValueError("Private resource archive and pinned SHA-256 are both required")
@@ -141,8 +194,8 @@ def validate_pack(source):
                 while f.read(1024 * 1024):
                     pass
 
-def prepare():
-    d = selected_pack()
+def prepare(staging=None):
+    d = selected_pack(staging)
     ASSETS.mkdir(parents=True, exist_ok=True)
     if d is None:
         # Never silently package an untracked, private local pack in the public CI.
@@ -161,8 +214,8 @@ def prepare():
         tmp.unlink(missing_ok=True)
     print("Wander: verified authorized pack staged for APK:", sha)
 
-def verify(apk):
-    d = selected_pack()
+def verify(apk, staging=None):
+    d = selected_pack(staging)
     with zipfile.ZipFile(apk) as z:
         paths = set(z.namelist())
         for name in ("index.html", "play.js"):
@@ -188,7 +241,8 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--verify-apk", type=pathlib.Path)
     args = p.parse_args()
-    if args.verify_apk:
-        verify(args.verify_apk)
-    else:
-        prepare()
+    with tempfile.TemporaryDirectory(prefix="wander-distribution-") as staging:
+        if args.verify_apk:
+            verify(args.verify_apk, pathlib.Path(staging))
+        else:
+            prepare(pathlib.Path(staging))
