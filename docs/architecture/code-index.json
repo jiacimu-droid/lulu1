@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T15:52:53.125666+00:00",
-  "commit": "3ef98a3943891304fc47307d5e21c5b200a0ee42",
+  "generatedAt": "2026-12-05T16:16:26.084990+00:00",
+  "commit": "df1bb8997ae68cf53d65c676fa61842d2e778779",
   "branch": "main",
-  "sourceFingerprint": "479c42a0c6d8a4efe74f85153dcf4d3b253100a7eb3a18c1e3fb9ca50c611bff",
+  "sourceFingerprint": "91b757d978d4841f5cc25167eb455a5a0959abfe093055cd0135416f5c3092af",
   "summary": {
     "files": 1556,
-    "lines": 349335,
+    "lines": 349343,
     "symbols": 5302
   },
   "symbolIndex": {
@@ -21307,7 +21307,7 @@
     "selectDay": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-        "line": 473
+        "line": 481
       }
     ],
     "planningText": [
@@ -49549,8 +49549,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-      "lines": 763,
-      "sha256": "951a717274b4b5e5a6afd37d4814e6d7d3c3ad6e238d7b10a843ad57a8d035dd",
+      "lines": 771,
+      "sha256": "9b68eb90afb5ca83223b7e44832f121a60ad488ade3395f1bb1534ef294cd3f1",
       "symbols": [
         {
           "name": "startPomodoro",
@@ -49562,7 +49562,7 @@
         },
         {
           "name": "selectDay",
-          "line": 473
+          "line": 481
         }
       ]
     },

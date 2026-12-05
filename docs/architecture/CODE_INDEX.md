@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`3ef98a3943891304fc47307d5e21c5b200a0ee42`
+- 基准提交：`df1bb8997ae68cf53d65c676fa61842d2e778779`
 - 分支：`main`
 - 已索引文件：1556
-- 已索引代码/文本行：349335
+- 已索引代码/文本行：349343
 - 已发现符号：5302
 
 | 文件 | 行数 | 符号数 |
@@ -820,7 +820,7 @@
 | `app/src/main/java/com/jiacimu/lulu/study/StarWishTheaterGenerationWorker.kt` | 875 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/study/StarWishTheaterPlanningEngine.kt` | 696 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/study/StarWishTheaterStoryExport.kt` | 82 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt` | 763 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt` | 771 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/study/StudySaveableCompat.kt` | 8 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/study/StudySaveableInputsCompat.kt` | 13 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/study/StudyStyledDropdownCompat.kt` | 61 | 0 |
