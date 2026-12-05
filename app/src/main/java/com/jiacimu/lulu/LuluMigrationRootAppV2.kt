@@ -95,7 +95,8 @@ fun LuluMigrationRootAppV2(
     // Draw the styled desktop while role/model stores finish warming.
     val requestedRoute = MigrationRoute.valueOf(routeStack.last())
     // Chat can show its own loading shell before the role runtime is ready.
-    val route = if (startupReady || requestedRoute.opensDuringStartup || requestedRoute == MigrationRoute.Chat)
+    val route = if (startupReady || requestedRoute.opensDuringStartup || requestedRoute == MigrationRoute.Chat ||
+        chatDataReady && requestedRoute == MigrationRoute.ChatDetail)
         requestedRoute else MigrationRoute.Home
     var pendingStartupRoute by remember { mutableStateOf<MigrationRoute?>(null) }
     var pendingStartupConversation by remember { mutableStateOf<String?>(null) }
@@ -182,6 +183,8 @@ fun LuluMigrationRootAppV2(
         val target = MigratedDomainStores.chat.conversations.value
             .firstOrNull { it.id == conversationId } ?: return
         if (target.groupChat == null && MigratedDomainStores.characters.isDeleted(target.characterId)) return
+        pendingStartupConversation = null
+        pendingStartupRoute = null
         selectedConversationId = conversationId
         selectedCharacterId = characterIdForConversation(conversationId)
         chatSessionStarted = true
@@ -214,6 +217,8 @@ fun LuluMigrationRootAppV2(
     }
 
     fun closeChatDetail() {
+        pendingStartupConversation = null
+        pendingStartupRoute = null
         navigationFocusManager.clearFocus(force = true)
         navigationKeyboard?.hide()
         val parentChat = routeStack.indexOfLast { it == MigrationRoute.Chat.name }
@@ -235,7 +240,8 @@ fun LuluMigrationRootAppV2(
         routeVisible = chatSessionStarted && route == MigrationRoute.ChatDetail,
     )
 
-    BackHandler(enabled = (startupReady || route.opensDuringStartup || route == MigrationRoute.Chat) && routeStack.size > 1) {
+    BackHandler(enabled = (startupReady || route.opensDuringStartup || route == MigrationRoute.Chat ||
+        chatDataReady && route == MigrationRoute.ChatDetail) && routeStack.size > 1) {
         if (route == MigrationRoute.ChatDetail) closeChatDetail() else popRoute()
     }
 
@@ -339,7 +345,9 @@ fun LuluMigrationRootAppV2(
                         Box(modifier = Modifier.fillMaxSize()) {
                             chatUiStateHolder.SaveableStateProvider(selectedConversationId) {
                                 key(selectedConversationId) {
-                                QqStyleChatDetailScreen(
+                                if (!startupReady) {
+                                    WarmingChatHistory(selectedConversationId, ::closeChatDetail)
+                                } else QqStyleChatDetailScreen(
                                     conversationId = selectedConversationId,
                                     routeVisible = route == MigrationRoute.ChatDetail,
                                     onBack = ::closeChatDetail,
@@ -395,7 +403,7 @@ fun LuluMigrationRootAppV2(
                                         }
                                     },
                                     onOpenConversation = { id ->
-                                        if (startupReady) openConversation(id)
+                                        if (chatDataReady || startupReady) openConversation(id)
                                         else {
                                             pendingStartupRoute = null
                                             pendingStartupConversation = id
@@ -409,11 +417,9 @@ fun LuluMigrationRootAppV2(
                                     onBack = ::popRoute,
                                     runtimeReady = startupReady,
                                     onOpenConversation = { id ->
-                                        if (startupReady) openConversation(id)
-                                        else {
-                                            pendingStartupRoute = null
-                                            pendingStartupConversation = id
-                                        }
+                                        // Chat metadata is already ready; never consume a tap
+                                        // while unrelated model and peripheral stores warm.
+                                        openConversation(id)
                                     },
                                     onCharacterSettings = { characterId ->
                                         selectedCharacterId = characterId
@@ -710,5 +716,48 @@ private fun InAppCallRuntimeOverlay() {
             characterName = currentCall.characterName,
             onDismiss = LuluCallWindowController::minimize,
         )
+    }
+}
+
+
+/** Read the actual local conversation immediately; do not invoke model/device
+ * side effects until their essential stores are initialized. The same route
+ * upgrades to the ordinary chat screen automatically, without a second tap. */
+@Composable
+private fun WarmingChatHistory(conversationId: String, onBack: () -> Unit) {
+    val conversations by MigratedDomainStores.chat.conversations.collectAsState()
+    val messages by MigratedDomainStores.chat.messages(conversationId).collectAsState()
+    val recent = remember(messages) { messages.takeLast(30) }
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text("返回", Modifier.clickable(onClick = onBack).padding(8.dp),
+                color = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(12.dp))
+            Text(conversations.firstOrNull { it.id == conversationId }?.title.orEmpty(),
+                style = MaterialTheme.typography.titleMedium)
+        }
+        androidx.compose.foundation.lazy.LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            reverseLayout = true,
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            items(recent.size) { index ->
+                val message = recent[recent.lastIndex - index]
+                val owner = message.sender == com.jiacimu.lulu.data.LuluChatMessage.Sender.User
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = if (owner) Arrangement.End else Arrangement.Start) {
+                    Surface(shape = RoundedCornerShape(14.dp),
+                        color = if (owner) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.widthIn(max = 300.dp)) {
+                        Text(qqForwardContextText(message.content), Modifier.padding(12.dp),
+                            color = if (owner) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+        Text("聊天服务正在就绪，历史消息可先查看。",
+            Modifier.fillMaxWidth().padding(16.dp), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
