@@ -1,3 +1,4 @@
+import {memoirFrameGate} from './memoir-frame.mjs';
 import {frameBudget} from './frame-budget.mjs';
 import {buildMall} from './mall-scene.mjs';
 import {inMall} from './mall.mjs';
@@ -440,6 +441,7 @@ export async function mountWander({THREE,canvas,loader,manifest,lightProfile='am
     return world.command(role,cmd);
   }
   let closed=false,paused=false,raf=0,last=0,contextLost=false,recovering=false;
+  const reader=memoirFrameGate(),book=document.getElementById('book');
   let photoTask=null,fastPhoto=true;
   function resize(){
     const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
@@ -453,8 +455,10 @@ export async function mountWander({THREE,canvas,loader,manifest,lightProfile='am
     // Do not queue new GPU draws in front of the photograph's readback.
     // DOM/UI still paints, and we do not fast-forward physics afterwards.
     if(photoTask?.pendingGPU){cadence.reset();last=t;raf=requestAnimationFrame(loop);return;}
-    const decision=cadence.frame(t);
-    if(decision.changed)renderer.setPixelRatio(decision.scale);
+    const overlay=reader.frame(t,book?.open===true&&book.classList.contains('winterMemoir'));
+    if(overlay.changed)cadence.reset();
+    const decision=overlay.reading?overlay:cadence.frame(t);
+    if(decision.changed&&!overlay.reading)renderer.setPixelRatio(decision.scale);
     if(decision.draw){
       const dt=last===0?0:(t-last)/1000;
       updateLight(dt);
@@ -557,7 +561,7 @@ export async function mountWander({THREE,canvas,loader,manifest,lightProfile='am
       if(photoTask===task)photoTask=null;
     });
   }
-  function stop(){cancelAnimationFrame(raf);last=0;cadence.reset();}
+  function stop(){cancelAnimationFrame(raf);last=0;reader.reset();cadence.reset();}
   function setPaused(value){
     if(closed)return;paused=!!value;if(paused){rain?.suspend();stopRiverJog();residents?.stopAttention();stopRecord();stopRehearsal(true);cancelBedroomActions();lostAction('cancel');view.swatchPreview(null);view.cancelHomeMeal();clearBedroomRest();theatre.arm(false);theatreLens=false;photoTask?.abort();view.releaseHands(true);view.inspectSign();view.inspectEast();view.lookSouth(false);view.leaveTeaFocus();leaveTeaSeats(true);}stop();
     if(!paused&&!contextLost)raf=requestAnimationFrame(loop);
