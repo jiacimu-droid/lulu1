@@ -22,28 +22,48 @@ export function mountResidents(doc,{plan,runtime,walk,notice,closeRoutes,pauseMo
  try{record=readNeighbors(storage.getItem(NEIGHBOR_KEY));}catch{}
 
  add('style',doc.head,`
- #residentTalk{box-sizing:border-box;width:min(465px,92vw);max-height:90dvh;overflow:auto;
-  padding:clamp(12px,3dvh,22px);border:1px solid #c9ae80;border-radius:13px;background:#f3e7d2;color:#30271c}
- #residentTalk::backdrop{background:#151a2699}
- #residentTalk h2{font-size:22px;margin:3px 0 7px}
- #residentTalk p{line-height:1.5;margin:7px 0 12px}
- #residentTalk .talkActions{display:flex;flex-wrap:wrap;gap:6px}
- #residentTalk button{white-space:normal;background:#fbf1df;color:#382e24;border-color:#ae9875}
- #residentTalk button[data-story]{background:#465746;color:#fff5df;border-color:#465746}
- #residentTalk .talkProgress{font-size:12px;color:#675440}
- #residentTalk .talkError{font-size:13px;color:#8e332a}
+ body.resident-talking #chrome,body.resident-talking #arcadePanel{visibility:hidden}
+ #residentTalk{position:fixed;inset:auto 0 0;width:100%;max-width:none;max-height:min(54dvh,300px);
+  margin:0;border:0;padding:14px max(18px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+  overflow:auto;overscroll-behavior:contain;background:linear-gradient(0deg,#15151afc 0%,#171821f0 72%,#1a1a209c 100%);color:#fff7ef}
+ #residentTalk::backdrop{background:linear-gradient(180deg,transparent 56%,#10101534 100%)}
+ #residentTalk .talkGrid{max-width:1000px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,.76fr);gap:clamp(12px,3vw,30px);align-items:end}
+ #residentTalk .talkCopy{min-width:0}
+ #residentTalk .talkMeta{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:4px}
+ #residentTalk .ticketHeader{letter-spacing:.045em;color:#e8d8bb;font-size:11px}
+ #residentTalk h2{font-size:clamp(17px,4.8dvh,23px);margin:0 0 3px;color:#ffdba8}
+ #residentTalk p{margin:0;line-height:1.46}
+ #residentTalkLine{outline:none;max-height:19dvh;overflow:auto;font-size:clamp(13px,3.5dvh,16px);scrollbar-width:thin}
+ #residentTalk .talkActions{display:grid;gap:4px;max-height:min(34dvh,calc(54dvh - 62px));overflow:auto;overscroll-behavior:contain;padding:1px 4px 1px 1px;scrollbar-width:thin}
+ #residentTalk .talkActions button{min-height:36px;padding:5px 11px;white-space:normal;text-align:left;line-height:1.25;
+  border-radius:6px 13px 13px 6px;border:1px solid #ffffff48;background:#30313ed9;color:#fff8ee}
+ #residentTalk .talkActions button[data-story]{border-left:3px solid #efd0a0;padding-left:9px}
+ #residentTalk .talkActions button:focus-visible,#residentTalk .talkActions button:hover{background:#55485b}
+ #residentTalk .talkFooter{max-width:1000px;margin:5px auto 0;display:flex;gap:8px;align-items:center;justify-content:space-between}
+ #residentTalk .talkProgress{font-size:11px;color:#ddd1c1}
+ #residentTalk .talkError{font-size:12px;color:#ffb9ae}
+ #residentTalk .talkClose{min-height:32px;padding:3px 9px;border-radius:7px;background:transparent;color:#f9e8cf;border-color:#ffffff49}
+ @media(orientation:portrait){
+  #residentTalk{max-height:62dvh;padding-inline:max(15px,env(safe-area-inset-left))}
+  #residentTalk .talkGrid{grid-template-columns:1fr;gap:9px}
+  #residentTalk .talkActions{max-height:23dvh}
+ }
  `);
  const dialog=add('dialog',doc.body);dialog.id='residentTalk';
  dialog.setAttribute('aria-labelledby','residentTalkName');
- const place=add('small',dialog);place.className='ticketHeader';
- const name=add('h2',dialog);name.id='residentTalkName';
- const line=add('p',dialog);line.id='residentTalkLine';line.setAttribute('aria-live','polite');
- const progress=add('p',dialog);progress.className='talkProgress';
- const error=add('p',dialog);error.className='talkError';error.hidden=true;error.setAttribute('role','status');
- const actions=add('div',dialog);actions.className='talkActions';
- const close=button('回到街上',dialog);close.autofocus=true;close.style.marginTop='8px';
+ const grid=add('div',dialog);grid.className='talkGrid';
+ const copy=add('div',grid);copy.className='talkCopy';
+ const meta=add('div',copy);meta.className='talkMeta';
+ const place=add('small',meta);place.className='ticketHeader';
+ const name=add('h2',copy);name.id='residentTalkName';
+ const line=add('p',copy);line.id='residentTalkLine';line.setAttribute('aria-live','polite');line.tabIndex=-1;
+ const error=add('p',copy);error.className='talkError';error.hidden=true;error.setAttribute('role','status');
+ const actions=add('div',grid);actions.className='talkActions';actions.setAttribute('aria-label','对话选项');
+ const footer=add('div',dialog);footer.className='talkFooter';
+ const progress=add('p',footer);progress.className='talkProgress';
+ const close=button('结束对话',footer);close.className='talkClose';
  close.onclick=()=>dialog.close();
- dialog.addEventListener('close',()=>{if(!dialog.open)active=null;});
+ dialog.addEventListener('close',()=>{if(!dialog.open){active=null;runtime.focusResident?.(null);doc.body.classList.remove('resident-talking');}});
 
  const memo=add('section',doc.querySelector('#bookStory'));memo.id='nightMapMemo';
  doc.querySelector('#bookStory').prepend(memo);
@@ -105,12 +125,11 @@ export function mountResidents(doc,{plan,runtime,walk,notice,closeRoutes,pauseMo
   name.textContent=person.name;line.textContent=reply??talk.intro;
   const hasStory=storyAvailable()&&record.started;
   const next=hasStory&&cast.get(nightMapNext(record));
-  progress.hidden=!hasStory;
   const opening=heardResidentOpening(record,person.id);
   progress.hidden=false;
   progress.textContent=record.ending?'试拍方案已收进纪念册。':
    next?nightMapNotes(record).length+' / 3 项确认 · 下一位 '+next.name:'初见话题 '+opening.length+' / 5';
-  actions.replaceChildren();
+  const scroll=actions.scrollTop;actions.replaceChildren();
   for(const choice of talk.choices){
    const b=button(choice.ask,actions);
    if(choice.id!=='everyday')b.dataset.story='';
@@ -122,7 +141,7 @@ export function mountResidents(doc,{plan,runtime,walk,notice,closeRoutes,pauseMo
      error.hidden=true;
      if(save(person,choice.id)){
       render(person,choice.reply);
-      line.tabIndex=-1;line.focus();
+      line.focus({preventScroll:true});
      }else render(person);
     }catch{error.textContent='这句话还没存进纪念册，可以再试一次。';error.hidden=false;}
    };
@@ -177,6 +196,7 @@ export function mountResidents(doc,{plan,runtime,walk,notice,closeRoutes,pauseMo
    }
    button('翻开纪念册',actions).onclick=()=>{dialog.close();openBook();};
   }
+  actions.scrollTop=scroll;line.scrollTop=0;
  }
  function open(person){
   if(!person||dialog.open||doc.querySelector('dialog[open]')||nearby()?.id!==person.id)return;
@@ -184,7 +204,8 @@ export function mountResidents(doc,{plan,runtime,walk,notice,closeRoutes,pauseMo
   // Render the first greeting before marking the introduction as heard.
   const intro=residentConversation(record,person.id,storyAvailable()).intro;
   try{save(person,'hello');}catch{}
-  render(person,intro);runtime.greetResident?.(person.id);dialog.showModal();
+  render(person,intro);runtime.greetResident?.(person.id);actions.scrollTop=0;dialog.showModal();
+  runtime.focusResident?.(person.id);doc.body.classList.add('resident-talking');line.focus({preventScroll:true});
  }
  greet.onclick=()=>{const person=nearby();if(person)open(person);};
 
@@ -194,7 +215,10 @@ export function mountResidents(doc,{plan,runtime,walk,notice,closeRoutes,pauseMo
   if(route.hidden||doc.querySelector('#routes').hidden)list.hidden=true;
   const person=street()&&nearbyResident(runtime.residentLocations(),frame.view.player,frame.status.residents);
   greet.hidden=!person;
-  if(person)greet.textContent='和'+person.name+(residentConversation(record,person.id,false).known?'聊聊':'打招呼');
+  if(person){
+   const label='和'+person.name+(residentConversation(record,person.id,false).known?'聊聊':'打招呼');
+   if(greet.textContent!==label)greet.textContent=label;
+  }
   if(active&&dialog.open&&person?.id!==active.id)dialog.close();
   doc.body.dataset.residents=(frame.status.residents??[]).join(',');
  }};

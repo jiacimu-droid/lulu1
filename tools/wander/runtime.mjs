@@ -1,3 +1,4 @@
+import {frameBudget} from './frame-budget.mjs';
 import {buildMall} from './mall-scene.mjs';
 import {inMall} from './mall.mjs';
 import {REHEARSAL,createRehearsal,inRehearsal,rehearsalMode,rehearsalReady} from './street-rehearsal.mjs';
@@ -18,7 +19,7 @@ import {createBedroomDecor} from './bedroom-decor.mjs';
 import {createWindowCurtain,windowReady} from './bedroom-window.mjs';
 import {createRiverTheatre,theatreMask} from './river-theatre.mjs';
 import {buildRiverTheatre} from './river-theatre-scene.mjs';
-import {stageResidents} from './residents.mjs';
+import {nearbyResident,stageResidents} from './residents.mjs';
 import {makePlateProps} from './street-errand-props.mjs';
 import {buildHomeRoom} from './home-room-scene.mjs';
 import {inHome} from './home-room.mjs';
@@ -52,11 +53,12 @@ export async function mountWander({THREE,canvas,loader,manifest,lightProfile='am
     extraPermit:(x,z)=>!manifest.layout.bedroom||(!cabinFurnitureBlocks(bedroom.cabinet,x,z)&&!decor.blocks(x,z)),
   });
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:"low-power"});
-  renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,1.5));
+  const memory=globalThis.navigator?.deviceMemory??4;
+  const cadence=frameBudget({weak:memory<=3});
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=tone.exposure;
-  const shadows=(globalThis.navigator?.deviceMemory??4)>2;
+  const shadows=memory>2;
   renderer.shadowMap.enabled=shadows;
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate=false;
@@ -163,6 +165,7 @@ export async function mountWander({THREE,canvas,loader,manifest,lightProfile='am
   let theatreLens=false;
   const theatre=createRiverTheatre(),theatreScene=readingRoom?buildRiverTheatre(THREE,readingRoom.group):null;
   const residents=stageResidents({THREE,scene,loader,plan:manifest.residentPlan,terrain:manifest.layout.terrain});
+  let residentConversationId=null;
   const streetPlates=makePlateProps(THREE,scene,manifest.streetErrand);
   let residentProbe=1,residentChunks=[];
   // Nearby fixtures contribute real warm light. A reusable pair bounds the
@@ -347,7 +350,12 @@ export async function mountWander({THREE,canvas,loader,manifest,lightProfile='am
     }
     onEvent(e);
   };
-  const view=createWanderRenderer({THREE,renderer,scene,camera,loader,world,manifest,onError,onEvent:forwardEvent,frameLighting,bedroomRest:bedroomScene?rest:null,homeMeal,roomCamera:lostScene?.cameraBoom,frameTheatre(lens,snapshot){
+  const view=createWanderRenderer({THREE,renderer,scene,camera,loader,world,manifest,onError,onEvent:forwardEvent,frameLighting,bedroomRest:bedroomScene?rest:null,homeMeal,roomCamera:lostScene?.cameraBoom,
+    residentFocus(player){
+      if(!residentConversationId||!residents||paused||recovering||contextLost)return null;
+      const person=nearbyResident(residents.locations(),player,residents.loaded());
+      return person?.id===residentConversationId?person.p:null;
+    },frameTheatre(lens,snapshot){
     const shot=rehearsalScene&&rehearsalLens?rehearsal.status().run:null;
     if(shot&&rehearsalReady(snapshot,shot.side)){
       const camera=REHEARSAL.camera[shot.side];lens.position.set(...camera.eye);lens.lookAt(...camera.aim);return true;
@@ -435,14 +443,19 @@ export async function mountWander({THREE,canvas,loader,manifest,lightProfile='am
   let photoTask=null,fastPhoto=true;
   function resize(){
     const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
-    camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);
+    camera.aspect=w/h;camera.updateProjectionMatrix();
+    const scale=cadence.size(w,h,globalThis.devicePixelRatio||1);
+    if(renderer.getPixelRatio()!==scale)renderer.setPixelRatio(scale);
+    renderer.setSize(w,h,false);
   }
   function loop(t){
     if(closed||paused||contextLost||renderer.getContext().isContextLost())return;
     // Do not queue new GPU draws in front of the photograph's readback.
     // DOM/UI still paints, and we do not fast-forward physics afterwards.
-    if(photoTask?.pendingGPU){last=t;raf=requestAnimationFrame(loop);return;}
-    if(last===0||t-last>=1000/30-1){
+    if(photoTask?.pendingGPU){cadence.reset();last=t;raf=requestAnimationFrame(loop);return;}
+    const decision=cadence.frame(t);
+    if(decision.changed)renderer.setPixelRatio(decision.scale);
+    if(decision.draw){
       const dt=last===0?0:(t-last)/1000;
       updateLight(dt);
       if(residents){
@@ -544,7 +557,7 @@ export async function mountWander({THREE,canvas,loader,manifest,lightProfile='am
       if(photoTask===task)photoTask=null;
     });
   }
-  function stop(){cancelAnimationFrame(raf);last=0;}
+  function stop(){cancelAnimationFrame(raf);last=0;cadence.reset();}
   function setPaused(value){
     if(closed)return;paused=!!value;if(paused){rain?.suspend();stopRiverJog();residents?.stopAttention();stopRecord();stopRehearsal(true);cancelBedroomActions();lostAction('cancel');view.swatchPreview(null);view.cancelHomeMeal();clearBedroomRest();theatre.arm(false);theatreLens=false;photoTask?.abort();view.releaseHands(true);view.inspectSign();view.inspectEast();view.lookSouth(false);view.leaveTeaFocus();leaveTeaSeats(true);}stop();
     if(!paused&&!contextLost)raf=requestAnimationFrame(loop);
@@ -584,6 +597,7 @@ export async function mountWander({THREE,canvas,loader,manifest,lightProfile='am
     await view.start();visibility();
     return {command,residentLocations:()=>residents?.locations()??[],
     followingResident:()=>residents?.following()??null,
+    focusResident(id){residentConversationId=id??null;},
     inviteResident:id=>!closed&&!paused&&!recovering&&!contextLost&&!document.hidden&&
       (residents?.lead(id,world.snapshot().player)??false),
     dismissResident:()=>residents?.dismiss(),

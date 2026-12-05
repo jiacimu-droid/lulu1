@@ -1,16 +1,20 @@
+import {MAP_HOME,miniMapLocation} from './minimap.mjs';
 import {EAST_AVENUE} from './east-avenue.mjs';
-import {HOME} from './home-room.mjs';
+import {SHOP} from './corner-shop.mjs';
+import {RECORD} from './record-shop.mjs';
 import {MALL,MALL_NAME} from './mall.mjs';
 
 const streetStops=[
  ['s5','西街灯','老街西侧第一盏灯。可以从这里开始找信纸。'],
  ['n9','东街灯','街的另一头。站近街灯就能照亮路面。'],
- ['n7','老街中央','沿街住着几位常能碰见的街坊。小花在路边等人。'],
- ['n12','旧鸟居','从街边看进鸟居，岑灯常在这里看机位。'],
+ ['n7','老街中央','两盏街灯之间的主街，可以沿路去鸟居或向西走。'],
+ ['n12','旧鸟居','老街东端的鸟居，可以在这里把首段故事收入纪念册。'],
  ['tea_street','西边茶间','木门后有茶桌和相框。可以坐下，和同伴喝杯热茶。'],
  ['river_view','河畔步道','沿河往前走，尽头是能看水的观景台。'],
- [HOME.points.player.id,'河畔小屋','你们在这条街的家。可以歇脚、点灯，把买到的东西摆上书桌。'],
+ [MAP_HOME,'家 · 河畔小屋','你们在这条街的家。可以歇脚、点灯，把买到的东西摆上书桌。'],
  [MALL.lobby.id,MALL_NAME,'穿过河畔的玻璃门厅，里面有衣饰、珠宝和家居三个柜台。'],
+ [RECORD.points.foyer.id,'河畔唱片铺','沿河步行到店门，从门口走进去。'],
+ [SHOP.points.inside.id,'街角食品饮品店','银灯街里的小店，进门可以挑饭团或一起补货。'],
  ['newstreet_0','银灯街口','从老街走进新街，街角有贩卖机和老屋信箱。'],
  ['vending_wait','街角贩卖机','西门常带着器材在这边歇脚。'],
  ['mail_front','老屋信箱','可以把街灯合影和一句话封在这里。'],
@@ -22,8 +26,8 @@ const streetStops=[
 ];
 export function atlasPlaces(layout,residents=[]){
  const nodes=new Map(layout.nodes.map(n=>[n.id,n]));
- return [...streetStops,...residents.map(r=>[r.meet.id,r.name,'通常能在'+r.area+'遇见这位街坊。'])]
-  .filter(([id])=>nodes.has(id)).map(([id,name,description])=>({id,name,description,point:nodes.get(id)}));
+ return [...streetStops,...residents.map(r=>[r.meet.id,r.name,'通常能在'+r.area+'遇见这位街坊。',true])]
+  .filter(([id])=>nodes.has(id)).map(([id,name,description,resident=false])=>({id,name,description,resident,point:nodes.get(id)}));
 }
 export function mountRouteAtlas(doc,{layout,places,runtime,walk,prepare}){
  const dialog=doc.getElementById('routeAtlas'),plot=doc.getElementById('atlasPlot');
@@ -33,15 +37,20 @@ export function mountRouteAtlas(doc,{layout,places,runtime,walk,prepare}){
  const go=doc.getElementById('atlasGo'),ctx=canvas.getContext('2d');
  const byNode=new Map(layout.nodes.map(n=>[n.id,n]));
  const roads=layout.edges.map(([a,b])=>[byNode.get(a),byNode.get(b)]);
- const keySpots=new Set(['n7','n12','river_view',MALL.lobby.id,'metro_mouth','arcade_entry','south_rear_court',EAST_AVENUE.id]);
+ const keySpots=new Set([MAP_HOME,'n7','n12','river_view',MALL.lobby.id,RECORD.points.foyer.id,SHOP.points.inside.id,'metro_mouth','arcade_entry','south_rear_court',EAST_AVENUE.id]);
  const bounds=layout.nodes.reduce((b,n)=>({
   west:Math.min(b.west,n.x),east:Math.max(b.east,n.x),south:Math.min(b.south,n.z),north:Math.max(b.north,n.z),
  }),{west:Infinity,east:-Infinity,south:Infinity,north:-Infinity});
+ const title=doc.getElementById('atlasTitle');title.textContent='街区地图';
+ const currentPosition=doc.createElement('span');
+ const legend=plot.querySelector('.atlasLegend');
+ if(legend){legend.replaceChildren(doc.createElement('i'),currentPosition);}
+ go.textContent='导航过去';
  let current=places[0],zoom=1,center=null,preview=null,player=null;
  function draw(){
   const w=plot.clientWidth,h=plot.clientHeight;
   if(!w||!h||!ctx)return;
-  const scale=Math.min((w-60)/(bounds.east-bounds.west),(h-39)/(bounds.north-bounds.south)*1.49)*zoom;
+  const scale=Math.min(Math.max(1,w-64)/Math.max(1,bounds.east-bounds.west),Math.max(1,h-50)/Math.max(1,bounds.north-bounds.south)*1.49)*zoom;
   const focus=center??{x:(bounds.west+bounds.east)/2,z:(bounds.south+bounds.north)/2};
   const xy=p=>[w/2+(p.x-focus.x)*scale,h/2+(p.z-focus.z)*scale*.67-(p.y??0)*scale];
   const dpi=Math.min(window.devicePixelRatio||1,2);
@@ -74,16 +83,23 @@ export function mountRouteAtlas(doc,{layout,places,runtime,walk,prepare}){
   if(player){
    ctx.fillStyle='#81d3d5';ctx.beginPath();ctx.arc(...xy(player),4.5,0,Math.PI*2);ctx.fill();
   }
-  for(const [place,button] of points){
+  const occupied=[];
+  for(const [place,button] of points.slice().sort(([a],[b])=>Number(b.id===MAP_HOME)-Number(a.id===MAP_HOME)||Number(b===current)-Number(a===current))){
    const [x,y]=xy(place.point);
    button.hidden=x<15||x>w-15||y<15||y>h-15||
     (!keySpots.has(place.id)&&place!==current&&zoom===1);
    button.style.left=x+'px';button.style.top=y+'px';
+   if(!button.hidden&&y<h-31&&x>=30&&x<=w-30&&
+      (place.id===MAP_HOME||place===current||keySpots.has(place.id))&&
+      !occupied.some(([a,b])=>Math.abs(x-a)<58&&Math.abs(y-b)<28)){
+    button.dataset.mapLabel=place.id===MAP_HOME?'家':place.name;occupied.push([x,y]);
+   }else delete button.dataset.mapLabel;
   }
  }
  function select(place){
   if(!place)return;
   current=place;player=runtime.snapshot().player;
+  currentPosition.textContent='当前位置：'+miniMapLocation(player,places).name;
   preview=runtime.routePreview('player',place.id);
   const meters=preview?.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p.x-preview[i].x,p.y-preview[i].y,p.z-preview[i].z),0);
   name.textContent=place.name;description.textContent=place.description;
@@ -96,7 +112,8 @@ export function mountRouteAtlas(doc,{layout,places,runtime,walk,prepare}){
  function buttons(where,items,marker){
   return items.map(place=>{
    const button=doc.createElement('button');button.type='button';
-   if(marker){button.className='atlas-pin';button.setAttribute('aria-label',place.name+' · 地图标记');button.title=place.name;}
+   if(marker){button.className='atlas-pin';button.setAttribute('aria-label',place.name+' · 地图标记');button.title=place.name;button.dataset.atlasNode=place.id;
+    if(place.id===MAP_HOME)button.classList.add('map-home-pin');}
    else button.textContent=place.name;
    button.onclick=()=>select(place);where.append(button);return [place,button];
   });
@@ -118,6 +135,7 @@ export function mountRouteAtlas(doc,{layout,places,runtime,walk,prepare}){
  return {dialog,open(id){
   if(dialog.open||doc.querySelector('dialog[open]'))return;
   prepare();dialog.showModal();
-  select(places.find(place=>place.id===id)??current);
+  zoom=1;center=null;
+  select(places.find(place=>place.id===id)??miniMapLocation(runtime.snapshot().player,places).place??current);
  }};
 }

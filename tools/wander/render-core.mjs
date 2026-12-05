@@ -44,7 +44,7 @@ function chunkDistance2(bounds,point){
 import {RECORD,inRecordShop} from './record-shop.mjs';
 import {lockPackScenery} from './static-scenery.mjs';
 
-export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,manifest,onError=()=>{},onEvent=()=>{},frameLighting=()=>{},frameTheatre=()=>false,bedroomRest=null,homeMeal=null,roomCamera=null,hasShadows=false,radius=42,maxConcurrent=2,unloadDelay=8}) {
+export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,manifest,onError=()=>{},onEvent=()=>{},frameLighting=()=>{},frameTheatre=()=>false,residentFocus=()=>null,bedroomRest=null,homeMeal=null,roomCamera=null,hasShadows=false,radius=42,maxConcurrent=2,unloadDelay=8}) {
   if(!THREE||!renderer||!scene||!camera||!loader||!world)throw new Error("Missing renderer dependency");
   if(!manifest?.actors?.player||!manifest?.actors?.companion)throw new Error("Two character assets are required");
   const validUrl=url=>typeof url==="string"&&/^[A-Za-z0-9_./-]+\.glb$/i.test(url)&&!url.startsWith("/")&&!url.split("/").some(p=>p===".."||p==="."||p==="");
@@ -481,6 +481,7 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
   }
   let courseFollow=false;
   function followCourseCompanion(value){courseFollow=value===true;}
+  let residentCamera=null;
   function frame(seconds){
     if(closed||!ready)return;
     const dt=Number.isFinite(seconds)?Math.min(Math.max(0,seconds),.1):0;
@@ -767,10 +768,24 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
         withoutActors(()=>renderer.render(scene,swatchCamera));swatchDrawn=swatchSide;return;
       }
     }
-    if(!readingActor)renderer.render(scene,camera);
+    let finalCamera=camera;
+    const speaker=residentFocus(snap.player);
+    if(speaker){
+      const player=snap.player;
+      // A separate eye-level lens avoids moving gameplay's camera or the player.
+      // Aim below the face so the resident stays above the subtitle strip.
+      residentCamera??=new THREE.PerspectiveCamera(49,1,.08,110);
+      if(residentCamera.aspect!==camera.aspect){
+        residentCamera.aspect=camera.aspect;residentCamera.updateProjectionMatrix();
+      }
+      residentCamera.position.set(player.x,player.y+1.47,player.z);
+      residentCamera.lookAt(speaker.x,speaker.y+1.16,speaker.z);
+      finalCamera=residentCamera;readingActor=actors.get('player')?.root;
+    }
+    if(!readingActor)renderer.render(scene,finalCamera);
     else{
       const visible=readingActor.visible;readingActor.visible=false;
-      try{renderer.render(scene,camera);}finally{readingActor.visible=visible;}
+      try{renderer.render(scene,finalCamera);}finally{readingActor.visible=visible;}
     }
   }
   function orbit(dx,dy){if(Number.isFinite(dx)&&Number.isFinite(dy)){swatchPreview(null);homeTicketUntil=0;teaFocus=null;eastFocus=null;southFocus=false;tableFocus=false;if(pairedEast)eastFramingSuppressed=true;if(pairedArcade)arcadeFramingSuppressed=true;cameraYaw+=dx;cameraPitch=Math.max(.1,Math.min(1.2,cameraPitch+dy));}}

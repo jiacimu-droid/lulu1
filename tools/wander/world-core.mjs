@@ -390,11 +390,11 @@ export function createWanderWorld(layout,{arcadeUnlocked=false,savedCheckpoint=n
       return ok;
     }
     if(cmd.type==="follow"&&role==="companion"){stopPairWalk();stopPairJog();mode="follow";return true;}
-    if(cmd.type==="halt"&&role==="companion"){
+    if(cmd.type==="halt"){
       stopPairWalk();stopPairJog();
-      const a=actors.companion;
+      const a=actors[role];
       a.route=[];a.drive=null;a.yieldTarget=null;a.moving=false;a.animation="idle";
-      a.offPath=distance(a,get(a.node))>.00001;mode="wait";
+      a.offPath=distance(a,get(a.node))>.00001;if(role==="companion")mode="wait";
       return true;
     }
     if(cmd.type==="wait"){stopPairWalk();stopPairJog();stop(role);if(role==="companion")mode="wait";return true;}
