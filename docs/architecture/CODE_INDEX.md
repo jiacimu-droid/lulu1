@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`0c9fcbfcaec81deadd637ddffd6bf7766aa845d0`
+- 基准提交：`b932909b1199a9bffcbc4049adc4fc527a1afbd3`
 - 分支：`main`
 - 已索引文件：1556
-- 已索引代码/文本行：349336
+- 已索引代码/文本行：349335
 - 已发现符号：5302
 
 | 文件 | 行数 | 符号数 |
@@ -1562,5 +1562,5 @@
 | `preview/world-core.js` | 112 | 0 |
 | `preview/world-joystick.js` | 25 | 0 |
 | `preview/worlds.css` | 72 | 0 |
-| `preview/worlds.html` | 22 | 0 |
+| `preview/worlds.html` | 21 | 0 |
 | `preview/worlds.js` | 178 | 0 |
