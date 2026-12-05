@@ -41,11 +41,11 @@ export function withStreetErrand(manifest){
  const returnPartner=person.zone==='mall'?
   ['mall_lobby','mall_jewelry','mall_fashion','mall_home'].map(id=>by.get(id)).find(n=>n&&distances(n,person.meet)>1.6):PLATES.partnerReturn;
  if(!returnPartner)return manifest;
- return {...manifest,streetErrand:{...PLATES,partnerReturn:returnPartner,playerReturn:person.meet,chunk:'center',resident:person.id},
+ return {...manifest,streetErrand:{...PLATES,partnerReturn:returnPartner,playerReturn:person.meet,shopReturn:person.zone==='mall',chunk:'center',resident:person.id},
   layout:{...l,terrain,nodes:[...l.nodes,...points.map(([,n])=>n)],edges:[...l.edges,...points.map(([id,n])=>[id,n.id]),[PLATES.partnerPick.id,PLATES.partnerReturn.id]]}};
 }
 export function platesState(plan,record,view,{chapter,loaded,residents}){
- if(!plan||!view?.player||!view?.companion||chapter!==4||!Array.isArray(loaded))return null;
+ if(!plan||!view?.player||!view?.companion||chapter!==4||!Array.isArray(loaded)||!loaded.includes(plan.chunk)&&!plan.shopReturn||!loaded.length)return null;
  const here=stand(view.player,plan.playerReturn),otherHome=stand(view.companion,plan.partnerReturn),
   guest=Array.isArray(residents)&&residents.includes(plan.resident);
  const finding=record.phase==='search';
