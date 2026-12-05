@@ -11,6 +11,10 @@ import com.jiacimu.lulu.design.LuluCssScaffold
 import com.jiacimu.lulu.design.LuluCssTopAppBar
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import java.time.YearMonth
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -509,6 +513,20 @@ private fun FocusHistoryScreen(onBack: () -> Unit) {
     val history = remember(day, timer, now / 1000L, zone) {
         store.focusHistory(day, now, zone)
     }
+    val currentMonth = YearMonth.from(today)
+    var viewedMonth by remember { mutableStateOf(currentMonth) }
+    val weekStart = today.minusDays((today.dayOfWeek.value - 1).toLong())
+    val summaryStart = minOf(currentMonth.minusMonths(1).atDay(1), weekStart.minusDays(7))
+    val totals = remember(today, timer, now / 60_000L, zone) {
+        store.focusDailyTotals(summaryStart, today, now, zone)
+    }
+    val calendarTotals = remember(viewedMonth, today, timer, now / 60_000L, zone) {
+        store.focusDailyTotals(viewedMonth.atDay(1), viewedMonth.atEndOfMonth(), now, zone)
+    }
+    fun selectDay(value: LocalDate) {
+        day = value
+        viewedMonth = YearMonth.from(value)
+    }
     val dateFormat = remember { DateTimeFormatter.ofPattern("yyyy年M月d日") }
     val clockFormat = remember { DateTimeFormatter.ofPattern("HH:mm:ss") }
     LuluCssScaffold(
@@ -521,7 +539,7 @@ private fun FocusHistoryScreen(onBack: () -> Unit) {
                     IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, "返回", tint = colors.ink) }
                 },
                 actions = {
-                    TextButton(onClick = { day = today }, colors = ButtonDefaults.textButtonColors(contentColor = colors.sageDeep)) {
+                    TextButton(onClick = { selectDay(today) }, colors = ButtonDefaults.textButtonColors(contentColor = colors.sageDeep)) {
                         Text("今天")
                     }
                 },
@@ -535,17 +553,49 @@ private fun FocusHistoryScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
+                FocusRecentWeek(today, day, totals, ::selectDay)
+            }
+            item {
+                Surface(color = colors.paperBright, shape = RoundedCornerShape(22.dp),
+                    border = BorderStroke(1.dp, colors.outline)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Text("日均学习", color = colors.ink, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            FocusAverageTile("本周", focusPeriodAverage(totals, weekStart, today),
+                                Modifier.weight(1f))
+                            FocusAverageTile("上周", focusPeriodAverage(totals, weekStart.minusDays(7), weekStart.minusDays(1)),
+                                Modifier.weight(1f))
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            FocusAverageTile("本月", focusPeriodAverage(totals, currentMonth.atDay(1), today),
+                                Modifier.weight(1f))
+                            FocusAverageTile("上月", focusPeriodAverage(totals, currentMonth.minusMonths(1).atDay(1),
+                                currentMonth.minusMonths(1).atEndOfMonth()), Modifier.weight(1f))
+                        }
+                        Text("按自然日平均，含未记录日（0）；本周、本月仅统计至今天。",
+                            color = colors.muted, fontSize = 11.sp)
+                    }
+                }
+            }
+            item {
+                FocusMonthCalendar(viewedMonth, today, day, calendarTotals,
+                    onMonthChange = { month ->
+                        viewedMonth = month
+                        day = minOf(month.atDay(1).withDayOfMonth(day.dayOfMonth.coerceAtMost(month.lengthOfMonth())), today)
+                    }, onSelectDay = ::selectDay)
+            }
+            item {
                 Surface(color = colors.paper, shape = RoundedCornerShape(22.dp),
                     border = BorderStroke(1.dp, colors.outline)) {
                     Column(Modifier.fillMaxWidth().padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = { day = day.minusDays(1) }) {
+                            IconButton(onClick = { selectDay(day.minusDays(1)) }) {
                                 Icon(Icons.Outlined.ChevronLeft, "前一天", tint = colors.sageDeep)
                             }
                             Text(day.format(dateFormat), color = colors.ink, fontWeight = FontWeight.Medium)
-                            IconButton(onClick = { day = day.plusDays(1) }, enabled = day < today) {
+                            IconButton(onClick = { selectDay(day.plusDays(1)) }, enabled = day < today) {
                                 Icon(Icons.Outlined.ChevronRight, "后一天",
                                     tint = if (day < today) colors.sageDeep else colors.outline)
                             }
@@ -586,6 +636,167 @@ private fun FocusHistoryScreen(onBack: () -> Unit) {
             if (history.unitemizedMillis > 0L) item {
                 Text("旧版累计 ${focusHistoryDuration(history.unitemizedMillis)}（无可恢复的起止时间明细）",
                     color = colors.muted, fontSize = 12.sp, modifier = Modifier.padding(8.dp))
+            }
+        }
+    }
+}
+
+/** Mean over calendar days, including zero-record days; callers cap at today. */
+internal fun focusPeriodAverage(totals: Map<LocalDate, Long>, from: LocalDate, through: LocalDate): Long {
+    if (through.isBefore(from)) return 0L
+    val days = java.time.temporal.ChronoUnit.DAYS.between(from, through) + 1L
+    return totals.entries.asSequence().filter { !it.key.isBefore(from) && !it.key.isAfter(through) }
+        .sumOf { it.value } / days
+}
+
+private fun focusCompactDuration(millis: Long): String {
+    val minutes = millis.coerceAtLeast(0L) / 60_000L
+    return when {
+        millis > 0L && minutes == 0L -> "<1分"
+        minutes >= 60L -> "${minutes / 60}时${(minutes % 60).toString().padStart(2, '0')}分"
+        else -> "${minutes}分"
+    }
+}
+
+@Composable
+private fun FocusAverageTile(label: String, millis: Long, modifier: Modifier = Modifier) {
+    val colors = SelfPrefacePalette
+    Surface(modifier = modifier, color = colors.sageMist, shape = RoundedCornerShape(14.dp)) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(label, fontSize = 12.sp, color = colors.muted)
+            Text(focusCompactDuration(millis), fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
+                color = colors.sageDeep, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun FocusRecentWeek(today: LocalDate, selectedDay: LocalDate, totals: Map<LocalDate, Long>,
+    onSelectDay: (LocalDate) -> Unit) {
+    val colors = SelfPrefacePalette
+    val dates = (6 downTo 0).map { today.minusDays(it.toLong()) }
+    val average = focusPeriodAverage(totals, dates.first(), today)
+    val peak = dates.maxOf { totals[it] ?: 0L }.coerceAtLeast(60_000L)
+    val dayFormat = remember { DateTimeFormatter.ofPattern("M/d") }
+    Surface(color = colors.paper, shape = RoundedCornerShape(24.dp), border = BorderStroke(1.dp, colors.outline)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("近 7 天 · 日均学习", color = colors.muted, fontSize = 13.sp)
+                Text("${dates.first().format(dayFormat)} — ${today.format(dayFormat)}", color = colors.muted, fontSize = 11.sp)
+            }
+            Text(focusCompactDuration(average), fontSize = 34.sp, fontWeight = FontWeight.Bold, color = colors.sageDeep)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.Bottom) {
+                dates.forEach { date ->
+                    val value = totals[date] ?: 0L
+                    val selected = date == selectedDay
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                        .selectable(selected = selected, onClick = { onSelectDay(date) })
+                        .semantics { contentDescription = "${date.format(dayFormat)}，${focusCompactDuration(value)}" }
+                        .background(if (selected) colors.sageLight else Color.Transparent)
+                        .padding(vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        val minutes = value / 60_000L
+                        val barLabel = if (value == 0L) "—" else if (minutes == 0L) "<1m"
+                            else if (minutes >= 60L) String.format(java.util.Locale.ROOT, "%.1fh", minutes / 60.0) else "${minutes}m"
+                        Text(barLabel, color = colors.sageDeep, fontSize = 10.sp, maxLines = 1)
+                        Box(Modifier.height(84.dp).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+                            Box(Modifier.width(20.dp)
+                                .height((if (value == 0L) 3f else (84f * value.toDouble() / peak.toDouble()).toFloat().coerceAtLeast(4f)).dp)
+                                .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 3.dp, bottomEnd = 3.dp))
+                                .background(if (selected) colors.sageDeep else if (value > 0L) colors.sage else colors.outline))
+                        }
+                        Text(if (date == today) "今天" else date.format(dayFormat),
+                            color = if (selected) colors.sageDeep else colors.muted, fontSize = 10.sp, maxLines = 1)
+                    }
+                }
+            }
+            Text("点选任意一天查看学习时段", color = colors.muted, fontSize = 11.sp)
+        }
+    }
+}
+
+@Composable
+private fun FocusMonthCalendar(month: YearMonth, today: LocalDate, selectedDay: LocalDate,
+    totals: Map<LocalDate, Long>, onMonthChange: (YearMonth) -> Unit, onSelectDay: (LocalDate) -> Unit) {
+    val colors = SelfPrefacePalette
+    val currentMonth = YearMonth.from(today)
+    val monthFormat = remember { DateTimeFormatter.ofPattern("yyyy年M月") }
+    val offset = month.atDay(1).dayOfWeek.value - 1
+    val rows = (offset + month.lengthOfMonth() + 6) / 7
+    Surface(color = colors.paperBright, shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, colors.outline)) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("学习日历", color = colors.ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(start = 4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { onMonthChange(month.minusMonths(1)) }) {
+                        Icon(Icons.Outlined.ChevronLeft, "上个月", tint = colors.sageDeep)
+                    }
+                    Text(month.format(monthFormat), color = colors.ink, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    IconButton(onClick = { onMonthChange(month.plusMonths(1)) }, enabled = month < currentMonth) {
+                        Icon(Icons.Outlined.ChevronRight, "下个月", tint = if (month < currentMonth) colors.sageDeep else colors.outline)
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                listOf("一", "二", "三", "四", "五", "六", "日").forEach { label ->
+                    Text(label, Modifier.weight(1f), textAlign = TextAlign.Center, color = colors.muted, fontSize = 11.sp)
+                }
+            }
+            repeat(rows) { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    repeat(7) { column ->
+                        val number = row * 7 + column - offset + 1
+                        if (number !in 1..month.lengthOfMonth()) {
+                            Spacer(Modifier.weight(1f).height(48.dp))
+                        } else {
+                            val date = month.atDay(number)
+                            val value = totals[date] ?: 0L
+                            val selected = date == selectedDay
+                            val future = date > today
+                            val fill = when {
+                                selected -> colors.sageDeep
+                                value >= 4 * 3_600_000L -> colors.sage.copy(alpha = 0.43f)
+                                value >= 2 * 3_600_000L -> colors.sage.copy(alpha = 0.27f)
+                                value > 0L -> colors.sageLight
+                                else -> colors.sageMist.copy(alpha = 0.45f)
+                            }
+                            val ink = if (selected) Color.White else if (future) colors.outline else colors.ink
+                            Column(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(8.dp))
+                                .background(fill).selectable(selected = selected, enabled = !future,
+                                    onClick = { onSelectDay(date) })
+                                .semantics { contentDescription = "${date}，${if (future) "未来" else focusCompactDuration(value)}" },
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center) {
+                                Text(number.toString(), color = ink, fontSize = 12.sp,
+                                    fontWeight = if (selected || date == today) FontWeight.Bold else FontWeight.Normal)
+                                val mins = value / 60_000L
+                                val short = when {
+                                    future || value == 0L -> "—"
+                                    mins == 0L -> "<1m"
+                                    mins < 60L -> "${mins}m"
+                                    else -> String.format(java.util.Locale.ROOT, "%.1fh", mins / 60.0)
+                                }
+                                Text(short, color = if (selected) Color.White else colors.muted,
+                                    fontSize = 10.sp, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("颜色越深，学习越久", color = colors.muted, fontSize = 11.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(colors.sageMist, colors.sageLight, colors.sage.copy(alpha = 0.27f),
+                        colors.sage.copy(alpha = 0.43f)).forEach { shade ->
+                        Box(Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(shade))
+                    }
+                }
             }
         }
     }
