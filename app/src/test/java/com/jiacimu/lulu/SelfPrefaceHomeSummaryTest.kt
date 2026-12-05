@@ -80,6 +80,29 @@ class SelfPrefaceHomeSummaryTest {
         assertEquals(5 * minute, reader.focusHistory(day, midnight + 30 * minute, zone).unitemizedMillis)
     }
 
+    @Test fun focusDailyTotalsAndPeriodMeansIncludeZeroDaysButExcludeFuture() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        val prefs = context.getSharedPreferences("lulu_study_focus", Context.MODE_PRIVATE)
+        prefs.edit().clear().commit()
+        val zone = ZoneId.systemDefault()
+        val today = LocalDate.of(2026, 12, 5)
+        val start = today.atTime(10, 0).atZone(zone).toInstant().toEpochMilli()
+        val hour = 3_600_000L
+        prefs.edit().putLong("focus_day_ms_${today.minusDays(2)}", 3 * hour)
+            .putLong("focus_day_ms_${today.minusDays(1)}", 2 * hour).commit()
+        val timer = PomodoroCompanionStore.create(context)
+        timer.beginSession("学习", PomodoroTimerMode.CountUp, start)
+        val totals = timer.focusDailyTotals(today.minusDays(6), today.plusDays(3), start + 2 * hour, zone)
+        assertEquals(7, totals.size)
+        assertEquals(0L, totals.getValue(today.minusDays(6)))
+        assertEquals(2 * hour, totals.getValue(today))
+        assertEquals(hour, com.jiacimu.lulu.study.focusPeriodAverage(totals, today.minusDays(6), today))
+        assertEquals(7 * hour / 5, com.jiacimu.lulu.study.focusPeriodAverage(totals, today.withDayOfMonth(1), today))
+        timer.toggleCountUp(start + 2 * hour)
+        assertEquals(totals, PomodoroCompanionStore.create(context).focusDailyTotals(
+            today.minusDays(6), today, start + 3 * hour, zone))
+    }
+
     @Test fun lateCountdownCompletionDoesNotCountTimeAfterDeadline() {
         val context = RuntimeEnvironment.getApplication() as Context
         context.getSharedPreferences("lulu_study_focus", Context.MODE_PRIVATE).edit().clear().commit()
