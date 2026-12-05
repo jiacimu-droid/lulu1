@@ -38,17 +38,35 @@ internal object ResidentCharacterBridge {
         CharacterLifeStore.initialize(app)
         DigitalWorldStore.initialize(app)
         val prefs = app.getSharedPreferences("lulu_native_resident_bridge_v1", Context.MODE_PRIVATE)
-        // Explicit reset of the legacy native cafe employee only. The
-        // Wander resident uses its own identity and is not in this registry.
-        if (!prefs.getBoolean("wander-legacy-cafe-retired-v1", false)) {
-            DigitalWorldExpansionStore.residents()
-                .filter { it.templateName == "岑灯" }
-                .forEach { check(DigitalWorldExpansionStore.removeResident(it.id)) }
-            check(prefs.edit().putBoolean("wander-legacy-cafe-retired-v1", true).commit())
+        // Game-only migration: retry even if an earlier upgrade removed the
+        // registry row but stopped before deleting the phone identity.
+        val legacy = DigitalWorldExpansionStore.residents().filter { it.templateName == "岑灯" }
+        val legacyIds = legacy.map { characterId(it.id) }.toSet()
+        val orphanIds = MigratedDomainStores.characters.settings.value.values
+            .filter { it.characterId.startsWith("resident:") && it.displayName == "岑灯" &&
+                nativeResident(it.characterId) == null }
+            .map { it.characterId }.toSet()
+        val pendingKey = "wander-legacy-cafe-cleanup-v2"
+        val pending = prefs.getStringSet(pendingKey, emptySet()).orEmpty() + legacyIds + orphanIds
+        if (pending.isNotEmpty()) {
+            check(prefs.edit().putStringSet(pendingKey, pending).commit())
+            val remaining = pending.toMutableSet()
+            for (id in pending) {
+                val finished = runCatching {
+                    nativeResident(id)?.let { check(DigitalWorldExpansionStore.removeResident(it.id)) }
+                    check(MigratedDomainStores.characters.retireNativeCharacter(id))
+                    kotlinx.coroutines.runBlocking {
+                        CustomCharacterDeletion.finishRetired(app, id).cleanupComplete
+                    }
+                }.getOrDefault(false)
+                if (finished) remaining.remove(id)
+            }
+            check(prefs.edit().putStringSet(pendingKey, remaining).commit())
         }
         var created = 0
         DigitalWorldExpansionStore.residents().forEach { resident ->
             val id = characterId(resident.id)
+            if (id in pending || MigratedDomainStores.characters.isDeleted(id)) return@forEach
             val existing = MigratedDomainStores.characters.settings.value[id]
             val seed = seedPersona(resident)
             val oldSeed = prefs.getString("seed:$id", null)
