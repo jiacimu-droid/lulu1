@@ -11,13 +11,12 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 
 /**
- * Program-owned, low-frequency world growth. Evolution is keyed to real time slots rather than
+ * Program-owned, low-frequency resident growth; public world locations remain fixed. Evolution is keyed to real time slots rather than
  * model calls, so reopening a screen or retrying a prompt cannot reroll the world repeatedly.
- * A place or resident only becomes usable after DigitalWorldExpansionStore persists it.
+ * A resident only becomes usable after DigitalWorldExpansionStore persists it. Existing places remain readable.
  */
 internal object DigitalWorldEvolutionRuntime {
     private const val PREFS_NAME = "lulu_digital_world_evolution_v1"
-    private const val KEY_PLACE_SLOT = "place_slot"
     private const val KEY_RESIDENT_SLOT = "resident_slot"
     private const val KEY_MOVEMENT_SLOT = "movement_slot"
     private const val DAY_SECONDS = 86_400L
@@ -27,28 +26,11 @@ internal object DigitalWorldEvolutionRuntime {
     private var appContext: Context? = null
     private val proposalScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    private data class PlaceTemplate(
-        val label: String,
-        val subtitle: String,
-        val purpose: String,
-    )
-
     private data class ResidentTemplate(
         val name: String,
         val identity: String,
         val gender: String,
         val background: String,
-    )
-
-    private val placeTemplates = listOf(
-        PlaceTemplate("雾灯长廊", "慢走 · 看灯 · 偶遇", "一条连接共享区域的安静步行长廊，适合散步、短暂停留与偶遇。"),
-        PlaceTemplate("星砂小站", "歇脚 · 看路 · 等人", "数字世界里的小型中转站，提供明确的休息与会合空间，不承担凭空传送。"),
-        PlaceTemplate("浮页台地", "阅读 · 眺望 · 整理思绪", "一片适合安静阅读和整理想法的开放台地，适合户外交流读后感，实际读书需要回家使用书架。"),
-        PlaceTemplate("风铃步桥", "过桥 · 听风 · 停留", "跨越云层间隙的步行桥，承担真实移动、远眺和短时间停留。"),
-        PlaceTemplate("微光广场", "散步 · 会合 · 看人来往", "规模不大的共享广场，为角色提供自然会合、经过和公共停留空间。"),
-        PlaceTemplate("月影回廊", "散步 · 独处 · 偶遇", "较安静的环形回廊，适合角色独处、慢走以及低压力的偶遇。"),
-        PlaceTemplate("云汀平台", "看景 · 坐坐 · 等待", "伸向云层边缘的观景平台，提供稳定的坐靠区域与清晰视野。"),
-        PlaceTemplate("拾光巷", "闲逛 · 停留 · 交流", "连接多个公共节点的窄巷式空间，让角色可以闲逛、碰面并形成地点记忆。"),
     )
 
     private val npcQualities = mapOf(
@@ -132,47 +114,7 @@ internal object DigitalWorldEvolutionRuntime {
         // hour-based teleport used to overwrite her self-chosen outings.
         val daySlot = Math.floorDiv(now.epochSecond, DAY_SECONDS)
 
-        val consumedPlaceSlot = p.getLong(KEY_PLACE_SLOT, -1L)
-        if (daySlot > consumedPlaceSlot) {
-            // Consume before attempting: restarting or opening another page cannot reroll the same day.
-            p.edit().putLong(KEY_PLACE_SLOT, daySlot).commit()
-            val existingPlaces = DigitalWorldExpansionStore.places()
-            val availableTemplates = placeTemplates.filter { template -> existingPlaces.none { it.label == template.label } }
-            val shouldCreate = availableTemplates.isNotEmpty() &&
-                (roll("place:$daySlot", 100) < if (existingPlaces.isEmpty()) 24 else 14)
-            if (shouldCreate) {
-                val template = availableTemplates[roll("place-template:$daySlot", availableTemplates.size)]
-                val anchors = buildList {
-                    add(DigitalWorldStore.CLOUD_MEADOW)
-                    add(DigitalWorldPublicPlaces.COURTYARD)
-                    add(DigitalWorldPublicPlaces.CAFE)
-                    addAll(existingPlaces.map(DigitalWorldDiscoveredPlace::code))
-                }.distinct()
-                val firstAnchor = anchors[roll("place-anchor:$daySlot", anchors.size)]
-                val secondAnchor = anchors
-                    .filterNot { it == firstAnchor }
-                    .takeIf { it.isNotEmpty() }
-                    ?.let { it[roll("place-anchor-2:$daySlot", it.size)] }
-                val registered = runCatching {
-                    DigitalWorldExpansionStore.registerPlace(
-                        DigitalWorldDiscoveredPlace(
-                            label = template.label,
-                            subtitle = template.subtitle,
-                            purpose = template.purpose,
-                            connectedTo = listOfNotNull(firstAnchor, secondAnchor).distinct(),
-                            createdByCharacterId = characterId,
-                            createdAt = now,
-                        ),
-                    )
-                }.getOrNull()
-                if (registered != null) {
-                    val summary = "数字世界形成了新的持久地点“${registered.label}”；用途：${registered.purpose}"
-                    results += summary
-                    recordEvolution(characterId, "place-${registered.code}", summary, now)
-                }
-            }
-        }
-
+        // Location generation is retired; existing discovered places remain in the saved map.
         val consumedResidentSlot = p.getLong(KEY_RESIDENT_SLOT, -1L)
         if (daySlot > consumedResidentSlot) {
             p.edit().putLong(KEY_RESIDENT_SLOT, daySlot).commit()
