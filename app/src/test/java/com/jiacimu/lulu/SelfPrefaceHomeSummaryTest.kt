@@ -50,6 +50,36 @@ class SelfPrefaceHomeSummaryTest {
         assertEquals(900L, PomodoroCompanionStore.create(context).todayFocusSeconds(midnight + 22 * minute, zone))
     }
 
+    @Test fun focusHistoryKeepsRealIntervalsAcrossPauseMidnightAndReload() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        val prefs = context.getSharedPreferences("lulu_study_focus", Context.MODE_PRIVATE)
+        prefs.edit().clear().commit()
+        val zone = ZoneId.systemDefault()
+        val day = LocalDate.of(2026, 11, 29)
+        val midnight = day.atStartOfDay(zone).toInstant().toEpochMilli()
+        val minute = 60_000L
+        val timer = PomodoroCompanionStore.create(context)
+        timer.beginSession("刑法", PomodoroTimerMode.CountUp, midnight - 10 * minute)
+        assertEquals(5 * minute, timer.focusHistory(day, midnight + 5 * minute, zone).totalMillis)
+        timer.toggleCountUp(midnight + 5 * minute)
+        val restored = PomodoroCompanionStore.create(context)
+        restored.toggleCountUp(midnight + 10 * minute)
+        restored.stopCountUp(midnight + 20 * minute)
+        restored.clearSession()
+        val reader = PomodoroCompanionStore.create(context)
+        val previous = reader.focusHistory(day.minusDays(1), midnight + 30 * minute, zone)
+        assertEquals(10 * minute, previous.totalMillis)
+        assertEquals(midnight, previous.intervals.single().endMillis)
+        val history = reader.focusHistory(day, midnight + 30 * minute, zone)
+        assertEquals(15 * minute, history.totalMillis)
+        assertEquals(0L, history.unitemizedMillis)
+        assertEquals(listOf(midnight + 10 * minute, midnight), history.intervals.map { it.startMillis })
+        assertEquals(listOf(midnight + 20 * minute, midnight + 5 * minute), history.intervals.map { it.endMillis })
+        assertEquals(listOf("刑法", "刑法"), history.intervals.map { it.task })
+        prefs.edit().putLong("focus_day_ms_$day", 20 * minute).commit()
+        assertEquals(5 * minute, reader.focusHistory(day, midnight + 30 * minute, zone).unitemizedMillis)
+    }
+
     @Test fun lateCountdownCompletionDoesNotCountTimeAfterDeadline() {
         val context = RuntimeEnvironment.getApplication() as Context
         context.getSharedPreferences("lulu_study_focus", Context.MODE_PRIVATE).edit().clear().commit()
@@ -62,6 +92,10 @@ class SelfPrefaceHomeSummaryTest {
         timer.syncCountdownClock(start + 600_000L)
         assertEquals(120L, timer.todayFocusSeconds(start + 600_001L, zone))
         timer.clearSession()
-        assertEquals(120L, PomodoroCompanionStore.create(context).todayFocusSeconds(start + 600_002L, zone))
+        val restored = PomodoroCompanionStore.create(context)
+        assertEquals(120L, restored.todayFocusSeconds(start + 600_002L, zone))
+        val history = restored.focusHistory(LocalDate.of(2026, 11, 29), start + 600_002L, zone)
+        assertEquals(120_000L, history.totalMillis)
+        assertEquals(start + 120_000L, history.intervals.single().endMillis)
     }
 }
