@@ -89,9 +89,12 @@ internal object CharacterLearningLedger {
             row.optJSONObject("evidenceRevisions")?.keys()?.asSequence()?.none(excluded::contains) != false
 
     /** Topical, bounded reflection cues; unlike tool methods, these need no offered tool. */
-    @Synchronized fun decisionInteractionCues(characterId: String, query: String): String {
+    @Synchronized fun decisionInteractionCues(characterId: String, query: String): String =
+        interactionCues(characterId, query, activeRecords(characterId))
+
+    private fun interactionCues(characterId: String, query: String, records: List<JSONObject>): String {
         val text = query.lowercase().take(2500)
-        return activeRecords(characterId).asReversed().filter {
+        return records.asReversed().filter {
             it.optString("experienceType") == "interaction"
         }.map { item ->
             val terms = listOf("topic", "applicableWhen", "understanding")
@@ -108,7 +111,16 @@ internal object CharacterLearningLedger {
 
     /** A bounded projection of the original ledger for Decision's existing batch. */
     @Synchronized fun decisionMethodCues(characterId: String, offered: Set<String>): String =
-        activeRecords(characterId).asReversed().asSequence().filter {
+        methodCues(characterId, offered, activeRecords(characterId))
+
+    /** Both Decision projections share one source-validated working set; no stale cache. */
+    @Synchronized fun decisionCues(characterId: String, query: String, offered: Set<String>): Pair<String, String> {
+        val active = activeRecords(characterId)
+        return interactionCues(characterId, query, active) to methodCues(characterId, offered, active)
+    }
+
+    private fun methodCues(characterId: String, offered: Set<String>, records: List<JSONObject>): String =
+        records.asReversed().asSequence().filter {
             it.optString("tool") in offered && it.optString("methodImpression").isNotBlank()
         }.distinctBy { CharacterExperienceLearning.methodKey(it.optString("tool"), it.optString("operation")) }
             .take(4).joinToString("\n") { item ->
