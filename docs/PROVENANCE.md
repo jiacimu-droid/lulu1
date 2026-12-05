@@ -131,137 +131,62 @@
 
 # 代码与设计归属账本
 
-## 2026-10-26：独立表达路由与Jev原生多方向参考
-
-- 标签：ORIGINAL。`OptionalModelRolesSettings.kt`、`JevDirections.kt`、原网关/作用域选择、原ToolRouter与回执回流及测试，均依据主人“按职责选择模型、分别考虑多个方向”的要求独立实现，无新增第三方运行依赖。
-- Jev只读取 https://docs.typesafe.ai 的官方models、system-one、noul、quickstart、errors与list-models接口事实；未复制SDK、厂商提示词或安装外部skill。没有采用厂商示例中的程序概率阈值/路由/情绪认定，最终判断仍由原角色模型承担。
-- 新增世界、声音、记忆和评估候选仅列官方入口与工程取舍，未复制任何代码、权重、音色、训练集、论文图像或资产；后续实际迁入前须分别核验代码/模型/资产许可及设备表现。
-- 清单、成本与边界见 `docs/architecture/DIGITAL_LIFE_EXPANDED_ROADMAP.md` 和 `JEV_DIRECTIONS_GUIDE.md`。本地HTTP夹具/Android测试不能冒充真实Jev质量、手机自然度或云GPU测量。
-
-## 2026-10-26：数字生命清单第二批局部吸收
-
-- 原 Kotlin 模块上的独立实现，未复制外部代码、论文提示词、模型或资产，未新增依赖与付费模型轮次。
-- AI Town（MIT）`main` 快照 `8e05997f2409275669c8344b84a51692e83f3f33`，阅读 `ARCHITECTURE.md` 的世界输入校验、权威状态与结果记录职责；修正原 `DigitalWorldActivityStateStore` 失败动作过早结束现有活动的问题。来源：https://github.com/a16z-infra/ai-town/blob/8e05997f2409275669c8344b84a51692e83f3f33/ARCHITECTURE.md 。
-- ProMemAgent 原论文第4节的情境线索检索与后续判断分工，仅用于改进原 `CharacterMotiveState` 工作集及共享人物上下文。原有 `waitingFor/nextStep` 仍是本人所写计划，命中只表示检索相关，不证明条件满足或授权行动；不移植其持续感知、嵌入生成或训练流程。来源：https://arxiv.org/html/2610.27400v1 。
-- ReasoningBank（Apache-2.0）快照 `ed80611788292ea739f1effd31f16c53823b8a0d` 的 README 与 `WebArena/memory_management.py`，核对成功/失败经验与当前任务检索的分工。独立修复原 `CharacterLearningLedger` 条件检索遗漏与反复评分；未复制 Python 源码、任务评测、提示词、嵌入模型或模型推理文本。来源：https://github.com/google-research/reasoning-bank/tree/ed80611788292ea739f1effd31f16c53823b8a0d 。
-- 实际边界、取舍与回归见 `docs/architecture/DIGITAL_LIFE_RESEARCH_ADOPTION.md` 第二批记录。
-
-这份文件用于记录 `lulu1` 中每个重要模块的来源，避免把第三方代码误写成原创，也避免以后忘记某段实现从哪里来。
+精简版：只保留各批来源的日期与结论，未保留的细节见 git 历史。
 
 ## 判断标签
 
-| 标签 | 含义 | 处理方式 |
-|---|---|---|
-| `ORIGINAL` | 用户提出并由新项目独立设计、实现 | 可作为露露机原创模块维护 |
-| `THIRD_PARTY` | 明确来自第三方项目或库 | 保留许可证、署名和来源链接 |
-| `REWRITE` | 旧项目中存在类似功能，但新项目重新设计和实现 | 不复制旧实现，只参考需求与行为 |
-| `UNKNOWN` | 暂时无法确认来源 | 不进入正式源码，先调查 |
+| 标签 | 含义 |
+| --- | --- |
+| `ORIGINAL` | 本仓独立设计、实现 |
+| `THIRD_PARTY` | 来自第三方项目或库 |
+| `THIRD_PARTY_MODIFIED` | 基于第三方源码改编 |
+| `REWRITE` | 参考旧实现重新设计 |
+| `UNKNOWN` | 来源待确认 |
 
-## 当前已确认内容
+## 已确认内容
 
-| 内容 | 标签 | 归属与说明 |
-|---|---|---|
-| “露露机”产品名称与整体产品方向 | `ORIGINAL` | 由项目所有者提出 |
-| 手机桌面式 AI 伴侣体验 | `ORIGINAL` | 由项目所有者持续设计和迭代 |
-| 角色长期记忆、关系连续性、责任与承诺清单 | `ORIGINAL` | 由项目所有者提出的产品规则 |
-| 学习系统、番茄钟与抽卡激励机制 | `ORIGINAL` | 由项目所有者提出并持续调整规则 |
-| 主动来电、陪伴电话体验与角色主动联系规则 | `ORIGINAL` | 由项目所有者提出 |
-| 旧仓库中的 RikkaHub / OrangeChat 基础聊天骨架 | `THIRD_PARTY` | 不直接搬入新项目；旧仓库 README 已明确其继承关系 |
-| 旧仓库现有聊天、供应商、渲染及工具代码 | `UNKNOWN` / `THIRD_PARTY` | 需要逐文件确认来源；默认不复制 |
-| 旧仓库中后加的露露机功能 | `REWRITE` | 先提取需求、数据模型和交互规则，再在新项目独立实现 |
+- 「露露机」产品名称与整体产品方向：`ORIGINAL`
+- 手机桌面式 AI 伴侣体验：`ORIGINAL`
+- 角色长期记忆、关系连续性、责任与承诺清单：`ORIGINAL`
+- 主动来电、陪伴电话体验与主动联系规则：`ORIGINAL`
+- 旧仓库 RikkaHub / OrangeChat 基础聊天骨架：`THIRD_PARTY`，不直接搬入
+- 旧仓库聊天、供应商、渲染与工具代码：`UNKNOWN` / `THIRD_PARTY`，默认不复制
 
-## 考研模块迁移基准
-
-- 需求与行为基准仓库：`jiacimu-droid/lulu`
-- 基准分支：`master`
-- 本次核对的最新代码快照：`727d740985db5ff97f4936f51aee9725d11d645a`
-- 抽卡规则实现对应文件：`StudyRules.kt`，核对时 blob 为 `cb5b3c017f325ba57897ba8f89e8f9d6f185a3a2`
-- 番茄钟界面与配色对应文件：`StudyPage.kt`，核对时 blob 为 `c4764e510f44f8cd11a5b5eea882e781e2f6ccd6`
-- 迁移标签：`REWRITE`
-- 迁移方式：只参考最新行为与数据规则，在 Lulu1 中独立实现；不复制旧页面布局。
-
-### 当前抽卡规则
-
-- 蓝色画卷专属碎片：92.15%
-- 紫色：6%，其中抖音时长券 5%、剧场碎片 1%
-- 金色：1.5%，其中游戏畅玩券 1.2%、视频解锁卡 0.3%
-- 彩色番剧兑换券：0.35%
-- 连续 30 抽没有紫色、金色或彩色结果时，第 30 抽直接产生紫色结果。
-- 每套画卷需要 10 枚自己的专属碎片；已满后仍展示抽中结果，但不重复增加。
-
-### 明确排除的旧逻辑
-
-以下内容不得重新引入 Lulu1 的考研模块：
-
-- 独立“学习币”货币体系；`kudos` 在产品界面中统一称为夸夸值。
-- 盲盒及按 25 分钟发放盲盒的奖励。
-- 月光池、经典池或其他并行卡池。
-- 单独的保底抽入口或保底抽券；保底直接体现在普通抽卡结果中。
-- 万能普通、万能稀有、万能史诗等通用碎片。
-- 已经废弃的旧奖励兼容页面。
-
-### 当前番茄钟配色
-
-仅保留源仓库最新版本中的两套配色：
+## 番茂钟配色
 
 - `CLOUD`：云雾原版
 - `MIDNIGHT`：深夜墨蓝
+- 颜色值以代码中的 `focusPalette` 为准。
 
-颜色值以该快照的 `focusPalette` 为准，不能凭印象重新配色。
+## 各批来源记录
 
-## 新文件进入仓库前的检查
-
-任何从旧仓库迁入或参考后实现的文件，都要回答以下问题：
-
-1. 这个功能最初是谁提出的？
-2. 新文件是否复制了旧源码或只参考行为？
-3. 是否包含第三方代码、图片、字体、声音或模型资源？
-4. 对应许可证是否允许当前使用方式？
-5. 是否需要保留原作者版权声明？
-6. 本文件中是否已经登记？
-7. 读取的是源仓库最新版本，还是已经废弃的历史实现？
-
-## 迁移记录模板
-
-```text
-模块：
-目标路径：
-标签：ORIGINAL / THIRD_PARTY / REWRITE / UNKNOWN
-需求来源：
-代码来源：
-第三方许可证：
-迁移方式：直接使用 / 修改使用 / 独立重写
-验证人：
-日期：
-备注：
-```
+- 2026-11-30 Horon：组合条件、召回情境、自主进化，`ORIGINAL` 设计参考，未复制源码。
+- 2026-11-28 Live2D RAR 导入：libarchive-android v1.1.6（Apache-2.0）。
+- 2026-11-25 PhoneGo：导航图、重放与 Android 操作能力（MIT）。
+- 2026-11-25 PhoneGo / PhoneCLI：导航路径经验复用，`ORIGINAL`。
+- 2026-11-18 统一网页世界：新增 Kenney 美术图库，`THIRD_PARTY`（CC0）。
+- 2026-11-18 Mika：通用首次点击与独立屏定向触摸（Apache-2.0）。
+- 2026-11-17 后台静止页非消耗读取：`ORIGINAL`。
+- 2026-11-17 Kenney Tiny 统一风格游戏素材：`THIRD_PARTY`（CC0）。
+- 2026-11-12 Mika AppSwitch 窗口归属适配：`THIRD_PARTY_MODIFIED`。
+- 2026-11-12 Mika ScreenDiagnosis 页面诊断：`THIRD_PARTY_MODIFIED`。
+- 2026-11-12 Mika InterfaceDiff 语义匹配：`THIRD_PARTY_MODIFIED`。
+- 2026-11-12 Mika FrameMath 算法接入：`THIRD_PARTY_MODIFIED`。
+- 2026-11-12 Mika 后台屏操作算法移植：`THIRD_PARTY_MODIFIED`。
+- 2026-10-30 digital-life-core 融合第二批：`ORIGINAL`，未复制代码。
+- 2026-10-30 digital-life-core 主动唤醒与真相复核：`ORIGINAL`。
+- 2026-10-30 合作游戏沉浸场景与营地原画：`ORIGINAL`，ImageGen 原创插画。
+- 2026-10-26 独立表达路由与 Jev 多方向参考：`ORIGINAL`。
+- 2026-10-26 数字生命清单第二批局部吸收：`ORIGINAL`。
+- 2026-10-26 数字生命第三批 · 视觉证据时序：`ORIGINAL`。
+- 2026-10-26 数字生命研究清单机制对照：`ORIGINAL`。
+- 2026-10-25 AstrBot Agent 架构经验对照：仅参考思路。
+- 2026-10-22 ears 声学线索：`ORIGINAL`，未复制算法。
+- 2026-10-22 本地 Whisper Tiny / Base：whisper.cpp v1.9.4（MIT）。
+- 2026-10-17 小红书自主搜索与哄睡气声：`REWRITE`。
 
 ## 原则
 
-- 不因为“改了很多”就自动取得原代码的完整归属。
+- 不因“改了很多”就自动取得原代码的完整归属。
 - 产品需求、交互规则和用户自己的内容，可以作为新实现的依据。
-- 第三方代码能否迁入，由对应许可证决定，不由 README 的措辞决定。
 - 无法确认来源时，宁可重新实现，也不模糊处理。
-- 每次迁移前先读取源仓库当前默认分支的最新提交；历史代码只能作为历史资料，不得覆盖当前产品规则。
-
-## 2026-10-26：数字生命第三批 · 视觉证据时序
-
-- 目标路径：`Live2DCallVisionState.kt`、`Live2DFullscreenVideoCall.kt`、`LuluScreenAwareness.kt`及相应测试；标签：ORIGINAL。
-- 需求来源：主人要求按二十项研究清单筛选适合本仓的原则，改善真实感知、陪伴与行动依据。
-- 参考：ProV-Mem论文 https://arxiv.org/abs/2610.23998 （CC BY-NC-ND 4.0）。只借鉴视觉证据时序与职责分开的一般思想，独立修复本仓采集时间、授权代际与执行后权限检查；未复制第三方代码、提示词、文字段落、图像、数据或模型资源，无新增第三方依赖。
-- 未迁入论文触发策略、生成先验、相似性筛选、额外模型请求或论文效果结论。模型比较文档采用Google/MiniMax官方公开接口事实，结论明确为待实测的选型推断，不修改用户模型。
-
-## 2026-10-17：小红书自主搜索与哄睡气声
-
-- 目标路径：`XhsReadingEngine.kt`、`xhs-reader.js`、`LuluExternalMcp.kt`、自主学习衔接及 `VoicePerformance.kt`。
-- 标签：REWRITE；依据本仓现有实现及用户明确需求独立修订，未复制外部实现或引入第三方依赖。
-- 研究参考：xpzouying/xiaohongshu-mcp 当前 `xiaohongshu/search.go` 的真实网页搜索/状态读取；imoonkey/openweb 的 `src/sites/xiaohongshu/DOC.md` 搜索→详情流程；Android `WebView.getSettings()` 的 UI 线程校验；ElevenLabs 官方音频标签文档的 `[whispers]`。
-- 链接：https://github.com/xpzouying/xiaohongshu-mcp/blob/main/xiaohongshu/search.go 、https://github.com/imoonkey/openweb/blob/main/src/sites/xiaohongshu/DOC.md 、https://github.com/aosp-mirror/platform_frameworks_base/blob/main/core/java/android/webkit/WebView.java 、https://elevenlabs.io/docs/help-center/product/core-capabilities/text-to-speech/how-do-audio-tags-work-with-eleven-v3-and-v4 。
-- 验证边界：网页夹具、线程约束的 Android 工具整链路回归和 APK 构建分别验证；不以模拟页面通过冒充用户手机登录会话的实网验证，也不承诺操作系统后台持续渲染网页。
-
-## 2026-10-30：合作游戏沉浸场景与营地原画
-
-- 标签：ORIGINAL。全屏游戏场景、伙伴自主选择与回执适配，以及小岛蘑菇、蝴蝶、萤火和云影均在本仓独立实现，没有复制外部游戏代码或素材。
-- `app/src/main/res/drawable-nodpi/game_relic_camp.webp`：使用内置 ImageGen 生成的原创遗迹营地插画，经本地 WebP 压缩供 APK 离线使用；没有新增图片服务或运行时联网下载。不把静态插画当作可行走地图，活动对局仍按真实 RelicRun 绘制。
-- 生成提示：production background illustration for a cozy cooperative Android exploration game; ancient ruins expedition camp; polished atmospheric 16:9 landscape; warm campfire, canvas tent, traveling supplies, ancient mossy stone arch, faint turquoise runes, winding path and blue mist, moonlit mountains, pine silhouettes, ferns and fireflies; painterly premium indie adventure art; deep teal/slate and amber firelight; no people, text, logos or watermark.
-- 伙伴沿用已有游戏模型、本人上下文及本人音色配置。云语音只在游戏语音开启且现有总开关、个人开关和音量允许时合成，按现有服务计费；后台、关闭语音和离开场景会停止排队播放。

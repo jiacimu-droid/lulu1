@@ -1546,5 +1546,5 @@
 | `preview/world-core.js` | 112 | 0 |
 | `preview/world-joystick.js` | 25 | 0 |
 | `preview/worlds.css` | 72 | 0 |
-| `preview/worlds.html` | 22 | 0 |
+| `preview/worlds.html` | 21 | 0 |
 | `preview/worlds.js` | 178 | 0 |
