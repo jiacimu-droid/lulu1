@@ -18,6 +18,7 @@ object LegacyConversationMigration {
 
     internal fun migrateSavedState(context: Context): PreparedSnapshot? {
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (prefs.getBoolean(ChatRowStorage.MARKER, false)) return null
         val raw = prefs.getString(STATE_KEY, null) ?: return null
         val root = runCatching { JSONObject(raw) }.getOrNull() ?: return null
         val sourceConversations = root.optJSONArray("conversations") ?: return null

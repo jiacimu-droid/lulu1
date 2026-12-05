@@ -127,7 +127,12 @@ internal fun shouldApplyOwnerRelationshipRepair(
 }
 
 /** Retains the old class name while using persistent local storage. */
-class InMemoryLuluChatStore : LuluChatStore {
+class InMemoryLuluChatStore(private val incrementalStorage: Boolean = false) : LuluChatStore {
+    // Standalone legacy-format clients/tests may opt out; the app singleton
+    // always uses the row database. Keep the last committed immutable views
+    // for precise row diffs, not a second copy of the history payloads.
+    private var savedConversations: List<LuluConversation> = emptyList()
+    private var savedMessages: Map<String, List<LuluChatMessage>> = emptyMap()
     private val conversationState = MutableStateFlow<List<LuluConversation>>(emptyList())
     private val messageStates = java.util.concurrent.ConcurrentHashMap<String, MutableStateFlow<List<LuluChatMessage>>>()
     private var prefs: android.content.SharedPreferences? = null
@@ -152,7 +157,24 @@ class InMemoryLuluChatStore : LuluChatStore {
             appContext = application
             prefs = application.getSharedPreferences(CHAT_PREFS, Context.MODE_PRIVATE)
             unreadableChatSnapshot = false
-            val loaded = decode(prefs?.getString(CHAT_STATE, null), prepared)
+            val storage = checkNotNull(prefs)
+            val rowsReady = incrementalStorage && storage.getBoolean(ChatRowStorage.MARKER, false)
+            val loaded = if (rowsReady) {
+                try {
+                    ChatRowStorage.read(application, ::decodeConversation, ::decodeMessage)
+                } catch (error: Exception) {
+                    unreadableChatSnapshot = true
+                    android.util.Log.e("LuluChatStore", "聊天数据库读取失败，禁止覆盖", error)
+                    emptyList<LuluConversation>() to emptyMap()
+                }
+            } else decode(storage.getString(CHAT_STATE, null), prepared)
+            if (incrementalStorage && !rowsReady && !unreadableChatSnapshot) {
+                // Do not publish an empty/default store on migration failure.
+                ChatRowStorage.migrate(application, storage, loaded.first, loaded.second,
+                    ::encodeConversation, ::encodeMessage)
+            }
+            savedConversations = loaded.first
+            savedMessages = loaded.second
             conversationState.value = loaded.first
                 .map { conversation ->
                     val lastMessage = loaded.second[conversation.id]
@@ -187,12 +209,16 @@ class InMemoryLuluChatStore : LuluChatStore {
                 // the durable repair on the next initialization; never discard
                 // the only surviving archive or its original voice recording.
                 runCatching {
-                    prefs?.edit()?.putString(CHAT_STATE, encode(loaded.first, restored).toString())?.commit()
+                    if (incrementalStorage) persistLocked(durable = true, conversations = loaded.first, messages = restored)
+                    else prefs?.edit()?.putString(CHAT_STATE, encode(loaded.first, restored).toString())?.commit()
                 }
             }
             messageStates.clear()
             restored.forEach { (conversationId, messages) ->
                 messageStates[conversationId] = MutableStateFlow(messages)
+            }
+            if (incrementalStorage) loaded.first.forEach { conversation ->
+                messageStates.putIfAbsent(conversation.id, MutableStateFlow(emptyList()))
             }
         }
     }
@@ -1054,6 +1080,16 @@ class InMemoryLuluChatStore : LuluChatStore {
         messages: Map<String, List<LuluChatMessage>> = messageStates.mapValues { (_, state) -> state.value },
     ) {
         check(!unreadableChatSnapshot) { "聊天历史无法读取，已保护原始数据，禁止覆盖" }
+        if (incrementalStorage) {
+            val context = checkNotNull(appContext) { "聊天存储尚未初始化" }
+            val storage = checkNotNull(prefs)
+            check(storage.getBoolean(ChatRowStorage.MARKER, false)) { "聊天数据库迁移尚未完成" }
+            ChatRowStorage.update(context, storage, savedConversations, savedMessages, conversations, messages,
+                ::encodeConversation, ::encodeMessage)
+            savedConversations = conversations
+            savedMessages = messages
+            return
+        }
         val editor = prefs?.edit()?.putString(
             CHAT_STATE,
             encode(conversations, messages).toString(),
@@ -1483,7 +1519,7 @@ class CharacterWorldBookRuleStore {
 }
 
 object MigratedDomainStores {
-    val chat = InMemoryLuluChatStore()
+    val chat = InMemoryLuluChatStore(incrementalStorage = true)
     val characters = CharacterSettingsStore()
     val worldBookRules = CharacterWorldBookRuleStore()
 

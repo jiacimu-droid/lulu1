@@ -170,7 +170,7 @@ internal object LuluSystemWidgetRuntime {
     private val listener = SharedPreferences.OnSharedPreferenceChangeListener { pref, key ->
         val app = application ?: return@OnSharedPreferenceChangeListener
         if (pref == prefs(app, CHAT)) chatDirty = true
-        if (key == null || key == "state_v1" || key == "states_v1" || key == "posts_v1" ||
+        if (key == null || key == "state_v1" || key == com.jiacimu.lulu.data.ChatRowStorage.REVISION || key == "states_v1" || key == "posts_v1" ||
             pref == prefs(app, FOCUS) || pref == prefs(app, TODO) || pref == prefs(app, LEGACY_TODO)) {
             handler.removeCallbacks(refresh)
             handler.postDelayed(refresh, 350L)
@@ -294,7 +294,10 @@ internal object LuluSystemWidgetRuntime {
         if (needsRole && chatDirty) {
             chatDirty = false
             chatProjection = SystemWidgetProjection.liveChats()
-                ?: SystemWidgetProjection.chats(prefs(context, CHAT).getString("state_v1", null))
+                ?: SystemWidgetProjection.chats(
+                    if (com.jiacimu.lulu.data.ChatRowStorage.enabled(context))
+                        runCatching { com.jiacimu.lulu.data.ChatRowStorage.widgetRoot(context).toString() }.getOrNull()
+                    else prefs(context, CHAT).getString("state_v1", null))
         }
         val presence by lazy { prefs(context, PRESENCE).getString("states_v1", null) }
         val moments by lazy { prefs(context, MOMENTS).getString("posts_v1", null) }

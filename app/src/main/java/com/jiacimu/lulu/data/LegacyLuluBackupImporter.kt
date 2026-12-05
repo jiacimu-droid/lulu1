@@ -110,10 +110,13 @@ object LegacyLuluBackupImporter {
             if (rows.isEmpty()) return ChatImportResult()
 
             val prefs = context.getSharedPreferences("lulu_chat_store", Context.MODE_PRIVATE)
-            val current = runCatching { JSONObject(prefs.getString("state_v1", null).orEmpty()) }
-                .getOrElse { JSONObject() }
+            val rowStorage = ChatRowStorage.enabled(context)
+            val current = if (rowStorage) ChatRowStorage.importIndex(context)
+                else runCatching { JSONObject(prefs.getString("state_v1", null).orEmpty()) }
+                    .getOrElse { JSONObject() }
             val conversations = current.optJSONArray("conversations") ?: JSONArray()
             val messagesRoot = current.optJSONObject("messages") ?: JSONObject()
+            val firstNew = conversations.length()
             val usedIds = buildSet {
                 for (index in 0 until conversations.length()) {
                     conversations.optJSONObject(index)
@@ -163,7 +166,8 @@ object LegacyLuluBackupImporter {
                 importedMessages += row.messages.size
             }
 
-            check(
+            if (rowStorage) ChatRowStorage.appendImported(context, conversations, firstNew, messagesRoot)
+            else check(
                 prefs.edit().putString(
                     "state_v1",
                     JSONObject()
