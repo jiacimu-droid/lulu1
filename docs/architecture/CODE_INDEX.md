@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`d1f6955fd3a45883880c55748098633955e5a6e9`
+- 基准提交：`42b7b80662092d22ee0ccdf13047278d11a954ac`
 - 分支：`game`
-- 已索引文件：1533
-- 已索引代码/文本行：343832
-- 已发现符号：5252
+- 已索引文件：1536
+- 已索引代码/文本行：344279
+- 已发现符号：5258
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -12,8 +12,9 @@
 | `app/src/main/AndroidManifest.xml` | 316 | 0 |
 | `app/src/main/assets/live2d/bootstrap.js` | 33 | 0 |
 | `app/src/main/assets/live2d/stage.html` | 17 | 0 |
-| `app/src/main/assets/wander/index.html` | 115 | 0 |
+| `app/src/main/assets/wander/index.html` | 139 | 0 |
 | `app/src/main/assets/wander/lab.html` | 8 | 0 |
+| `app/src/main/assets/wander/wandering.css` | 95 | 0 |
 | `app/src/main/cpp/cubism_native_probe.cpp` | 33 | 0 |
 | `app/src/main/cpp/whisper_jni.cpp` | 94 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/AutomaticVoiceForeground.kt` | 67 | 0 |
@@ -732,7 +733,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt` | 964 | 32 |
 | `app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt` | 1129 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/games/LuluGamesAppV2.kt` | 933 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/games/PrivateWanderActivity.java` | 237 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/games/PrivateWanderActivity.java` | 238 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicActorPlay.kt` | 531 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicArsenal.kt` | 103 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicCampBackdrop.kt` | 35 | 0 |
@@ -779,7 +780,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/WanderAssetLab.kt` | 136 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/games/WanderModelExport.java` | 117 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/WanderPackStore.java` | 171 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt` | 576 | 10 |
+| `app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt` | 600 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/games/WorldFollowPath.kt` | 56 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt` | 304 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/games/YachtMatchSnapshot.kt` | 95 | 3 |
