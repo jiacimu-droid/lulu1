@@ -4,6 +4,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.currentCoroutineContext
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
 
 /** Actual request/delivery leases shared by manual replies, online workers and social tools. */
 object ChatGenerationActivity {
@@ -15,9 +24,56 @@ object ChatGenerationActivity {
         val awaitingModel: Boolean = true,
         // UI-only age of this real request/decision lease; not a response deadline.
         val startedAtMillis: Long = System.currentTimeMillis(),
+        val phaseLabel: String = "本地资料准备",
+        val phaseStartedAt: Long = android.os.SystemClock.elapsedRealtime(),
+        val handedOff: Boolean = false,
+        val phaseRevision: Long = 0L,
     )
     private val mutable = MutableStateFlow<Map<String, Activity>>(emptyMap())
     val activities = mutable.asStateFlow()
+    private val diagnostics = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private class LeaseContext(val id: String) : AbstractCoroutineContextElement(Key) {
+        companion object Key : CoroutineContext.Key<LeaseContext>
+    }
+    internal const val STALL_NOTICE_MILLIS = 45_000L
+    internal fun stalled(a: Activity, now: Long): Boolean =
+        now - a.phaseStartedAt >= STALL_NOTICE_MILLIS
+
+    internal suspend fun markCurrentPhase(label: String, handedOff: Boolean = false) {
+        currentCoroutineContext()[LeaseContext]?.id?.let { markPhase(it, label, handedOff) }
+    }
+    fun markPhase(id: String, label: String, handedOff: Boolean = false) {
+        mutable.update { current ->
+            val old = current[id] ?: return@update current
+            current + (id to old.copy(awaitingModel = true, phaseLabel = label,
+                phaseStartedAt = android.os.SystemClock.elapsedRealtime(),
+                handedOff = handedOff, phaseRevision = old.phaseRevision + 1))
+        }
+    }
+    private fun monitor(id: String) {
+        diagnostics.launch {
+            var reportedRevision = -1L
+            while (true) {
+                delay(5_000L)
+                val a = mutable.value[id] ?: break
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (!stalled(a, now) || a.phaseRevision == reportedRevision) continue
+                reportedRevision = a.phaseRevision
+                val stage = a.phaseLabel
+                val status = when {
+                    !a.awaitingModel -> "模型已返回；正在处理动作或保存结果"
+                    a.handedOff -> "已交给网络层；尚未完成，不代表服务商已收到或扣费"
+                    else -> "尚未进入主模型网络交接；检查本地准备、Decision 或排队"
+                }
+                runCatching {
+                    LuluRepositories.performance.recordError(
+                        source = "感知与回复", title = "任务长时间未完成 · $stage",
+                        message = "角色ID=${a.characterId}；阶段=$stage；$status；任务=$id。仅报告实际等待，未自动重发。",
+                        durationMillis = now - a.phaseStartedAt)
+                }.onFailure { android.util.Log.e("ChatGenerationActivity", "Failed to persist stall report", it) }
+            }
+        }
+    }
 
     fun begin(
         characterId: String, conversationIds: Set<String>,
@@ -28,6 +84,7 @@ object ChatGenerationActivity {
             it + (id to Activity(characterId, conversationIds,
                 awaitingModel = awaitingModel))
         }
+        monitor(id)
         return id
     }
     fun isRunning(conversationId: String) = mutable.value.values.any { conversationId in it.conversationIds }
@@ -39,7 +96,8 @@ object ChatGenerationActivity {
         mutable.value.values.any { it.characterId == characterId }
     fun markModelCompleted(id: String) {
         mutable.update { current ->
-            current[id]?.let { current + (id to it.copy(awaitingModel = false)) } ?: current
+            current[id]?.let { current + (id to it.copy(awaitingModel = false, phaseLabel = "处理动作与保存结果",
+                phaseStartedAt = android.os.SystemClock.elapsedRealtime(), phaseRevision = it.phaseRevision + 1)) } ?: current
         }
     }
     fun end(id: String) {
@@ -61,11 +119,11 @@ object ChatGenerationActivity {
         block: suspend (String) -> T,
     ): T {
         val id = begin(characterId, conversationIds, awaitingModel)
-        return try { block(id) } finally { end(id) }
+        return try { withContext(LeaseContext(id)) { block(id) } } finally { end(id) }
     }
 
     suspend fun <T> during(characterId: String, conversationIds: Set<String>, block: suspend () -> T): T {
         val id = begin(characterId, conversationIds)
-        return try { block() } finally { end(id) }
+        return try { withContext(LeaseContext(id)) { block() } } finally { end(id) }
     }
 }

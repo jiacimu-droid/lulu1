@@ -728,8 +728,10 @@ fun QqStyleChatDetailScreen(
                                     Text(groupChat?.let { "${it.name}（${it.members.size + 1}）" } ?: chatNickname,
                                         modifier = Modifier.weight(1f, fill = false), fontWeight = FontWeight.SemiBold, fontSize = 17.sp,
                                         color = QqInk, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                                    chatWorkHeaderLabel(showTypingIndicator, activeFollowThrough,
-                                        checkingPhone, waitingForInterfaceResult)
+                                    (activeRoleWork.firstOrNull { it.awaitingModel }?.phaseLabel
+                                        ?.takeIf { waitingForInterfaceResult && it.isNotBlank() }
+                                        ?: chatWorkHeaderLabel(showTypingIndicator, activeFollowThrough,
+                                            checkingPhone, waitingForInterfaceResult))
                                         ?.let { label ->
                                             Text(label, modifier = Modifier.padding(start = 5.dp),
                                                 color = if (showTypingIndicator && !checkingPhone && !waitingForInterfaceResult) Color.Black else QqMuted,
