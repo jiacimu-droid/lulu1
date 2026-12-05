@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T04:26:25.086572+00:00",
-  "commit": "11fd4120faa2c964ec47bdb8c2997d338a423534",
+  "generatedAt": "2026-12-05T04:43:01.245986+00:00",
+  "commit": "d309531fc1a2d246aed27a2201794a7d393a065c",
   "branch": "main",
-  "sourceFingerprint": "3ddaf5954597d65a667592d338974c0af24a66235013ed6c0fc546094611da6c",
+  "sourceFingerprint": "4484449dd1661bb51b72d6d233932fddb704096fc464383fe843665ed8290eeb",
   "summary": {
-    "files": 1553,
-    "lines": 348022,
-    "symbols": 5278
+    "files": 1554,
+    "lines": 348065,
+    "symbols": 5279
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -5217,7 +5217,7 @@
     "MigratedChatHubScreenV2": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/MigratedChatHubScreenV2.kt",
-        "line": 82
+        "line": 86
       }
     ],
     "LuluRepositories": [
@@ -24154,6 +24154,12 @@
         "line": 5
       }
     ],
+    "ChatHubStartupNavigationTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/ChatHubStartupNavigationTest.kt",
+        "line": 6
+      }
+    ],
     "ChatPresencePresentationTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ChatPresencePresentationTest.kt",
@@ -32645,12 +32651,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/MigratedChatHubScreenV2.kt",
-      "lines": 631,
-      "sha256": "b3210e814e81dd1664b082460b97263ec535d9aed7046cbaa168af03fa54b6a9",
+      "lines": 659,
+      "sha256": "c08b2b659451147a9cac610a786a3a7d499c8d2078550156bb0cc8a4d6360f31",
       "symbols": [
         {
           "name": "MigratedChatHubScreenV2",
-          "line": 82
+          "line": 86
         }
       ]
     },
@@ -52983,6 +52989,17 @@
         {
           "name": "ChatErrorNoticeTest",
           "line": 5
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/ChatHubStartupNavigationTest.kt",
+      "lines": 15,
+      "sha256": "f1bf30083f8c3c787b72c6cac8931245febfc1ad287be8fa6bdf09497032e960",
+      "symbols": [
+        {
+          "name": "ChatHubStartupNavigationTest",
+          "line": 6
         }
       ]
     },

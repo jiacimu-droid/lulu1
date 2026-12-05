@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`11fd4120faa2c964ec47bdb8c2997d338a423534`
+- 基准提交：`d309531fc1a2d246aed27a2201794a7d393a065c`
 - 分支：`main`
-- 已索引文件：1553
-- 已索引代码/文本行：348022
-- 已发现符号：5278
+- 已索引文件：1554
+- 已索引代码/文本行：348065
+- 已发现符号：5279
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -184,7 +184,7 @@
 | `app/src/main/java/com/jiacimu/lulu/MeetingTopBarControls.kt` | 228 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/MeetingVoicePlayback.kt` | 198 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/MemoryManagementComponents.kt` | 585 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/MigratedChatHubScreenV2.kt` | 631 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/MigratedChatHubScreenV2.kt` | 659 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/MigratedChatTopBarCompat.kt` | 39 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/MigratedFeatureScreens.kt` | 261 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/MigrationActivity.kt` | 342 | 1 |
@@ -973,6 +973,7 @@
 | `app/src/test/java/com/jiacimu/lulu/CallTimeFactsTest.kt` | 71 | 5 |
 | `app/src/test/java/com/jiacimu/lulu/CallTimedHangupTimingTest.kt` | 40 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ChatErrorNoticeTest.kt` | 78 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/ChatHubStartupNavigationTest.kt` | 15 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ChatPresencePresentationTest.kt` | 58 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ChatReceiptRunsTest.kt` | 98 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ChatReplyTurnActionsTest.kt` | 45 | 1 |
