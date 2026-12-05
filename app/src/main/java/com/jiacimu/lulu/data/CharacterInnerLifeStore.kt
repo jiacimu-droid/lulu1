@@ -1790,6 +1790,7 @@ object CharacterInnerLifeStore {
         // Some scene adapters have stable legacy step IDs that do not use
         // "$executionRequestId:step:N". Save those exact executor identities.
         executionStepRequestIds: List<String> = emptyList(),
+        historyTurnId: String = "",
     ) {
         if (prefs == null || characterId.isBlank() || decisionId.isBlank()) return
         if (selectedAction == "silent" && reason.isBlank()) return
@@ -1825,6 +1826,7 @@ object CharacterInnerLifeStore {
             .put("causalEvidenceId", causalEvidenceId.trim().take(220))
             .put("causalEvidenceRevision", sourceRevision)
             .put("executionRequestId", executionRequestId.trim().take(180))
+            .put("historyTurnId", historyTurnId.ifBlank { executionRequestId }.trim().take(180))
             .put("executionStepCount", executionStepCount.coerceIn(0, 24))
             .put("executionHasPrimary", executionHasPrimary)
             .put("executionStepRequestIds", JSONArray().apply {

@@ -64,6 +64,7 @@ data class CompanionPresenceState(
     val momentReflection: String = "",
     /** True only when gesture comes from an actually completed executor action. */
     val gestureVerified: Boolean = false,
+    val historyTurnId: String = "",
 )
 
 data class CompanionPresenceMessageAnchor(
@@ -385,6 +386,7 @@ object CompanionPresenceStore {
         innerThoughtFingerprint: String? = null,
         momentReflection: String? = null,
         gestureVerified: Boolean = false,
+        historyTurnId: String = "",
     ) {
         if (characterId.isBlank()) return
         val previous = mutableStates.value[characterId]
@@ -420,6 +422,7 @@ object CompanionPresenceStore {
             lastPerceptionAt = if (source.contains("感知")) now else previous?.lastPerceptionAt,
             lastPerceptionNote = if (source.contains("感知")) "最近已更新" else previous?.lastPerceptionNote.orEmpty(),
             provenanceId = provenanceId,
+            historyTurnId = historyTurnId,
             // It is never valid for yesterday's hesitation to become this turn's
             // private thought just because the newest model omitted the field.
             // Keep each authored idea intact. Truncating the joined projection
@@ -698,6 +701,7 @@ private fun CompanionPresenceState.toJson(): JSONObject = JSONObject().apply {
     put("lastPerceptionAt", lastPerceptionAt?.toString().orEmpty())
     put("lastPerceptionNote", lastPerceptionNote)
     put("provenanceId", provenanceId)
+    put("historyTurnId", historyTurnId)
     put("showInHistory", showInHistory)
     put("innerThoughtFingerprint", innerThoughtFingerprint)
     put("momentReflection", momentReflection)
@@ -718,6 +722,7 @@ private fun JSONObject.toPresenceState(fallbackCharacterId: String): CompanionPr
         lastPerceptionAt = optString("lastPerceptionAt").takeIf(String::isNotBlank)?.let { runCatching { Instant.parse(it) }.getOrNull() },
         lastPerceptionNote = optString("lastPerceptionNote"),
         provenanceId = optString("provenanceId"),
+        historyTurnId = optString("historyTurnId"),
         showInHistory = optBoolean("showInHistory", true),
         innerThoughtFingerprint = optString("innerThoughtFingerprint"),
         momentReflection = optString("momentReflection"),
