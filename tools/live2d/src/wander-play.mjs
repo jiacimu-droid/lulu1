@@ -2,6 +2,7 @@ import {mallLayout,inMall,MALL,MALL_NAME} from '../../wander/mall.mjs';
 import {atlasPlaces,mountRouteAtlas} from '../../wander/route-atlas.mjs';
 import {mountNeighborhood} from '../../wander/neighborhood-ui.mjs';
 import {riverBenchLayout} from '../../wander/river-bench.mjs';
+import {WEATHER_KEY,readWeather,weatherLabel} from '../../wander/street-weather.mjs';
 import {riverJogLayout,mountRiverJog} from '../../wander/river-jog.mjs';
 import {mountRiverBench} from '../../wander/river-bench-ui.mjs';
 import {southLaneLoop,SOUTH_LANE_WALK} from '../../wander/south-lane-loop.mjs';
@@ -78,6 +79,8 @@ const storyKey='wander-pocket-letter-v1';
 let save={};try{save=JSON.parse(localStorage.getItem(storyKey)||'{}')||{};}catch{}
 let actor='player',running=false,lighting='amber';
 try{lighting=savedLight(localStorage.getItem(lightKey));}catch{}
+let streetWeather='dry';
+try{streetWeather=readWeather(localStorage.getItem(WEATHER_KEY));}catch{}
 const config=await fetch(base+'manifest.json').then(r=>{
  if(!r.ok)throw new Error('没有找到资源包');
  return r.json();
@@ -135,7 +138,7 @@ if(config)try{
  const checkpointKey='wander-standing-checkpoint-v1';
  let savedCheckpoint=null,lastCheckpoint='',lastCheckpointProbe=0;
  try{lastCheckpoint=localStorage.getItem(checkpointKey)||'';savedCheckpoint=JSON.parse(lastCheckpoint||'null');}catch{}
- const runtime=await mountWander({THREE,canvas,loader,lightProfile:lighting,lanternStage:lastStage,arcadeUnlocked:eastRecord.done,savedCheckpoint,manifest:{...config,layout:relayLayout(orienteerLayout(photoLayout(config.layout,photo),course),parcelPlan)},
+ const runtime=await mountWander({THREE,canvas,loader,lightProfile:lighting,weatherProfile:streetWeather,lanternStage:lastStage,arcadeUnlocked:eastRecord.done,savedCheckpoint,manifest:{...config,layout:relayLayout(orienteerLayout(photoLayout(config.layout,photo),course),parcelPlan)},
   onError:({id,error})=>{$('#fault').hidden=false;$('#fault').textContent=id+'：'+error;},
   onViewState:state=>{viewState=state;handleViewState?.(state);},
   onEvent:e=>{
@@ -1295,6 +1298,21 @@ if(config)try{
   try{localStorage.setItem(lightKey,set);}catch{}
  };
  showLight();
+ const weatherButton=document.createElement('button');
+ weatherButton.type='button';weatherButton.id='streetWeather';lightButton.after(weatherButton);
+ const paintWeather=()=>{
+  weatherButton.textContent='天气：'+weatherLabel(streetWeather);
+  weatherButton.setAttribute('aria-pressed',String(streetWeather==='drizzle'));
+ };
+ paintWeather();
+ weatherButton.onclick=()=>{
+  if(document.hidden||viewState!=='ready'||!runtime.status().ready)return;
+  const next=streetWeather==='drizzle'?'dry':'drizzle';
+  try{localStorage.setItem(WEATHER_KEY,next);}catch{roleNotice('天气没存住，保持原来的天气。');return;}
+  if(runtime.selectWeather(next)){
+   streetWeather=next;paintWeather();roleNotice(next==='drizzle'?'街上下起了小雨。':'雨停了。');
+  }
+ };
 
  const routes=$('#routes'),toggle=$('#routesToggle');
  const routeToast=$('#routeToast'),routeText=$('#routeText'),cancelRoute=$('#cancelRoute');
@@ -2034,6 +2052,9 @@ if(config)try{
   lostUI?.refresh({chapter:part?.index,ticket:metroRecord.done,visible:ordinaryStreet&&
    !document.querySelector('dialog[open]')&&!$('#chrome').classList.contains('clean')});
   if(lostUI?.goal()&&insideLost(snap.player))metroProof.hidden=true;
+  const weatherState=runtime.weatherStatus();
+  document.body.dataset.streetWeather=weatherState.mode;
+  document.body.dataset.streetRain=weatherState.count?'falling':weatherState.inside?'sheltered':'none';
   const optionalGoal=riverJogUI?.goal()??lostUI?.goal()??rehearsalUI?.goal()??swatchUI?.goal()??mealUI?.goal()??giftUI?.goal()??shopUI?.goal()??recordUI?.goal()??bedroomUI?.goal()??theatreUI.goal()??meetupUI?.goal()??streetUI?.goal()??houseUI?.goal();
   if(atMall)$('#goal').textContent=MALL_NAME+' · 衣饰、饰品、家居';
   else if(optionalGoal)$('#goal').textContent=optionalGoal;
