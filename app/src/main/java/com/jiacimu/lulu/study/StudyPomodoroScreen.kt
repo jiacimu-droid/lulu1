@@ -153,17 +153,38 @@ internal fun StudyPomodoroScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.background),
             )
         },
+        bottomBar = {
+            Surface(color = colors.background) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding()
+                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (notice.isNotBlank()) {
+                        Text(notice, color = if (noticeError) colors.overdue else colors.sageDeep, fontSize = 12.sp)
+                    }
+                    Button(onClick = ::startPomodoro, modifier = Modifier.fillMaxWidth().height(54.dp),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.sageDeep, contentColor = colors.paperBright)) {
+                        Icon(Icons.Outlined.PlayArrow, null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (mode == PomodoroTimerMode.Countdown) "开始倒计时" else "开始正计时",
+                            fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        },
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item {
                 Surface(shape = RoundedCornerShape(26.dp), color = colors.paper,
                     border = BorderStroke(1.dp, colors.outline)) {
                     Column(Modifier.fillMaxWidth().background(Brush.linearGradient(
-                        listOf(colors.paper, colors.sageLight))).padding(20.dp),
+                        listOf(colors.paper, colors.sageLight))).padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("自序 · 专注时光", color = colors.sageDeep, fontSize = 12.sp,
@@ -179,7 +200,7 @@ internal fun StudyPomodoroScreen(
             item {
                 Surface(color = colors.paperBright, shape = RoundedCornerShape(22.dp),
                     border = BorderStroke(1.dp, colors.outline)) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Text("这一轮的学习任务", fontWeight = FontWeight.SemiBold, color = colors.ink)
                         OutlinedTextField(
                             value = task,
@@ -241,19 +262,6 @@ internal fun StudyPomodoroScreen(
                         }
                     }
                 }
-            }
-            item {
-                Button(onClick = ::startPomodoro, modifier = Modifier.fillMaxWidth().height(54.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.sageDeep, contentColor = colors.paperBright)) {
-                    Icon(Icons.Outlined.PlayArrow, null)
-                    Spacer(Modifier.width(6.dp))
-                    Text(if (mode == PomodoroTimerMode.Countdown) "开始倒计时" else "开始正计时",
-                        fontWeight = FontWeight.Bold)
-                }
-            }
-            if (notice.isNotBlank()) item {
-                Text(notice, color = if (noticeError) colors.overdue else colors.sageDeep, fontSize = 12.sp)
             }
         }
     }
