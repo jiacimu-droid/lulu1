@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`9cb6854294a90323db3b39cbf360179dd38719f2`
+- 基准提交：`6e6aa44b6bb1d6caf07d80238baa5235506918af`
 - 分支：`game`
 - 已索引文件：1537
-- 已索引代码/文本行：344236
-- 已发现符号：5263
+- 已索引代码/文本行：344383
+- 已发现符号：5265
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -12,9 +12,9 @@
 | `app/src/main/AndroidManifest.xml` | 316 | 0 |
 | `app/src/main/assets/live2d/bootstrap.js` | 33 | 0 |
 | `app/src/main/assets/live2d/stage.html` | 17 | 0 |
-| `app/src/main/assets/wander/index.html` | 139 | 0 |
+| `app/src/main/assets/wander/index.html` | 136 | 0 |
 | `app/src/main/assets/wander/lab.html` | 8 | 0 |
-| `app/src/main/assets/wander/wandering.css` | 95 | 0 |
+| `app/src/main/assets/wander/wandering.css` | 148 | 0 |
 | `app/src/main/cpp/cubism_native_probe.cpp` | 33 | 0 |
 | `app/src/main/cpp/whisper_jni.cpp` | 94 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/AutomaticVoiceForeground.kt` | 67 | 0 |

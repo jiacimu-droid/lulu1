@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T05:02:54.800381+00:00",
-  "commit": "9cb6854294a90323db3b39cbf360179dd38719f2",
+  "generatedAt": "2026-12-05T05:14:33.073652+00:00",
+  "commit": "6e6aa44b6bb1d6caf07d80238baa5235506918af",
   "branch": "game",
-  "sourceFingerprint": "5ddaeabb5570cf529742f9dd02e58ce95a24e321a6a27e9d101aadfdfaf7ea41",
+  "sourceFingerprint": "b92b9c6faf27b2fe8609842916c02391a72ed2ebc2cdf2bbbcc4ad5e25b25a86",
   "summary": {
     "files": 1537,
-    "lines": 344236,
-    "symbols": 5263
+    "lines": 344383,
+    "symbols": 5265
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -29147,7 +29147,7 @@
     {
       "path": "app/src/main/AndroidManifest.xml",
       "lines": 316,
-      "sha256": "c7531d0f9279294a91088056af55b58cbd714a16b2078424546d5fdc7801ad87",
+      "sha256": "a91a36643270af75942015251e2a60282509cb1cc3e610d52073422a8f2ada64",
       "symbols": []
     },
     {
@@ -29164,8 +29164,8 @@
     },
     {
       "path": "app/src/main/assets/wander/index.html",
-      "lines": 139,
-      "sha256": "cc436d4a7079f6806c4acfe706b56942cd7c53b356551ed1bae6e313614e8c61",
+      "lines": 136,
+      "sha256": "2af901313e9638d347895426bce50512afdf8636bf32fa49991c81f21d61a851",
       "symbols": []
     },
     {
@@ -29176,8 +29176,8 @@
     },
     {
       "path": "app/src/main/assets/wander/wandering.css",
-      "lines": 95,
-      "sha256": "e3cb6f96df763b8aad3a015d3d00658aaa3630e19f6f899b6d473e5bcf529c27",
+      "lines": 148,
+      "sha256": "d7fedb41c37dfc4b82da487ce35045ce15051093d3d2b8469bf4d2e8a5d72343",
       "symbols": []
     },
     {
