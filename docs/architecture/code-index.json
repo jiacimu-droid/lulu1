@@ -2435,7 +2435,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 103
+        "line": 113
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AndroidEnvironmentPerception.kt",
@@ -4369,7 +4369,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 106
+        "line": 116
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AndroidEnvironmentPerception.kt",
@@ -8059,7 +8059,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-        "line": 62
+        "line": 79
       }
     ],
     "personaReminder": [
@@ -8295,37 +8295,37 @@
     "availableConfigurations": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 110
+        "line": 120
       }
     ],
     "configurationId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 118
+        "line": 128
       }
     ],
     "setConfigurationId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 121
+        "line": 131
       }
     ],
     "intuitiveMemoryHints": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 175
+        "line": 185
       }
     ],
     "motiveContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 185
+        "line": 195
       }
     ],
     "recordFailure": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 591
+        "line": 608
       }
     ],
     "VisionModelService": [
@@ -12367,7 +12367,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-        "line": 360
+        "line": 377
       }
     ],
     "DigitalFurnitureKind": [
@@ -24259,7 +24259,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-        "line": 316
+        "line": 333
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousActionTraceTest.kt",
@@ -35356,40 +35356,40 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-      "lines": 764,
-      "sha256": "c2a3a6cdc899fd084f300f721b8e54614e4271112846442a1e3ce4896777b3c5",
+      "lines": 786,
+      "sha256": "7e13c9fae13fac1938fa59e9368f3f5fe3dbf38efd04b0696cf18e3d6c478e54",
       "symbols": [
         {
           "name": "enabled",
-          "line": 103
+          "line": 113
         },
         {
           "name": "setEnabled",
-          "line": 106
+          "line": 116
         },
         {
           "name": "availableConfigurations",
-          "line": 110
+          "line": 120
         },
         {
           "name": "configurationId",
-          "line": 118
+          "line": 128
         },
         {
           "name": "setConfigurationId",
-          "line": 121
+          "line": 131
         },
         {
           "name": "intuitiveMemoryHints",
-          "line": 175
-        },
-        {
-          "name": "motiveContext",
           "line": 185
         },
         {
+          "name": "motiveContext",
+          "line": 195
+        },
+        {
           "name": "recordFailure",
-          "line": 591
+          "line": 608
         }
       ]
     },
@@ -54353,8 +54353,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-      "lines": 521,
-      "sha256": "1ea3ffd85c67f35c60770c0f9625563b3bb8c0e32b9755c5e9d8369420af3486",
+      "lines": 538,
+      "sha256": "eb5c92d82df4e6ad7df80d725748024bb55f9902b68af1fa95f8ed1ffd6a364c",
       "symbols": [
         {
           "name": "GeminiToolDecisionTest",
@@ -54362,15 +54362,15 @@
         },
         {
           "name": "user",
-          "line": 62
+          "line": 79
         },
         {
           "name": "event",
-          "line": 316
+          "line": 333
         },
         {
           "name": "names",
-          "line": 360
+          "line": 377
         }
       ]
     },
