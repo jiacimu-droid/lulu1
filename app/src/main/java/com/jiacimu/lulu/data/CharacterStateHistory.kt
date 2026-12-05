@@ -43,8 +43,9 @@ internal object CharacterStateHistory {
         // than building hundreds of cards and throwing them away afterward.
         val visibleHistory = if (maxEntries == Int.MAX_VALUE) history else history
             .asSequence().filter { inWindow(it.updatedAt) }
+            .filter { !heartVoiceOnly || (it.showInHistory && it.innerThought.isNotBlank()) }
             .sortedByDescending { it.updatedAt }
-            .let { candidates -> if (heartVoiceOnly) candidates else candidates.take(maxEntries.coerceAtLeast(1) * 3) }.toList()
+            .take(maxEntries.coerceAtLeast(1) * 3).toList()
         val visibleDecisions = if (maxEntries == Int.MAX_VALUE) decisions else decisions
             .asSequence().filter { inWindow(it.at) }
             .sortedByDescending { it.at }
