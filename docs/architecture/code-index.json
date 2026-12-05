@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T06:11:27.925660+00:00",
-  "commit": "ae3b4156701fd743ca318ea3755ed6143346225b",
+  "generatedAt": "2026-12-05T07:39:42.415690+00:00",
+  "commit": "e64197723a935d2823e803e5a5f6325587374611",
   "branch": "main",
-  "sourceFingerprint": "872c1c399fbb8cf8bd6fecb5d42bb12c1069f6142d98387d879ab678727acd34",
+  "sourceFingerprint": "bacb1d9054e215551afb04f799bc98038dce219e16f44c332e2d6548b8f1631c",
   "summary": {
     "files": 1556,
-    "lines": 348706,
+    "lines": 348815,
     "symbols": 5295
   },
   "symbolIndex": {
@@ -1897,11 +1897,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 52
+        "line": 58
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 85
+        "line": 91
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
@@ -4461,7 +4461,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 38
+        "line": 44
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseChapterSummaryV5.kt",
@@ -33029,20 +33029,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-      "lines": 326,
-      "sha256": "3b50e1f9f4e9f4eb84594c6b5b541dd3f697b84c4fd64ed12837e8e577e34e84",
+      "lines": 435,
+      "sha256": "e8ae9992e76d42a9e936946013d09464471e7ff6b21748cbf772692319647a3f",
       "symbols": [
         {
           "name": "load",
-          "line": 38
+          "line": 44
         },
         {
           "name": "save",
-          "line": 52
+          "line": 58
         },
         {
           "name": "save",
-          "line": 85
+          "line": 91
         }
       ]
     },
