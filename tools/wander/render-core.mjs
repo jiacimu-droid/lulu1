@@ -1,3 +1,4 @@
+import {MALL,inMall} from './mall.mjs';
 import {buildSwatch} from './tea-swatch-scene.mjs';
 import {swatchView,knownSwatch} from './tea-swatch.mjs';
 import {shopMealId} from './corner-shop.mjs';
@@ -570,8 +571,9 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
     const recordRoom=manifest.layout.recordShop&&inRecordShop(p,-.037);
     const hut=manifest.layout.riverHome&&inHome(p,.07)||bedroom||shop||recordRoom;
     const hutBox=recordRoom?RECORD:shop?SHOP:bedroom?BEDROOM:HOME;
-    const pitch=hut?Math.min(cameraPitch,.26):indoors?Math.min(cameraPitch,inTea?.29:.36):cameraPitch;
-    const distance=hut?Math.min(cameraDistance,2.38):indoors?Math.min(cameraDistance,inTea?3.0:4.2):cameraDistance;
+    const department=manifest.layout.mall&&inMall(p);
+    const pitch=department?Math.min(cameraPitch,.25):hut?Math.min(cameraPitch,.26):indoors?Math.min(cameraPitch,inTea?.29:.36):cameraPitch;
+    const distance=department?Math.min(cameraDistance,4.55):hut?Math.min(cameraDistance,2.38):indoors?Math.min(cameraDistance,inTea?3.0:4.2):cameraDistance;
     let tx=p.x+Math.sin(cameraYaw)*Math.cos(pitch)*distance;
     let ty=p.y+h+Math.sin(pitch)*distance;
     let tz=p.z+Math.cos(cameraYaw)*Math.cos(pitch)*distance;
@@ -604,7 +606,11 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
         if(during){tx=during.x;ty=during.y;tz=during.z;blend=1;}
       }
     }
-    if(hut){
+    if(department){
+      tx=Math.max(MALL.west+.45,Math.min(MALL.east-.45,tx));
+      tz=Math.max(MALL.south+.45,Math.min(MALL.north-.45,tz));
+      if(!inMall({...camera.position,y:p.y}))blend=1;
+    }else if(hut){
       const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
       tx=clamp(tx,hutBox.west+.20,hutBox.east-.20);
       tz=clamp(tz,hutBox.south+.20,hutBox.north-.20);

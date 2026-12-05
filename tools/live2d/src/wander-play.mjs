@@ -1,4 +1,4 @@
-import {mallLayout,MALL,MALL_NAME} from '../../wander/mall.mjs';
+import {mallLayout,inMall,MALL,MALL_NAME} from '../../wander/mall.mjs';
 import {atlasPlaces,mountRouteAtlas} from '../../wander/route-atlas.mjs';
 import {mountNeighborhood} from '../../wander/neighborhood-ui.mjs';
 import {riverBenchLayout} from '../../wander/river-bench.mjs';
@@ -1134,7 +1134,8 @@ if(config)try{
   }finally{remember.disabled=false;}
  };
  $('#closeBook').onclick=()=>book.close();
- let pinch=null,cameraYaw=-1.02,point=null,stickId=null,stickOrigin=null,manual=false;
+ let pinch=null,cameraYaw=inMall(runtime.snapshot().player)?Math.PI/2:-1.02;
+ let point=null,stickId=null,stickOrigin=null,manual=false;
  const keys=new Map(),points=new Map(),stick=$('#stick'),thumb=$('#stickThumb');
  let analog={x:0,z:0};
  const separation=()=>{const [a,b]=points.values();return b?Math.hypot(a.x-b.x,a.y-b.y):null;};
@@ -1324,6 +1325,10 @@ if(config)try{
     stopGuidance();roleNotice('前往'+place.name+'的路上遇到阻挡，已停下。');
    }
   }else if(player.target===null&&Math.hypot(player.x-point.x,player.z-point.z)<.38){
+   if(place.id===MALL.lobby.id){
+    const toward=Math.PI/2,turn=Math.atan2(Math.sin(toward-cameraYaw),Math.cos(toward-cameraYaw));
+    cameraYaw=toward;runtime.orbit(turn,0);
+   }
    guidedRoute=null;routeText.textContent='已到达 · '+place.name;cancelRoute.hidden=true;
    setTimeout(()=>{if(!guidedRoute)routeToast.hidden=true;},3200);
   }else if(performance.now()-progress>1000||player.target){
@@ -1747,7 +1752,8 @@ if(config)try{
   if(stage!==lastStage){lastStage=stage;runtime.firstLanterns(stage);try{localStorage.setItem(key,String(stage));}catch{}}
   const part=story.inspect(snap,stage);
   guideState=firstStep({view:snap,stage,side:part});
-  guide.hidden=!guideState;
+  const atMall=status.mallReady&&inMall(snap.player);
+  guide.hidden=!guideState||atMall;
   if(guideState){
    if(guideTitle.textContent!==guideState.title)guideTitle.textContent=guideState.title;
    const canMove=guideState.kind==='walk',invite=canMove&&guideState.role==='companion'&&!!select.value;
@@ -2029,8 +2035,9 @@ if(config)try{
    !document.querySelector('dialog[open]')&&!$('#chrome').classList.contains('clean')});
   if(lostUI?.goal()&&insideLost(snap.player))metroProof.hidden=true;
   const optionalGoal=riverJogUI?.goal()??lostUI?.goal()??rehearsalUI?.goal()??swatchUI?.goal()??mealUI?.goal()??giftUI?.goal()??shopUI?.goal()??recordUI?.goal()??bedroomUI?.goal()??theatreUI.goal()??meetupUI?.goal()??streetUI?.goal()??houseUI?.goal();
-  if(optionalGoal)$('#goal').textContent=optionalGoal;
-  runtime.mark(sitting||$('#chrome').classList.contains('clean')?null:arcadeOn?(av?null:!ag.playerAt?arcade.player:!ag.partnerAt?arcade.companion:null):riverJogUI?.marker()??lostUI?.marker()??rehearsalUI?.marker()??swatchUI?.marker()??mealUI?.marker()??giftUI?.marker()??shopUI?.marker()??recordUI?.marker()??bedroomUI?.marker()??theatreUI.marker()??meetupUI?.marker()??streetUI?.marker()??houseUI?.marker()??tofuUI?.marker()??orienteerUI?.marker()??parcelUI?.marker()??teaMark??eastMark??metroMark??(!strollWalk.hidden&&ws?.nearby?(ws.player?handStations.walk.companion:handStations.walk.player):!handWalk.hidden&&hs?.nearby?(hs.player?handStations.hold.companion:handStations.hold.player):mailOn?(mailStatus.filed||mailStatus.canFile?null:mailStatus.player?mail.partner:mail.player):stopOn?(stopStatus.spent||stopStatus.canTrade?null:stopStatus.player?stop.partner:stop.player):
+  if(atMall)$('#goal').textContent=MALL_NAME+' · 衣饰、饰品、家居';
+  else if(optionalGoal)$('#goal').textContent=optionalGoal;
+  runtime.mark(sitting||atMall||$('#chrome').classList.contains('clean')?null:arcadeOn?(av?null:!ag.playerAt?arcade.player:!ag.partnerAt?arcade.companion:null):riverJogUI?.marker()??lostUI?.marker()??rehearsalUI?.marker()??swatchUI?.marker()??mealUI?.marker()??giftUI?.marker()??shopUI?.marker()??recordUI?.marker()??bedroomUI?.marker()??theatreUI.marker()??meetupUI?.marker()??streetUI?.marker()??houseUI?.marker()??tofuUI?.marker()??orienteerUI?.marker()??parcelUI?.marker()??teaMark??eastMark??metroMark??(!strollWalk.hidden&&ws?.nearby?(ws.player?handStations.walk.companion:handStations.walk.player):!handWalk.hidden&&hs?.nearby?(hs.player?handStations.hold.companion:handStations.hold.player):mailOn?(mailStatus.filed||mailStatus.canFile?null:mailStatus.player?mail.partner:mail.player):stopOn?(stopStatus.spent||stopStatus.canTrade?null:stopStatus.player?stop.partner:stop.player):
     posing?(posing.canShoot?null:posing.player?photo.partner:photo.player):nodes.get(guideState?.node??part?.node)));
   document.body.dataset.chapter=String(part?.index??-1);
   $('#status').textContent=status.ready&&status.loaded.length>0?'':'正在载入三维街区…';
