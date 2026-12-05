@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`5d636a0a4b7645b9e5f067626fcbea6bdb74fb24`
+- 基准提交：`09fe34fa12acd718cd443d97c6dbd9eafe20887d`
 - 分支：`main`
 - 已索引文件：1556
-- 已索引代码/文本行：349108
-- 已发现符号：5299
+- 已索引代码/文本行：349342
+- 已发现符号：5300
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -820,7 +820,7 @@
 | `app/src/main/java/com/jiacimu/lulu/study/StarWishTheaterGenerationWorker.kt` | 875 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/study/StarWishTheaterPlanningEngine.kt` | 696 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/study/StarWishTheaterStoryExport.kt` | 82 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt` | 605 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt` | 816 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/study/StudySaveableCompat.kt` | 8 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/study/StudySaveableInputsCompat.kt` | 13 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/study/StudyStyledDropdownCompat.kt` | 61 | 0 |
@@ -1068,7 +1068,7 @@
 | `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeFailurePolicyTest.kt` | 20 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTranscriptStateTest.kt` | 30 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTransportTest.kt` | 332 | 2 |
-| `app/src/test/java/com/jiacimu/lulu/SelfPrefaceHomeSummaryTest.kt` | 102 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/SelfPrefaceHomeSummaryTest.kt` | 125 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/SelfThoughtNotebookTest.kt` | 41 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/SelfTodoCalendarTest.kt` | 179 | 15 |
 | `app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt` | 506 | 4 |

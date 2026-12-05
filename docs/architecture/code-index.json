@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T13:11:01.766834+00:00",
-  "commit": "5d636a0a4b7645b9e5f067626fcbea6bdb74fb24",
+  "generatedAt": "2026-12-05T13:12:36.939229+00:00",
+  "commit": "09fe34fa12acd718cd443d97c6dbd9eafe20887d",
   "branch": "main",
-  "sourceFingerprint": "ca417dd41f1719b9bbde4ee411df7bc292b77bd014285defd91c657a5b122482",
+  "sourceFingerprint": "ce631b98fb795717ebe6587115af73f35a3420b74ad5fced37f3e8230fd9621e",
   "summary": {
     "files": 1556,
-    "lines": 349108,
-    "symbols": 5299
+    "lines": 349342,
+    "symbols": 5300
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -21281,19 +21281,25 @@
     "previewSound": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-        "line": 54
+        "line": 58
       }
     ],
     "startPomodoro": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-        "line": 82
+        "line": 86
       }
     ],
     "finishPomodoro": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-        "line": 98
+        "line": 102
+      }
+    ],
+    "selectDay": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
+        "line": 526
       }
     ],
     "planningText": [
@@ -49527,20 +49533,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-      "lines": 605,
-      "sha256": "a629372c0435ec01ddbded49ee91c59342f48eb19feb3702f18c9a1aa716f523",
+      "lines": 816,
+      "sha256": "a52d71fafd5ddfafd58a40fd87444d57240aba89caa514d30084d2c57e53677e",
       "symbols": [
         {
           "name": "previewSound",
-          "line": 54
+          "line": 58
         },
         {
           "name": "startPomodoro",
-          "line": 82
+          "line": 86
         },
         {
           "name": "finishPomodoro",
-          "line": 98
+          "line": 102
+        },
+        {
+          "name": "selectDay",
+          "line": 526
         }
       ]
     },
@@ -54245,8 +54255,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/SelfPrefaceHomeSummaryTest.kt",
-      "lines": 102,
-      "sha256": "2734a2b8d4f7fe86f72ea56f64325e950a56d54aa2ae64f91113c07ff546368e",
+      "lines": 125,
+      "sha256": "6e031e3008a4818d4d7844e217a44378d7c7bc61c44c5b6562279c907c05c6fd",
       "symbols": [
         {
           "name": "SelfPrefaceHomeSummaryTest",
