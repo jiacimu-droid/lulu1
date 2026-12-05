@@ -15,6 +15,11 @@ object CustomCharacterDeletion {
         } else if (!MigratedDomainStores.characters.deleteUserCharacter(characterId)) {
             return Result(false, false)
         }
+        return finishRetired(context, characterId)
+    }
+
+    internal suspend fun finishRetired(context: Context, characterId: String): Result {
+        if (!MigratedDomainStores.characters.isDeleted(characterId)) return Result(false, false)
         var complete = true
         suspend fun clean(block: suspend () -> Unit) {
             try {
