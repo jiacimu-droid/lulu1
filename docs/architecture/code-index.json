@@ -21120,28 +21120,22 @@
         "line": 72
       }
     ],
-    "previewSound": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-        "line": 56
-      }
-    ],
     "startPomodoro": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-        "line": 84
+        "line": 73
       }
     ],
     "finishPomodoro": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-        "line": 100
+        "line": 89
       }
     ],
     "selectDay": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-        "line": 513
+        "line": 473
       }
     ],
     "planningText": [
@@ -49228,24 +49222,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-      "lines": 803,
-      "sha256": "ca1dff97a7f1e271de112c763d36f03123ba53f3c412eba2ecc5703c50cf01ae",
+      "lines": 763,
+      "sha256": "951a717274b4b5e5a6afd37d4814e6d7d3c3ad6e238d7b10a843ad57a8d035dd",
       "symbols": [
         {
-          "name": "previewSound",
-          "line": 56
-        },
-        {
           "name": "startPomodoro",
-          "line": 84
+          "line": 73
         },
         {
           "name": "finishPomodoro",
-          "line": 100
+          "line": 89
         },
         {
           "name": "selectDay",
-          "line": 513
+          "line": 473
         }
       ]
     },
