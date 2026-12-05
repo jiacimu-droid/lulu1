@@ -1,5 +1,12 @@
 package com.jiacimu.lulu.study
 
+import com.jiacimu.lulu.SelfPrefacePalette
+import androidx.activity.compose.BackHandler
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.delay
 import com.jiacimu.lulu.design.LuluCssScaffold
 import com.jiacimu.lulu.design.LuluCssTopAppBar
 import androidx.compose.foundation.BorderStroke
@@ -31,6 +38,12 @@ internal fun StudyPomodoroScreen(
     onBack: () -> Unit,
 ) {
     val companion by PomodoroCompanionSessions.store.state.collectAsState()
+    var historyOpen by remember { mutableStateOf(false) }
+    BackHandler(enabled = historyOpen) { historyOpen = false }
+    if (historyOpen) {
+        FocusHistoryScreen(onBack = { historyOpen = false })
+        return
+    }
     var task by remember(companion.task) { mutableStateOf(companion.task) }
     var minutesText by remember(companion.selectedMinutes) { mutableStateOf(companion.selectedMinutes.toString()) }
     var notice by remember { mutableStateOf("") }
@@ -106,6 +119,7 @@ internal fun StudyPomodoroScreen(
             onPreviewMicroRestChime = ::previewSound,
             audioPreviewFailed = audioPreviewFailed,
             onBack = onBack,
+            onHistory = { historyOpen = true },
             onToggleSkin = {
                 PomodoroCompanionSessions.store.updateSkin(
                     if (companion.skin == PomodoroSkin.Light) PomodoroSkin.Dark else PomodoroSkin.Light,
@@ -127,6 +141,10 @@ internal fun StudyPomodoroScreen(
                 title = { Text("番茄钟", fontWeight = FontWeight.Bold, color = StudyDesign.ink) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, "返回", tint = StudyDesign.ink) } },
                 actions = {
+                    TextButton(
+                        onClick = { historyOpen = true },
+                        colors = ButtonDefaults.textButtonColors(contentColor = SelfPrefacePalette.sageDeep),
+                    ) { Text("学习记录") }
                     TextButton(
                         onClick = {
                             PomodoroCompanionSessions.store.updateSkin(
@@ -300,6 +318,7 @@ private fun PomodoroFocusScreen(
     onPreviewMicroRestChime: (MicroRestCue) -> Unit,
     audioPreviewFailed: Boolean,
     onBack: () -> Unit,
+    onHistory: () -> Unit,
     onToggleSkin: () -> Unit,
     onPauseResume: () -> Unit,
     onFinish: () -> Unit,
@@ -316,6 +335,9 @@ private fun PomodoroFocusScreen(
                 Icon(Icons.Outlined.ArrowBack, null)
                 Spacer(Modifier.width(4.dp))
                 Text("返回")
+            }
+            TextButton(onClick = onHistory, colors = ButtonDefaults.textButtonColors(contentColor = palette.primaryText)) {
+                Text("学习记录")
             }
             TextButton(onClick = onToggleSkin, colors = ButtonDefaults.textButtonColors(contentColor = palette.primaryText)) {
                 Icon(if (skin == PomodoroSkin.Light) Icons.Outlined.LightMode else Icons.Outlined.DarkMode, null, Modifier.size(18.dp))
@@ -464,4 +486,119 @@ private fun pomodoroPalette(skin: PomodoroSkin): PomodoroPalette = when (skin) {
         actionText = Color(0xFF26313A),
         controlBorder = Color(0xFF566675),
     )
+}
+
+
+/** Self-preface study journal: actual timer intervals, not scheduled study plans. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FocusHistoryScreen(onBack: () -> Unit) {
+    val colors = SelfPrefacePalette
+    val store = PomodoroCompanionSessions.store
+    val timer by store.state.collectAsState()
+    val zone = ZoneId.systemDefault()
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(1000L)
+        }
+    }
+    val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+    var day by remember { mutableStateOf(today) }
+    val history = remember(day, timer, now / 1000L, zone) {
+        store.focusHistory(day, now, zone)
+    }
+    val dateFormat = remember { DateTimeFormatter.ofPattern("yyyy年M月d日") }
+    val clockFormat = remember { DateTimeFormatter.ofPattern("HH:mm:ss") }
+    LuluCssScaffold(
+        cssPage = "SelfPreface",
+        containerColor = colors.background,
+        topBar = {
+            LuluCssTopAppBar(
+                title = { Text("学习记录", color = colors.ink, fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, "返回", tint = colors.ink) }
+                },
+                actions = {
+                    TextButton(onClick = { day = today }, colors = ButtonDefaults.textButtonColors(contentColor = colors.sageDeep)) {
+                        Text("今天")
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.background),
+            )
+        },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                Surface(color = colors.paper, shape = RoundedCornerShape(22.dp),
+                    border = BorderStroke(1.dp, colors.outline)) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { day = day.minusDays(1) }) {
+                                Icon(Icons.Outlined.ChevronLeft, "前一天", tint = colors.sageDeep)
+                            }
+                            Text(day.format(dateFormat), color = colors.ink, fontWeight = FontWeight.Medium)
+                            IconButton(onClick = { day = day.plusDays(1) }, enabled = day < today) {
+                                Icon(Icons.Outlined.ChevronRight, "后一天",
+                                    tint = if (day < today) colors.sageDeep else colors.outline)
+                            }
+                        }
+                        Text(if (day == today) "今日累计专注" else "当日累计专注", color = colors.muted, fontSize = 13.sp)
+                        Text(focusHistoryDuration(history.totalMillis), color = colors.sageDeep,
+                            fontSize = 32.sp, fontWeight = FontWeight.Bold)
+                        Text("已记录 ${history.intervals.size} 段专注 · 暂停不计入时长",
+                            color = colors.muted, fontSize = 12.sp)
+                    }
+                }
+            }
+            item { Text("专注时间线", color = colors.ink, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) }
+            if (history.intervals.isEmpty()) item {
+                Text("这一天暂无学习时段明细", color = colors.muted, fontSize = 14.sp,
+                    modifier = Modifier.padding(12.dp))
+            }
+            items(history.intervals.size) { index ->
+                val interval = history.intervals[index]
+                val start = Instant.ofEpochMilli(interval.startMillis).atZone(zone).format(clockFormat)
+                val end = Instant.ofEpochMilli(interval.endMillis).atZone(zone).format(clockFormat)
+                Surface(color = colors.paperBright, shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, colors.outline)) {
+                    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(Modifier.width(4.dp).height(42.dp).clip(RoundedCornerShape(4.dp)).background(colors.sage))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(interval.task.ifBlank { "专注学习" }, color = colors.ink,
+                                fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text("$start – $end", color = colors.muted, fontSize = 12.sp)
+                        }
+                        Text(focusHistoryDuration(interval.durationMillis), color = colors.sageDeep,
+                            fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+            if (history.unitemizedMillis > 0L) item {
+                Text("旧版累计 ${focusHistoryDuration(history.unitemizedMillis)}（无可恢复的起止时间明细）",
+                    color = colors.muted, fontSize = 12.sp, modifier = Modifier.padding(8.dp))
+            }
+        }
+    }
+}
+
+private fun focusHistoryDuration(millis: Long): String {
+    val seconds = millis.coerceAtLeast(0L) / 1000L
+    val hours = seconds / 3600L
+    val minutes = seconds / 60L % 60L
+    val remaining = seconds % 60L
+    return buildString {
+        if (hours > 0L) append("${hours}小时")
+        if (minutes > 0L || hours > 0L) append("${minutes}分")
+        if (remaining > 0L || seconds == 0L) append("${remaining}秒")
+    }
 }
