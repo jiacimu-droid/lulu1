@@ -16,12 +16,17 @@ internal data class CharacterStateHistoryRow(
     val suppressRepeatedIdeas: Boolean = false,
     /** Exact source-authored text for causal history, never inferred from UI labels. */
     val authoredVoice: String = "",
+    val historyTurnId: String = "",
 )
 
 /** One chronological view of the original snapshots, thoughts and decisions. No new persistence. */
 internal object CharacterStateHistory {
     const val RECENT_LIMIT = 30
     private const val RECENT_FIELD_LIMIT = 60
+
+    private fun turnOf(row: CharacterStateHistoryRow): String = row.historyTurnId
+        .ifBlank { row.moment?.historyTurnId.orEmpty() }
+        .ifBlank { row.decisions.map { it.historyTurnId }.filter(String::isNotBlank).distinct().singleOrNull().orEmpty() }
 
     /** The ordinary history tab is a bounded recent view. No archived data is deleted. */
     fun recentEntries(characterId: String, history: List<CompanionPresenceState>, cutoff: Instant): List<CharacterStateHistoryRow> =
@@ -125,8 +130,12 @@ internal object CharacterStateHistory {
             // the SAME causal event a few seconds apart. Evidence identity,
             // not identical wall-clock timestamps, determines ownership.
             val incomingVoice = change.optString("innerThought").trim()
+            val incomingTurn = change.optString("historyTurnId")
             val existing = rows.indices.filter { rowIndex ->
                 val row = rows[rowIndex]
+                val rowTurn = turnOf(row)
+                if (incomingTurn.isNotBlank() && rowTurn.isNotBlank())
+                    return@filter incomingTurn == rowTurn
                 val elapsed = kotlin.math.abs(java.time.Duration.between(row.at, at).toMillis())
                 val currentVoice = sourceVoice(row)
                 val compatibleVoice = incomingVoice.isBlank() || currentVoice.isBlank() ||
@@ -149,11 +158,12 @@ internal object CharacterStateHistory {
                 rows[existing] = row.copy(detail = (listOf(row.detail) + added)
                     .filter(String::isNotBlank).joinToString("\n"), evidenceIds = (row.evidenceIds + evidenceId).distinct(),
                     extraDeletions = (row.extraDeletions + ("transition" to "$evidenceId|$at")).distinct(),
-                    authoredVoice = row.authoredVoice.ifBlank { change.optString("innerThought") })
+                    authoredVoice = row.authoredVoice.ifBlank { change.optString("innerThought") },
+                    historyTurnId = turnOf(row).ifBlank { incomingTurn })
             } else rows += CharacterStateHistoryRow("transition:$at:$index", at, "当时的感想与取舍",
                 authoredParts.joinToString("\n"), evidenceIds = listOf(evidenceId),
                 deletionKind = "transition", deletionKey = evidenceId,
-                authoredVoice = change.optString("innerThought"))
+                authoredVoice = change.optString("innerThought"), historyTurnId = incomingTurn)
         }
         fun collect(array: String, timeField: String, kind: String, keyField: String,
                     describe: (JSONObject) -> Pair<String, String>) {
@@ -250,8 +260,6 @@ internal object CharacterStateHistory {
     internal fun compactRepeatedMoments(input: List<CharacterStateHistoryRow>): List<CharacterStateHistoryRow> {
         val output = mutableListOf<CharacterStateHistoryRow>()
         fun voiceOf(row: CharacterStateHistoryRow): String = sourceVoice(row)
-        fun turnOf(row: CharacterStateHistoryRow): String = row.moment?.historyTurnId.orEmpty()
-            .ifBlank { row.decisions.map { it.historyTurnId }.filter(String::isNotBlank).distinct().singleOrNull().orEmpty() }
         fun equivalent(a: String, b: String) =
             a.isNotBlank() && b.isNotBlank() && CharacterHeartVoicePolicy.sameMeaning(a, b)
         fun supportingDeletion(row: CharacterStateHistoryRow): Pair<String, String>? =
@@ -352,6 +360,7 @@ internal object CharacterStateHistory {
                 // The preferred presence row might carry only the shortened
                 // voice. Preserve the original causal author's full text for
                 // the read-only projection even when this row wins the merge.
+                historyTurnId = turnOf(preferred).ifBlank { turnOf(other) },
                 authoredVoice = listOf(preferred.authoredVoice, other.authoredVoice)
                     .maxByOrNull(String::length).orEmpty(),
             )
