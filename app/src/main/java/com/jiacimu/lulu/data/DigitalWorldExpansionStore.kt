@@ -118,8 +118,10 @@ internal object DigitalWorldExpansionStore {
     /** Stop this resident's active world life without erasing shared witnessed
      * conversations or another person's historical relationship evidence.
      * Retired origin templates are never silently spawned again. */
+    // Only the registry transaction belongs under this monitor. History deletion
+    // takes other stores' locks and must never block ordinary location queries.
     @Synchronized
-    fun removeResident(residentId: String): Boolean {
+    internal fun detachResidentRegistration(residentId: String): Boolean {
         checkNotNull(prefs) { "居民管理尚未初始化" }
         val person = residents.firstOrNull { it.id == residentId } ?: return false
         val previous = residents
@@ -133,8 +135,12 @@ internal object DigitalWorldExpansionStore {
             retiredTemplates = oldRetired
             throw error
         }
-        // Disable the actor and clear its current physical presence. Historical
-        // messages, meetings and other people's independent memories remain.
+        return true
+    }
+
+    fun removeResident(residentId: String): Boolean {
+        if (!detachResidentRegistration(residentId)) return false
+        // No expansion-store monitor is held while touching chat, memory or world stores.
         val role = ResidentCharacterBridge.characterId(residentId)
         appContext?.let { MigratedDomainStores.characters.initialize(it) }
         check(MigratedDomainStores.characters.retireNativeCharacter(role)) { "居民身份删除未能保存" }

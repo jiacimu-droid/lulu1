@@ -2,6 +2,12 @@ package com.jiacimu.lulu.data
 
 import android.content.Context
 import java.time.Instant
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 
 /**
  * A native resident is a first-class character, not a second roleplaying entity.
@@ -13,6 +19,46 @@ import java.time.Instant
  * Reconciliation is idempotent and never overwrites a user-edited persona.
  */
 internal object ResidentCharacterBridge {
+    private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var cleanupJob: Job? = null
+    private var retryAfterNanos = 0L
+    private const val PENDING_KEY = "wander-legacy-cafe-cleanup-v2"
+
+    // Sync callers include ordinary perception and chat startup. Only retire the
+    // identity/registry synchronously; cleanup is one independent, durable job.
+    // A failed cleanup is retried on a later sync, not for each location lookup.
+    @Synchronized
+    private fun scheduleLegacyCleanup(app: Context, prefs: android.content.SharedPreferences) {
+        if (cleanupJob?.isActive == true || System.nanoTime() < retryAfterNanos) return
+        val pending = prefs.getStringSet(PENDING_KEY, emptySet()).orEmpty().toSet()
+        if (pending.isEmpty()) return
+        cleanupJob = cleanupScope.launch {
+            for (id in pending) {
+                try {
+                    // Registry is already detached. Never hold the bridge or expansion
+                    // monitor across a suspended history/lexicon/database operation.
+                    check(MigratedDomainStores.characters.isDeleted(id))
+                    DigitalLifeProfileStore.retireResident(id)
+                    check(CustomCharacterDeletion.finishRetired(app, id).cleanupComplete) {
+                        "旧居民的部分历史尚未清理"
+                    }
+                    synchronized(this@ResidentCharacterBridge) {
+                        val current = prefs.getStringSet(PENDING_KEY, emptySet()).orEmpty().toSet()
+                        check(prefs.edit().putStringSet(PENDING_KEY, current - id).commit())
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    synchronized(this@ResidentCharacterBridge) {
+                        retryAfterNanos = System.nanoTime() + 60_000_000_000L
+                    }
+                    com.jiacimu.lulu.LuluRepositories.performance.recordError(
+                        source = "游戏迁移", title = "旧居民后台清理未完成",
+                        message = "角色ID=$id；${error.message.orEmpty().take(160)}；保留待清理记录，不阻塞聊天。")
+                }
+            }
+        }
+    }
     fun characterId(residentId: String): String = "resident:$residentId"
 
     fun nativeResident(characterId: String): DigitalWorldResident? =
@@ -46,22 +92,16 @@ internal object ResidentCharacterBridge {
             .filter { it.characterId.startsWith("resident:") && it.displayName == "岑灯" &&
                 nativeResident(it.characterId) == null }
             .map { it.characterId }.toSet()
-        val pendingKey = "wander-legacy-cafe-cleanup-v2"
-        val pending = prefs.getStringSet(pendingKey, emptySet()).orEmpty() + legacyIds + orphanIds
+        val pending = prefs.getStringSet(PENDING_KEY, emptySet()).orEmpty().toSet() + legacyIds + orphanIds
         if (pending.isNotEmpty()) {
-            check(prefs.edit().putStringSet(pendingKey, pending).commit())
-            val remaining = pending.toMutableSet()
+            check(prefs.edit().putStringSet(PENDING_KEY, pending).commit())
             for (id in pending) {
-                val finished = runCatching {
-                    nativeResident(id)?.let { check(DigitalWorldExpansionStore.removeResident(it.id)) }
+                if (!MigratedDomainStores.characters.isDeleted(id)) {
                     check(MigratedDomainStores.characters.retireNativeCharacter(id))
-                    kotlinx.coroutines.runBlocking {
-                        CustomCharacterDeletion.finishRetired(app, id).cleanupComplete
-                    }
-                }.getOrDefault(false)
-                if (finished) remaining.remove(id)
+                }
+                nativeResident(id)?.let { check(DigitalWorldExpansionStore.detachResidentRegistration(it.id)) }
             }
-            check(prefs.edit().putStringSet(pendingKey, remaining).commit())
+            scheduleLegacyCleanup(app, prefs)
         }
         var created = 0
         DigitalWorldExpansionStore.residents().forEach { resident ->
