@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T13:12:36.939229+00:00",
-  "commit": "09fe34fa12acd718cd443d97c6dbd9eafe20887d",
+  "generatedAt": "2026-12-05T13:25:47.093177+00:00",
+  "commit": "36d4489eccd42e76d6da8593373e59c465f9cf82",
   "branch": "main",
-  "sourceFingerprint": "ce631b98fb795717ebe6587115af73f35a3420b74ad5fced37f3e8230fd9621e",
+  "sourceFingerprint": "bee7a3300c0b8435d83c3a36d8cddc5c95501be7a8527e83d12ca22323393283",
   "summary": {
     "files": 1556,
-    "lines": 349342,
+    "lines": 349329,
     "symbols": 5300
   },
   "symbolIndex": {
@@ -21281,25 +21281,25 @@
     "previewSound": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-        "line": 58
+        "line": 56
       }
     ],
     "startPomodoro": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-        "line": 86
+        "line": 84
       }
     ],
     "finishPomodoro": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-        "line": 102
+        "line": 100
       }
     ],
     "selectDay": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-        "line": 526
+        "line": 513
       }
     ],
     "planningText": [
@@ -49533,24 +49533,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-      "lines": 816,
-      "sha256": "a52d71fafd5ddfafd58a40fd87444d57240aba89caa514d30084d2c57e53677e",
+      "lines": 803,
+      "sha256": "ca1dff97a7f1e271de112c763d36f03123ba53f3c412eba2ecc5703c50cf01ae",
       "symbols": [
         {
           "name": "previewSound",
-          "line": 58
+          "line": 56
         },
         {
           "name": "startPomodoro",
-          "line": 86
+          "line": 84
         },
         {
           "name": "finishPomodoro",
-          "line": 102
+          "line": 100
         },
         {
           "name": "selectDay",
-          "line": 526
+          "line": 513
         }
       ]
     },
