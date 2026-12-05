@@ -33,6 +33,7 @@ import com.jiacimu.lulu.data.ChatUnreadStore
 import com.jiacimu.lulu.data.CompanionPresenceStore
 import com.jiacimu.lulu.data.CompanionOnlineStore
 import com.jiacimu.lulu.data.DigitalLifeProfileStore
+import com.jiacimu.lulu.data.DigitalWorldExpansionStore
 import com.jiacimu.lulu.data.LuluConversation
 import com.jiacimu.lulu.data.MigratedDomainStores
 import com.jiacimu.lulu.data.MomentsStore
@@ -47,6 +48,9 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private val ChatHubLabels = listOf("消息", "角色", "朋友圈", "我的")
+
+// Local message and role lists are ready before the autonomous runtime.
+internal fun chatHubTabNeedsRuntime(tab: Int): Boolean = tab !in 0..1
 internal val ChatHubIcons = listOf(
     Icons.Outlined.ChatBubbleOutline,
     Icons.Outlined.PeopleOutline,
@@ -96,17 +100,21 @@ fun MigratedChatHubScreenV2(
     val conversations by MigratedDomainStores.chat.conversations.collectAsState()
     val unreadRevision by ChatUnreadStore.revision.collectAsState()
     val unreadMoments by MomentsStore.unreadCharacterPosts.collectAsState()
-    val totalUnreadMessages by produceState(0, conversations, characters, unreadRevision, runtimeReady) {
+    // One projection for both the bottom badge and message cards; never take
+    // the chat mutation lock just to count unread history.
+    val unreadCounts by produceState<Map<String, Int>>(
+        emptyMap(), conversations, characters, unreadRevision, runtimeReady,
+    ) {
         if (!runtimeReady) return@produceState
         value = withContext(Dispatchers.Default) {
-            ownerVisibleQqConversations(conversations, characters.keys).sumOf { conversation ->
-                ChatUnreadStore.unreadCount(
-                    conversationId = conversation.id,
-                    messages = MigratedDomainStores.chat.messages(conversation.id).value,
+            ownerVisibleQqConversations(conversations, characters.keys).associate { conversation ->
+                conversation.id to ChatUnreadStore.unreadCount(
+                    conversation.id, MigratedDomainStores.chat.recordedMessages(conversation.id),
                 )
             }
         }
     }
+    val totalUnreadMessages = remember(unreadCounts) { unreadCounts.values.sum() }
     var showFavorites by rememberSaveable { mutableStateOf(false) }
     var showCreateGroup by remember { mutableStateOf(false) }
 
@@ -141,13 +149,19 @@ fun MigratedChatHubScreenV2(
         bottomBar = {
             ChatHubV2Navigation(selectedTab, ChatHubLabels,
                 badgeCounts = mapOf(0 to totalUnreadMessages, 2 to unreadMoments),
-                onSelect = { if (runtimeReady || it == 0) selectedTab = it })
+                onSelect = { selectedTab = it })
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).imePadding()) {
-            when (if (runtimeReady) selectedTab else 0) {
-                0 -> ChatHubV2Messages(onOpenConversation, onCreateCharacter = onCreateCharacter, runtimeReady = runtimeReady)
-                1 -> ChatHubV2Characters(onCharacterSettings, onWorldBook, onOpenConversation)
+            if (!runtimeReady && chatHubTabNeedsRuntime(selectedTab)) {
+                Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CircularProgressIndicator(Modifier.size(24.dp))
+                    Text("正在准备此页面，仍可切换其他栏目。", color = LuluColors.Muted)
+                }
+            } else when (selectedTab) {
+                0 -> ChatHubV2Messages(onOpenConversation, onCreateCharacter = onCreateCharacter, runtimeReady = runtimeReady, unreadCounts = unreadCounts)
+                1 -> ChatHubV2Characters(onCharacterSettings, onWorldBook, onOpenConversation, runtimeReady = runtimeReady)
                 2 -> MomentsScreen()
                 else -> ChatHubV2Profile(onFavorites = { showFavorites = true })
             }
@@ -238,32 +252,17 @@ internal fun ownerVisibleQqConversations(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ChatHubV2Messages(onOpenConversation: (String) -> Unit, onCreateCharacter: () -> Unit, runtimeReady: Boolean = true) {
+private fun ChatHubV2Messages(onOpenConversation: (String) -> Unit, onCreateCharacter: () -> Unit, runtimeReady: Boolean, unreadCounts: Map<String, Int>) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val conversations by MigratedDomainStores.chat.conversations.collectAsState()
     val characters by MigratedDomainStores.characters.settings.collectAsState()
-    val unreadRevision by ChatUnreadStore.revision.collectAsState()
     val onlineStates by CompanionOnlineStore.states.collectAsState()
     val lifeStates by CharacterLifeStore.states.collectAsState()
     val sorted = remember(conversations, characters) {
         ownerVisibleQqConversations(conversations, characters.keys)
             .sortedWith(compareByDescending<LuluConversation> { it.pinned }
                 .thenByDescending(LuluConversation::updatedAt))
-    }
-    // One background projection per conversation/read-receipt revision.
-    // Do not subscribe to and scan entire message histories inside lazy rows
-    // each time the list scrolls and reuses a composition.
-    val unreadCounts by produceState<Map<String, Int>>(
-        initialValue = emptyMap(), conversations, characters, unreadRevision, runtimeReady
-    ) {
-        if (!runtimeReady) return@produceState
-        value = withContext(Dispatchers.Default) {
-            ownerVisibleQqConversations(conversations, characters.keys).associate { conversation ->
-                conversation.id to ChatUnreadStore.unreadCount(
-                    conversation.id, MigratedDomainStores.chat.messages(conversation.id).value)
-            }
-        }
     }
     var menuConversationId by remember { mutableStateOf<String?>(null) }
 
@@ -283,9 +282,13 @@ private fun ChatHubV2Messages(onOpenConversation: (String) -> Unit, onCreateChar
         } else {
             items(sorted, key = LuluConversation::id, contentType = { "conversation" }) { conversation ->
                 val character = characters[conversation.characterId] ?: MigratedDomainStores.characters.get(conversation.characterId)
-                val nickname = remember(conversation.characterId, character.displayName, lifeStates, runtimeReady) {
-                    if (!runtimeReady) character.displayName else CharacterLifeStore.state(conversation.characterId).optJSONObject("socialNames")
-                        ?.optString("selfNickname").orEmpty().ifBlank { character.displayName }
+                val nickname by produceState(character.displayName, conversation.characterId, character.displayName,
+                    lifeStates[conversation.characterId], runtimeReady) {
+                    value = if (!runtimeReady || conversation.groupChat != null) character.displayName
+                    else withContext(Dispatchers.Default) {
+                        CharacterLifeStore.state(conversation.characterId).optJSONObject("socialNames")
+                            ?.optString("selfNickname").orEmpty().ifBlank { character.displayName }
+                    }
                 }
                 val group = conversation.groupChat
                 val onlineCount = group?.members.orEmpty().count { member ->
@@ -341,10 +344,13 @@ private fun ChatHubV2Characters(
     onCharacterSettings: (String) -> Unit,
     onWorldBook: (String) -> Unit,
     onOpenConversation: (String) -> Unit,
+    runtimeReady: Boolean,
 ) {
     val context = LocalContext.current
-    LaunchedEffect(context) {
-        withContext(Dispatchers.IO) {
+    val scope = rememberCoroutineScope()
+    var openingCharacterId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(context, runtimeReady) {
+        if (runtimeReady) withContext(Dispatchers.IO) {
             ResidentDailyRoutine.refresh(context)
         }
     }
@@ -353,6 +359,14 @@ private fun ChatHubV2Characters(
     val presenceStates by CompanionPresenceStore.states.collectAsState()
     val onlineStates by CompanionOnlineStore.states.collectAsState()
     val sortedCharacters = remember(characters) { characters.values.sortedBy(CharacterSettings::displayName) }
+    val residentRevision by DigitalWorldExpansionStore.revisions.collectAsState()
+    val residents by produceState(emptyMap<String, String>(), residentRevision, runtimeReady) {
+        if (runtimeReady) value = withContext(Dispatchers.IO) {
+            DigitalWorldExpansionStore.residents().associate {
+                ResidentCharacterBridge.characterId(it.id) to it.dutyActivity.ifBlank { it.identity }
+            }
+        }
+    }
     val privateByCharacter = remember(conversations) {
         conversations
             .filter { it.groupChat == null }
@@ -367,6 +381,9 @@ private fun ChatHubV2Characters(
     ) {
         item(key = "companion-heading") {
             Text("人物与原住民", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        }
+        if (!runtimeReady) item(key = "role-runtime-warming") {
+            Text("人物列表已可查看，角色设置与新建会话正在准备。", color = LuluColors.Muted, fontSize = 12.sp)
         }
         if (sortedCharacters.isEmpty()) item { Text("这里还没有角色。点击右上角的加号，创建你自己的第一位角色。", color = LuluColors.Muted) }
         items(sortedCharacters, key = CharacterSettings::characterId, contentType = { "character" }) { character ->
@@ -391,9 +408,8 @@ private fun ChatHubV2Characters(
                         Text(
                             when {
                                 character.characterId.startsWith("resident:") -> {
-                                    val resident = ResidentCharacterBridge.nativeResident(character.characterId)
-                                    if (resident != null) "数字世界原住民 · ${resident.dutyActivity.ifBlank { resident.identity }}"
-                                    else "数字世界原住民"
+                                    residents[character.characterId]?.let { "数字世界原住民 · $it" }
+                                        ?: "数字世界原住民"
                                 }
                                 privateChat != null -> "已有私聊 · ${privateChat.updatedAt.atZone(ZoneId.systemDefault()).format(ChatHubV2Time)}"
                                 else -> "已创建，尚无私聊记录"
@@ -410,12 +426,12 @@ private fun ChatHubV2Characters(
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    OutlinedButton(onClick = { onCharacterSettings(character.characterId) }, modifier = Modifier.weight(1f)) {
+                    OutlinedButton(onClick = { onCharacterSettings(character.characterId) }, enabled = runtimeReady, modifier = Modifier.weight(1f)) {
                         Icon(Icons.Outlined.Tune, null, Modifier.size(17.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("角色设置")
                     }
-                    OutlinedButton(onClick = { onWorldBook(character.characterId) }, modifier = Modifier.weight(1f)) {
+                    OutlinedButton(onClick = { onWorldBook(character.characterId) }, enabled = runtimeReady, modifier = Modifier.weight(1f)) {
                         Icon(Icons.Outlined.Public, null, Modifier.size(17.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("世界书")
@@ -423,12 +439,24 @@ private fun ChatHubV2Characters(
                 }
                 Button(
                     onClick = {
-                        val conversation = privateChat ?: MigratedDomainStores.chat.ensureConversation(
-                            characterId = character.characterId,
-                            title = character.displayName,
-                        )
-                        onOpenConversation(conversation.id)
+                        if (privateChat != null) onOpenConversation(privateChat.id)
+                        else if (runtimeReady && openingCharacterId == null) {
+                            openingCharacterId = character.characterId
+                            scope.launch {
+                                try {
+                                    val conversation = withContext(Dispatchers.IO) {
+                                        MigratedDomainStores.chat.ensureConversation(character.characterId, character.displayName)
+                                    }
+                                    onOpenConversation(conversation.id)
+                                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                    throw cancelled
+                                } catch (_: Exception) {
+                                    Toast.makeText(context, "未能打开会话，请重试", Toast.LENGTH_SHORT).show()
+                                } finally { openingCharacterId = null }
+                            }
+                        }
                     },
+                    enabled = (privateChat != null || runtimeReady) && openingCharacterId == null,
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = LuluColors.Wheat, contentColor = LuluColors.OnWheat),
                 ) {
