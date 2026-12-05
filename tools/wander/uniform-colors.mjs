@@ -36,10 +36,11 @@ export function mountUniformColors(doc,runtime,storage=localStorage){
  };
  const dialog=add('dialog',doc.body);dialog.id='wanderWardrobe';dialog.className='wander-sheet';
  dialog.setAttribute('aria-labelledby','wanderWardrobeTitle');
- const title=add('h2',dialog,'校服配色');title.id='wanderWardrobeTitle';
- const details=add('p',dialog,'目前可以换主角的校服颜色，还不能换衣服款式或同伴的装扮。');
- const label=add('label',dialog,'主角校服配色');label.htmlFor='wanderUniformColor';
- const select=add('select',dialog);select.id='wanderUniformColor';
+ const title=add('h2',dialog,'换装');title.id='wanderWardrobeTitle';
+ const details=add('p',dialog,'在这里管理主角的装扮。');
+ const label=add('h3',dialog,'校服配色');
+ const choices=add('div',dialog);choices.id='wanderUniformChoices';choices.setAttribute('role','group');choices.setAttribute('aria-label','校服配色');
+ const hair=add('section',dialog);add('h3',hair,'发型');add('p',hair,'原人物只有一套发型，暂无可换的款式。');
  add('p',dialog,'雾汀百货衣饰柜台买到的配色，也会出现在这里。');
  const feedback=add('p',dialog);feedback.setAttribute('role','status');feedback.hidden=true;
  const back=add('button',dialog,'返回街景');back.type='button';back.onclick=()=>dialog.close();
@@ -48,10 +49,11 @@ export function mountUniformColors(doc,runtime,storage=localStorage){
  #wanderWardrobe{inset:var(--top) var(--right) var(--bottom) auto;width:clamp(225px,46vw,340px);
   max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);height:max-content;margin:0;overflow:auto}
  #wanderWardrobe h2{margin:0 0 8px}#wanderWardrobe p{font-size:13px;line-height:1.5;margin:7px 0}
- #wanderWardrobe label,#wanderWardrobe select{display:block}#wanderWardrobe label{font-size:12px;margin-top:9px}
- #wanderWardrobe select{width:100%;min-height:42px;margin:4px 0;padding:4px 8px;border:1px solid #e3bdd061;
-  border-radius:7px;color:#fff2e8;background:#3b334a}
- #wanderWardrobe button{margin-top:5px}
+ #wanderWardrobe{padding:12px;border:1px solid #dfd1c87e;border-radius:12px;background:#211e2bf5;color:#fff3e9}
+ #wanderWardrobe::backdrop{background:#0d0e1655}
+ #wanderWardrobe h3{margin:8px 0 4px;font-size:14px}#wanderUniformChoices{display:flex;flex-wrap:wrap;gap:6px}
+ #wanderWardrobe button{min-height:36px}#wanderWardrobe button[aria-pressed=true]{border-color:#ffe0aa;background:#f3d39d;color:#342218}
+ .uniformChip{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid #fff9;margin-right:4px;background:var(--outfit-tint)}
  `;
  function owned(){
   try{return readEconomy(storage).owned;}catch{return [];}
@@ -59,31 +61,36 @@ export function mountUniformColors(doc,runtime,storage=localStorage){
  function options(id){
   const ownedColors=owned();
   const closet=[...swatches,...mallSwatches.filter(option=>ownedColors.includes(option.id))];
-  select.replaceChildren(...closet.map(option=>{
-   const el=doc.createElement('option');el.value=option.id;el.textContent=option.label;return el;
-  }));
-  select.value=closet.some(option=>option.id===id)?id:'original';
+  choices.replaceChildren();
+  for(const option of closet){
+   const el=add('button',choices);el.type='button';el.dataset.uniform=option.id;
+   el.setAttribute('aria-pressed',String(option.id===id));
+   const chip=add('span',el);chip.className='uniformChip';chip.setAttribute('aria-hidden','true');
+   chip.style.setProperty('--outfit-tint','#'+(option.tint??0xf3e5d7).toString(16).padStart(6,'0'));el.append(option.label);
+  }
+  return closet.some(option=>option.id===id)?id:'original';
  }
  let stored;
  try{stored=storage.getItem(key);}catch{}
- options(stored);
- const supported=runtime.setUniformColor(select.value);
- let current=select.value;
- label.hidden=select.hidden=!supported;
+ let current=options(stored);
+ const supported=runtime.setUniformColor(current);
+ label.hidden=choices.hidden=hair.hidden=!supported;
  if(!supported)details.textContent='当前主角模型不支持校服配色；原有选择没有被改动。';
  function wear(id){
   if(!supported||!allSwatches.some(option=>option.id===id)||
      (mallSwatches.some(option=>option.id===id)&&!owned().includes(id)))return false;
   if(!runtime.setUniformColor(id))return false;
   try{storage.setItem(key,id);}catch{runtime.setUniformColor(current);return false;}
-  current=id;options(id);return true;
+  current=id;
+  for(const button of choices.children)button.setAttribute('aria-pressed',String(button.dataset.uniform===id));
+  return true;
  }
- select.onchange=()=>{
-  const chosen=select.value;
+ choices.addEventListener('click',e=>{
+  const chosen=e.target.closest('button')?.dataset.uniform;if(!chosen)return;
   if(wear(chosen)){feedback.textContent='当前穿着：'+allSwatches.find(s=>s.id===current).label;}
   else{options(current);feedback.textContent='这款配色没能保存，已保留上一款。';}
   feedback.hidden=false;
- };
+ });
  return {
   wear,refresh:()=>options(current),
   label:()=>supported?allSwatches.find(s=>s.id===current)?.label??'':'',

@@ -6,11 +6,11 @@ export function readWanderPrefs(raw){
  catch{return base;}
 }
 export function mountWanderMenu(doc,{runtime,voice,prefs,prepare,closeMenu,clean,outfits,storage=localStorage}){
- const q=id=>doc.getElementById(id),nav=q('hideHud').closest('nav'),panel=q('potionMenu');
+ const q=id=>doc.getElementById(id),nav=q('hideHud').parentElement,panel=q('potionMenu');
  const make=(tag,where,label)=>{const e=doc.createElement(tag);if(label)e.textContent=label;where.append(e);return e;};
  const btn=(where,label)=>{const e=make('button',where,label);e.type='button';return e;};
  for(const id of ['routesToggle','activityPotion','bookPotion','apiPotion'])
-  q(id).addEventListener('click',closeMenu,{capture:true});
+  q(id)?.addEventListener('click',closeMenu,{capture:true});
  const playSettings=btn(nav,'⚙︎');playSettings.id='wanderSettingsOpen';playSettings.setAttribute('aria-label','游戏设置');playSettings.setAttribute('aria-haspopup','dialog');
  const shell=make('dialog',doc.body);shell.id='wanderSettings';shell.setAttribute('aria-labelledby','wanderSettingsTitle');
  const settingHead=make('header',shell);
@@ -24,13 +24,14 @@ export function mountWanderMenu(doc,{runtime,voice,prefs,prepare,closeMenu,clean
  };
  const visual=addGroup('画面','自动模式按手机性能提速，省电模式最高 30 帧。');
  const fps=btn(visual);fps.id='wanderFpsSetting';visual.append(q('lightProfile'),q('streetWeather'));
+ fps.hidden=typeof runtime.setFramePreference!=='function';
  const sound=addGroup('声音','对白仍显示字幕；开启时也只会在你点「听这句」后播放。');
  const speech=btn(sound);speech.id='wanderVoiceSetting';
- const belongings=addGroup('随身物品');
- const wallet=q('streetWallet');belongings.append(wallet);
- wallet.addEventListener('click',()=>shell.close(),{capture:true});
+ const wallet=q('streetWallet');if(wallet){
+  addGroup('随身物品').append(wallet);wallet.addEventListener('click',()=>shell.close(),{capture:true});
+ }
  if(outfits){
-  const wardrobe=btn(belongings,'换装');wardrobe.id='wanderWardrobeOpen';
+  const wardrobe=btn(addGroup('换装','单独管理你的发型和衣服。'),'打开衣柜');wardrobe.id='wanderWardrobeOpen';
   wardrobe.setAttribute('aria-haspopup','dialog');wardrobe.setAttribute('aria-controls','wanderWardrobe');
   wardrobe.onclick=()=>{shell.close();outfits.open(prepare);};
  }
@@ -50,7 +51,7 @@ export function mountWanderMenu(doc,{runtime,voice,prefs,prepare,closeMenu,clean
   try{storage.setItem(WANDER_PREFS,JSON.stringify(next));}
   catch{feedback.textContent='设置没存住，保持原来的选项。';feedback.hidden=false;return;}
   prefs=next;feedback.hidden=true;
-  runtime.setFramePreference(next.frames);voice.setEnabled(next.voice);paint();
+  runtime.setFramePreference?.(next.frames);voice.setEnabled(next.voice);paint();
  }
  fps.onclick=()=>save({frames:prefs.frames==='auto'?'battery':'auto'});
  speech.onclick=()=>save({voice:!prefs.voice});
@@ -59,14 +60,14 @@ export function mountWanderMenu(doc,{runtime,voice,prefs,prepare,closeMenu,clean
   closeMenu();prepare();feedback.hidden=true;shell.showModal();shell.scrollTop=0;
  }
  playSettings.onclick=open;
- doc.addEventListener('pointerdown',event=>{if(!panel.hidden&&!nav.contains(event.target))closeMenu();},{passive:true});
+ doc.addEventListener('pointerdown',event=>{if(panel&&!panel.hidden&&!nav.contains(event.target))closeMenu();},{passive:true});
  const css=make('style',doc.head);
  css.textContent=`
  #chromeContent .quick{z-index:3}
  #chromeContent .quick #hideHud{margin-right:3px}
  #wanderSettingsOpen{position:fixed;right:var(--right);top:var(--top);width:40px;min-height:40px;padding:0;
   background:#272539bb;border-color:#efdbce60;color:#fff3e3;font-size:20px}
- #chrome.wander-menu-open #miniMap{visibility:hidden}
+ 
  #chrome.wander-menu-ready #journal{display:none!important}
  #wanderSettings{inset:var(--top) var(--right) var(--bottom) auto;width:clamp(245px,50vw,380px);max-height:92dvh;margin:0;overflow:auto;
   padding:12px;border:1px solid #dcc3d498;border-radius:13px;background:#231f30f5;color:#fff3e7}
@@ -81,6 +82,6 @@ export function mountWanderMenu(doc,{runtime,voice,prefs,prepare,closeMenu,clean
  @media(orientation:portrait){#wanderSettings{width:min(91vw,380px)}}
  `;
  q('chrome').classList.add('wander-menu-ready');
- runtime.setFramePreference(prefs.frames);voice.setEnabled(prefs.voice);paint();
+ runtime.setFramePreference?.(prefs.frames);voice.setEnabled(prefs.voice);paint();
  return {open,close:closeMenu};
 }

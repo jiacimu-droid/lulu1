@@ -181,7 +181,7 @@ export function mountGameConversations(doc,{native,session,storage=localStorage,
    names.textContent=name;input.value='';status.textContent='';
    input.placeholder='发给'+name;
    render(openChat);form.hidden=false;compose.setAttribute('aria-expanded','true');
-   showChat();input.focus({preventScroll:true});return true;
+   showChat();transcript.focus({preventScroll:true});return true;
   },
   openSettings:models,boundRole,
   close(){if(settings.open)settings.close();closeChat();},

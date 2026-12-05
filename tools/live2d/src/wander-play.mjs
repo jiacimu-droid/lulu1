@@ -1,3 +1,4 @@
+import {mountClearHud} from '../../wander/clear-hud.mjs';
 import {mountWinterMemoir} from '../../wander/winter-memoir.mjs';
 import {mountWanderMenu,readWanderPrefs,WANDER_PREFS} from '../../wander/wander-menu.mjs';
 import {RIVER_PHOTO_KEY,riverPortraitFrame} from '../../wander/river-portrait.mjs';
@@ -73,9 +74,8 @@ import {ARCADE_KEY,ARCADE_ICONS,arcadePlan,arcadeState,readArcade,createArcadePa
 import {southPlan} from '../../wander/south-lights.mjs';
 import {mountSouthStreet} from '../../wander/south-light-ui.mjs';
 import {stickVector,cameraDrive} from '../../wander/touch-drive.mjs';
-import {decorateRainHud} from '../../wander/rain-hud.mjs';
 async function playLocalStreet(){
- decorateRainHud(document);
+ 
 const $=s=>document.querySelector(s),canvas=$('#view'),controls=[...document.querySelectorAll('button')];
 controls.forEach(b=>b.disabled=true);
 const base=window.location.pathname.startsWith('/assets/wander/')?'/wanderpack/':'./';
@@ -1415,7 +1415,6 @@ if(config)try{
   layout:config.layout,places:mappedPlaces,runtime,walk:guideTo,
   prepare(mode){orienteerUI?.pause();stopMetroGlance();stopDrive();showRoutes(false);gameMenu?.close();if(mode==='controls')gameMenu?.open();},
  });
- const minimap=mountMiniMap(document,{layout:config.layout,places:mappedPlaces,open:id=>atlas.open(id)});
  toggle.onclick=()=>atlas.open();
  const houseUI=config.layout.riverHome?mountHomeRoom(document,{
   runtime,notice:roleNotice,
@@ -1483,8 +1482,8 @@ if(config)try{
   const role=select.value;
   if(!conversations||!canTalkToPartner(role))return false;
   showRoutes(false);
-  return conversations.open({speaker:'companion',role,name:select.selectedOptions[0].textContent,
-   current:()=>canTalkToPartner(role),choices:()=>{
+  const opened=conversations.open({speaker:'companion',role,name:select.selectedOptions[0].textContent,
+   current:()=>canTalkToPartner(role),onClose:()=>runtime.setCompanionConversation(false),choices:()=>{
     const status=runtime.status(),{companion}=runtime.snapshot();
     return canRoam(status)&&!awaiting&&!companion.moving&&!companion.target
      ?roamOptions(roamPlaces,runtime.routeMeters).filter(choice=>choice.id!=='wait'):[];
@@ -1501,6 +1500,8 @@ if(config)try{
     return at+'。你的三维形象'+(body||'当前同伴')+'和玩家在同一地点。'+
      (outfits.label()?'玩家现在穿着'+outfits.label()+'。':'');
    }});
+  if(opened)runtime.setCompanionConversation(true);
+  return opened;
  }
  talkPartner.onclick=()=>{
   if(document.querySelector('dialog[open]:not(.sceneConversation)'))return;
@@ -1689,7 +1690,7 @@ if(config)try{
     south:!!southUI?.hasSaved(),stop:!!stopRecord,mail:!!mailRecord,parcel:!!parcelUI?.done(),orient:!!orienteerUI?.done(),tofu:!!tofuUI?.done(),home:!!houseUI?.shared(),plates:!!streetUI?.done(),nightMap:!!residentUI?.done(),theatre:theatreUI.done(),cornerShop:!!shopUI?.done(),recordShop:!!recordUI?.done(),rehearsal:!!rehearsalUI?.done(),riverJog:!!riverJogUI?.done()}};
  },pickMain(){
   const target=[guideMove,guideLocal,action].find(b=>!b.hidden&&!b.disabled);
-  (target??toggle).focus();
+  if(hud.open())target?.focus();
  },goTo(id){
   if(id==='jobs'){neighborhood.openJobs();return;}
   if(id==='mall'){atlas.open(MALL.lobby.id);return;}
@@ -1710,6 +1711,11 @@ if(config)try{
   control.click();
  }});
  $('#activityPotion').onclick=explore.onclick=()=>{orienteerUI?.pause();stopMetroGlance();stopDrive();showRoutes(false);activityBoard.open();};
+ const hud=mountClearHud(document,{talk:talkPartner,activities:explore,openActivities:()=>activityBoard.open(),
+  openMap:home=>atlas.open(home?'river_hut_reader':undefined),
+  prepare(){closeStreetDialogue();gameMenu?.close();orienteerUI?.pause();stopMetroGlance();stopDrive();showRoutes(false);}
+ });
+ const minimap=mountMiniMap(document,{layout:config.layout,places:mappedPlaces,open:id=>atlas.open(id),dock:hud.dock});
  const jar=$('#hideHud'),potionMenu=$('#potionMenu');
  let jarTimer=null,jarHeld=false;
  function showPotions(show){
@@ -1899,6 +1905,7 @@ if(config)try{
   }
   guidanceStatus(snap.player);
   minimap.refresh(snap.player,guidedRoute?.place.id,guidedRoute?.preview);
+  if(status.loaded.length)hud.ready();
   if(stage!==lastStage){lastStage=stage;runtime.firstLanterns(stage);try{localStorage.setItem(key,String(stage));}catch{}}
   const part=story.inspect(snap,stage);
   guideState=firstStep({view:snap,stage,side:part});

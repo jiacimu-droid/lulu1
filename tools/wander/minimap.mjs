@@ -1,6 +1,6 @@
+import {MALL,MALL_NAME,inMall} from './mall.mjs';
 import {HOME,inHome} from './home-room.mjs';
 import {HOME_LOUNGE,inBedroom,inHomeLounge} from './home-bedroom.mjs';
-import {MALL,MALL_NAME,inMall} from './mall.mjs';
 
 export const MAP_HOME=HOME.points.player.id;
 const RADIUS=23;
@@ -25,40 +25,29 @@ export function mapPoint(player,point,w,h){
  const scale=Math.min(w,h)/(2*RADIUS);
  return [w/2+(point.x-player.x)*scale,h/2+(point.z-player.z)*scale];
 }
-export function mountMiniMap(doc,{layout,places,open}){
- const host=doc.getElementById('chromeContent'),task=host?.querySelector('#wanderTaskDetails');
- if(!task||!places.length)return {refresh(){}};
+export function mountMiniMap(doc,{layout,places,open,dock,panel='routeAtlas'}){
+ const host=dock;
+ if(!host||!places.length)return {refresh(){}};
  const create=(tag,parent,text)=>{const n=doc.createElement(tag);if(text)n.textContent=text;parent.append(n);return n;};
  const mini=create('div',host);mini.id='miniMap';mini.hidden=true;
  const map=create('button',mini);map.id='miniMapButton';map.type='button';map.setAttribute('aria-label','打开街区地图');
- map.setAttribute('aria-haspopup','dialog');map.setAttribute('aria-controls','routeAtlas');
+ map.setAttribute('aria-haspopup','dialog');map.setAttribute('aria-controls',panel);
  const canvas=create('canvas',map);canvas.setAttribute('aria-hidden','true');
  const label=create('span',map,'街区地图');label.id='miniMapLocation';
- const actions=create('div',mini);actions.className='miniActions';
+ host.prepend(mini);
  const home=places.find(p=>p.id===MAP_HOME);
- if(home){
-  const button=create('button',actions,'⌂ 家');button.id='miniMapHome';button.type='button';
-  button.setAttribute('aria-label','在地图上找家');button.onclick=()=>open(home.id);
- }
- const details=create('button',actions,'任务');details.id='miniMapTasks';details.type='button';
- details.setAttribute('aria-controls',task.id);
- const toggle=shown=>{task.classList.toggle('map-task-collapsed',!shown);details.setAttribute('aria-expanded',String(shown));};
  const nodes=new Map(layout.nodes.map(node=>[node.id,node]));
  const roads=layout.edges.map(([a,b])=>[nodes.get(a),nodes.get(b)]).filter(([a,b])=>a&&b);
  const ctx=canvas.getContext('2d');
  let previous=null,near=null,seenW=0,seenH=0;
  map.onclick=()=>open(near?.id);
- details.onclick=()=>toggle(details.getAttribute('aria-expanded')!=='true');
  const css=create('style',doc.head);
  css.textContent=`
- #miniMap{position:absolute;z-index:2;top:calc(var(--top) + 49px);right:calc(var(--right) + 60px);width:clamp(100px,16vw,142px);pointer-events:auto}
+ #miniMap{pointer-events:auto}
  #miniMap #miniMapButton{display:block;width:100%;min-height:0;padding:0;border-radius:11px;overflow:hidden;
   border:1px solid #e6e0dda1;background:#182230e9;box-shadow:0 2px 7px #15162555;text-align:left}
  #miniMap canvas{display:block;width:100%;height:clamp(45px,17dvh,77px)}
  #miniMapLocation{display:block;padding:2px 6px 4px;font-size:11px;line-height:1.25;color:#fff5e5;overflow:hidden;text-overflow:ellipsis}
- #miniMap .miniActions{display:flex;gap:4px;margin-top:3px}
- #miniMap .miniActions button{flex:1;min-height:33px;padding:2px 5px;font-size:12px;border-radius:7px;background:#262535e8;color:#fff0da}
- #miniMapHome{border-color:#ead3a59c}
  #atlasMarkers .atlas-pin.map-home-pin{z-index:2;color:#fff1c8}
  #atlasMarkers .atlas-pin.map-home-pin::before{content:'⌂';transform:none;display:grid;place-items:center;width:21px;height:21px;border-radius:5px;background:#6a4b31;color:#ffecc2;font-weight:700;border-color:#ffe6ab}
  #atlasMarkers .atlas-pin[data-map-label]::after{content:attr(data-map-label);position:absolute;top:31px;left:50%;transform:translateX(-50%);font-size:10px;line-height:1.2;white-space:nowrap;padding:2px 4px;border-radius:4px;background:#161c2be0;color:#fff0d3;pointer-events:none}
@@ -67,7 +56,7 @@ export function mountMiniMap(doc,{layout,places,open}){
   if(!player||!ctx)return;
   const clean=doc.getElementById('chrome')?.classList.contains('clean');
   if(clean)return;
-  if(mini.hidden){mini.hidden=false;toggle(true);}
+  if(mini.hidden)mini.hidden=false;
   const loc=miniMapLocation(player,places);near=loc.place;
   if(label.textContent!==loc.name)label.textContent=loc.name;
   const w=canvas.clientWidth,h=canvas.clientHeight;
