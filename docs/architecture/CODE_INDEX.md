@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`10bd60312b5d9f1b0ed50d552b216a75cd2dd322`
+- 基准提交：`8a7f7fe49b476d1097633f07776bb1d54d5a6fb2`
 - 分支：`main`
 - 已索引文件：1553
-- 已索引代码/文本行：347999
+- 已索引代码/文本行：348004
 - 已发现符号：5278
 
 | 文件 | 行数 | 符号数 |
@@ -462,7 +462,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/ConversationRuntime.kt` | 369 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/data/ConversationTurnEconomy.kt` | 55 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/CoreMemoryDelivery.kt` | 113 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/data/CustomCharacterDeletion.kt` | 41 | 2 |
+| `app/src/main/java/com/jiacimu/lulu/data/CustomCharacterDeletion.kt` | 46 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/DeferredCallMediaAction.kt` | 421 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/DeterministicMemoryAutomation.kt` | 20 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/DevelopmentEvidence.kt` | 46 | 1 |

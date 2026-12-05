@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T03:26:49.885310+00:00",
-  "commit": "10bd60312b5d9f1b0ed50d552b216a75cd2dd322",
+  "generatedAt": "2026-12-05T03:27:45.048429+00:00",
+  "commit": "8a7f7fe49b476d1097633f07776bb1d54d5a6fb2",
   "branch": "main",
-  "sourceFingerprint": "1c8b0154da947fbaafe10c5831b7352f46ffbf1f0433deac2e3f70feeb6ed097",
+  "sourceFingerprint": "b52541d4f6bf346c81dcbf0e04ef98e04379923f7f7ca2003896984809240620",
   "summary": {
     "files": 1553,
-    "lines": 347999,
+    "lines": 348004,
     "symbols": 5278
   },
   "symbolIndex": {
@@ -39207,8 +39207,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CustomCharacterDeletion.kt",
-      "lines": 41,
-      "sha256": "5b87c1799e4840f17eeb43dbc0bc3ace9f093370b6df474049c9fc978bce5ec1",
+      "lines": 46,
+      "sha256": "16a113c5a5e1dbcba4567e1558a91b1e280ba9bcf1e93e98022a366cab7154a6",
       "symbols": [
         {
           "name": "CustomCharacterDeletion",
