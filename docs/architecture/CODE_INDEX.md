@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`8a7f7fe49b476d1097633f07776bb1d54d5a6fb2`
+- 基准提交：`11fd4120faa2c964ec47bdb8c2997d338a423534`
 - 分支：`main`
 - 已索引文件：1553
-- 已索引代码/文本行：348004
+- 已索引代码/文本行：348022
 - 已发现符号：5278
 
 | 文件 | 行数 | 符号数 |
@@ -48,7 +48,7 @@
 | `app/src/main/java/com/jiacimu/lulu/CharacterMusicSensingSettings.kt` | 84 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterRememberedThingsScreen.kt` | 721 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterSectionTabs.kt` | 33 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/CharacterSettingsScreenV2.kt` | 950 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/CharacterSettingsScreenV2.kt` | 956 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterWirelessDebuggingSettings.kt` | 142 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterWorldBookScreenV2.kt` | 718 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/ChatAutoVoicePlayback.kt` | 501 | 9 |
@@ -1231,7 +1231,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/ConversationTurnEconomyTest.kt` | 55 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ConversationTurnEvidenceTest.kt` | 67 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CoreMemoryDeliveryIntegrationTest.kt` | 109 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/CustomCharacterDeletionTest.kt` | 59 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/CustomCharacterDeletionTest.kt` | 71 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/DailyCommitmentRecurrenceTest.kt` | 366 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/DeepMemoryRetrievalRegressionTest.kt` | 49 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/DeepSeekSearchIntegrationTest.kt` | 40 | 1 |
