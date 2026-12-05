@@ -29676,8 +29676,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterSettingsScreenV2.kt",
-      "lines": 950,
-      "sha256": "d3aaf37836a0511ab219c843b9845e5c62b3d71dfb662a9093a4894b975077bf",
+      "lines": 956,
+      "sha256": "19313c0b54c6c994ae3a65eb4864976c05647bddc7341625fbbd14f25046692f",
       "symbols": [
         {
           "name": "CharacterSettingsScreenV2",
@@ -31913,7 +31913,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
       "lines": 715,
-      "sha256": "1689f018df930bfb4fbb06ff6216bcff2a7cfe9004e30bb0805b8a692c757f41",
+      "sha256": "7a7c2586fb1c0bb4d877f370626c7f6e5bb346abd02d53497d46bfdeb5c3a20e",
       "symbols": [
         {
           "name": "LuluMigrationRootAppV2",
@@ -56273,8 +56273,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CustomCharacterDeletionTest.kt",
-      "lines": 59,
-      "sha256": "d95dcbfda353426cd360eda6d63d5b8193800bc3ab5975d7256e4b9973e0dc97",
+      "lines": 71,
+      "sha256": "a23149471f1fa714d8f7f649c972c0e617759f3b53a9513e139f686f70cef3ce",
       "symbols": [
         {
           "name": "CustomCharacterDeletionTest",
