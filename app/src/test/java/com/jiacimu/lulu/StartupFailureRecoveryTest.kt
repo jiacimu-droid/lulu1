@@ -22,6 +22,24 @@ class StartupFailureRecoveryTest {
         assertTrue(prefs.getString("last_warning", "").orEmpty().contains("background service"))
     }
 
+    @Test fun acknowledgedRuntimeReportStaysHiddenButNewCrashIsVisible() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        val prefs = context.getSharedPreferences("lulu_startup_failure_diagnostic", Context.MODE_PRIVATE)
+        val first = "运行期崩溃 · 2026-12-04T17:18:38Z\nOOM"
+        val second = "运行期崩溃 · 2026-12-05T01:00:00Z\nOOM"
+        prefs.edit().remove("acknowledged_runtime_report").putString("last_runtime_report", first).commit()
+        assertTrue(StartupFailureRecovery.pendingRuntime(context) == first)
+        assertTrue(StartupFailureRecovery.acknowledgeRuntime(context, first))
+        assertTrue(StartupFailureRecovery.pendingRuntime(context) == null)
+        assertTrue(StartupFailureRecovery.latestRuntime(context) == first)
+        prefs.edit().putString("last_runtime_report", second).commit()
+        // A stale click acknowledging the first crash must not suppress a newer one.
+        assertTrue(StartupFailureRecovery.acknowledgeRuntime(context, first))
+        assertTrue(StartupFailureRecovery.pendingRuntime(context) == second)
+        assertTrue(StartupFailureRecovery.acknowledgeRuntime(context, second))
+        assertTrue(StartupFailureRecovery.pendingRuntime(context) == null)
+    }
+
     @Test fun startupFailurePreservesTraceWithoutTouchingUserData() {
         val context = RuntimeEnvironment.getApplication() as Context
         val userPrefs = context.getSharedPreferences("existing_character_test", Context.MODE_PRIVATE)

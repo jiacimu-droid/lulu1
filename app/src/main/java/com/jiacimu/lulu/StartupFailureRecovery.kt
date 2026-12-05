@@ -28,6 +28,7 @@ internal object StartupFailureRecovery {
     private const val PREFS = "lulu_startup_failure_diagnostic"
     private const val REPORT = "last_report"
     private const val RUNTIME_REPORT = "last_runtime_report"
+    private const val RUNTIME_ACK = "acknowledged_runtime_report"
     private var installed = false
     @Volatile private var currentStage = "Activity launching"
     @Volatile private var startupUntil = 0L
@@ -66,6 +67,20 @@ internal object StartupFailureRecovery {
 
     fun latestRuntime(context: Context): String? = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         .getString(RUNTIME_REPORT, null)?.takeIf { it.isNotBlank() }
+
+    /** Keep the diagnostic itself, but only surface reports not yet handled by the owner. */
+    fun pendingRuntime(context: Context): String? {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val report = prefs.getString(RUNTIME_REPORT, null)?.takeIf { it.isNotBlank() } ?: return null
+        return report.takeUnless { it == prefs.getString(RUNTIME_ACK, null) }
+    }
+
+    /** Acknowledge the exact displayed report, not a newer crash that might have arrived. */
+    fun acknowledgeRuntime(context: Context, report: String): Boolean {
+        if (report.isBlank()) return false
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(RUNTIME_ACK, report).commit()
+    }
 
     // Runtime crashes must not send every subsequent launch into startup recovery.
     // No messages, model prompts or credentials are added to this diagnostic.
