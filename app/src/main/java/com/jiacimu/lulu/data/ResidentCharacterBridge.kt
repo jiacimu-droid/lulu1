@@ -38,6 +38,14 @@ internal object ResidentCharacterBridge {
         CharacterLifeStore.initialize(app)
         DigitalWorldStore.initialize(app)
         val prefs = app.getSharedPreferences("lulu_native_resident_bridge_v1", Context.MODE_PRIVATE)
+        // Explicit reset of the legacy native cafe employee only. The
+        // Wander resident uses its own identity and is not in this registry.
+        if (!prefs.getBoolean("wander-legacy-cafe-retired-v1", false)) {
+            DigitalWorldExpansionStore.residents()
+                .filter { it.templateName == "岑灯" }
+                .forEach { check(DigitalWorldExpansionStore.removeResident(it.id)) }
+            check(prefs.edit().putBoolean("wander-legacy-cafe-retired-v1", true).commit())
+        }
         var created = 0
         DigitalWorldExpansionStore.residents().forEach { resident ->
             val id = characterId(resident.id)
