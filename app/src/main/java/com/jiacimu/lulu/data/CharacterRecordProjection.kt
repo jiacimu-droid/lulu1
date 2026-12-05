@@ -113,7 +113,7 @@ internal object CharacterRecordProjection {
     }
 
     data class DecisionMoment(val id: String, val at: Instant, val action: String,
-        val reason: String, val result: String, val evidenceId: String)
+        val reason: String, val result: String, val evidenceId: String, val historyTurnId: String = "")
 
     /** Decisions join state history, never become a second experience archive. */
     fun decisions(characterId: String, cutoff: Instant = Instant.now()): List<DecisionMoment> {
@@ -126,11 +126,23 @@ internal object CharacterRecordProjection {
             val evidence = row.optString("causalEvidenceId")
             DecisionMoment(row.optString("id").ifBlank { "decision:$at:$index" }, at,
                 actionLabel(row.optString("selected")), row.optString("reason"),
-                row.optString("outcome"), evidence)
+                row.optString("outcome"), evidence,
+                row.optString("historyTurnId").ifBlank { row.optString("executionRequestId") })
         }
         val valid = SharedExperienceTimeline.eventsByIds(characterId,
             candidates.map { it.evidenceId }.filter(String::isNotBlank)).mapTo(hashSetOf()) { it.id }
-        return candidates.filter { it.evidenceId.isBlank() || it.evidenceId in valid }
+        val verified = candidates.filter { it.evidenceId.isBlank() || it.evidenceId in valid }
+        // Old primary and delivery writes used exactly the same captured Instant.
+        // Recover that old pair only if a single matching primary exists.
+        return verified.map { receipt ->
+            if (receipt.historyTurnId.isNotBlank() || !receipt.id.startsWith("proactive-send:")) receipt
+            else {
+                val primary = verified.filter { it.id.startsWith("perception:") &&
+                    it.at == receipt.at && it.action == receipt.action && it.historyTurnId.isNotBlank() }
+                    .singleOrNull()
+                if (primary == null) receipt else receipt.copy(historyTurnId = primary.historyTurnId)
+            }
+        }
             .distinctBy { it.id }.sortedByDescending { it.at }
     }
 }
