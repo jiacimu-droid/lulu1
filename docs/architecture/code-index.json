@@ -4543,55 +4543,55 @@
     "characterIdForConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 166
+        "line": 167
       }
     ],
     "selectConversationCharacter": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 172
+        "line": 173
       }
     ],
     "pushRoute": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 176
+        "line": 177
       }
     ],
     "openConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 180
+        "line": 181
       }
     ],
     "openDesktopTarget": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 190
+        "line": 193
       }
     ],
     "popRoute": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 207
+        "line": 210
       }
     ],
     "closeChatDetail": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 215
+        "line": 218
       }
     ],
     "replaceTop": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 223
+        "line": 228
       }
     ],
     "openActivePomodoro": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 227
+        "line": 232
       }
     ],
     "LuluSettingsHomeScreen": [
@@ -31962,8 +31962,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-      "lines": 715,
-      "sha256": "7a7c2586fb1c0bb4d877f370626c7f6e5bb346abd02d53497d46bfdeb5c3a20e",
+      "lines": 764,
+      "sha256": "484c5c76b65fa4bef086c0efe38d7d403cf3460f831a39d7016a0b94207dc7da",
       "symbols": [
         {
           "name": "LuluMigrationRootAppV2",
@@ -31971,39 +31971,39 @@
         },
         {
           "name": "characterIdForConversation",
-          "line": 166
+          "line": 167
         },
         {
           "name": "selectConversationCharacter",
-          "line": 172
+          "line": 173
         },
         {
           "name": "pushRoute",
-          "line": 176
+          "line": 177
         },
         {
           "name": "openConversation",
-          "line": 180
+          "line": 181
         },
         {
           "name": "openDesktopTarget",
-          "line": 190
+          "line": 193
         },
         {
           "name": "popRoute",
-          "line": 207
+          "line": 210
         },
         {
           "name": "closeChatDetail",
-          "line": 215
+          "line": 218
         },
         {
           "name": "replaceTop",
-          "line": 223
+          "line": 228
         },
         {
           "name": "openActivePomodoro",
-          "line": 227
+          "line": 232
         }
       ]
     },
