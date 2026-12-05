@@ -49,6 +49,23 @@ class GeminiToolDecisionTest {
         assertNull(ToolDecision.withinRoutingBudget<String>(2_000L, onTimeout = { fail() }) { null })
     }
 
+    @Test fun busyPreparationSlotSkipsWithoutTimeoutOrStartingWork() = runBlocking {
+        val slot = java.util.concurrent.Semaphore(1)
+        assertTrue(slot.tryAcquire())
+        try {
+            assertNull(ToolDecision.withinRoutingBudget<String>(250L, onTimeout = { fail("busy is not timeout") }, admission = slot) {
+                fail("busy optional route must not start")
+                "unexpected"
+            })
+            assertEquals(0, slot.availablePermits())
+        } finally {
+            slot.release()
+        }
+        assertEquals("ready", ToolDecision.withinRoutingBudget(2_000L, onTimeout = { fail() }, admission = slot) { "ready" })
+        assertTrue(slot.tryAcquire(2, TimeUnit.SECONDS))
+        slot.release()
+    }
+
     @Test fun connectionPickerReusesOnlySavedGoogleDeveloperApiConfigurations() {
         val google = ApiConfiguration(name = "Google", baseUrl = GOOGLE_API_BASE_URL, apiKey = "fixture")
         val relay = google.copy(id = "relay", baseUrl = "https://generativelanguage.googleapis.com.relay.test/v1")
