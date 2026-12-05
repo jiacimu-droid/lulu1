@@ -1650,6 +1650,23 @@ if(config)try{
   stopDrive();invalidateCompanion();runtime.command('companion',{type:'follow'});showRoutes(false);
  };
  const wheel=$('#sprint'),motion=$('#motionChoices');
+ const restOption=document.createElement('button');
+ restOption.type='button';restOption.hidden=true;motion.append(restOption);
+ restOption.onclick=()=>{
+  const bed=$('#bedroomPlayer');
+  if(bed&&!bed.hidden&&!bed.disabled)bed.click();
+  motion.hidden=true;
+ };
+ function showMotionChoices(){
+  const bed=$('#bedroomPlayer');
+  restOption.hidden=!bed||bed.hidden||bed.disabled;
+  if(!restOption.hidden)restOption.textContent=bed.textContent;
+  motion.hidden=false;
+ }
+ wheel.onkeydown=e=>{
+  if(e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();showMotionChoices();motion.querySelector('button').focus();}
+  if(e.key==='Escape')motion.hidden=true;
+ };
  let wheelStart=null,wheelTimer=null,wheelDragged=false;
  function gait(type){
   running=type==='run';wheel.textContent=running?'跑步':'走路';
@@ -1659,7 +1676,7 @@ if(config)try{
  wheel.onpointerdown=e=>{
   wheelStart=e.clientX;wheelDragged=false;
   wheel.setPointerCapture(e.pointerId);
-  wheelTimer=setTimeout(()=>{motion.hidden=false;wheelDragged=true;},450);
+  wheelTimer=setTimeout(()=>{showMotionChoices();wheelDragged=true;},450);
  };
  wheel.onpointermove=e=>{
   if(wheelStart===null||Math.abs(e.clientX-wheelStart)<20)return;
@@ -1667,6 +1684,9 @@ if(config)try{
  };
  wheel.onpointerup=wheel.onpointercancel=()=>{wheelStart=null;clearTimeout(wheelTimer);};
  wheel.onclick=()=>{if(!wheelDragged)gait(running?'walk':'run');wheelDragged=false;};
+ motion.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){motion.hidden=true;wheel.focus();}
+ });
  for(const b of motion.querySelectorAll('[data-motion]'))b.onclick=()=>{gait(b.dataset.motion);motion.hidden=true;};
  $('#zoomIn').onclick=()=>runtime.zoom(-.9);$('#zoomOut').onclick=()=>runtime.zoom(.9);
  const compass={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]};
