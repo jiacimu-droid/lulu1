@@ -30,12 +30,12 @@ internal object SelfTodoRoleRead {
 
     fun opportunityForCharacter(context: Context, characterId: String, now: Instant = Instant.now()): String {
         if (!isContinuousWatchEnabled(context, characterId)) {
-            return "【主人自序·所行】主人已关闭本角色的每轮自动跟进开关；如需查看或写入待办/每日时间表，可在主人提起或需要时按需调用 read_self_todo 或 manage_self_todo。"
+            return "【主人自序·所行】主人已关闭本角色的每轮自动跟进开关；如需查看或写入待办/每日时间表，可在主人提起或需要时按需调用 read_self_todo（含今日专注计时）或 manage_self_todo。"
         }
         return opportunity(context, now)
     }
 
-    const val followThroughGuidance = """【从持续关心到看进度】若备考、督学或陪她做完计划是你仍想坚持的意愿或已接受的责任，主动用本轮新读的所行看今日完成比例、已经做的事和还没做的具体一项；没有新消息也能跟进。依据任务时刻与最近谈话，选择认可进展、提醒下一项、帮她拆小一步，或留到合适的时刻。已看过同一进度就承接之前的行动。未勾选只代表所行尚未勾选。
+    const val followThroughGuidance = """【从持续关心到看进度】若备考、督学或陪她做完计划是你仍想坚持的意愿或已接受的责任，主动用本轮新读的所行看今日完成比例、今日专注累计与实际时段、已经做的事和还没做的具体一项；没有新消息也能跟进。依据任务时刻与最近谈话，选择认可进展、提醒下一项、帮她拆小一步，或留到合适的时刻。已看过同一进度就承接之前的行动。未勾选只代表所行尚未勾选。
     想持续回看且没有现成日程，就在同轮调用 plan_personal_activity，填真实未来 dueAt、原 motiveId 或未定时责任的 commitmentTaskId、activityAction=read_self_todo、activityArgs={scope:today,reportToUser:false}；想每天查看可选 repeat=daily。沿已有 planId 维护、改期或取消。到期看设备当天的新清单，用 steps 实际读 read_self_todo(scope=today,planId=原ID,reportToUser=false)；同时可按本轮真实进度选择实际私聊或安静。一次读取的回执只完成本次回看，督学意愿可继续。"""
 
     /** Current plan facts supply clocks, not decisions or permissions. */
@@ -93,7 +93,52 @@ internal object SelfTodoRoleRead {
         val tasks = SelfTodoStore.readForRole(context)
             ?: return JSONObject().put("success", false).put("status", "failed")
                 .put("summary", "无法可靠读取自序·所行；原始笔记或待办数据不完整，不能假定清单为空")
-        return snapshot(tasks, now.atZone(ZoneId.systemDefault()).toLocalDate(), now, args)
+        val zone = ZoneId.systemDefault()
+        val today = now.atZone(zone).toLocalDate()
+        val result = snapshot(tasks, today, now, args)
+        val focus = runCatching {
+            com.jiacimu.lulu.study.PomodoroCompanionSessions.initialize(context)
+            val history = com.jiacimu.lulu.study.PomodoroCompanionSessions.store
+                .focusHistory(today, now.toEpochMilli(), zone)
+            focusProjection(history, zone)
+        }.getOrElse {
+            JSONObject().put("status", "unavailable")
+                .put("summary", "今日专注计时读取失败，不能当作零分钟。")
+        }
+        return result.put("focusToday", focus)
+            .put("summary", result.optString("summary") + "\n" + focus.optString("summary"))
+    }
+
+    /** Project the same daily history used by the focus-record screen, without another AI call. */
+    internal fun focusProjection(history: com.jiacimu.lulu.study.FocusDayHistory, zone: ZoneId): JSONObject {
+        val clock = java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss")
+        fun localTime(ms: Long) = Instant.ofEpochMilli(ms).atZone(zone).format(clock)
+        fun duration(ms: Long): String {
+            val seconds = ms.coerceAtLeast(0L) / 1000L
+            return "${seconds / 3600}小时${seconds % 3600 / 60}分${seconds % 60}秒"
+        }
+        val entries = JSONArray()
+        val summary = buildString {
+            appendLine("【今日专注计时｜本机计时记录】累计${duration(history.totalMillis)}。")
+            history.intervals.sortedBy { it.startMillis }.forEach { interval ->
+                val start = localTime(interval.startMillis)
+                val end = localTime(interval.endMillis)
+                val task = interval.task.ifBlank { "专注学习" }
+                entries.put(JSONObject().put("task", task)
+                    .put("startAt", Instant.ofEpochMilli(interval.startMillis).toString())
+                    .put("endAt", Instant.ofEpochMilli(interval.endMillis).toString())
+                    .put("startTime", start).put("endTime", end)
+                    .put("durationMillis", interval.durationMillis))
+                appendLine("- $start 至 $end：$task（${duration(interval.durationMillis)}）")
+            }
+            if (history.intervals.isEmpty()) appendLine("没有可展开的今日计时时段。")
+            if (history.unitemizedMillis > 0L)
+                appendLine("另有${duration(history.unitemizedMillis)}累计记录没有具体时段，不推测起止时间。")
+            append("这是专注计时实际累计（可能包含当前计时截至读取时刻的部分），不证明全程在学习，也不代表未计时就没学习。")
+        }
+        return JSONObject().put("status", "available").put("source", "pomodoro_focus_history")
+            .put("totalMillis", history.totalMillis).put("unitemizedMillis", history.unitemizedMillis)
+            .put("intervals", entries).put("summary", summary)
     }
 
     internal fun snapshot(
