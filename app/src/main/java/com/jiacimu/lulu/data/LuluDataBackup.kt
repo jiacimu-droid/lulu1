@@ -70,13 +70,17 @@ object LuluDataBackup {
                     if (childRel == "files/$STAGING_DIR_NAME" ||
                         childRel.startsWith("files/$STAGING_DIR_NAME/")
                     ) continue
+                    if (childRel in setOf("databases/${ChatRowStorage.FILE_NAME}-journal",
+                            "databases/${ChatRowStorage.FILE_NAME}-wal", "databases/${ChatRowStorage.FILE_NAME}-shm")) continue
                     if (child.isDirectory) {
                         zip.putNextEntry(ZipEntry("$childRel/"))
                         zip.closeEntry()
                         walk(child, childRel)
                     } else if (child.isFile) {
                         zip.putNextEntry(ZipEntry(childRel))
-                        FileInputStream(child).use { input -> input.copyTo(zip) }
+                        if (childRel == "databases/${ChatRowStorage.FILE_NAME}") {
+                            ChatRowStorage.copyForBackup { FileInputStream(child).use { input -> input.copyTo(zip) } }
+                        } else FileInputStream(child).use { input -> input.copyTo(zip) }
                         zip.closeEntry()
                         files += 1
                         bytes += child.length()
