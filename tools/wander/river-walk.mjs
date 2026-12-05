@@ -52,7 +52,7 @@ export function riverLayout(layout){
  };
 }
 
-export function buildRiverWalk(THREE,pairedBench=false){
+export function buildRiverWalk(THREE,pairedBench=false,mall=false){
  const group=new THREE.Group(),walkGroup=new THREE.Group(),verge=new THREE.Group();
  group.name='StreetScenery';walkGroup.name='RiverWalk';verge.name='DistrictVerge';group.add(walkGroup,verge);
  const materials=new Set(),batches=new Map();
@@ -139,7 +139,8 @@ export function buildRiverWalk(THREE,pairedBench=false){
   }
   for(const y of [.33,.76,1.04])part(metal,x,y,z,alongZ?.062:length,.067,alongZ?length:.062);
  }
- rail(-50.87,27.6,28.7,true);
+ if(mall){rail(-50.87,17.125,7.75,true);rail(-50.87,33.475,16.95,true);}
+ else rail(-50.87,27.6,28.7,true);
  rail(-42.13,22.7,18.7,true);
  rail(-39.15,37.24,10.45,true);
  rail(-40.5,32.15,2.7,false);
@@ -151,7 +152,7 @@ export function buildRiverWalk(THREE,pairedBench=false){
   part(warning,x,.79,41.99,2.0,.31,.13);
   for(const offset of [-.72,-.24,.24,.72])part(black,x+offset,.79,41.907,.13,.34,.025);
  }
- for(const z of lampZs){
+ for(const z of lampZs.filter(z=>!mall||z!==23)){
   part(pole,-50.3,1.19,z,.14,2.28,.14);
   part(pole,-50.3,2.38,z,.43,.10,.42);
   part(warm,-50.3,2.26,z,.30,.16,.29);

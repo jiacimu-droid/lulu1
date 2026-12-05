@@ -40,61 +40,58 @@ export function activityChoices({chapter,available={},earned={}}){
 }
 
 export function mountActivityBoard(doc,{menu,read,pickMain,goTo}){
+ const groups=[
+  ['故事',new Set(['nightMap','rehearsal','swatch','plates','south','mail'])],
+  ['打工',new Set(['parcel','cornerShop'])],
+  ['散步',new Set(['photo','tea','metro','east','tofu','stop','home'])],
+  ['小活动',new Set(['arcade','orient','theatre','lost','recordShop','riverJog'])],
+ ];
  const make=(tag,text,parent)=>{
   const node=doc.createElement(tag);
   if(text)node.textContent=text;
   parent?.append(node);return node;
  };
- const css=make('style',`
- #activityBoard{box-sizing:border-box;width:min(650px,93vw);max-height:90dvh;margin:auto;padding:12px 14px;overflow:auto;border:1px solid #9d8156;border-radius:12px;color:#fff1d6;background:#261f22}
- #activityBoard::backdrop{background:#101321b5}
- #activityBoard header{display:flex;gap:8px;justify-content:space-between;align-items:center;position:sticky;top:-12px;background:#261f22;padding:5px 0 8px;z-index:1}
- #activityBoard h2,#activityBoard h3,#activityBoard p{margin:0}
- #activityBoard h2{font-size:18px}
- #activityBoard h3{font-size:14px}
- #activityBoard p{font-size:12px;color:#eadac3;margin:4px 0}
- #activityBoard small{display:block;color:#eec899;font-size:11px;margin-bottom:3px}
- #activityBoard .boardList{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:7px}
- #activityBoard article{min-width:0;border:1px solid #665141;border-radius:8px;padding:8px;background:#392e30}
- #activityBoard button{min-height:36px}
- #activityBoard article button{background:#ecbf80;color:#2e231d;font-weight:650}
- `,doc.head);
  const dialog=make('dialog',null,doc.body);dialog.id='activityBoard';
  dialog.setAttribute('aria-labelledby','boardTitle');
  const head=make('header',null,dialog);
- make('h2','今天去哪玩',head).id='boardTitle';
+ make('h2','玩什么',head).id='boardTitle';
  const dismiss=make('button','返回街景',head);dismiss.autofocus=true;dismiss.onclick=()=>dialog.close();
- const info=make('p',null,dialog),list=make('section',null,dialog);list.className='boardList';
+ const orbit=make('div',null,dialog);orbit.className='activityOrbit';orbit.setAttribute('aria-label','活动分类');
+ const info=make('p',null,dialog);info.id='boardInfo';
+ const list=make('section',null,dialog);list.className='boardList';
+ let active='故事';
  function card({title,hint,status,reward,button,go}){
   const row=make('article',null,list);
-  make('small',status,row);
   make('h3',title,row);
   make('p',hint,row);
+  if(status)make('small',status,row);
   if(reward)make('small',reward,row);
   if(go){const link=make('button',button,row);link.onclick=()=>{
    dialog.close();
    if(go==='main')pickMain();else goTo(go);
   };}
  }
- menu.textContent='玩什么';
- doc.getElementById('routesToggle').textContent='路线';
- menu.setAttribute('aria-haspopup','dialog');
- menu.setAttribute('aria-controls','activityBoard');
- doc.querySelector('.quick').append(menu);
- return {dialog,open(){
-  if(dialog.open)return;
+ function render(){
   const state=read();list.replaceChildren();
-  if(!state.ready)return;
-  if(state.chapter!==4&&state.main){
-   info.textContent='第一章过后解锁更多漫游活动；你也可以先自由走走。';
-   card({title:'第一盏为你留的灯',hint:state.hint||'从两盏街灯开始，和同伴一起找回散落的信纸。',status:'故事进行中',reward:'开启纪念册',go:'main',button:'查看当前步骤'});
-  }else{
-   const choices=activityChoices(state);
-   info.textContent=choices.length?'选一件想做的事。人物会沿街走过去，不会传送。':'这版街区暂无其他活动，可以先自由探索。';
-   for(const item of choices)card(item);
-  }
-  dialog.showModal();
+  const group=groups.find(([label])=>label===active)[1];
+  tabs.forEach(([label,button])=>button.setAttribute('aria-pressed',String(label===active)));
+  if(active==='故事'&&state.chapter!==4&&state.main)
+   card({title:'第一盏为你留的灯',hint:state.hint||'从两盏街灯开始，和同伴一起找回散落的信纸。',status:'故事进行中',go:'main',button:'查看当前步骤'});
+  if(active==='打工'&&state.jobs)card({title:'街坊委托',hint:'找街坊接一件差事，送到指定的人手里就能拿到零钱。',go:'jobs',button:'看委托'});
+  if(active==='散步'&&state.mall)card({title:'雾汀百货',hint:'进河畔的玻璃门，看看衣饰、珠宝和家居。',go:'mall',button:'前往百货'});
+  for(const item of activityChoices(state))if(group.has(outings.find(r=>r[0]===item.route)[4]))card(item);
+  info.hidden=!!list.childElementCount;
+  info.textContent='再走一会儿，这一类活动会随街区故事开启。';
+ }
+ const tabs=groups.map(([label])=>{
+  const tab=make('button',label,orbit);tab.className='orbitNode';
+  tab.onclick=()=>{active=label;render();};
+  return [label,tab];
+ });
+ menu.textContent='玩什么';
+ menu.setAttribute('aria-haspopup','dialog');menu.setAttribute('aria-controls','activityBoard');
+ return {dialog,open(){
+  if(dialog.open||!read().ready)return;
+  render();dialog.showModal();
  }};
 }
-
-

@@ -1,8 +1,9 @@
+import {WALKING_RESIDENTS} from './resident-follow.mjs';
 import {nearbyResident} from './residents.mjs';
 import {NEIGHBOR_KEY,OLD_NEIGHBOR_KEY,NIGHT_MAP_TITLE,neighbors,heardResidentOpening,readNeighbors,residentConversation,
  changeNeighbors,nightMapNext,nightMapNotes} from './resident-stories.mjs';
 
-export function mountResidents(doc,{plan,runtime,walk,notice,closeRoutes,pauseMovement,openBook,openSwatch,online,storage=localStorage}){
+export function mountResidents(doc,{plan,runtime,walk,notice,closeRoutes,pauseMovement,openBook,openSwatch,online,neighborhood,storage=localStorage}){
  if(!plan?.length)return null;
  function add(tag,parent,text){
   const e=doc.createElement(tag);e.textContent=text??'';parent.append(e);return e;
@@ -66,6 +67,8 @@ export function mountResidents(doc,{plan,runtime,walk,notice,closeRoutes,pauseMo
  const storyAvailable=()=>street()&&frame.chapter===4;
  function move(person){
   if(!street()||!person)return;
+  const at=runtime.residentLocations().find(r=>r.id===person.id);
+  if(at?.roaming){notice(person.name+'现在在你附近走动，等停下再打招呼。');return;}
   if(walk(person.meet.id)){closeRoutes();list.hidden=true;}
   else notice('现在走不到'+person.name+'身边，先到宽一点的地方。');
  }
@@ -76,7 +79,7 @@ export function mountResidents(doc,{plan,runtime,walk,notice,closeRoutes,pauseMo
  route.onclick=()=>{if(storyAvailable())list.hidden=!list.hidden;};
  function nearby(){
   const status=runtime.status(),view=runtime.snapshot();
-  return street()&&nearbyResident(plan,view.player,status.residents);
+  return street()&&nearbyResident(runtime.residentLocations(),view.player,status.residents);
  }
  function navigate(person){
   if(!person)return;
@@ -124,13 +127,41 @@ export function mountResidents(doc,{plan,runtime,walk,notice,closeRoutes,pauseMo
     }catch{error.textContent='这句话还没存进纪念册，可以再试一次。';error.hidden=false;}
    };
   }
-  if(online&&opening.length===5){
-   const more=button('继续自由聊',actions);more.dataset.residentFreeChat='';
+  for(const choice of neighborhood?.residentChoices(person)??[]){
+   const b=button(choice.ask,actions);b.dataset.residentAction=choice.id;
+   b.onclick=()=>{
+    if(active?.id!==person.id||nearby()?.id!==person.id)return;
+    try{const reply=choice.run();error.hidden=true;render(person,reply);}
+    catch{error.textContent='账本没存下来，请再试一次。';error.hidden=false;}
+   };
+  }
+  const bound=online?.boundRole(person.id);
+  const mayFollow=()=>Object.hasOwn(WALKING_RESIDENTS,person.id)&&!runtime.followingResident()&&!nearby()?.roaming;
+  if(runtime.followingResident()===person.id){
+   button('在这里道别',actions).onclick=()=>{
+    if(nearby()?.id!==person.id)return;
+    runtime.dismissResident();dialog.close();notice(person.name+'沿来路回去了。');
+   };
+  }else if(!bound&&mayFollow()){
+   button('要不要一起走？',actions).onclick=()=>{
+    if(active?.id!==person.id||nearby()?.id!==person.id)return;
+    if(runtime.inviteResident(person.id)){dialog.close();notice(person.name+'：'+WALKING_RESIDENTS[person.id]);}
+    else{error.textContent='这里暂时走不开，过一会儿再邀请。';error.hidden=false;}
+   };
+  }
+  if(online){
+   const more=button('发消息',actions);more.dataset.residentFreeChat='';
    more.onclick=()=>{
     if(active?.id!==person.id||nearby()?.id!==person.id)return;
     dialog.close();
-    online.open({speaker:'resident',person:person.id,name:person.name,persona:neighbors[person.id].persona,seed:opening,
-     current:()=>nearby()?.id===person.id,
+    online.open({speaker:'resident',person:person.id,role:bound?.value,
+     name:bound?person.name+' · '+bound.textContent:person.name,persona:neighbors[person.id].persona,seed:bound?[]:opening,
+     current:()=>nearby()?.id===person.id&&online.boundRole(person.id)?.value===bound?.value,
+     choices:()=>bound&&mayFollow()?[{id:'follow',label:'跟着玩家同行'}]:[],
+     enact(choice,words){
+      if(choice.id!=='follow'||!mayFollow()||!runtime.inviteResident(person.id))return false;
+      notice(bound.textContent+'：'+words);return true;
+     },
      scene:()=>person.area+'。'+(!record.started?'尚未接下试拍委托。':record.ending?
       '试拍方案已记录：'+neighbors.xiaohua.endings[record.ending].ask:'玩家已确认：'+nightMapNotes(record).join('；'))});
    };
@@ -157,11 +188,11 @@ export function mountResidents(doc,{plan,runtime,walk,notice,closeRoutes,pauseMo
  }
  greet.onclick=()=>{const person=nearby();if(person)open(person);};
 
- return {dialog,done:()=>!!record.ending,refresh(nextFrame){
+ return {dialog,navigate,done:()=>!!record.ending,refresh(nextFrame){
   frame=nextFrame;
   route.hidden=story.hidden=!storyAvailable();
   if(route.hidden||doc.querySelector('#routes').hidden)list.hidden=true;
-  const person=street()&&nearbyResident(plan,frame.view.player,frame.status.residents);
+  const person=street()&&nearbyResident(runtime.residentLocations(),frame.view.player,frame.status.residents);
   greet.hidden=!person;
   if(person)greet.textContent='和'+person.name+(residentConversation(record,person.id,false).known?'聊聊':'打招呼');
   if(active&&dialog.open&&person?.id!==active.id)dialog.close();

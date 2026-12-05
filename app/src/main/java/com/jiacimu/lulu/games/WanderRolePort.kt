@@ -141,8 +141,9 @@ class WanderRolePort(context: Context) {
         val message = data.optString("message").trim()
         val persona = data.optString("persona").trim()
         val resident = speaker == "resident"
+        val localResident = resident && role.isEmpty()
         if (!foreground || !data.optString("session").matches(SESSION) || message.length !in 1..300 ||
-            if (resident) person !in WANDER_RESIDENTS || persona.length !in 1..900
+            if (resident) person !in WANDER_RESIDENTS || persona.length !in 1..900 || (!localResident && name == null)
             else speaker != "companion" || name == null) {
             fail("对话内容不完整，或角色已经不在身边。")
             return
@@ -162,12 +163,29 @@ class WanderRolePort(context: Context) {
         }
         if (previous.size != history.length()) { fail("对话内容格式不完整。"); return }
         val facts = JSONObject().put("场景", data.optString("scene").take(420))
-        if (resident) {
+        if (localResident) {
             facts.put("街坊本人资料", persona).put("已说过的话", history).put("玩家当前原话", message)
         }
-        val instruction = if (resident)
+        val offered = data.optJSONArray("options") ?: JSONArray()
+        val options = if (!localResident && offered.length() in 1..4) {
+            (0 until offered.length()).mapNotNull { index ->
+                val choice = offered.optJSONObject(index) ?: return@mapNotNull null
+                val action = choice.optString("id")
+                val label = choice.optString("label").trim()
+                if ((action == "follow" || !resident && action.matches(Regex("roam[0-2]"))) &&
+                    label.length in 1..80) action to label else null
+            }.toMap()
+        } else emptyMap()
+        if (options.isNotEmpty()) facts.put("眼下可走的路线", JSONObject(options))
+        val instruction = if (localResident)
             "扮演素材中这个虚构东京街区的居民，接当前一句话。可以有自己的想法，但只输出本人自然说的短台词，不编造已经发生的任务、约会或动作。"
-        else "你以 App 原角色身份在《与你漫游》中与你面前的玩家聊天。只说此刻要说的话，别把想做的动作说成已经做成。"
+        else if (options.isEmpty())
+            "你以 App 原角色身份在《与你漫游》中与你面前的玩家聊天。只说此刻要说的话，别把想做的动作说成已经做成。"
+        else
+            "你以 App 原角色身份在《与你漫游》中聊天。可以自行提议前往一个可走的地点、跟随玩家，或留下。" +
+            "先回应玩家当前原话和意愿。若要出发，在 speech 中用你自己的话先说提议，" +
+            "再把对应选项的 ID 放进 actionId。若决定留在原地，只写台词并把 actionId 设为 null。" +
+            """只输出 JSON 对象 {"speech":"你的台词","actionId":null}。行走由游戏执行，不要宣称已到。"""
         busy = true
         cancelVoice(clear = true)
         val epoch = voiceEpoch
@@ -175,20 +193,26 @@ class WanderRolePort(context: Context) {
             try {
                 val reply = withTimeout(18_000) {
                     LuluAiServices.gateway.generate(
-                        characterId = if (resident) "wander-town:$person" else role,
+                        characterId = if (localResident) "wander-town:$person" else role,
                         facts = facts.toString(), instruction = instruction, source = "游戏 · 与你漫游",
                         title = "与你漫游·街区闲聊", usage = ModelUsage.Game, maxTokens = 300,
                         connectionOverride = modelChoice()?.let(LuluAiServices.connectionStore::resolveConnection),
-                        contextMode = if (resident) CompanionContextMode.Isolated else CompanionContextMode.Full,
-                        conversation = if (resident) emptyList() else previous +
+                        contextMode = if (localResident) CompanionContextMode.Isolated else CompanionContextMode.Full,
+                        conversation = if (localResident) emptyList() else previous +
                             ModelConversationMessage(ModelConversationMessage.Role.USER, message),
                     ).getOrThrow()
                 }
-                val words = reply.text.trim().take(500)
+                val raw = reply.text.trim()
+                val parsed = if (options.isEmpty()) null else runCatching {
+                    JSONObject(raw.removePrefix("```json").removePrefix("```").removeSuffix("```").trim())
+                }.getOrNull()
+                val words = (if (parsed != null) parsed.optString("speech")
+                    else if (options.isNotEmpty() && (raw.startsWith("{") || raw.startsWith("```"))) "" else raw).trim().take(500)
+                val action = parsed?.optString("actionId")?.takeIf(options::containsKey)
                 if (!foreground || voiceEpoch != epoch) fail("你已离开这段对话。")
-                else if (!resident && role !in MigratedDomainStores.characters.settings.value) fail("这位角色已被移除。")
+                else if (!localResident && role !in MigratedDomainStores.characters.settings.value) fail("这位角色已被移除。")
                 else if (words.isBlank()) fail("角色这轮没有说话。")
-                else answer(JSONObject().put("speech", words))
+                else answer(JSONObject().put("speech", words).put("actionId", action))
             } catch (_: kotlinx.coroutines.TimeoutCancellationException) { fail("游戏模型回应超时。") }
             catch (e: CancellationException) { throw e }
             catch (_: Exception) { fail("游戏模型暂时没接通，请检查「游戏 API」。") }

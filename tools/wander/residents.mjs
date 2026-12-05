@@ -1,9 +1,10 @@
+import {WALKING_RESIDENTS,residentWalk,bindResidentStride} from './resident-follow.mjs';
 import {makeResidentGaze} from './resident-gaze.mjs';
 import {createWalkSurface} from './world-core.mjs';
 
 const cast=Object.freeze({
  xiaohua:['小花','老街','n7','center'],
- xiaoyan:['黄晓烟','鸟居附近','n12','east'],
+ xiaoyan:['岑灯','鸟居附近','n12','east'],
  ximen:['西门','贩卖机附近','vending_wait','new_street_surface'],
  yeyan:['叶言','地铁西口外','metro_mouth','new_street_vista'],
 });
@@ -42,7 +43,7 @@ export function withResidents(manifest){
 export function nearbyResident(sites,player,visible){
  if(!point(player)||player.moving||player.target!==null)return null;
  return (sites??[]).filter(r=>visible?.includes(r.id)&&Math.abs(r.p.y-player.y)<.25&&
-  distance(player,r.p)>=.59&&distance(player,r.p)<1.95&&distance(player,r.meet)<.92).sort((a,b)=>distance(a.p,player)-distance(b.p,player))[0]??null;
+  distance(player,r.p)>=.59&&distance(player,r.p)<1.95&&!r.moving&&(r.roaming||distance(player,r.meet)<.92)).sort((a,b)=>distance(a.p,player)-distance(b.p,player))[0]??null;
 }
 function disposeModel(root){
  root.removeFromParent();
@@ -61,13 +62,13 @@ function disposeModel(root){
 export function stageResidents({THREE,scene,loader,plan,terrain}){
  if(!plan?.length)return null;
  const surface=terrain?createWalkSurface(terrain):null;
- let time=0,closed=false,inFlight=0;
+ let time=0,closed=false,inFlight=0,outing=null;
  const all=plan.map(r=>({r,root:null,mixer:null,gaze:null,pending:false,desired:false,seen:0,retryAt:0}));
  const group=new THREE.Group();group.name='TownResidents';scene.add(group);
  function drop(slot){
   if(!slot.root)return;
   slot.gaze?.stop();slot.gaze=null;slot.mixer.stopAllAction();slot.mixer.uncacheRoot(slot.root);disposeModel(slot.root);
-  slot.root=null;slot.mixer=null;
+  slot.root=null;slot.mixer=null;slot.stride=null;
  }
  function load(slot){
   slot.pending=true;inFlight++;
@@ -84,23 +85,52 @@ export function stageResidents({THREE,scene,loader,plan,terrain}){
    group.add(body);
    const mixer=new THREE.AnimationMixer(body);mixer.clipAction(idle).play();
    mixer.setTime((all.indexOf(slot)*.63)%idle.duration);
-   slot.root=body;slot.mixer=mixer;slot.gaze=makeResidentGaze({THREE,body,site:slot.r,surface});
+   slot.root=body;slot.mixer=mixer;
+   if(Object.hasOwn(WALKING_RESIDENTS,slot.r.id))slot.stride=bindResidentStride(THREE,body,slot.r.id);
+   slot.gaze=makeResidentGaze({THREE,body,site:slot.r,surface});
   }).catch(()=>{slot.retryAt=time+18;}).finally(()=>{slot.pending=false;inFlight--;});
  }
  const visible=()=>all.filter(s=>s.desired&&s.root?.visible).map(s=>s.r.id);
+ const locations=()=>all.map(s=>{
+  const now=s.walk?.read();
+  return now?{...s.r,p:now.position,roaming:true,moving:now.moved>0}:s.r;
+ });
  return {
-  update(player,loaded,dt){
+  locations,
+  following:()=>outing?.walk.read().mode==='follow'?outing.r.id:null,
+  lead(id,player){
+   const here=nearbyResident(locations(),player,visible());
+   if(closed||outing||here?.id!==id||!Object.hasOwn(WALKING_RESIDENTS,id)||!terrain)return false;
+   const slot=all.find(s=>s.r.id===id),p=slot.r.p;
+   // This resident can leave their own standing footprint.
+   const clear=createWalkSurface({...terrain,obstacles:terrain.obstacles.filter(o=>
+    !(o[0]===p.x-.34&&o[1]===p.x+.34&&o[2]===p.z-.34&&o[3]===p.z+.34))});
+   if(!clear.clearLine(p,slot.r.meet))return false;
+   slot.gaze?.stop();slot.walk=residentWalk(slot.r,clear);outing=slot;return true;
+  },
+  dismiss(){outing?.walk.dismiss();},
+  update(player,loaded,dt,companion){
    if(closed)return;
    const elapsed=Number.isFinite(dt)&&dt>0?Math.min(dt,.10):0;time+=elapsed;
-   const wanted=new Set(all.filter(s=>loaded.includes(s.r.chunk)&&distance(player,s.r.p)<(s.desired?23:18))
-    .sort((a,b)=>distance(player,a.r.p)-distance(player,b.r.p)).slice(0,2));
+   if(outing){
+    outing.walk.step(player,companion,elapsed);
+    const pose=outing.walk.read();
+    outing.root.position.set(pose.position.x,pose.position.y,pose.position.z);
+    outing.root.rotation.y=pose.yaw;
+    if(!pose.mode){outing.walk=null;outing=null;}
+   }
+   const wanted=new Set(all.filter(s=>s!==outing&&loaded.includes(s.r.chunk)&&distance(player,s.r.p)<(s.desired?23:18))
+    .sort((a,b)=>distance(player,a.r.p)-distance(player,b.r.p)).slice(0,outing?1:2));
+   if(outing)wanted.add(outing);
    for(const s of all){
     s.desired=wanted.has(s);
     if(s.desired)s.seen=time;
     if(s.root){
      s.root.visible=s.desired;
      if(s.desired){
-      s.gaze?.beforeIdle();s.mixer.update(elapsed);s.gaze?.afterIdle(player,elapsed);
+      s.stride?.clear();s.gaze?.beforeIdle();s.mixer.update(elapsed);
+      if(s.walk){const pose=s.walk.read();s.stride?.draw(pose.moved,pose.yaw);}
+      else s.gaze?.afterIdle(player,elapsed);
      }else s.gaze?.stop();
      if(!s.desired&&time-s.seen>7)drop(s);
     }else if(s.desired&&!s.pending&&time>=s.retryAt&&inFlight<1)load(s);
@@ -108,7 +138,7 @@ export function stageResidents({THREE,scene,loader,plan,terrain}){
   },
   loaded:visible,
   greet(id,player){
-   if(closed||nearbyResident(plan,player,visible())?.id!==id)return false;
+   if(closed||nearbyResident(locations(),player,visible())?.id!==id)return false;
    return all.find(s=>s.r.id===id)?.gaze?.greet(player)??false;
   },
   stopAttention(){for(const s of all)s.gaze?.stop();},

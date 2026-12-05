@@ -1,0 +1,94 @@
+:root{
+ --moon-ink:#161824;
+ --moon-text:#f5eaf1;
+ --moon-muted:#d0c2d5;
+ --moon-pink:#efc0d4;
+ --moon-line:#bca2bf64;
+}
+.hud button:focus-visible,.wander-sheet button:focus-visible{outline:2px solid #f7cede;outline-offset:2px}
+.top{width:min(39vw,360px);background:linear-gradient(123deg,#18212bee,#241f31d9);border-color:#e4cadd40}
+.top h1{font-family:"Songti SC","Noto Serif CJK SC",serif;font-size:clamp(17px,3.9vh,23px);letter-spacing:.045em}
+.top #goal{color:#f5dccb}
+.topTools{display:flex;flex-wrap:wrap;gap:5px}.topTools:has(button:not([hidden])){margin-top:5px}
+#streetWallet{min-height:42px;padding:4px 9px;background:#342b3c;border-color:#aa829b80;color:#ffdae6}
+.quick{right:var(--right);top:clamp(9px,11dvh,80px);display:grid;justify-items:end;gap:3px}
+.jarButton,.potionButton{
+ display:flex;align-items:center;gap:2px;background:transparent;border:1px solid transparent;
+ padding:0;color:#fff7fc;filter:drop-shadow(0 2px 4px #100d16cf);
+}
+.jarButton{justify-content:center;width:56px;height:56px;border-radius:18px}
+.jarButton img{height:54px;width:49px}
+.jarButton[aria-expanded=true]{background:#6d466733;border-color:#d3a1be77}
+#potionMenu{display:grid;justify-items:end;gap:2px}
+.potionButton{justify-content:flex-end;flex-direction:row-reverse;min-height:43px;border-radius:12px;padding:0 2px 0 7px}
+.potionButton:active,.jarButton:active{background:#4c354d90}
+.potionButton img{height:42px;width:37px}
+.potionButton span{font-size:12px;background:#241d2bdc;padding:4px 6px;border-radius:6px}
+#routes{top:var(--top);right:calc(var(--right) + 66px);max-height:calc(100dvh - 80px);width:min(300px,71vw)}
+#closeRouteControls{width:100%;text-align:left}
+.primary{right:calc(var(--right) + 66px);left:calc(var(--left) + 112px);bottom:var(--bottom)}
+.primary>div{max-width:100%}.chapterControls button{white-space:normal;max-width:100%}
+.bottomTools{position:absolute;right:var(--right);bottom:var(--bottom);display:grid;justify-items:end;gap:6px}
+#sprint{width:56px;height:56px;border-radius:50%;border:1px solid #ecd3df8c;box-shadow:inset 0 0 0 4px #19192580;background:#353041df;color:#f7e6ef;padding:4px;touch-action:none}
+#motionChoices{position:absolute;bottom:62px;right:0;display:flex;gap:4px;background:#231f30e6;border-radius:10px;padding:4px}
+.talkShortcut{min-height:42px;background:#28243bd9;color:#f4dfed}
+.speechDock{position:absolute;left:50%;bottom:calc(var(--bottom) + 66px);transform:translateX(-50%);width:min(52vw,510px);padding:10px 38px 10px 13px;background:#221b2be8;pointer-events:auto;max-height:40dvh;overflow:auto}
+.speechDock p{overflow-wrap:anywhere;margin:2px 0 6px}
+.speechDock .roleSpeech{color:#ffe5ee}
+#dismissSpeech{position:absolute;right:5px;top:5px;min-height:32px;padding:3px 8px}
+.routeToast{position:absolute;top:var(--top);right:calc(var(--right) + 70px);display:flex;align-items:center;gap:7px;color:#e0fcfb;background:#18333bea;border:1px solid #81d3d577;border-radius:10px;padding:2px 4px 2px 9px;max-width:36vw;width:max-content}
+.routeToast button{min-height:35px;padding:3px 8px}
+#dismissResident{position:absolute;left:var(--left);bottom:calc(var(--bottom) + 119px);min-height:34px;padding:4px 8px}
+.wander-sheet,#activityBoard{
+ color:var(--moon-text);background:linear-gradient(150deg,#191b2af7,#2d2233fa);
+ border:1px solid var(--moon-line);border-radius:20px;box-shadow:0 18px 65px #0a0a14ac;
+ width:min(710px,94vw);max-height:94dvh;padding:14px 17px;overflow:auto;
+}
+.wander-sheet::backdrop,#activityBoard::backdrop{background:#0e0f1b90}
+.wander-sheet header,#activityBoard header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wander-sheet h2,#activityBoard h2{margin:0;font-family:"Songti SC","Noto Serif CJK SC",serif;font-size:clamp(22px,4.8vw,31px);font-weight:550;letter-spacing:.035em}
+.wander-sheet h3,#activityBoard h3{margin:0;font-size:15px}
+.wander-sheet p,#activityBoard p{color:var(--moon-muted);line-height:1.55}
+.wander-sheet button,#activityBoard button{color:var(--moon-text);background:#2b2a3c;border-color:var(--moon-line);white-space:normal}
+.wander-sheet article,#activityBoard article{padding:10px 12px;border:1px solid var(--moon-line);background:#30283a;border-radius:11px}
+.wander-sheet article button,#activityBoard article button:not(.orbitNode),#atlasGo{background:#efc0d4;color:#392335;font-weight:650}
+#atlasPlot{height:clamp(115px,36dvh,330px);border-radius:12px;margin-top:8px;background:radial-gradient(ellipse at 46% 43%,#27354d77,#111625d9);position:relative;overflow:hidden}
+#atlasDrawing,#atlasMarkers{position:absolute;inset:0;width:100%;height:100%}
+.atlasTools{display:flex;gap:4px}.atlasTools button{min-width:42px;padding:4px 9px}
+.atlasLegend{position:absolute;left:9px;bottom:6px;font-size:11px;color:#d2e5e8;pointer-events:none}
+.atlasLegend i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#81d3d5;margin-right:5px}
+#atlasMarkers .atlas-pin{position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);width:40px;height:40px;min-height:0;padding:0;background:transparent;border:0}
+.atlas-pin::before{content:'';height:9px;width:9px;border:1px solid #f5eaf8;background:#555679;transform:rotate(45deg);box-shadow:0 0 9px #dad4ff6e}
+.atlas-pin[aria-pressed=true]{z-index:1}.atlas-pin[aria-pressed=true]::before{background:#f9c5d9;outline:3px solid #edc9e04f}
+#atlasPlaces{display:flex;overflow:auto;gap:5px;margin:8px 0;scrollbar-width:thin}
+#atlasPlaces button{flex:none;white-space:nowrap;min-height:41px;padding:5px 9px}
+#atlasPlaces button[aria-pressed=true],#activityBoard .orbitNode[aria-pressed=true]{background:#524059;color:#fff0f8;border-color:#e6b2ce}
+.atlasDetail{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--moon-line);padding:10px 0}
+.atlasDetail p{margin:4px 0}.atlasDetail small{font-size:12px;color:#b9e1e5}#atlasGo{min-width:74px}
+.atlasActions{display:grid;gap:4px;flex:none}
+#atlasControls{min-height:34px;font-size:12px;padding:4px 7px}
+#neighborhoodPanel{max-width:530px}
+#neighborhoodPanel section{display:grid;gap:7px;margin:10px 0}
+#neighborhoodPanel article button{min-height:42px}
+#activityBoard #boardInfo{margin:8px 0}
+#activityBoard .activityOrbit{position:relative;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding:20px 8px;margin:6px 0 12px;border:1px solid #65587969;border-radius:70% 46%;background:radial-gradient(ellipse,#4a315a7c,transparent 68%)}
+#activityBoard .orbitNode{z-index:1;min-height:43px;flex:0 1 auto;border-radius:24px;padding:6px 13px;background:#30253df2}
+#activityBoard .orbitNode:nth-child(2n){transform:translateY(5px)}
+#activityBoard .boardList{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+#activityBoard small{display:block;color:#ddc4e2;font-size:12px;margin:4px 0}
+#activityBoard h3{letter-spacing:.03em}
+@media(max-width:570px) and (orientation:portrait){
+ .top{width:min(66vw,330px)}.quick{top:calc(var(--top) + 38px)}
+ .speechDock{width:calc(100% - 28px);bottom:calc(var(--bottom) + 110px)}
+ .primary{left:var(--left);right:var(--right);bottom:calc(var(--bottom) + 107px)}
+ .routeToast{top:auto;bottom:calc(var(--bottom) + 167px);right:var(--right);max-width:78vw}
+ #dismissResident{bottom:calc(var(--bottom) + 165px)}
+ #atlasPlot{height:clamp(155px,31dvh,270px)}
+}
+@media(max-height:410px) and (orientation:landscape){
+ .quick{top:var(--top);gap:0}.jarButton{height:47px}.jarButton img{height:47px}
+ #potionMenu{gap:0}.potionButton{min-height:37px}.potionButton img{height:36px}
+ .speechDock{bottom:calc(var(--bottom) + 51px)}
+ #sprint{width:49px;height:49px}
+ #atlasPlot{height:113px}
+}

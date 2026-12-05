@@ -26,7 +26,7 @@ export function createWalkSurface(terrain, permitted=()=>true) {
     }
     return i===size?{...sample,cm}:null;
   }
-  const surveys=[terrain?.sampled,terrain?.westSurvey,terrain?.eastSurvey,terrain?.farEastSurvey,terrain?.arcadeSurvey,terrain?.southPortSurvey,terrain?.tofuSurvey,terrain?.riverSurvey,terrain?.shopSurvey,terrain?.southStreetSurvey].map(survey).filter(Boolean);
+  const surveys=[terrain?.sampled,terrain?.westSurvey,terrain?.eastSurvey,terrain?.farEastSurvey,terrain?.arcadeSurvey,terrain?.southPortSurvey,terrain?.tofuSurvey,terrain?.riverSurvey,terrain?.shopSurvey,terrain?.mallSurvey,terrain?.southStreetSurvey].map(survey).filter(Boolean);
   function sampleHeight(x,z){
     if(!Number.isFinite(x)||!Number.isFinite(z))return null;
     for(const sample of surveys){
@@ -326,6 +326,11 @@ export function createWanderWorld(layout,{arcadeUnlocked=false,savedCheckpoint=n
     const p=clear??(requireClear?null:path(base,dest));
     return p===null?null:mid||entry?[base,...p]:p;
   }
+  function routePreview(role,dest){
+    const plan=planRoute(role,dest,true);
+    if(plan===null)return null;
+    return [actors[role],...plan.map(get)].map(({x,y,z})=>({x,y,z}));
+  }
   function routeMeters(role,dest){
     const plan=planRoute(role,dest,true);
     if(plan===null)return null;
@@ -545,5 +550,5 @@ export function createWanderWorld(layout,{arcadeUnlocked=false,savedCheckpoint=n
   }
   function visibleChunks(radius=40){return visibleChunksFrom(Object.values(actors),radius);}
   function drainEvents(){return events.splice(0);}
-  return {unlockArcade,arcadeIsOpen:()=>arcadeAccess,command,routeMeters,tick,snapshot,checkpoint,interruptMotion,visibleChunks,visibleChunksFrom,drainEvents,beginTeaSeats,leaveTeaSeats,teaSeatStatus,beginPairWalk,stopPairWalk,beginPairJog,stopPairJog,jogStatus:()=>({...jogState}),pairStatus:()=>({...pairState})};
+  return {unlockArcade,arcadeIsOpen:()=>arcadeAccess,command,routeMeters,routePreview,tick,snapshot,checkpoint,interruptMotion,visibleChunks,visibleChunksFrom,drainEvents,beginTeaSeats,leaveTeaSeats,teaSeatStatus,beginPairWalk,stopPairWalk,beginPairJog,stopPairJog,jogStatus:()=>({...jogState}),pairStatus:()=>({...pairState})};
 }

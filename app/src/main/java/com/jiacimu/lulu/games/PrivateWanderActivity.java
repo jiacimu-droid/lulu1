@@ -26,7 +26,7 @@ public final class PrivateWanderActivity extends Activity {
     private static final String ORIGIN = "https://appassets.androidplatform.net";
     private static final String START = ORIGIN + "/assets/wander/index.html";
     private static final Set<String> APP_FILES = new HashSet<>(Arrays.asList(
-        "index.html", "play.js"));
+        "index.html", "play.js", "wandering.css", "jar.svg", "potion.svg"));
     private static final ExecutorService PACK_IO = Executors.newSingleThreadExecutor();
     private WanderPackStore local, bundled;
     private boolean bundleEmbedded,bundleFailed,bundledReady,localReady;
@@ -151,7 +151,8 @@ public final class PrivateWanderActivity extends Activity {
 
     private static String mime(String s) {
         return s.endsWith(".html")?"text/html":s.endsWith(".json")?"application/json":
-            s.endsWith(".glb")?"model/gltf-binary":"text/javascript";
+            s.endsWith(".glb")?"model/gltf-binary":s.endsWith(".css")?"text/css":
+            s.endsWith(".svg")?"image/svg+xml":"text/javascript";
     }
 
     private WebResourceResponse loadResource(Uri uri, File selected) {
