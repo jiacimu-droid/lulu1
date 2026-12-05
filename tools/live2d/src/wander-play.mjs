@@ -1464,8 +1464,8 @@ if(config)try{
   messageHint.textContent=words;messageHint.hidden=false;
   messageHintTimer=setTimeout(()=>{messageHint.hidden=true;},3300);
  }
- $('#apiPotion').onclick=()=>conversations?.openSettings();
- $('#apiPotion').disabled=!conversations;
+ $('#apiPotion').onclick=()=>conversations?conversations.openSettings():tellWhereToMessage('请从露露机打开角色 API 来选择模型和绑定角色。');
+
  $('#bookPotion').onclick=()=>{stopDrive();showRoutes(false);showBook('story');};
  function canTalkToPartner(role){
   const {player,companion}=runtime.snapshot();
@@ -1760,43 +1760,76 @@ if(config)try{
  };
  const wheel=$('#sprint'),motion=$('#motionChoices');
  const restOption=document.createElement('button');
- restOption.type='button';restOption.hidden=true;motion.append(restOption);
- restOption.onclick=()=>{
-  const bed=$('#bedroomPlayer');
-  if(bed&&!bed.hidden&&!bed.disabled)bed.click();
-  motion.hidden=true;
- };
+ restOption.type='button';restOption.dataset.motion='rest';restOption.hidden=true;motion.append(restOption);
+ const gestures=[...motion.querySelectorAll('[data-motion]')];
+ let wheelPointer=null,wheelTimer=null,held=false,choice=null;
+ function highlight(option){
+  choice=option;
+  gestures.forEach(button=>button.toggleAttribute('data-preview',button===option));
+ }
+ function hideMotionChoices(){
+  highlight(null);motion.hidden=true;
+  wheel.setAttribute('aria-expanded','false');
+ }
  function showMotionChoices(){
   const bed=$('#bedroomPlayer');
   restOption.hidden=!bed||bed.hidden||bed.disabled;
   if(!restOption.hidden)restOption.textContent=bed.textContent;
-  motion.hidden=false;
+  motion.hidden=false;wheel.setAttribute('aria-expanded','true');
  }
- wheel.onkeydown=e=>{
-  if(e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();showMotionChoices();motion.querySelector('button').focus();}
-  if(e.key==='Escape')motion.hidden=true;
- };
- let wheelStart=null,wheelTimer=null,wheelDragged=false;
  function gait(type){
   running=type==='run';wheel.textContent=running?'跑步':'走路';
   wheel.setAttribute('aria-pressed',String(running));wheel.setAttribute('aria-label','移动方式：'+wheel.textContent);
   for(const role of ['player','companion'])runtime.command(role,{type});
  }
+ function takeMotion(type){
+  if(type==='rest'){
+   const bed=$('#bedroomPlayer');if(bed&&!bed.hidden&&!bed.disabled)bed.click();
+  }else gait(type);
+  hideMotionChoices();
+ }
+ wheel.onkeydown=e=>{
+  if(e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();showMotionChoices();gestures[0].focus();}
+  if(e.key==='Escape')hideMotionChoices();
+ };
  wheel.onpointerdown=e=>{
-  wheelStart=e.clientX;wheelDragged=false;
+  if(e.button!==0)return;
+  wheelPointer={id:e.pointerId,x:e.clientX,y:e.clientY};held=false;
   wheel.setPointerCapture(e.pointerId);
-  wheelTimer=setTimeout(()=>{showMotionChoices();wheelDragged=true;},450);
+  wheelTimer=setTimeout(()=>{showMotionChoices();held=true;},430);
  };
  wheel.onpointermove=e=>{
-  if(wheelStart===null||Math.abs(e.clientX-wheelStart)<20)return;
-  clearTimeout(wheelTimer);wheelDragged=true;gait(e.clientX>wheelStart?'run':'walk');
+  if(wheelPointer?.id!==e.pointerId||Math.hypot(e.clientX-wheelPointer.x,e.clientY-wheelPointer.y)<12)return;
+  if(!held){clearTimeout(wheelTimer);showMotionChoices();held=true;}
+  let closest=null,gap=49;
+  for(const option of gestures){
+   if(option.hidden)continue;
+   const {x,y,width,height}=option.getBoundingClientRect();
+   const near=Math.hypot(e.clientX-x-width/2,e.clientY-y-height/2);
+   if(near<gap){closest=option;gap=near;}
+  }
+  highlight(closest);
  };
- wheel.onpointerup=wheel.onpointercancel=()=>{wheelStart=null;clearTimeout(wheelTimer);};
- wheel.onclick=()=>{if(!wheelDragged)gait(running?'walk':'run');wheelDragged=false;};
+ wheel.onpointerup=e=>{
+  if(wheelPointer?.id!==e.pointerId)return;
+  wheelPointer=null;clearTimeout(wheelTimer);
+  if(held&&choice)takeMotion(choice.dataset.motion);
+ };
+ wheel.onpointercancel=()=>{
+  wheelPointer=null;clearTimeout(wheelTimer);hideMotionChoices();
+ };
+ wheel.onclick=()=>{
+  if(held){held=false;return;}
+  if(!motion.hidden){hideMotionChoices();return;}
+  gait(running?'walk':'run');
+ };
  motion.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){motion.hidden=true;wheel.focus();}
+  if(e.key==='Escape'){hideMotionChoices();wheel.focus();}
  });
- for(const b of motion.querySelectorAll('[data-motion]'))b.onclick=()=>{gait(b.dataset.motion);motion.hidden=true;};
+ for(const option of gestures)option.onclick=()=>{takeMotion(option.dataset.motion);wheel.focus();};
+ document.addEventListener('pointerdown',e=>{
+  if(!motion.hidden&&!motion.contains(e.target)&&!wheel.contains(e.target))hideMotionChoices();
+ },{passive:true});
  $('#zoomIn').onclick=()=>runtime.zoom(-.9);$('#zoomOut').onclick=()=>runtime.zoom(.9);
  const compass={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]};
  addEventListener('keydown',e=>{

@@ -49,7 +49,7 @@ export function mountMiniMap(doc,{layout,places,open}){
  details.onclick=()=>toggle(details.getAttribute('aria-expanded')!=='true');
  const css=create('style',doc.head);
  css.textContent=`
- #miniMap{position:absolute;z-index:2;top:calc(var(--top) + 58px);right:var(--right);width:clamp(100px,16vw,142px);pointer-events:auto}
+ #miniMap{position:absolute;z-index:2;top:calc(var(--top) + 49px);right:calc(var(--right) + 60px);width:clamp(100px,16vw,142px);pointer-events:auto}
  #miniMap #miniMapButton{display:block;width:100%;min-height:0;padding:0;border-radius:11px;overflow:hidden;
   border:1px solid #e6e0dda1;background:#182230e9;box-shadow:0 2px 7px #15162555;text-align:left}
  #miniMap canvas{display:block;width:100%;height:clamp(45px,17dvh,77px)}

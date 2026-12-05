@@ -1,9 +1,14 @@
+import {createWalkSurface} from './world-core.mjs';
+import {orbitGestures} from './orbit-gestures.mjs';
 import {MAP_HOME,miniMapLocation} from './minimap.mjs';
 import {EAST_AVENUE} from './east-avenue.mjs';
 import {SHOP} from './corner-shop.mjs';
 import {RECORD} from './record-shop.mjs';
 import {MALL,MALL_NAME} from './mall.mjs';
+import {HOME} from './home-room.mjs';
 
+const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+const initialYaw=-.16,initialPitch=.63;
 const streetStops=[
  ['s5','西街灯','老街西侧第一盏灯。可以从这里开始找信纸。'],
  ['n9','东街灯','街的另一头。站近街灯就能照亮路面。'],
@@ -45,40 +50,75 @@ export function mountRouteAtlas(doc,{layout,places,runtime,walk,prepare}){
  const bounds=layout.nodes.reduce((b,n)=>({
   west:Math.min(b.west,n.x),east:Math.max(b.east,n.x),south:Math.min(b.south,n.z),north:Math.max(b.north,n.z),
  }),{west:Infinity,east:-Infinity,south:Infinity,north:-Infinity});
- const title=doc.getElementById('atlasTitle');title.textContent='街区地图';
+ const surface=createWalkSurface(layout.terrain),ground=[];
+ const buildings=[
+  [layout.riverHome,HOME,HOME.floor,HOME.ceiling+.7],
+  [layout.mall,MALL,.05,4.65],
+  [layout.cornerShop,SHOP,SHOP.floor,2.42],
+  [layout.recordShop,RECORD,RECORD.floor,RECORD.ceiling],
+ ].filter(([built])=>built).map(([,box,floor,height])=>({box,floor,height}));
  const currentPosition=doc.createElement('span');
  const legend=plot.querySelector('.atlasLegend');
  if(legend){legend.replaceChildren(doc.createElement('i'),currentPosition);}
- go.textContent='导航过去';
- let current=places[0],zoom=1,center=null,preview=null,player=null;
+ let current=places[0],zoom=1,yaw=initialYaw,pitch=initialPitch,center=null,preview=null,player=null,frame=0;
+ for(const [a,b] of roads){
+  const dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz);
+  if(length<1.1)continue;
+  for(let step=.6;step<length;step+=1.8){
+   const t=step/length;
+   for(const side of [-3.2,-1.5,1.5,3.2]){
+    const x=a.x+dx*t-dz*side/length,z=a.z+dz*t+dx*side/length;
+    if(surface.allowed(x,z))ground.push({x,z,y:surface.heightAt(x,z)??a.y,color:'#aabbd4'});
+   }
+  }
+ }
+ if(layout.riverWalk)for(let x=-38;x<=-24;x+=2)for(let z=12;z<=56;z+=2)
+  ground.push({x,z,y:-.88,color:'#638fc4'});
+ function schedule(){
+  if(!frame&&dialog.open)frame=requestAnimationFrame(()=>{frame=0;draw();});
+ }
  function draw(){
   const w=plot.clientWidth,h=plot.clientHeight;
   if(!w||!h||!ctx)return;
-  const scale=Math.min(Math.max(1,w-64)/Math.max(1,bounds.east-bounds.west),Math.max(1,h-50)/Math.max(1,bounds.north-bounds.south)*1.49)*zoom;
+  const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
   const focus=center??{x:(bounds.west+bounds.east)/2,z:(bounds.south+bounds.north)/2};
-  const xy=p=>[w/2+(p.x-focus.x)*scale,h/2+(p.z-focus.z)*scale*.67-(p.y??0)*scale];
+  const east=bounds.east-bounds.west,north=bounds.north-bounds.south;
+  const scale=Math.min((w-70)/Math.max(1,Math.abs(cy)*east+Math.abs(sy)*north),
+   (h-54)/Math.max(1,(Math.abs(sy)*east+Math.abs(cy)*north)*sp))*zoom;
+  const xy=p=>{
+   const x=p.x-focus.x,z=p.z-focus.z,depth=z*cy-x*sy;
+   const perspective=1+depth/(Math.max(180,east+north)*2.8);
+   return [w/2+(x*cy+z*sy)*scale*perspective,h/2+(depth*sp-p.y*cp*1.7)*scale*perspective];
+  };
   const dpi=Math.min(window.devicePixelRatio||1,2);
   if(canvas.width!==Math.round(w*dpi)||canvas.height!==Math.round(h*dpi)){
    canvas.width=Math.round(w*dpi);canvas.height=Math.round(h*dpi);
   }
   ctx.setTransform(dpi,0,0,dpi,0,0);ctx.clearRect(0,0,w,h);
-  ctx.fillStyle='#9bb0d44d';
-  for(let y=12;y<h;y+=10)for(let x=12;x<w;x+=10)ctx.fillRect(x,y,1,1);
-  ctx.fillStyle='#b8bad25c';
-  for(const [i,[a,b]] of roads.entries()){
-   const length=Math.hypot(a.x-b.x,a.z-b.z);
-   if(length<1.2)continue;
-   for(let t=.08;t<.99;t+=2.25/length){
-    const sway=Math.sin(i*14.17+t*7.12),side=i%2===0?1:-1;
-    const [x,y]=xy({x:a.x+(b.x-a.x)*t+sway*.38,z:a.z+(b.z-a.z)*t+side*(1.5+Math.abs(sway)*1.5)});
-    ctx.fillRect(x,y,1.5,1.5);
-   }
+  ctx.fillStyle='#acbdde26';
+  for(let y=10;y<h;y+=13)for(let x=10;x<w;x+=13)ctx.fillRect(x,y,1,1);
+  for(const p of ground){
+   const [x,y]=xy(p);
+   if(x<0||x>w||y<0||y>h)continue;
+   ctx.fillStyle=p.color;ctx.globalAlpha=p.color==='#638fc4'?.58:.37;
+   ctx.fillRect(x,y,1.5,1.5);
   }
+  ctx.globalAlpha=1;
   ctx.strokeStyle='#aab8d083';ctx.lineWidth=1.15;ctx.beginPath();
   for(const [a,b] of roads){
    const p=xy(a),q=xy(b);ctx.moveTo(...p);ctx.lineTo(...q);
   }
   ctx.stroke();
+  for(const {box,floor,height} of buildings){
+   const corners=[[box.west,box.south],[box.east,box.south],[box.east,box.north],[box.west,box.north]];
+   const roof=corners.map(([x,z])=>xy({x,z,y:floor+height}));
+   ctx.fillStyle='#71668245';ctx.strokeStyle='#d8c7dc85';ctx.lineWidth=1;ctx.beginPath();
+   ctx.moveTo(...roof[0]);for(const p of roof.slice(1))ctx.lineTo(...p);
+   ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.beginPath();
+   corners.forEach(([x,z],i)=>{ctx.moveTo(...xy({x,z,y:floor}));ctx.lineTo(...roof[i]);});
+   ctx.stroke();
+  }
   if(preview?.length>1){
    ctx.strokeStyle='#f5c1d4';ctx.lineWidth=2.6;ctx.lineJoin='round';ctx.beginPath();
    ctx.moveTo(...xy(preview[0]));for(const p of preview.slice(1))ctx.lineTo(...xy(p));
@@ -89,10 +129,14 @@ export function mountRouteAtlas(doc,{layout,places,runtime,walk,prepare}){
   }
   const occupied=[];
   for(const [place,button] of points.slice().sort(([a],[b])=>Number(b.id===MAP_HOME)-Number(a.id===MAP_HOME)||Number(b===current)-Number(a===current))){
-   const [x,y]=xy(place.point);
+   const [gx,gy]=xy(place.point),[x,y]=xy({...place.point,y:place.point.y+2.4});
    button.hidden=x<15||x>w-15||y<15||y>h-15||
     (!keySpots.has(place.id)&&place!==current&&zoom===1);
    button.style.left=x+'px';button.style.top=y+'px';
+   if(!button.hidden){
+    ctx.strokeStyle=place===current?'#f5c1d4b0':'#c0bbd277';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(gx,gy);ctx.lineTo(x,y);ctx.stroke();
+   }
    if(!button.hidden&&y<h-31&&x>=30&&x<=w-30&&
       (place.id===MAP_HOME||place===current||keySpots.has(place.id))&&
       !occupied.some(([a,b])=>Math.abs(x-a)<58&&Math.abs(y-b)<28)){
@@ -111,7 +155,7 @@ export function mountRouteAtlas(doc,{layout,places,runtime,walk,prepare}){
   go.disabled=meters===undefined||meters<.4;
   for(const [item,button] of [...points,...tabs])button.setAttribute('aria-pressed',String(item===place));
   if(zoom>1)center=place.point;
-  draw();
+  schedule();
  }
  function buttons(where,items,marker){
   return items.map(place=>{
@@ -123,13 +167,25 @@ export function mountRouteAtlas(doc,{layout,places,runtime,walk,prepare}){
   });
  }
  const points=buttons(map,places,true),tabs=buttons(list,places,false);
- function setZoom(value){zoom=Math.max(1,Math.min(3.5,value));center=zoom===1?null:current?.point;draw();}
+ function setZoom(value){zoom=clamp(value,1,3.5);center=zoom===1?null:current?.point;schedule();}
+ function reset(){yaw=initialYaw;pitch=initialPitch;zoom=1;center=null;schedule();}
+ function rotate(dx,dy){
+  yaw=(yaw+dx*.009)%(2*Math.PI);pitch=clamp(pitch+dy*.007,.28,1.30);schedule();
+ }
+ orbitGestures(plot,{rotate,zoom(factor){setZoom(zoom*factor);}});
+ plot.tabIndex=0;plot.setAttribute('aria-label','街区沙盘，拖动或用方向键旋转');
+ plot.addEventListener('keydown',event=>{
+  const angle={ArrowLeft:[-18,0],ArrowRight:[18,0],ArrowUp:[0,16],ArrowDown:[0,-16]}[event.key];
+  if(!angle||event.target!==plot)return;
+  event.preventDefault();rotate(...angle);
+ });
+ doc.getElementById('atlasReset').onclick=reset;
  doc.getElementById('atlasZoomIn').onclick=()=>setZoom(zoom*1.45);
  doc.getElementById('atlasZoomOut').onclick=()=>setZoom(zoom/1.45);
  doc.getElementById('atlasClose').onclick=()=>dialog.close();
  doc.getElementById('atlasControls').onclick=()=>{dialog.close();prepare('controls');};
  plot.addEventListener('wheel',event=>{event.preventDefault();setZoom(zoom*(event.deltaY<0?1.2:1/1.2));},{passive:false});
- new ResizeObserver(draw).observe(plot);
+ new ResizeObserver(schedule).observe(plot);
  go.onclick=()=>{
   if(!current||go.disabled)return;
   const result=walk(current);
@@ -139,7 +195,7 @@ export function mountRouteAtlas(doc,{layout,places,runtime,walk,prepare}){
  return {dialog,open(id){
   if(dialog.open||doc.querySelector('dialog[open]'))return;
   prepare();dialog.showModal();
-  zoom=1;center=null;
+  reset();
   select(places.find(place=>place.id===id)??miniMapLocation(runtime.snapshot().player,places).place??current);
  }};
 }

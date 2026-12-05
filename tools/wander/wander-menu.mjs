@@ -9,34 +9,8 @@ export function mountWanderMenu(doc,{runtime,voice,prefs,prepare,closeMenu,clean
  const q=id=>doc.getElementById(id),nav=q('hideHud').closest('nav'),panel=q('potionMenu');
  const make=(tag,where,label)=>{const e=doc.createElement(tag);if(label)e.textContent=label;where.append(e);return e;};
  const btn=(where,label)=>{const e=make('button',where,label);e.type='button';return e;};
- const head=make('div',panel);head.className='wanderMenuHead';
- const title=make('div',head);make('strong',title,'与你漫游');make('small',title,'街区手册');
- const dismiss=btn(head,'×');dismiss.className='wanderMenuClose';dismiss.setAttribute('aria-label','收起漫游菜单');dismiss.onclick=closeMenu;
- panel.prepend(head);
- const shortcuts=make('div',panel);shortcuts.className='wanderMenuGrid';
- for(const [id,label,icon] of [['routesToggle','街区地图','⌖'],['activityPotion','怎么玩','◇'],['bookPotion','纪念册','▤']]){
-  const control=q(id);shortcuts.append(control);control.replaceChildren();
-  const glyph=make('span',control,icon);glyph.className='wanderMenuGlyph';glyph.setAttribute('aria-hidden','true');
-  make('span',control,label);
-  control.addEventListener('click',closeMenu,{capture:true});
- }
- if(outfits){
-  const wardrobe=btn(shortcuts);wardrobe.id='wanderWardrobeOpen';wardrobe.className='potionButton';
-  wardrobe.setAttribute('aria-haspopup','dialog');wardrobe.setAttribute('aria-controls','wanderWardrobe');
-  const glyph=make('span',wardrobe,'◇');glyph.className='wanderMenuGlyph';glyph.setAttribute('aria-hidden','true');
-  make('span',wardrobe,'换装');
-  wardrobe.onclick=()=>outfits.open(()=>{closeMenu();prepare();});
- }
- const wallet=q('streetWallet');shortcuts.append(wallet);wallet.classList.add('wanderMenuWallet');
- wallet.addEventListener('click',closeMenu,{capture:true});
- const company=make('details',panel);company.className='wanderMenuCompanion';make('summary',company,'同伴与操控');
- const companyInside=make('div',company);companyInside.className='wanderMenuControls';
- const actions=q('routes').querySelector('[data-role="player"]').parentElement;
- make('small',companyInside,'操控谁');
- companyInside.append(actions,q('follow'),q('gameRole'),q('apiPotion'));
- const api=q('apiPotion');api.replaceChildren();make('span',api,'角色连接');
- if(api.disabled)api.hidden=true;
- api.addEventListener('click',closeMenu,{capture:true});
+ for(const id of ['routesToggle','activityPotion','bookPotion','apiPotion'])
+  q(id).addEventListener('click',closeMenu,{capture:true});
  const playSettings=btn(nav,'⚙︎');playSettings.id='wanderSettingsOpen';playSettings.setAttribute('aria-label','游戏设置');playSettings.setAttribute('aria-haspopup','dialog');
  const shell=make('dialog',doc.body);shell.id='wanderSettings';shell.setAttribute('aria-labelledby','wanderSettingsTitle');
  const settingHead=make('header',shell);
@@ -52,8 +26,17 @@ export function mountWanderMenu(doc,{runtime,voice,prefs,prepare,closeMenu,clean
  const fps=btn(visual);fps.id='wanderFpsSetting';visual.append(q('lightProfile'),q('streetWeather'));
  const sound=addGroup('声音','对白仍显示字幕；开启时也只会在你点「听这句」后播放。');
  const speech=btn(sound);speech.id='wanderVoiceSetting';
+ const belongings=addGroup('随身物品');
+ const wallet=q('streetWallet');belongings.append(wallet);
+ wallet.addEventListener('click',()=>shell.close(),{capture:true});
+ if(outfits){
+  const wardrobe=btn(belongings,'换装');wardrobe.id='wanderWardrobeOpen';
+  wardrobe.setAttribute('aria-haspopup','dialog');wardrobe.setAttribute('aria-controls','wanderWardrobe');
+  wardrobe.onclick=()=>{shell.close();outfits.open(prepare);};
+ }
  const controls=addGroup('操作','左手摇杆移动，右手拖动转镜头，双指可缩放。');
- controls.append(q('zoomIn'),q('zoomOut'));
+ controls.append(q('routes').querySelector('[data-role="player"]').parentElement,q('follow'),q('zoomIn'),q('zoomOut'));
+ q('follow').addEventListener('click',()=>shell.close(),{capture:true});
  const hide=btn(controls,'隐藏界面');hide.onclick=()=>{shell.close();clean();};
  const feedback=make('p',shell);feedback.setAttribute('role','status');feedback.hidden=true;
  function paint(){
@@ -79,32 +62,12 @@ export function mountWanderMenu(doc,{runtime,voice,prefs,prepare,closeMenu,clean
  doc.addEventListener('pointerdown',event=>{if(!panel.hidden&&!nav.contains(event.target))closeMenu();},{passive:true});
  const css=make('style',doc.head);
  css.textContent=`
- #chromeContent .quick{top:var(--top);right:var(--right);display:grid;grid-template-columns:46px 38px;gap:5px;align-items:center;z-index:3}
- #chromeContent .quick #hideHud{width:46px;height:46px}
- #chromeContent .quick #hideHud img{width:39px;height:43px}
- #wanderSettingsOpen{width:38px;min-height:39px;padding:0;background:#272539e8;border-color:#efdbce72;color:#fff3e3;font-size:21px}
- #chrome.wander-menu-open :is(.primary,.bottomTools,.stick,.speechDock,#miniMap){visibility:hidden}
+ #chromeContent .quick{z-index:3}
+ #chromeContent .quick #hideHud{margin-right:3px}
+ #wanderSettingsOpen{position:fixed;right:var(--right);top:var(--top);width:40px;min-height:40px;padding:0;
+  background:#272539bb;border-color:#efdbce60;color:#fff3e3;font-size:20px}
+ #chrome.wander-menu-open #miniMap{visibility:hidden}
  #chrome.wander-menu-ready #journal{display:none!important}
- #potionMenu{position:absolute;right:0;top:50px;display:block;overflow:auto;overscroll-behavior:contain;width:clamp(205px,40vw,290px);
-  max-height:calc(100dvh - 78px);padding:11px;border:1px solid #e1c3d77d;border-radius:13px;background:#1e1b2bec;color:#fff3e7;pointer-events:auto;box-shadow:0 5px 22px #0e09184d}
- .wanderMenuHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
- .wanderMenuHead strong{font-size:17px;display:block;letter-spacing:.05em}
- .wanderMenuHead small,.wanderMenuControls small{display:block;color:#e3c5d7;font-size:11px}
- .wanderMenuHead .wanderMenuClose{min-height:32px;width:32px;padding:0;background:transparent;font-size:21px}
- #potionMenu .wanderMenuGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
- #potionMenu .potionButton,#potionMenu .wanderMenuWallet,#potionMenu .wanderMenuControls button{
-  flex-direction:row;justify-content:flex-start;min-width:0;width:100%;min-height:42px;white-space:normal;text-align:left;
-  padding:4px 8px;border:1px solid #ecd9df42;border-radius:8px;background:#322c40;color:#fff2e8;filter:none}
- #potionMenu .potionButton span{background:none;padding:0}
- #potionMenu .potionButton .wanderMenuGlyph{font-size:17px;margin-right:4px;color:#f2cbad}
- #potionMenu .wanderMenuWallet{font-size:12px}
- .wanderMenuCompanion{margin-top:7px;border-top:1px solid #e0bac74a}
- .wanderMenuCompanion summary{min-height:40px;padding:10px 4px;cursor:pointer}
- #potionMenu .wanderMenuControls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
- .wanderMenuControls small,.wanderMenuControls .routeOptions,.wanderMenuControls #gameRole{grid-column:1/-1}
- .wanderMenuControls .routeOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
- #potionMenu .wanderMenuControls button[aria-pressed=true]{background:#efd4b5;color:#322539}
- #potionMenu #gameRole{position:static;max-width:none;width:100%}
  #wanderSettings{inset:var(--top) var(--right) var(--bottom) auto;width:clamp(245px,50vw,380px);max-height:92dvh;margin:0;overflow:auto;
   padding:12px;border:1px solid #dcc3d498;border-radius:13px;background:#231f30f5;color:#fff3e7}
  #wanderSettings::backdrop{background:#120b1e3d}
@@ -115,7 +78,7 @@ export function mountWanderMenu(doc,{runtime,voice,prefs,prepare,closeMenu,clean
  #wanderSettings p{font-size:12px;color:#e0cddd}
  #wanderSettings button{min-height:37px;white-space:normal;background:#3b334a;color:#fff2e8;border-color:#e3bdd061}
  #wanderSettings .wanderSettingActions{display:flex;flex-wrap:wrap;gap:5px}
- @media(orientation:portrait){#wanderSettings{width:min(91vw,380px)}#potionMenu{width:min(66vw,290px)}}
+ @media(orientation:portrait){#wanderSettings{width:min(91vw,380px)}}
  `;
  q('chrome').classList.add('wander-menu-ready');
  runtime.setFramePreference(prefs.frames);voice.setEnabled(prefs.voice);paint();
