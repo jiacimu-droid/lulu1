@@ -64,7 +64,9 @@ internal fun isImeSpeechCaptureSource(source: Int): Boolean = source == MediaRec
     source == MediaRecorder.AudioSource.VOICE_RECOGNITION ||
     source == MediaRecorder.AudioSource.UNPROCESSED
 
-internal val QqPage: Color @Composable get() = MaterialTheme.colorScheme.background
+internal val QqPage: Color private val ownerChatWriteDispatcher = Dispatchers.IO.limitedParallelism(1)
+
+@Composable get() = MaterialTheme.colorScheme.background
 internal val QqHeader: Color @Composable get() = MaterialTheme.colorScheme.surface
 internal val QqMine: Color @Composable get() = MaterialTheme.colorScheme.primary
 internal val QqMineInk: Color @Composable get() = MaterialTheme.colorScheme.onPrimary
@@ -434,6 +436,28 @@ fun QqStyleChatDetailScreen(
         )
     }
 
+    fun queueOwnerText(content: String, quoteId: String?, restoreText: String = "") {
+        // Start before returning to the composer. The accepted local write
+        // survives navigation; all ordinary text writes retain their order.
+        scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            val failure = withContext(kotlinx.coroutines.NonCancellable + ownerChatWriteDispatcher) {
+                try {
+                    MigratedDomainStores.chat.sendUserMessage(conversationId, content, quoteId)
+                    null
+                } catch (error: Exception) {
+                    val detail = error.message.orEmpty().ifBlank { error.javaClass.simpleName }
+                    LuluRepositories.performance.recordChatReplyError("消息保存失败：$detail")
+                    detail
+                }
+            }
+            if (failure == null) ChatReplyTaskManager.clearError(conversationId)
+            else {
+                if (inputState.value.isBlank() && restoreText.isNotBlank()) inputState.value = restoreText
+                snackbar.showSnackbar("消息保存失败，请查看报错日志")
+            }
+        }
+    }
+
     fun appendDraft(payload: QqComposerPayload): Boolean {
         val image = payload.imageUri?.takeIf(String::isNotBlank)
         val text = payload.text.trim()
@@ -441,12 +465,10 @@ fun QqStyleChatDetailScreen(
         val content = if (image != null) {
             encodeQqChatImage(image, text, payload.imageDescription)
         } else text
-        MigratedDomainStores.chat.sendUserMessage(conversationId, content, replyingTo?.id)
-        // A fresh owner turn supersedes the old warning; a new failure gets a
-        // new errorId and remains visible instead of vanishing with a toast.
-        ChatReplyTaskManager.clearError(conversationId)
+        val quoteId = replyingTo?.id
         inputState.value = ""
         replyingToId = null
+        queueOwnerText(content, quoteId, text)
         return true
     }
 
@@ -935,15 +957,13 @@ fun QqStyleChatDetailScreen(
                             onSendSticker = { sticker ->
                                 val installed = StickerLibraryStore.byId(context, sticker.id)
                                 if (installed == null) false else {
-                                    MigratedDomainStores.chat.sendUserMessage(
-                                        conversationId,
+                                    queueOwnerText(
                                         encodeQqChatImage(
                                             installed.uri,
                                             imageDescription = StickerLibraryStore.imageDescription(installed),
                                             sticker = true,
-                                        ),
+                                        ), null,
                                     )
-                                    if (activeArchive != null) wakeOnline()
                                     true
                                 }
                             },

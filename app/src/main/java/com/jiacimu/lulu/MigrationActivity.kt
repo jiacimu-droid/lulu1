@@ -236,9 +236,9 @@ class MigrationActivity : ComponentActivity() {
         CharacterIdentityStore.initialize(appContext)
         DigitalWorldStore.initialize(appContext)
         MomentsStore.initialize(appContext)
-        SharedExperienceTimeline.backfillChatHistory()
-        // Public digital-world ontology: convert prior unresolved/real-world identities
-        // only after history and world stores are ready; do not delete or recreate people.
+        // Existing birth estimation reads the authoritative chat store as well
+        // as timeline/memory. History projection repair need not gate core UI.
+        // Public digital-world ontology: do not delete or recreate people.
         DigitalLifeProfileStore.migrateExistingCharactersToDigitalLife(
             creatorName = UserProfileContext.displayLabel(),
         )
@@ -261,7 +261,6 @@ class MigrationActivity : ComponentActivity() {
         // growth trail. Do not re-enact old arguments with a fresh API call on
         // every app start.
         MemoryModelRuntime.initialize(appContext)
-        UserDataUpgradeGuard.refreshBackup(appContext)
         com.jiacimu.lulu.data.CloudTaskBridge.initialize(appContext)
         LuluDeviceToolBridge.initialize(appContext)
         ChatAutoVoicePlayback.initialize(appContext)
@@ -288,25 +287,12 @@ class MigrationActivity : ComponentActivity() {
         MemorySourceIntegrityRuntime.initialize()
         ChatLexiconAutomation.initialize(appContext)
         CommitmentTaskStore.initialize(appContext)
-        resumePeripheral("已存约定与系统闹钟恢复") {
-            CommitmentTaskStore.reconcileAfterRestart()
-        }
         CommitmentLexiconSync.initialize()
         CommitmentTurnAutomation.initialize(appContext)
 
         ProactivePerceptionPolicyStore.initialize(appContext)
         StartupFailureRecovery.stage("角色感知与后台调度")
         ProactivePerceptionRuntime.initialize(appContext)
-        resumePeripheral("后台角色唤醒排程初始化") {
-            ProactivePerceptionScheduler.schedule(appContext)
-        }
-        // After importing a data ZIP the user's enabled backup preference
-        // survives, but Android/WorkManager OS registrations might not.
-        // KEEP is idempotent and does not postpone an existing daily backup.
-        resumePeripheral("每日自动备份排程恢复") {
-            com.jiacimu.lulu.data.ensureLuluAutoBackupScheduled(appContext)
-        }
-
         com.jiacimu.lulu.study.ReadingReflectionStore.initialize(appContext)
         // Migrate any retired legacy persona profile fields into the main persona box once.
         MigratedDomainStores.characters.settings.value.keys.forEach { cid ->
@@ -316,9 +302,32 @@ class MigrationActivity : ComponentActivity() {
         withContext(Dispatchers.Main) {
             runtimeInitialized = true
             runtimeReady.value = true
+            if (VoiceWakeHandoff.activityVisible) {
+                ProactivePerceptionScheduler.startForegroundChecks(appContext)
+            }
             window.decorView.postDelayed({
                 if (!StartupFailureRecovery.recovering) StartupFailureRecovery.ready()
             }, 5_000L)
+        }
+        // Optional maintenance must not be a prerequisite for navigation.
+        // Keep failures local to the task rather than reverting a usable UI.
+        lifecycleScope.launch(Dispatchers.IO.limitedParallelism(1)) {
+            suspend fun maintain(label: String, work: suspend () -> Unit) {
+                try { work() }
+                catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+                catch (error: Exception) {
+                    LuluRepositories.performance.recordError(source = "后台维护", title = label,
+                        message = error.message.orEmpty().ifBlank { error.javaClass.simpleName })
+                }
+            }
+            maintain("已存约定与系统闹钟恢复") { CommitmentTaskStore.reconcileAfterRestart() }
+            maintain("后台角色唤醒排程初始化") { ProactivePerceptionScheduler.schedule(appContext) }
+            kotlinx.coroutines.delay(1_000L)
+            maintain("模型配置备份") { UserDataUpgradeGuard.refreshBackup(appContext) }
+            maintain("每日自动备份排程恢复") { com.jiacimu.lulu.data.ensureLuluAutoBackupScheduled(appContext) }
+            // Historical repair yields between small batches when a user turn
+            // is active. A new message can be sent and processed before it.
+            maintain("旧聊天时间线补齐") { SharedExperienceTimeline.backfillChatHistoryCooperatively(appContext) }
         }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
