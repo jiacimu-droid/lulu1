@@ -126,11 +126,10 @@ internal fun onlineHandoffAfterActionRepair(
 ): OnlineActionRepairHandoff =
     if (onlyFixingActionFields || original.choice.isNotBlank()) original else correction
 
-/** Background perception shares the character's interactive execution lane.
- * Keep a stalled idle socket from monopolizing it for ten minutes; active
- * streaming is not capped by this idle budget. User replies keep the long budget. */
+/** Both private replies and background perception share one role lane.
+ * Bound a stalled conversation request; do not let an idle bridge hold later bubbles. */
 internal fun perceptionReadTimeoutMillis(hasUserInput: Boolean): Int =
-    if (hasUserInput) 600_000 else 120_000
+    if (hasUserInput) 90_000 else 120_000
 
 /**
  * An accepted READ-ONLY request may finish its existing ToolRouter receipt

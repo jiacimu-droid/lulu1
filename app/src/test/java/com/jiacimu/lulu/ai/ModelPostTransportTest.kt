@@ -31,6 +31,23 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ModelPostTransportTest {
+    @Test fun shortRequestBudgetIncludesEntireResponseWaitWithoutReplayingBody() {
+        val server = MockWebServer()
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+        server.start()
+        try {
+            val started = System.nanoTime()
+            val failure = runCatching {
+                ModelPostTransport.execute(server.url("/chat").toString(), emptyMap(), "{}", 1_000) {
+                    it.body?.string()
+                }
+            }.exceptionOrNull()
+            assertTrue(failure is com.jiacimu.lulu.ai.ModelPostTransportException)
+            assertEquals(1, server.requestCount)
+            assertTrue(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started) < 5_000L)
+        } finally { server.shutdown() }
+    }
+
     @Test fun longThinkingModelsGetExtendedConnectUploadAndIdleBudgets() {
         // None of the three socket phases should inherit OkHttp's short defaults.
         assertEquals(120L, ModelPostTransport.REQUEST_CONNECT_TIMEOUT_SECONDS)

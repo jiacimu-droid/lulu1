@@ -198,6 +198,14 @@ internal object ModelPostTransport {
         val bytes = body.toByteArray(Charsets.UTF_8)
         onBodySize?.invoke(bytes.size.toLong())
         var preBodyRetries = 0
+        // Short interactive/optional routes use one absolute HTTP budget, including
+        // connection, upload, response and a safe pre-body route retry. Long-form
+        // generation retains its existing streaming read policy.
+        val bounded = readTimeoutMillis in 1..120_000
+        val deadlineNanos = if (bounded) System.nanoTime() +
+            TimeUnit.MILLISECONDS.toNanos(readTimeoutMillis.toLong()) else Long.MAX_VALUE
+        fun remainingMillis(): Long =
+            if (!bounded) 0L else TimeUnit.NANOSECONDS.toMillis(deadlineNanos - System.nanoTime())
         while (true) {
             var phase = Phase.CONNECT
             // A new one-shot RequestBody for each safe attempt. Once writeTo
@@ -221,7 +229,10 @@ internal object ModelPostTransport {
             try {
                 // newBuilder shares pools/dispatcher while each request has
                 // its own read budget. Do not retry chargeable response failures.
+                val remaining = remainingMillis()
+                if (bounded && remaining <= 0L) throw SocketTimeoutException("请求总时限已到")
                 val transport = transportClient.newBuilder()
+                    .apply { if (bounded) callTimeout(remaining, TimeUnit.MILLISECONDS) }
                     .connectTimeout(REQUEST_CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .writeTimeout(REQUEST_WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     // Keep route failover even when the caller supplies a custom client.
@@ -246,6 +257,7 @@ internal object ModelPostTransport {
             } catch (error: IOException) {
                 if (phase == Phase.CONNECT &&
                     preBodyRetries < PRE_BODY_CONNECT_RETRIES &&
+                    (!bounded || remainingMillis() > 0L) &&
                     !Thread.currentThread().isInterrupted &&
                     isRetryablePreBodyFailure(error)) {
                     preBodyRetries++

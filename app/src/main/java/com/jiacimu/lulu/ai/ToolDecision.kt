@@ -587,7 +587,10 @@ internal object ToolDecision {
         fun recordFailure(error: Exception? = null): Route? {
             val transportError = error as? ModelPostTransportException
             val timeout = timedOut || transportError?.cause is SocketTimeoutException
-            if (timeout && phase == "Decision·网络等待" && networkStarted.get()) {
+            // Quota/authentication failures are not worth another optional paid-route attempt
+            // on every following message. The main actor still gets the full directory.
+            val providerUnavailable = error is DecisionHttpError && error.status in setOf(401, 403, 429)
+            if (providerUnavailable || timeout && phase == "Decision·网络等待" && networkStarted.get()) {
                 timeoutCooldown.timedOut(routeKey, android.os.SystemClock.elapsedRealtime())
             }
             val reason = when {
