@@ -5,7 +5,7 @@ export function readWanderPrefs(raw){
  try{const data=JSON.parse(raw);return {frames:data?.frames==='battery'?'battery':'auto',voice:data?.voice!==false};}
  catch{return base;}
 }
-export function mountWanderMenu(doc,{runtime,voice,prefs,prepare,closeMenu,clean,storage=localStorage}){
+export function mountWanderMenu(doc,{runtime,voice,prefs,prepare,closeMenu,clean,outfits,storage=localStorage}){
  const q=id=>doc.getElementById(id),nav=q('hideHud').closest('nav'),panel=q('potionMenu');
  const make=(tag,where,label)=>{const e=doc.createElement(tag);if(label)e.textContent=label;where.append(e);return e;};
  const btn=(where,label)=>{const e=make('button',where,label);e.type='button';return e;};
@@ -19,6 +19,13 @@ export function mountWanderMenu(doc,{runtime,voice,prefs,prepare,closeMenu,clean
   const glyph=make('span',control,icon);glyph.className='wanderMenuGlyph';glyph.setAttribute('aria-hidden','true');
   make('span',control,label);
   control.addEventListener('click',closeMenu,{capture:true});
+ }
+ if(outfits){
+  const wardrobe=btn(shortcuts);wardrobe.id='wanderWardrobeOpen';wardrobe.className='potionButton';
+  wardrobe.setAttribute('aria-haspopup','dialog');wardrobe.setAttribute('aria-controls','wanderWardrobe');
+  const glyph=make('span',wardrobe,'◇');glyph.className='wanderMenuGlyph';glyph.setAttribute('aria-hidden','true');
+  make('span',wardrobe,'换装');
+  wardrobe.onclick=()=>outfits.open(()=>{closeMenu();prepare();});
  }
  const wallet=q('streetWallet');shortcuts.append(wallet);wallet.classList.add('wanderMenuWallet');
  wallet.addEventListener('click',closeMenu,{capture:true});

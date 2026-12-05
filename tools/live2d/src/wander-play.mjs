@@ -1734,7 +1734,7 @@ if(config)try{
  $('#restore').onclick=()=>{$('#chrome').classList.remove('clean');$('#restore').hidden=true;jarHeld=false;jar.focus();updateHUD();};
  let wanderPrefs=readWanderPrefs(null);
  try{wanderPrefs=readWanderPrefs(localStorage.getItem(WANDER_PREFS));}catch{}
- gameMenu=mountWanderMenu(document,{runtime,voice,prefs:wanderPrefs,prepare(){closeStreetDialogue();stopDrive();showRoutes(false);},
+ gameMenu=mountWanderMenu(document,{runtime,voice,outfits,prefs:wanderPrefs,prepare(){closeStreetDialogue();stopDrive();showRoutes(false);},
   closeMenu:()=>showPotions(false),clean:cleanScreen});
  
  $('#dismissResident').onclick=()=>{runtime.dismissResident();$('#dismissResident').hidden=true;};
