@@ -30,13 +30,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,15 +48,6 @@ internal fun StudyPomodoroScreen(
     var minutesText by remember(companion.selectedMinutes) { mutableStateOf(companion.selectedMinutes.toString()) }
     var notice by remember { mutableStateOf("") }
     var noticeError by remember { mutableStateOf(false) }
-    val previewScope = rememberCoroutineScope()
-    val soundContext = LocalContext.current
-    var audioPreviewFailed by remember { mutableStateOf(false) }
-    fun previewSound(cue: MicroRestCue) {
-        previewScope.launch {
-            audioPreviewFailed = !PomodoroMicroRestChime.play(soundContext, cue)
-        }
-    }
-
     val active = companion.activeSessionId.isNotBlank() && !companion.completionHandled
     val completed = companion.activeSessionId.isNotBlank() && companion.completionHandled
     val enteredWithCompletedSession = remember { completed }
@@ -123,8 +112,6 @@ internal fun StudyPomodoroScreen(
             onToggleMicroRest = {
                 PomodoroCompanionSessions.store.updateMicroRestEnabled(!companion.microRestEnabled)
             },
-            onPreviewMicroRestChime = ::previewSound,
-            audioPreviewFailed = audioPreviewFailed,
             onBack = onBack,
             onHistory = { historyOpen = true },
             onToggleSkin = {
@@ -252,19 +239,6 @@ internal fun StudyPomodoroScreen(
                                     checkedThumbColor = colors.paperBright, uncheckedTrackColor = colors.sageLight,
                                     uncheckedBorderColor = colors.outline, uncheckedThumbColor = colors.sage))
                         }
-                        HorizontalDivider(color = colors.outline)
-                        Text("提示音试听", color = colors.muted, fontSize = 12.sp)
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            listOf(MicroRestCue.Start to "休息开始", MicroRestCue.End to "休息结束",
-                                MicroRestCue.SessionFinished to "计时结束").forEach { (cue, label) ->
-                                TextButton(onClick = { previewSound(cue) }, modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp),
-                                    colors = ButtonDefaults.textButtonColors(contentColor = colors.sageDeep)) {
-                                    Text(label, fontSize = 12.sp, maxLines = 1)
-                                }
-                            }
-                        }
-                        if (audioPreviewFailed) Text("提示音播放失败，请重试", color = colors.overdue, fontSize = 12.sp)
                     }
                 }
             }
@@ -343,8 +317,6 @@ private fun PomodoroFocusScreen(
     palette: PomodoroPalette,
     microRestEnabled: Boolean,
     onToggleMicroRest: () -> Unit,
-    onPreviewMicroRestChime: (MicroRestCue) -> Unit,
-    audioPreviewFailed: Boolean,
     onBack: () -> Unit,
     onHistory: () -> Unit,
     onToggleSkin: () -> Unit,
@@ -424,18 +396,6 @@ private fun PomodoroFocusScreen(
                                     checkedThumbColor = palette.actionText, uncheckedTrackColor = palette.track,
                                     uncheckedThumbColor = palette.secondaryText, uncheckedBorderColor = palette.controlBorder))
                         }
-                        HorizontalDivider(color = palette.controlBorder.copy(alpha = 0.45f))
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            listOf(MicroRestCue.Start to "休息开始", MicroRestCue.End to "休息结束",
-                                MicroRestCue.SessionFinished to "计时结束").forEach { (cue, label) ->
-                                TextButton(onClick = { onPreviewMicroRestChime(cue) }, modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp),
-                                    colors = ButtonDefaults.textButtonColors(contentColor = palette.secondaryText)) {
-                                    Text(label, fontSize = 12.sp, maxLines = 1)
-                                }
-                            }
-                        }
-                        if (audioPreviewFailed) Text("提示音播放失败，请重试", color = palette.secondaryText, fontSize = 12.sp)
                     }
                 }
             }
