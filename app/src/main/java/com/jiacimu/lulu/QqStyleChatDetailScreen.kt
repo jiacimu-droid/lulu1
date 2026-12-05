@@ -64,9 +64,9 @@ internal fun isImeSpeechCaptureSource(source: Int): Boolean = source == MediaRec
     source == MediaRecorder.AudioSource.VOICE_RECOGNITION ||
     source == MediaRecorder.AudioSource.UNPROCESSED
 
-internal val QqPage: Color private val ownerChatWriteDispatcher = Dispatchers.IO.limitedParallelism(1)
+private val ownerChatWriteDispatcher = Dispatchers.IO.limitedParallelism(1)
 
-@Composable get() = MaterialTheme.colorScheme.background
+internal val QqPage: Color @Composable get() = MaterialTheme.colorScheme.background
 internal val QqHeader: Color @Composable get() = MaterialTheme.colorScheme.surface
 internal val QqMine: Color @Composable get() = MaterialTheme.colorScheme.primary
 internal val QqMineInk: Color @Composable get() = MaterialTheme.colorScheme.onPrimary
