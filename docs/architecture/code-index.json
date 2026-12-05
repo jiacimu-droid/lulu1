@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T13:51:55.691990+00:00",
-  "commit": "51335249ab7e06dc652cf1caa3e14778151a8570",
+  "generatedAt": "2026-12-05T15:43:38.107618+00:00",
+  "commit": "4c48505d78ba78d61830defa1b3ad479c38a1f5a",
   "branch": "main",
-  "sourceFingerprint": "857a6ad94ea764895954feb740d3db89736fe3954a03090e0caa895b422b925d",
+  "sourceFingerprint": "88304b3a22443b4a6b8d0307f564de1d0c0ea19b427438fd52cfafa2d1682715",
   "summary": {
     "files": 1556,
-    "lines": 349359,
+    "lines": 349337,
     "symbols": 5302
   },
   "symbolIndex": {
@@ -61062,14 +61062,14 @@
     },
     {
       "path": "preview/ASSET_ORIGINS.md",
-      "lines": 11,
-      "sha256": "87b64ef2d430b5d0d020088b0cc5bb2404103707dcb3cff7197dea89a7717ac9",
+      "lines": 5,
+      "sha256": "4a71d0c5d8e0e841e1a89f0334a8667e4b0c8934f5e4523844e806b9aa73bf81",
       "symbols": []
     },
     {
       "path": "preview/WORLD_ASSETS.md",
-      "lines": 40,
-      "sha256": "b205fc6e7a703c056dd0c385959b560ba0829541cd619503b49dc122416644a3",
+      "lines": 24,
+      "sha256": "4cd75d11a80f68e306f7f03559a3f1384d32c315df445897b9d11a5bd913dfd9",
       "symbols": []
     },
     {
