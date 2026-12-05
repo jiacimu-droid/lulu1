@@ -279,7 +279,7 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
                 role==='companion'&&!!gait)&&(config.scale??1)===1,
         relaxedHands:stock?bindRelaxedHands(THREE,root,role):null,
         standingArms:stock?bindStandingArms(THREE,root,arms,gltf.animations.find(c=>c.name===config.clips?.idle),role,config.yawOffset??0):null,
-        grip:bindParcelGrip(THREE,root),state:null,yawOffset:config.yawOffset??0,arms,legs:legPose||seatMap?bindWalkingLegs(root,role):null});
+        grip:bindParcelGrip(THREE,root),state:null,yawOffset:config.yawOffset??0,arms:config.customAvatar?null:arms,legs:!config.customAvatar&&(legPose||seatMap)?bindWalkingLegs(root,role):null});
     }catch(e){mixer.stopAllAction();mixer.uncacheRoot(root);disposeTree(root);throw e;}
   }
   let mealPlay=null,mealReceipt=null;
