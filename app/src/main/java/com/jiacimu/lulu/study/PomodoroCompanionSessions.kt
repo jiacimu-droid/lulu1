@@ -51,6 +51,14 @@ data class PomodoroCompanionPreferences(
     val microRestRemainingSeconds: Int = 0,
 )
 
+data class FocusInterval(val task: String, val startMillis: Long, val endMillis: Long) {
+    val durationMillis: Long get() = endMillis - startMillis
+}
+
+data class FocusDayHistory(val intervals: List<FocusInterval>, val totalMillis: Long) {
+    val unitemizedMillis: Long get() = (totalMillis - intervals.sumOf { it.durationMillis }).coerceAtLeast(0L)
+}
+
 class PomodoroCompanionStore private constructor(context: Context) {
     private val appContext = context.applicationContext
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -330,6 +338,31 @@ class PomodoroCompanionStore private constructor(context: Context) {
     }
 
     private fun focusDayKey(day: LocalDate) = "focus_day_ms_$day"
+    private fun focusHistoryKey(day: LocalDate) = "focus_history_$day"
+
+    /** Read only the requested day; never load all historical intervals. */
+    @Synchronized
+    fun focusHistory(day: LocalDate, nowMillis: Long = System.currentTimeMillis(),
+        zone: ZoneId = ZoneId.systemDefault()): FocusDayHistory {
+        val records = mutableListOf<FocusInterval>()
+        val stored = runCatching {
+            org.json.JSONArray(prefs.getString(focusHistoryKey(day), "[]") ?: "[]")
+        }.getOrElse { org.json.JSONArray() }
+        for (i in 0 until stored.length()) {
+            val item = stored.optJSONObject(i) ?: continue
+            val start = item.optLong("start")
+            val end = item.optLong("end")
+            if (end > start) records.add(FocusInterval(item.optString("task"), start, end))
+        }
+        val timer = mutable.value
+        val anchor = prefs.getLong(KEY_FOCUS_ANCHOR, -1L)
+        val start = maxOf(anchor, day.atStartOfDay(zone).toInstant().toEpochMilli())
+        val end = minOf(focusEnd(timer, nowMillis), day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli())
+        val running = if (anchor >= 0L && isFocusRunning(timer) && end > start) end - start else 0L
+        if (running > 0L) records.add(FocusInterval(timer.activeTask, start, end))
+        return FocusDayHistory(records.sortedByDescending { it.startMillis },
+            prefs.getLong(focusDayKey(day), 0L) + running)
+    }
     private fun isFocusRunning(timer: PomodoroCompanionPreferences) =
         timer.activeSessionId.isNotBlank() && !timer.completionHandled &&
             (if (timer.timerMode == PomodoroTimerMode.CountUp) timer.countUpRunning else timer.countdownRunning)
@@ -355,6 +388,18 @@ class PomodoroCompanionStore private constructor(context: Context) {
                     val until = minOf(end, day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli())
                     val key = focusDayKey(day)
                     editor.putLong(key, prefs.getLong(key, 0L) + until - cursor)
+                    val historyKey = focusHistoryKey(day)
+                    // Preserve malformed legacy data rather than silently overwriting it.
+                    val history = runCatching {
+                        org.json.JSONArray(prefs.getString(historyKey, "[]") ?: "[]")
+                    }.getOrNull()
+                    if (history != null) {
+                        history.put(org.json.JSONObject()
+                            .put("task", previous.activeTask.ifBlank { "专注学习" })
+                            .put("start", cursor)
+                            .put("end", until))
+                        editor.putString(historyKey, history.toString())
+                    }
                     cursor = until
                 }
             }
