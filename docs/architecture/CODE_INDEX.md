@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`6e6aa44b6bb1d6caf07d80238baa5235506918af`
+- 基准提交：`66216675a38f6f55bb9f7bfc45526ee59ad6b80a`
 - 分支：`game`
-- 已索引文件：1537
-- 已索引代码/文本行：344383
-- 已发现符号：5265
+- 已索引文件：1538
+- 已索引代码/文本行：344581
+- 已发现符号：5267
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -12,9 +12,9 @@
 | `app/src/main/AndroidManifest.xml` | 316 | 0 |
 | `app/src/main/assets/live2d/bootstrap.js` | 33 | 0 |
 | `app/src/main/assets/live2d/stage.html` | 17 | 0 |
-| `app/src/main/assets/wander/index.html` | 136 | 0 |
+| `app/src/main/assets/wander/index.html` | 138 | 0 |
 | `app/src/main/assets/wander/lab.html` | 8 | 0 |
-| `app/src/main/assets/wander/wandering.css` | 148 | 0 |
+| `app/src/main/assets/wander/wandering.css` | 209 | 0 |
 | `app/src/main/cpp/cubism_native_probe.cpp` | 33 | 0 |
 | `app/src/main/cpp/whisper_jni.cpp` | 94 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/AutomaticVoiceForeground.kt` | 67 | 0 |
@@ -485,7 +485,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEventRules.java` | 69 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEvolutionRuntime.kt` | 217 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionProposalRuntime.kt` | 190 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionStore.kt` | 476 | 19 |
+| `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionStore.kt` | 482 | 19 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldLifeEventStore.kt` | 890 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldLiveScene.kt` | 174 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldNavigationStore.kt` | 61 | 7 |
@@ -594,7 +594,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/RelationshipRepairContinuity.kt` | 103 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/RelationshipRhythmPerception.kt` | 94 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt` | 747 | 6 |
-| `app/src/main/java/com/jiacimu/lulu/data/ResidentCharacterBridge.kt` | 121 | 5 |
+| `app/src/main/java/com/jiacimu/lulu/data/ResidentCharacterBridge.kt` | 163 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt` | 2613 | 21 |
 | `app/src/main/java/com/jiacimu/lulu/data/ResidentDailyPolicy.kt` | 132 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/data/ResidentDailyRoutine.kt` | 204 | 2 |
@@ -730,8 +730,8 @@
 | `app/src/main/java/com/jiacimu/lulu/games/IslandTeamInbox.kt` | 66 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/games/LegacyGameModelConnection.kt` | 52 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/games/LuluConversationParentCompatibility.kt` | 8 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt` | 964 | 32 |
-| `app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt` | 921 | 13 |
+| `app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt` | 979 | 32 |
+| `app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt` | 934 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/games/LuluGamesAppV2.kt` | 933 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/games/PrivateWanderActivity.java` | 208 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicActorPlay.kt` | 531 | 4 |
@@ -773,14 +773,14 @@
 | `app/src/main/java/com/jiacimu/lulu/games/SoupHostGuide.kt` | 32 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/SoupStoryCases.kt` | 168 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/StarBridgeArt.kt` | 212 | 11 |
-| `app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt` | 1056 | 36 |
+| `app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt` | 1063 | 36 |
 | `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt` | 522 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt` | 812 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupTable.kt` | 518 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/WanderAssetLab.kt` | 136 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/games/WanderModelExport.java` | 117 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/WanderPackStore.java` | 171 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt` | 600 | 10 |
+| `app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt` | 611 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/games/WorldFollowPath.kt` | 56 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt` | 304 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/games/YachtMatchSnapshot.kt` | 95 | 3 |
@@ -1400,6 +1400,7 @@
 | `app/src/test/java/com/jiacimu/lulu/games/CoopRouteContinuationTest.kt` | 203 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/ExplorationPlaytest.kt` | 30 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/GameActorChoiceCodecTest.kt` | 23 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/games/GameColdStartIsolationTest.kt` | 41 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/games/GameCoopPacingTest.kt` | 214 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/GameHudLayoutBudgetTest.kt` | 56 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/GameInvitationContinuityTest.kt` | 143 | 1 |
