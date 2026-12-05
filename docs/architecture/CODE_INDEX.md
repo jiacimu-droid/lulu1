@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`7778045861a9c7ed3a42a5889beb1d9f99682e54`
+- 基准提交：`5194134909ac326ad646a4e27fe4a7242892bfdd`
 - 分支：`main`
 - 已索引文件：1551
-- 已索引代码/文本行：347661
+- 已索引代码/文本行：347552
 - 已发现符号：5272
 
 | 文件 | 行数 | 符号数 |
@@ -479,8 +479,8 @@
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEconomy.kt` | 78 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEnvironment.kt` | 50 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEventRules.java` | 69 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEvolutionRuntime.kt` | 275 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionProposalRuntime.kt` | 241 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEvolutionRuntime.kt` | 217 | 2 |
+| `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionProposalRuntime.kt` | 190 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionStore.kt` | 492 | 19 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldLifeEventStore.kt` | 890 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldLiveScene.kt` | 174 | 2 |
