@@ -31,18 +31,25 @@ class CustomCharacterDeletionTest {
         assertEquals(sameName, reopened.get(sameName.characterId))
     }
 
-    @Test fun deleteEntryDoesNotApplyToDefaultNativeUnknownOrUninitializedRoles() {
+    @Test fun registeredDefaultAndNativeRolesCanBeRetiredButUnknownRolesCannot() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val store = CharacterSettingsStore().apply { initialize(context) }
         store.update(CharacterSettings("lulu", "默认"))
         store.update(CharacterSettings("resident:test", "原住民"))
-        for (id in listOf("lulu", "resident:test", "unknown", "")) {
+        for (id in listOf("lulu", "resident:test")) {
+            assertTrue(store.canDeleteUserCharacter(id))
+            assertTrue(store.deleteUserCharacter(id))
+            assertTrue(store.isDeleted(id))
+            assertFalse(store.settings.value.containsKey(id))
+        }
+        for (id in listOf("unknown", "")) {
             assertFalse(store.canDeleteUserCharacter(id))
             assertFalse(store.deleteUserCharacter(id))
             assertFalse(store.isDeleted(id))
         }
-        assertEquals("默认", store.get("lulu").displayName)
-        assertEquals("原住民", store.get("resident:test").displayName)
+        assertTrue(store.retireNativeCharacter("resident:unregistered"))
+        store.update(CharacterSettings("resident:unregistered", "不应复活"))
+        assertFalse(store.settings.value.containsKey("resident:unregistered"))
         val notInitialized = CharacterSettingsStore()
         val provisional = notInitialized.create("未初始化")
         assertFalse(notInitialized.deleteUserCharacter(provisional.characterId))
