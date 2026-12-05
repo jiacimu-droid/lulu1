@@ -76,16 +76,41 @@ fun OptimizedPerformanceFeatureScreen(onBack: () -> Unit) {
 @Composable
 private fun FastErrorTab(onClear: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val runtimeCrash by produceState<String?>(null, context) {
-        value = kotlinx.coroutines.withContext(Dispatchers.IO) { StartupFailureRecovery.latestRuntime(context) }
+    val scope = rememberCoroutineScope()
+    var runtimeCrash by remember(context) { mutableStateOf<String?>(null) }
+    var acknowledging by remember { mutableStateOf(false) }
+    LaunchedEffect(context) {
+        runtimeCrash = kotlinx.coroutines.withContext(Dispatchers.IO) { StartupFailureRecovery.pendingRuntime(context) }
+    }
+    fun acknowledge(trace: String) {
+        if (acknowledging) return
+        acknowledging = true
+        scope.launch {
+            try {
+                val saved = kotlinx.coroutines.withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) {
+                    StartupFailureRecovery.acknowledgeRuntime(context, trace)
+                }
+                if (saved) runtimeCrash = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                    StartupFailureRecovery.pendingRuntime(context)
+                } else android.widget.Toast.makeText(context, "未能保存已处理状态，请重试", android.widget.Toast.LENGTH_SHORT).show()
+            } finally { acknowledging = false }
+        }
     }
     runtimeCrash?.let { trace ->
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("上次运行期崩溃已记录", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = {
-                context.getSystemService(android.content.ClipboardManager::class.java)
-                    ?.setPrimaryClip(android.content.ClipData.newPlainText("Lulu runtime crash", trace))
-            }) { Text("复制崩溃日志") }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+            Text("未处理的运行期崩溃", color = MaterialTheme.colorScheme.error)
+            Text(trace.lineSequence().firstOrNull().orEmpty(), fontSize = 11.sp, color = FastPerformanceMuted)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(enabled = !acknowledging, onClick = { acknowledge(trace) }) { Text("已处理") }
+                TextButton(enabled = !acknowledging, onClick = {
+                    val copied = runCatching {
+                        val clipboard = checkNotNull(context.getSystemService(android.content.ClipboardManager::class.java))
+                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Lulu runtime crash", trace))
+                    }.isSuccess
+                    if (copied) acknowledge(trace)
+                    else android.widget.Toast.makeText(context, "复制失败，请重试", android.widget.Toast.LENGTH_SHORT).show()
+                }) { Text("复制崩溃日志") }
+            }
         }
     }
     val records by LuluRepositories.performance.errorRecords.collectAsState(initial = emptyList())
