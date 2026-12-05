@@ -439,7 +439,7 @@ fun LuluMigrationRootAppV2(
                                     characterId = selectedCharacterId,
                                     onBack = ::popRoute,
                                     onDeleted = {
-                                        selectedCharacterId = "lulu"
+                                        selectedCharacterId = ""
                                         selectedConversationId = ""
                                         chatSessionStarted = false
                                         routeStack = listOf(MigrationRoute.Home.name, MigrationRoute.Chat.name)

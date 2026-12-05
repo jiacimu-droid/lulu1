@@ -31,6 +31,18 @@ class CustomCharacterDeletionTest {
         assertEquals(sameName, reopened.get(sameName.characterId))
     }
 
+    @Test fun deletedLegacyIdDoesNotChangeConfirmedDisplayNameOrOtherIdentity() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = CharacterSettingsStore().apply { initialize(context) }
+        store.update(CharacterSettings("lulu", "星禾"))
+        val other = store.create("露露", "独立角色")
+        val confirmed = store.settings.value.getValue("lulu")
+        assertTrue(store.deleteUserCharacter(confirmed.characterId))
+        assertEquals("星禾", confirmed.displayName)
+        assertEquals("lulu", store.get(confirmed.characterId).displayName)
+        assertEquals(other, store.get(other.characterId))
+    }
+
     @Test fun registeredDefaultAndNativeRolesCanBeRetiredButUnknownRolesCannot() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val store = CharacterSettingsStore().apply { initialize(context) }
