@@ -8,7 +8,13 @@ object CustomCharacterDeletion {
     data class Result(val removed: Boolean, val cleanupComplete: Boolean)
 
     suspend fun delete(context: Context, characterId: String): Result {
-        if (!MigratedDomainStores.characters.deleteUserCharacter(characterId)) return Result(false, false)
+        DigitalWorldExpansionStore.initialize(context)
+        val native = ResidentCharacterBridge.nativeResident(characterId)
+        if (native != null) {
+            if (!DigitalWorldExpansionStore.removeResident(native.id)) return Result(false, false)
+        } else if (!MigratedDomainStores.characters.deleteUserCharacter(characterId)) {
+            return Result(false, false)
+        }
         var complete = true
         suspend fun clean(block: suspend () -> Unit) {
             try {
