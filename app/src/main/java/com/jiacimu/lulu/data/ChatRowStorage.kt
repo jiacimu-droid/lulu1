@@ -30,6 +30,14 @@ internal object ChatRowStorage {
         else check(file.isFile) { "聊天数据库缺失，禁止覆盖原存档" }
         val flags = SQLiteDatabase.OPEN_READWRITE or (if (create) SQLiteDatabase.CREATE_IF_NECESSARY else 0)
         SQLiteDatabase.openDatabase(file.path, null, flags).use { db ->
+            // Disable Android's optional compatibility WAL as well: backup
+            // copies the closed main file, never an uncheckpointed journal.
+            db.disableWriteAheadLogging()
+            db.rawQuery("PRAGMA journal_mode=DELETE", null).use { cursor ->
+                check(cursor.moveToFirst() && cursor.getString(0).equals("delete", ignoreCase = true)) {
+                    "聊天数据库未能启用安全备份日志模式"
+                }
+            }
             if (create) {
                 db.execSQL("CREATE TABLE IF NOT EXISTS conversations (id TEXT PRIMARY KEY, body TEXT NOT NULL)")
                 db.execSQL("CREATE TABLE IF NOT EXISTS messages (chat_id TEXT NOT NULL, position INTEGER NOT NULL, body TEXT NOT NULL, created INTEGER NOT NULL, widget_visible INTEGER NOT NULL, author TEXT, PRIMARY KEY(chat_id, position))")
