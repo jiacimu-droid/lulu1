@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T06:10:28.643941+00:00",
-  "commit": "f6254347fcaed90302e49c0d07e83539f4c80c9f",
+  "generatedAt": "2026-12-05T06:11:27.925660+00:00",
+  "commit": "ae3b4156701fd743ca318ea3755ed6143346225b",
   "branch": "main",
-  "sourceFingerprint": "25612751569d3974fdd71bca7309af01cdd9f1a73b84cda7048b5d0e2996f9a8",
+  "sourceFingerprint": "872c1c399fbb8cf8bd6fecb5d42bb12c1069f6142d98387d879ab678727acd34",
   "summary": {
-    "files": 1555,
-    "lines": 348612,
-    "symbols": 5292
+    "files": 1556,
+    "lines": 348706,
+    "symbols": 5295
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -477,7 +477,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatRowStorage.kt",
-        "line": 106
+        "line": 114
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
@@ -3451,7 +3451,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatRowStorage.kt",
-        "line": 80
+        "line": 88
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
@@ -7720,6 +7720,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentStore.kt",
         "line": 72
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/ChatRowStorageTest.kt",
+        "line": 27
       }
     ],
     "ApiConfiguration": [
@@ -11541,25 +11545,25 @@
     "migrate": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatRowStorage.kt",
-        "line": 64
+        "line": 72
       }
     ],
     "widgetRoot": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatRowStorage.kt",
-        "line": 138
+        "line": 146
       }
     ],
     "importIndex": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatRowStorage.kt",
-        "line": 158
+        "line": 166
       }
     ],
     "appendImported": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatRowStorage.kt",
-        "line": 169
+        "line": 177
       }
     ],
     "newPerceptionAttempt": [
@@ -15832,6 +15836,10 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ChatHistoryLegacyCompatibilityTest.kt",
         "line": 579
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/ChatRowStorageTest.kt",
+        "line": 25
       }
     ],
     "rendered": [
@@ -26382,6 +26390,12 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ChatLexiconRetryPolicyTest.kt",
         "line": 7
+      }
+    ],
+    "ChatRowStorageTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/ChatRowStorageTest.kt",
+        "line": 16
       }
     ],
     "ChatTimingTraceTest": [
@@ -38413,8 +38427,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ChatRowStorage.kt",
-      "lines": 187,
-      "sha256": "f100dcd46bf6689c88c05f6ad436a576286a6f2ca34d999f6af33b80c89bd6ea",
+      "lines": 195,
+      "sha256": "7f58b47d72442776e69b7ad92ca304a5b3be9b88ba8714cf630ee55f2cd0dd50",
       "symbols": [
         {
           "name": "enabled",
@@ -38422,27 +38436,27 @@
         },
         {
           "name": "migrate",
-          "line": 64
+          "line": 72
         },
         {
           "name": "read",
-          "line": 80
+          "line": 88
         },
         {
           "name": "update",
-          "line": 106
+          "line": 114
         },
         {
           "name": "widgetRoot",
-          "line": 138
+          "line": 146
         },
         {
           "name": "importIndex",
-          "line": 158
+          "line": 166
         },
         {
           "name": "appendImported",
-          "line": 169
+          "line": 177
         }
       ]
     },
@@ -56409,6 +56423,25 @@
         {
           "name": "ChatLexiconRetryPolicyTest",
           "line": 7
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/ChatRowStorageTest.kt",
+      "lines": 86,
+      "sha256": "946e35e488aaed0839959446efbd3367b0461dfdc3a495cf9bc756541a8f77d4",
+      "symbols": [
+        {
+          "name": "ChatRowStorageTest",
+          "line": 16
+        },
+        {
+          "name": "conversation",
+          "line": 25
+        },
+        {
+          "name": "history",
+          "line": 27
         }
       ]
     },

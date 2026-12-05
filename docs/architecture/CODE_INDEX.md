@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`f6254347fcaed90302e49c0d07e83539f4c80c9f`
+- 基准提交：`ae3b4156701fd743ca318ea3755ed6143346225b`
 - 分支：`main`
-- 已索引文件：1555
-- 已索引代码/文本行：348612
-- 已发现符号：5292
+- 已索引文件：1556
+- 已索引代码/文本行：348706
+- 已发现符号：5295
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -429,7 +429,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt` | 130 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/data/ChatLexiconAutomation.kt` | 664 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/ChatMemoryAutomation.kt` | 139 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/ChatRowStorage.kt` | 187 | 7 |
+| `app/src/main/java/com/jiacimu/lulu/data/ChatRowStorage.kt` | 195 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/data/ChatTimingTrace.kt` | 43 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/ChatTurnConsistencyAutomation.kt` | 79 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/ChatUnreadStore.kt` | 124 | 6 |
@@ -1217,6 +1217,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/ChatHistoryLegacyCompatibilityTest.kt` | 621 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/ChatHistoryPersistenceBaselineTest.kt` | 1117 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/ChatLexiconRetryPolicyTest.kt` | 39 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/ChatRowStorageTest.kt` | 86 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/ChatTimingTraceTest.kt` | 43 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt` | 818 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CommitmentCallRetryPolicyTest.kt` | 139 | 1 |
