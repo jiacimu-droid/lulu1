@@ -34,6 +34,7 @@ internal object CharacterTurnStateCommit {
         voiceFingerprint: String = "",
         observationId: String = "",
         dueMotiveReviews: List<CharacterMotiveReview> = emptyList(),
+        historyTurnId: String = "",
         afterCausalRecord: () -> Unit = {},
     ) {
         CharacterInnerLifeStore.recordCausalTransition(
@@ -48,6 +49,7 @@ internal object CharacterTurnStateCommit {
             now = now,
             alternatives = alternatives,
             observationId = observationId,
+            historyTurnId = historyTurnId,
         )
         // Settle any earlier pending social expectation if this turn responded to a real user statement,
         // and optionally record a newly authored pre-response socialExpectation for outbound bids.
@@ -95,12 +97,14 @@ internal object CharacterTurnStateCommit {
         recordInnerVoice: Boolean = true,
         voiceFingerprint: String = "",
         observationId: String = "",
+        historyTurnId: String = "",
         afterCausalRecord: () -> Unit = {},
     ) {
         recordDurableDecision(
             characterId, evidenceId, appraisal, innerLife, innerThoughtBasis,
             selectedAction, innerThought, reason, now, alternatives, recordInnerVoice,
             voiceFingerprint, observationId, dueMotiveReviews = perception.dueMotiveReviews,
+            historyTurnId = historyTurnId,
             afterCausalRecord = afterCausalRecord,
         )
         // Exact plan versions and inner voice were committed together above.
