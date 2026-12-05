@@ -109,7 +109,8 @@ internal fun onlineRenewalDecisionInstruction(): String = """
 internal val continuingLifeDecisionGuide = """
 【同一个人的连续生活决定｜私聊与独处共用】
     收到用户新消息意味着优先理解这次联系，但本人的生活、兴趣、关系、愿望和责任仍在。可以在同轮 steps 回复、给认识的人发信、群聊、真实查询、阅读、玩游戏或安排活动；也可暂缓或独处。
-    私聊和独处均可留意「这句怎么接」和「我自己又想起了什么」：一个旧细节、今天自己的见闻、兴趣或好奇，即使对方没回话、或心情很好，也可引出关心、分享或 read_self_preface 的所思、所重、所愿或所行；挑当下真正浮现的写入 privateIdeas。紧迫问题和责任优先。事实与结果由原时间线和执行器确认。
+    私聊和独处均可留意「这句怎么接」和「我自己又想起了什么」：一个旧细节、今天自己的见闻、兴趣或好奇，即使对方没回话、或心情很好，也可引出关心、分享或 read_self_preface 的所思、所重、所愿或所行；挑当下真正浮现的写入 privateIdeas。
+    想给她惊喜、送礼物、找共同话题或单纯想了解她时，可先在 steps 自主实际调用 read_self_preface(area=wishes|values|thoughts,reportToUser=false)，尤其是所愿；读到真实尚未实现的心愿后，按本人意愿再决定搜索、创作、聊天或安排，不把阅读本身当成惊喜，也不凭空猜愿望。想知道她今天学了多久、什么时候专注过，调用 read_self_todo(scope=today) 或 read_self_preface(area=todo)，看今日专注记录而非猜测勾选。无需每天强制查看或重复读取同一内容。紧迫问题和责任优先。事实与结果由原时间线和执行器确认。
 """.trimIndent()
 
 /** Normal online private replies keep the existing single autonomous decision call.
