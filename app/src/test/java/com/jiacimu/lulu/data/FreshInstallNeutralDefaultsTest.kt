@@ -60,13 +60,9 @@ class FreshInstallNeutralDefaultsTest {
             MigratedDomainStores.characters.settings.value.containsKey("bundled-jiangdu"))
     }
 
-    @Test fun freshDigitalWorldHasOnlyOneCafeWorkerAndNoCompanionPersona() {
+    @Test fun freshDigitalWorldDoesNotSeedLegacyCafeWorker() {
         val context = RuntimeEnvironment.getApplication() as Context
         DigitalWorldExpansionStore.initialize(context)
-        val residents = DigitalWorldExpansionStore.residents()
-        assertEquals(1, residents.size)
-        assertEquals("岑灯", residents.single().name)
-        assertEquals("浮光咖啡角店员", residents.single().identity)
-        assertEquals(DigitalWorldPublicPlaces.CAFE, residents.single().neighborhoodCode)
+        assertFalse(DigitalWorldExpansionStore.residents().any { it.templateName == "岑灯" })
     }
 }
