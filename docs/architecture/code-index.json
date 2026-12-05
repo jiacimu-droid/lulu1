@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T13:05:55.538081+00:00",
-  "commit": "ba0db798658976b7615c0ebc51c5d97f21fc12c6",
+  "generatedAt": "2026-12-05T13:07:05.933732+00:00",
+  "commit": "de5d5e64f1e69a5f3435900b70b119c9dfe24f10",
   "branch": "main",
-  "sourceFingerprint": "343e4e9b870a91f22c4c406182e11949dfe7bc4e68cc1660e5d16a44ba27b88c",
+  "sourceFingerprint": "ac6943de9209039eeb3bbbe5526d06397539298f2cfe9253b46659d2e298d39d",
   "summary": {
     "files": 1556,
-    "lines": 348911,
+    "lines": 349082,
     "symbols": 5298
   },
   "symbolIndex": {
@@ -21275,19 +21275,19 @@
     "previewSound": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-        "line": 41
+        "line": 54
       }
     ],
     "startPomodoro": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-        "line": 69
+        "line": 82
       }
     ],
     "finishPomodoro": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-        "line": 85
+        "line": 98
       }
     ],
     "planningText": [
@@ -49517,20 +49517,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-      "lines": 468,
-      "sha256": "0816890d20542006589d0292bbd5836960815750542745aeb7773eec0e35f847",
+      "lines": 605,
+      "sha256": "a629372c0435ec01ddbded49ee91c59342f48eb19feb3702f18c9a1aa716f523",
       "symbols": [
         {
           "name": "previewSound",
-          "line": 41
+          "line": 54
         },
         {
           "name": "startPomodoro",
-          "line": 69
+          "line": 82
         },
         {
           "name": "finishPomodoro",
-          "line": 85
+          "line": 98
         }
       ]
     },
@@ -54235,8 +54235,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/SelfPrefaceHomeSummaryTest.kt",
-      "lines": 68,
-      "sha256": "3049ceaa1351a35786a2fd619107506db9ee5500b33cd25cc8fa1e0a7c7c257a",
+      "lines": 102,
+      "sha256": "2734a2b8d4f7fe86f72ea56f64325e950a56d54aa2ae64f91113c07ff546368e",
       "symbols": [
         {
           "name": "SelfPrefaceHomeSummaryTest",
