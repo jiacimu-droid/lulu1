@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T13:25:47.093177+00:00",
-  "commit": "36d4489eccd42e76d6da8593373e59c465f9cf82",
+  "generatedAt": "2026-12-05T13:29:48.222470+00:00",
+  "commit": "def6a2c54495746c04f8fb343b2f5189ba9de4c0",
   "branch": "main",
-  "sourceFingerprint": "bee7a3300c0b8435d83c3a36d8cddc5c95501be7a8527e83d12ca22323393283",
+  "sourceFingerprint": "bc2a0e62b0ea06a1f371bbe6cc278f435129f5a8d784ead22b464a1bc65d452f",
   "summary": {
     "files": 1556,
-    "lines": 349329,
-    "symbols": 5300
+    "lines": 349289,
+    "symbols": 5299
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -21278,28 +21278,22 @@
         "line": 72
       }
     ],
-    "previewSound": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-        "line": 56
-      }
-    ],
     "startPomodoro": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-        "line": 84
+        "line": 73
       }
     ],
     "finishPomodoro": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-        "line": 100
+        "line": 89
       }
     ],
     "selectDay": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-        "line": 513
+        "line": 473
       }
     ],
     "planningText": [
@@ -49533,24 +49527,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-      "lines": 803,
-      "sha256": "ca1dff97a7f1e271de112c763d36f03123ba53f3c412eba2ecc5703c50cf01ae",
+      "lines": 763,
+      "sha256": "951a717274b4b5e5a6afd37d4814e6d7d3c3ad6e238d7b10a843ad57a8d035dd",
       "symbols": [
         {
-          "name": "previewSound",
-          "line": 56
-        },
-        {
           "name": "startPomodoro",
-          "line": 84
+          "line": 73
         },
         {
           "name": "finishPomodoro",
-          "line": 100
+          "line": 89
         },
         {
           "name": "selectDay",
-          "line": 513
+          "line": 473
         }
       ]
     },
