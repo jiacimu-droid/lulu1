@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T15:51:05.548741+00:00",
-  "commit": "b932909b1199a9bffcbc4049adc4fc527a1afbd3",
+  "generatedAt": "2026-12-05T15:52:53.125666+00:00",
+  "commit": "3ef98a3943891304fc47307d5e21c5b200a0ee42",
   "branch": "main",
-  "sourceFingerprint": "94623b7bd1a301e9284ef2481dfddeaa18c6b3c2cc5888eafb1eae9d12d6b1c1",
+  "sourceFingerprint": "479c42a0c6d8a4efe74f85153dcf4d3b253100a7eb3a18c1e3fb9ca50c611bff",
   "summary": {
     "files": 1556,
     "lines": 349335,
@@ -61189,7 +61189,7 @@
     {
       "path": "preview/worlds.html",
       "lines": 21,
-      "sha256": "0c1662963d24f550a5405be3c5f2d34ee257ced7080efaf300eac85814b7802a",
+      "sha256": "65ff3cfe3a0d19c01bd2db427b1570fe7446777361c1c76d87e77d8680f5258d",
       "symbols": []
     },
     {
