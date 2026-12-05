@@ -40,6 +40,27 @@ class SelfTodoRoleReadTest {
 
     @After fun tearDown() { MemoryTestEnvironment.release() }
 
+    @Test fun focusProjectionUsesActualIntervalsAndRetainsUnitemizedTime() {
+        val zone = ZoneId.of("Asia/Tokyo")
+        val day = LocalDate.of(2026, 12, 5)
+        fun at(hour: Int, minute: Int) = day.atTime(hour, minute).atZone(zone).toInstant().toEpochMilli()
+        val history = com.jiacimu.lulu.study.FocusDayHistory(
+            listOf(
+                com.jiacimu.lulu.study.FocusInterval("民法", at(14, 0), at(14, 30)),
+                com.jiacimu.lulu.study.FocusInterval("刑法", at(9, 0), at(9, 45)),
+            ), 80L * 60_000L)
+        val result = SelfTodoRoleRead.focusProjection(history, zone)
+        assertEquals(80L * 60_000L, result.getLong("totalMillis"))
+        assertEquals(5L * 60_000L, result.getLong("unitemizedMillis"))
+        val intervals = result.getJSONArray("intervals")
+        assertEquals(2, intervals.length())
+        assertEquals("09:00:00", intervals.getJSONObject(0).getString("startTime"))
+        assertEquals("09:45:00", intervals.getJSONObject(0).getString("endTime"))
+        assertEquals("刑法", intervals.getJSONObject(0).getString("task"))
+        assertTrue(result.getString("summary").contains("不证明全程在学习"))
+        assertTrue(result.getString("summary").contains("没有具体时段"))
+    }
+
     @Test fun currentRoutineExposesBothClocksAndGoalOpportunityWithoutInventingProgress() {
         val day = LocalDate.of(2026, 12, 2)
         val zone = ZoneId.systemDefault()
@@ -469,6 +490,7 @@ class SelfTodoRoleReadTest {
         val reading = SelfPrefaceRoleRead.execute(app, JSONObject().put("area", "todo"))
         assertTrue(reading.toString(), reading.getBoolean("success"))
         assertEquals("所行", reading.getString("area"))
+        assertTrue(reading.has("focusToday"))
         assertEquals(1, reading.getJSONArray("pending").length())
         assertEquals(1, reading.getJSONArray("completedToday").length())
         assertTrue(reading.toString().contains("今天未完成的事项"))
@@ -484,6 +506,8 @@ class SelfTodoRoleReadTest {
         val receipt = SearchReceiptFeedback.from("read_self_preface", args, execution)
         assertNotNull(receipt)
         assertTrue(receipt!!.details.contains("今天已经做完的事项"))
+        assertTrue(execution.has("focusToday"))
+        assertTrue(receipt.details.contains("专注计时"))
         assertEquals(tasks, SelfTodoStore.read(app))
     }
 
