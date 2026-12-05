@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T02:26:02.224326+00:00",
-  "commit": "42b7b80662092d22ee0ccdf13047278d11a954ac",
+  "generatedAt": "2026-12-05T05:02:54.800381+00:00",
+  "commit": "9cb6854294a90323db3b39cbf360179dd38719f2",
   "branch": "game",
-  "sourceFingerprint": "eeaa63a05beb11350682df19bb5fa1094d9e64fbd76f254cb5c09c0fcef7ccf9",
+  "sourceFingerprint": "5ddaeabb5570cf529742f9dd02e58ce95a24e321a6a27e9d101aadfdfaf7ea41",
   "summary": {
-    "files": 1536,
-    "lines": 344279,
-    "symbols": 5258
+    "files": 1537,
+    "lines": 344236,
+    "symbols": 5263
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -57,7 +57,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 143
+        "line": 142
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameAmbientAudio.kt",
@@ -707,7 +707,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 177
+        "line": 176
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/TransientConversationStyle.kt",
@@ -888,6 +888,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CallTimedHangupTiming.kt",
         "line": 10
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ai/ModelPostTransport.kt",
+        "line": 207
       }
     ],
     "provider": [
@@ -1303,7 +1307,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 381
+        "line": 380
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RealityWorldWindow.kt",
@@ -6687,7 +6691,7 @@
     "ready": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
-        "line": 56
+        "line": 57
       }
     ],
     "recordCurrent": [
@@ -8927,7 +8931,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 406
+        "line": 405
       }
     ],
     "reflectionGuidance": [
@@ -9007,7 +9011,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 192
+        "line": 191
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualChatSendPolicy.kt",
@@ -12487,7 +12491,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionStore.kt",
-        "line": 346
+        "line": 329
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldLifeEventStore.kt",
@@ -12619,7 +12623,7 @@
     "places": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionStore.kt",
-        "line": 122
+        "line": 105
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlacesStore.kt",
@@ -12629,85 +12633,85 @@
     "residents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionStore.kt",
-        "line": 125
+        "line": 108
       }
     ],
     "residentsAt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionStore.kt",
-        "line": 128
+        "line": 111
       }
     ],
     "isRetiredTemplate": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionStore.kt",
-        "line": 133
+        "line": 116
       }
     ],
     "removeResident": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionStore.kt",
-        "line": 139
+        "line": 122
       }
     ],
     "residentHomeLocation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionStore.kt",
-        "line": 205
+        "line": 188
       }
     ],
     "residentHome": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionStore.kt",
-        "line": 209
+        "line": 192
       }
     ],
     "residenceLabel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionStore.kt",
-        "line": 212
+        "line": 195
       }
     ],
     "registerPlace": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionStore.kt",
-        "line": 218
+        "line": 201
       }
     ],
     "registerResident": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionStore.kt",
-        "line": 232
+        "line": 215
       }
     ],
     "updateResidentProfile": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionStore.kt",
-        "line": 254
+        "line": 237
       }
     ],
     "fillResidentTraitsIfBlank": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionStore.kt",
-        "line": 292
+        "line": 275
       }
     ],
     "moveResident": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionStore.kt",
-        "line": 309
+        "line": 292
       }
     ],
     "commitResidentDuty": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionStore.kt",
-        "line": 330
+        "line": 313
       }
     ],
     "isExistingLocation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionStore.kt",
-        "line": 365
+        "line": 348
       }
     ],
     "isAmbientMoment": [
@@ -13349,7 +13353,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-        "line": 49
+        "line": 45
       }
     ],
     "Fix": [
@@ -15885,85 +15889,85 @@
     "subject": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 205
+        "line": 204
       }
     ],
     "ProactivePerceptionRuntime": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 239
+        "line": 238
       }
     ],
     "markConcernPromisePending": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 389
+        "line": 388
       }
     ],
     "wakePlanFor": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 397
+        "line": 396
       }
     ],
     "batchSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1248
+        "line": 1247
       }
     ],
     "deferSupersededDecision": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1253
+        "line": 1252
       }
     ],
     "groupSourcesCurrent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1304
+        "line": 1303
       }
     ],
     "affordances": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1475
+        "line": 1474
       }
     ],
     "addBackground": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1587
+        "line": 1586
       }
     ],
     "saveStudyCheckAfterSleep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3459
+        "line": 3458
       }
     ],
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3909
+        "line": 3908
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4112
+        "line": 4111
       }
     ],
     "finishOriginalReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4161
+        "line": 4160
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 5031
+        "line": 5030
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -16529,7 +16533,7 @@
     "fixedContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentCharacterBridge.kt",
-        "line": 82
+        "line": 108
       }
     ],
     "DayRecovery": [
@@ -18701,73 +18705,73 @@
     "RelicEscape": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-        "line": 50
+        "line": 46
       }
     ],
     "StarBridge": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-        "line": 52
+        "line": 48
       }
     ],
     "Roleplay": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-        "line": 53
+        "line": 49
       }
     ],
     "TurtleSoup": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-        "line": 54
+        "line": 50
       }
     ],
     "YachtDice": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-        "line": 55
+        "line": 51
       }
     ],
     "Skyfall": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-        "line": 56
+        "line": 52
       }
     ],
     "Gomoku": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-        "line": 57
+        "line": 53
       }
     ],
     "MemoryMatch": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-        "line": 58
+        "line": 54
       }
     ],
     "Records": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-        "line": 59
+        "line": 55
       }
     ],
     "Replay": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-        "line": 60
+        "line": 56
       }
     ],
     "LuluGamesApp": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-        "line": 103
+        "line": 88
       }
     ],
     "stepBack": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-        "line": 127
+        "line": 112
       }
     ],
     "LuluGamesAppV2": [
@@ -35018,8 +35022,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ModelPostTransport.kt",
-      "lines": 296,
-      "sha256": "a48886762fe985aaebf5a1fd18786506687a6e81ab1e3d1a61623eb0de6610f0",
+      "lines": 308,
+      "sha256": "f4dc6279cfacb678d3cbfcba5a62380a420f3ccc46a6e455dfb70a189ab8e3a5",
       "symbols": [
         {
           "name": "stages",
@@ -35032,6 +35036,10 @@
         {
           "name": "between",
           "line": 136
+        },
+        {
+          "name": "remainingMillis",
+          "line": 207
         }
       ]
     },
@@ -35270,8 +35278,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-      "lines": 753,
-      "sha256": "45151e3040c7fa562027d3921bad232c3c807a8a9c9efd059945e3950ab6535a",
+      "lines": 756,
+      "sha256": "74437d79526b057c1a3933bf31fb45161a9c99642d91b149202a8e0e8740ee2e",
       "symbols": [
         {
           "name": "enabled",
@@ -39603,8 +39611,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionStore.kt",
-      "lines": 493,
-      "sha256": "015cd6a5ddb9450d89b7adb62fc1d632b3f86040039eb70d1e6c58ca06698f29",
+      "lines": 476,
+      "sha256": "cc44354a064309cb0fbb1e555ce34f6082f8fb2a6fb8307b526c4600cb60ec04",
       "symbols": [
         {
           "name": "DigitalWorldResident",
@@ -39620,67 +39628,67 @@
         },
         {
           "name": "places",
-          "line": 122
+          "line": 105
         },
         {
           "name": "residents",
-          "line": 125
+          "line": 108
         },
         {
           "name": "residentsAt",
-          "line": 128
+          "line": 111
         },
         {
           "name": "isRetiredTemplate",
-          "line": 133
+          "line": 116
         },
         {
           "name": "removeResident",
-          "line": 139
+          "line": 122
         },
         {
           "name": "residentHomeLocation",
-          "line": 205
+          "line": 188
         },
         {
           "name": "residentHome",
-          "line": 209
+          "line": 192
         },
         {
           "name": "residenceLabel",
-          "line": 212
+          "line": 195
         },
         {
           "name": "registerPlace",
-          "line": 218
+          "line": 201
         },
         {
           "name": "registerResident",
-          "line": 232
+          "line": 215
         },
         {
           "name": "updateResidentProfile",
-          "line": 254
+          "line": 237
         },
         {
           "name": "fillResidentTraitsIfBlank",
-          "line": 292
+          "line": 275
         },
         {
           "name": "moveResident",
-          "line": 309
+          "line": 292
         },
         {
           "name": "commitResidentDuty",
-          "line": 330
+          "line": 313
         },
         {
           "name": "contextFor",
-          "line": 346
+          "line": 329
         },
         {
           "name": "isExistingLocation",
-          "line": 365
+          "line": 348
         }
       ]
     },
@@ -42925,84 +42933,84 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 5109,
-      "sha256": "60650f851346def84730134ed9001c0b097fd8b2c31920e18f4814ceb19db157",
+      "lines": 5108,
+      "sha256": "927d231232b190f57fa5d27e073e2cfe1bec1e5abb45f4d09fe563d859ec898b",
       "symbols": [
         {
           "name": "start",
-          "line": 143
+          "line": 142
         },
         {
           "name": "context",
-          "line": 177
+          "line": 176
         },
         {
           "name": "supports",
-          "line": 192
+          "line": 191
         },
         {
           "name": "subject",
-          "line": 205
+          "line": 204
         },
         {
           "name": "ProactivePerceptionRuntime",
-          "line": 239
+          "line": 238
         },
         {
           "name": "initialize",
-          "line": 381
+          "line": 380
         },
         {
           "name": "markConcernPromisePending",
-          "line": 389
+          "line": 388
         },
         {
           "name": "wakePlanFor",
-          "line": 397
+          "line": 396
         },
         {
           "name": "nextDueAt",
-          "line": 406
+          "line": 405
         },
         {
           "name": "batchSuperseded",
-          "line": 1248
+          "line": 1247
         },
         {
           "name": "deferSupersededDecision",
-          "line": 1253
+          "line": 1252
         },
         {
           "name": "groupSourcesCurrent",
-          "line": 1304
+          "line": 1303
         },
         {
           "name": "affordances",
-          "line": 1475
+          "line": 1474
         },
         {
           "name": "addBackground",
-          "line": 1587
+          "line": 1586
         },
         {
           "name": "saveStudyCheckAfterSleep",
-          "line": 3459
+          "line": 3458
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3909
+          "line": 3908
         },
         {
           "name": "awaitsReadReply",
-          "line": 4112
+          "line": 4111
         },
         {
           "name": "finishOriginalReceipt",
-          "line": 4161
+          "line": 4160
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 5031
+          "line": 5030
         }
       ]
     },
@@ -43483,8 +43491,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentCharacterBridge.kt",
-      "lines": 95,
-      "sha256": "63c84b850ab1d510f4af7c0bee6f2cdc833839e584b8da0183bd8a7b1d509287",
+      "lines": 121,
+      "sha256": "a1c3f86da39bac8b1f805bbd7577e47aad70328933cd9eacf9fbff43bbf34655",
       "symbols": [
         {
           "name": "characterId",
@@ -43504,7 +43512,7 @@
         },
         {
           "name": "fixedContext",
-          "line": 82
+          "line": 108
         }
       ]
     },
@@ -46448,60 +46456,60 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-      "lines": 1129,
-      "sha256": "ae9da2f9dfb20b84a3f562d2d68da83866e1a6c0716e61f9f6a981eb25f4a335",
+      "lines": 921,
+      "sha256": "3811376432df19470123eda9a5865d07e36e15d3288c3277a6936b539e36963e",
       "symbols": [
         {
           "name": "Home",
-          "line": 49
+          "line": 45
         },
         {
           "name": "RelicEscape",
-          "line": 50
+          "line": 46
         },
         {
           "name": "StarBridge",
-          "line": 52
+          "line": 48
         },
         {
           "name": "Roleplay",
-          "line": 53
+          "line": 49
         },
         {
           "name": "TurtleSoup",
-          "line": 54
+          "line": 50
         },
         {
           "name": "YachtDice",
-          "line": 55
+          "line": 51
         },
         {
           "name": "Skyfall",
-          "line": 56
+          "line": 52
         },
         {
           "name": "Gomoku",
-          "line": 57
+          "line": 53
         },
         {
           "name": "MemoryMatch",
-          "line": 58
+          "line": 54
         },
         {
           "name": "Records",
-          "line": 59
+          "line": 55
         },
         {
           "name": "Replay",
-          "line": 60
+          "line": 56
         },
         {
           "name": "LuluGamesApp",
-          "line": 103
+          "line": 88
         },
         {
           "name": "stepBack",
-          "line": 127
+          "line": 112
         }
       ]
     },
@@ -46518,8 +46526,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/PrivateWanderActivity.java",
-      "lines": 238,
-      "sha256": "e4c89a3b69670d6f8234eeef29de825fac912390900df0d66b02220bdbdc12c6",
+      "lines": 208,
+      "sha256": "992d5bdb6b0803b73cb17dff25eebbd695a7b6077ac3de124f86e958e1f7b4dd",
       "symbols": []
     },
     {
@@ -54321,8 +54329,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/ModelPostTransportTest.kt",
-      "lines": 292,
-      "sha256": "9e866af18a1306faf4e3014c5cd8d916aa61a4ccfc77b44bd03983764c08cfc9",
+      "lines": 309,
+      "sha256": "7d83a31e2d32cfadc5d68afabf2d974b3608bab5e0b3c2ab7c89794042c13ce3",
       "symbols": [
         {
           "name": "ModelPostTransportTest",
@@ -56546,8 +56554,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/FreshInstallNeutralDefaultsTest.kt",
-      "lines": 73,
-      "sha256": "74f8b12703edac894755e4baa081492ff0174ed78b2a9c30ae78fd3d14f64659",
+      "lines": 69,
+      "sha256": "4fc39cd5441097c71f5d5d47e0ba73d7f9ecad397d7594416eed25f3bb1079f1",
       "symbols": [
         {
           "name": "FreshInstallNeutralDefaultsTest",
@@ -57646,7 +57654,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/ProactiveQuietDecisionTest.kt",
       "lines": 656,
-      "sha256": "2ae19a515c608b7fde7be7845222e1c9eef44f34e9731467d0f8db8efa1ec440",
+      "sha256": "bdff5ce48f6dd0d82d1f9ac13bfdd92b7b92e1e974ec5f01d9626f9504f3a059",
       "symbols": [
         {
           "name": "ProactiveQuietDecisionTest",
