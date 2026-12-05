@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T05:35:22.140777+00:00",
-  "commit": "3bfd3f33e8a7ecaddbea77f29b4289212723f669",
+  "generatedAt": "2026-12-05T05:36:15.075658+00:00",
+  "commit": "fd587d8ac718946c5b084e1728a44e72a8dd8453",
   "branch": "main",
-  "sourceFingerprint": "d904dd6fc7abb725174c2977cf03244b433ebdfadb5c8dac80d551ffd8e43100",
+  "sourceFingerprint": "c4e3ab5ef451bef52fc31751dfebba4798919157f40fb5a3fdfa7fccd80bb430",
   "summary": {
     "files": 1554,
-    "lines": 348328,
+    "lines": 348377,
     "symbols": 5285
   },
   "symbolIndex": {
@@ -4563,55 +4563,55 @@
     "characterIdForConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 166
+        "line": 167
       }
     ],
     "selectConversationCharacter": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 172
+        "line": 173
       }
     ],
     "pushRoute": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 176
+        "line": 177
       }
     ],
     "openConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 180
+        "line": 181
       }
     ],
     "openDesktopTarget": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 190
+        "line": 193
       }
     ],
     "popRoute": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 207
+        "line": 210
       }
     ],
     "closeChatDetail": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 215
+        "line": 218
       }
     ],
     "replaceTop": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 223
+        "line": 228
       }
     ],
     "openActivePomodoro": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 227
+        "line": 232
       }
     ],
     "LuluSettingsHomeScreen": [
@@ -32042,8 +32042,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-      "lines": 715,
-      "sha256": "7a7c2586fb1c0bb4d877f370626c7f6e5bb346abd02d53497d46bfdeb5c3a20e",
+      "lines": 764,
+      "sha256": "484c5c76b65fa4bef086c0efe38d7d403cf3460f831a39d7016a0b94207dc7da",
       "symbols": [
         {
           "name": "LuluMigrationRootAppV2",
@@ -32051,39 +32051,39 @@
         },
         {
           "name": "characterIdForConversation",
-          "line": 166
+          "line": 167
         },
         {
           "name": "selectConversationCharacter",
-          "line": 172
+          "line": 173
         },
         {
           "name": "pushRoute",
-          "line": 176
+          "line": 177
         },
         {
           "name": "openConversation",
-          "line": 180
+          "line": 181
         },
         {
           "name": "openDesktopTarget",
-          "line": 190
+          "line": 193
         },
         {
           "name": "popRoute",
-          "line": 207
+          "line": 210
         },
         {
           "name": "closeChatDetail",
-          "line": 215
+          "line": 218
         },
         {
           "name": "replaceTop",
-          "line": 223
+          "line": 228
         },
         {
           "name": "openActivePomodoro",
-          "line": 227
+          "line": 232
         }
       ]
     },
