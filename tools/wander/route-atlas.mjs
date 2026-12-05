@@ -6,6 +6,7 @@ import {SHOP} from './corner-shop.mjs';
 import {RECORD} from './record-shop.mjs';
 import {MALL,MALL_NAME} from './mall.mjs';
 import {HOME} from './home-room.mjs';
+import {BEDROOM,HOME_LOUNGE} from './home-bedroom.mjs';
 
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const initialYaw=-.16,initialPitch=.63;
@@ -17,6 +18,7 @@ const streetStops=[
  ['tea_street','西边茶间','木门后有茶桌和相框。可以坐下，和同伴喝杯热茶。'],
  ['river_view','河畔步道','沿河往前走，尽头是能看水的观景台。'],
  [MAP_HOME,'家 · 河畔小屋','你们在这条街的家。可以歇脚、点灯，把买到的东西摆上书桌。'],
+ [HOME_LOUNGE.points.rug.id,'河畔小屋 · 临水客厅','从旧客厅经过卧室，进门就是看得见河的宽客厅。'],
  [MALL.lobby.id,MALL_NAME,'穿过河畔的玻璃门厅，里面有衣饰、珠宝和家居三个柜台。'],
  [RECORD.points.foyer.id,'河畔唱片铺','沿河步行到店门，从门口走进去。'],
  [SHOP.points.inside.id,'街角食品饮品店','银灯街里的小店，进门可以挑饭团或一起补货。'],
@@ -46,13 +48,15 @@ export function mountRouteAtlas(doc,{layout,places,runtime,walk,prepare}){
  const go=doc.getElementById('atlasGo'),ctx=canvas.getContext('2d');
  const byNode=new Map(layout.nodes.map(n=>[n.id,n]));
  const roads=layout.edges.map(([a,b])=>[byNode.get(a),byNode.get(b)]);
- const keySpots=new Set([MAP_HOME,'n7','n12','river_view',MALL.lobby.id,RECORD.points.foyer.id,SHOP.points.inside.id,'metro_mouth','arcade_entry','south_rear_court',EAST_AVENUE.id]);
+ const keySpots=new Set([MAP_HOME,HOME_LOUNGE.points.rug.id,'n7','n12','river_view',MALL.lobby.id,RECORD.points.foyer.id,SHOP.points.inside.id,'metro_mouth','arcade_entry','south_rear_court',EAST_AVENUE.id]);
  const bounds=layout.nodes.reduce((b,n)=>({
   west:Math.min(b.west,n.x),east:Math.max(b.east,n.x),south:Math.min(b.south,n.z),north:Math.max(b.north,n.z),
  }),{west:Infinity,east:-Infinity,south:Infinity,north:-Infinity});
  const surface=createWalkSurface(layout.terrain),ground=[];
  const buildings=[
   [layout.riverHome,HOME,HOME.floor,HOME.ceiling+.7],
+  [layout.bedroom,BEDROOM,HOME.floor,HOME.ceiling+.7],
+  [layout.riverHomeLounge,HOME_LOUNGE,HOME.floor,3.10],
   [layout.mall,MALL,.05,4.65],
   [layout.cornerShop,SHOP,SHOP.floor,2.42],
   [layout.recordShop,RECORD,RECORD.floor,RECORD.ceiling],

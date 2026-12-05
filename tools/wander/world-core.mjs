@@ -197,7 +197,7 @@ export function createWanderWorld(layout,{arcadeUnlocked=false,savedCheckpoint=n
   }
   function detourIfBlocked(role){
     const a=actors[role],other=otherActor(role),dest=a.route.at(-1);
-    if(!a.blockedByActor||a.drive||!dest||!parked(other))return;
+    if(!a.blockedByActor||a.drive||typeof dest!=="string"||a.offPath||typeof a.route[0]==="object"||!parked(other))return;
     const key=dest+":"+Math.round(other.x*4)+":"+Math.round(other.z*4);
     if(a.lastDetour===key)return;
     a.lastDetour=key;
@@ -307,6 +307,50 @@ export function createWanderWorld(layout,{arcadeUnlocked=false,savedCheckpoint=n
     const f=Math.max(0,Math.min(1,(seated.phase-.20)/.80));
     return {kind:seated.direction<0?"rising":seated.phase===1?"seated":"lowering",fold:f,site:seated.site};
   }
+  const routePoint=step=>typeof step==="string"?get(step):step;
+  // One bounded, local reconnection when the nearest graph entries are all
+  // around a corner. This never adds edges or changes authored destinations.
+  function aroundCorner(actor,entries,blocked){
+    const step=.34,reach=6.12,width=37,half=(width-1)/2;
+    const starts=entries.filter(n=>Math.hypot(n.x-actor.x,n.z-actor.z)<=reach+2.1&&Math.abs(n.y-actor.y)<=.25);
+    if(!starts.length||!allowed(actor.x,actor.z))return null;
+    const cells=new Map(),queue=[],parent=new Map(),visited=new Set();
+    function cell(i,j){
+      if(Math.abs(i)>half||Math.abs(j)>half||Math.hypot(i,j)*step>reach+.001)return null;
+      const key=(i+half)*width+j+half;
+      if(!cells.has(key)){
+        const x=actor.x+i*step,z=actor.z+j*step,y=heightAt(x,z)??actor.y;
+        cells.set(key,allowed(x,z)&&Math.abs(y-actor.y)<=.25?{x,y,z,i,j,key}:null);
+      }
+      return cells.get(key);
+    }
+    const valid=(a,b)=>Math.abs(a.y-b.y)<=.16&&clearLine(a,b)&&(!blocked||!blocked(a,b));
+    const start=cell(0,0);if(!start)return null;
+    queue.push(start);visited.add(start.key);
+    for(let k=0;k<queue.length&&k<720;k++){
+      const q=queue[k];
+      if(k>0)for(const entry of starts){
+        if(Math.hypot(entry.x-q.x,entry.z-q.z)>2.1||!valid(q,entry))continue;
+        const reverse=[];let at=q;
+        while(at.key!==start.key){reverse.push(at);at=parent.get(at.key);}
+        // Collapse straight stretches, rechecking the exact swept corridor.
+        const points=reverse.reverse(),smooth=[];
+        let from=actor;
+        for(let i=0;i<points.length;){
+          let last=i;
+          for(let j=i+1;j<points.length;j++){if(!valid(from,points[j]))break;last=j;}
+          from=points[last];smooth.push({x:from.x,y:from.y,z:from.z});i=last+1;
+        }
+        return {entry,smooth};
+      }
+      for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
+        const n=cell(q.i+di,q.j+dj);
+        if(!n||visited.has(n.key)||!valid(q,n))continue;
+        visited.add(n.key);parent.set(n.key,q);queue.push(n);
+      }
+    }
+    return null;
+  }
   const events=[];
   function planRoute(role,dest,requireClear=false){
     const a=actors[role],target=nodes.get(dest);
@@ -320,7 +364,8 @@ export function createWanderWorld(layout,{arcadeUnlocked=false,savedCheckpoint=n
     if(requireClear&&!canYield&&spacing&&Math.hypot(target.x-other.x,target.z-other.z)<spacing)return null;
     const stationary=parked(other);
     // Try visible road entries in distance order, not just the nearest node.
-    const entries=a.offPath&&walkable.length?reachableEntries(a):[get(mid?(a.route[0]??a.node):a.node)];
+    const offGraph=walkable.length&&(a.offPath||typeof a.route[0]==="object");
+    const entries=offGraph?reachableEntries(a):[get(mid?(a.route[0]??a.node):a.node)];
     function find(avoidActor){
       // Reverse reachability avoids repeated weighted searches from dead ends.
       const seen=new Set([dest]),queue=[target];
@@ -331,12 +376,19 @@ export function createWanderWorld(layout,{arcadeUnlocked=false,savedCheckpoint=n
         }
       }
       for(const entry of entries){
-        const join=a.offPath||mid;
+        const join=offGraph||a.offPath||mid;
         if(!seen.has(entry.id))continue;
-        if(a.offPath&&walkable.length&&!clearLine(a,entry))continue;
+        if(offGraph&&!clearLine(a,entry))continue;
         if(avoidActor&&join&&avoid(a,entry))continue;
         const p=path(entry.id,dest,avoidActor?avoid:null);
         if(p!==null)return join?[entry.id,...p]:p;
+      }
+      if(offGraph&&role==="player"){
+        const joined=aroundCorner(a,entries.filter(n=>seen.has(n.id)),avoidActor?avoid:null);
+        if(joined){
+          const p=path(joined.entry.id,dest,avoidActor?avoid:null);
+          if(p!==null)return [...joined.smooth,joined.entry.id,...p];
+        }
       }
       return null;
     }
@@ -344,16 +396,17 @@ export function createWanderWorld(layout,{arcadeUnlocked=false,savedCheckpoint=n
     return clear??(stationary&&(!requireClear||canYield)?find(false):null);
   }
   function routePreview(role,dest){
-    const plan=planRoute(role,dest,true);
+    const actor=actors[role];
+    const plan=actor?.route.at(-1)===dest?actor.route:planRoute(role,dest,true);
     if(plan===null)return null;
-    return [actors[role],...plan.map(get)].map(({x,y,z})=>({x,y,z}));
+    return [actor,...plan.map(routePoint)].map(({x,y,z})=>({x,y,z}));
   }
   function routeMeters(role,dest){
     const plan=planRoute(role,dest,true);
     if(plan===null)return null;
     let previous=actors[role],meters=0;
     for(const id of plan){
-      const next=get(id);meters+=distance(previous,next);previous=next;
+      const next=routePoint(id);meters+=distance(previous,next);previous=next;
     }
     return meters;
   }
@@ -448,7 +501,7 @@ export function createWanderWorld(layout,{arcadeUnlocked=false,savedCheckpoint=n
       return;
     }
     while(a.route.length&&budget>0){
-      const dest=get(a.route[0]),d=distance(a,dest);
+      const dest=routePoint(a.route[0]),d=distance(a,dest);
       if(d>0.000001){
         const amount=reachBeforeOther(role,dest,Math.min(d,budget),d);
         if(amount<=.000001){a.blockedByActor=true;break;}
@@ -458,15 +511,17 @@ export function createWanderWorld(layout,{arcadeUnlocked=false,savedCheckpoint=n
         budget-=amount;a.moving=true;
       }
       if(distance(a,dest)<0.000001){
-        a.x=dest.x;a.y=dest.y;a.z=dest.z;a.node=dest.id;a.route.shift();
-        if(!a.route.length)events.push({type:"arrived",role,node:a.node});
+        a.x=dest.x;a.y=dest.y;a.z=dest.z;a.route.shift();
+        if(dest.id){a.node=dest.id;a.offPath=false;}
+        else a.offPath=true;
+        if(!a.route.length&&dest.id)events.push({type:"arrived",role,node:a.node});
       }else break;
     }
     a.animation=a.moving?(a.speed>2?"run":"walk"):"idle";
   }
   function stepAside(p,c){
     if(c.yieldTarget)return true;
-    const next=p.route.length?nodes.get(p.route[0]):null;
+    const next=p.route.length?routePoint(p.route[0]):null;
     const vx=next?next.x-p.x:p.drive?.x??0,vz=next?next.z-p.z:p.drive?.z??0;
     const norm=Math.hypot(vx,vz);
     if(norm<.01)return false;
@@ -557,7 +612,7 @@ export function createWanderWorld(layout,{arcadeUnlocked=false,savedCheckpoint=n
     events.length=0;
   }
   function snapshot(){
-    const copy=a=>({node:a.node,x:a.x,y:a.y,z:a.z,yaw:a.yaw,animation:a.animation,gaitRate:a.gaitRate??1,moving:a.moving,target:a.route.at(-1)??null});
+    const copy=a=>({node:a.node,x:a.x,y:a.y,z:a.z,yaw:a.yaw,animation:a.animation,gaitRate:a.gaitRate??1,moving:a.moving,target:typeof a.route.at(-1)==="string"?a.route.at(-1):null});
     return {player:copy(actors.player),companion:copy(actors.companion),companionMode:mode};
   }
   function visibleChunksFrom(focus,radius=40){

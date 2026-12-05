@@ -1,5 +1,5 @@
 import {HOME,inHome} from './home-room.mjs';
-import {inBedroom} from './home-bedroom.mjs';
+import {HOME_LOUNGE,inBedroom,inHomeLounge} from './home-bedroom.mjs';
 import {MALL,MALL_NAME,inMall} from './mall.mjs';
 
 export const MAP_HOME=HOME.points.player.id;
@@ -7,6 +7,8 @@ const RADIUS=23;
 export function miniMapLocation(player,places){
  if(!player)return {name:'街区地图',place:null};
  const home=places.find(p=>p.id===MAP_HOME),mall=places.find(p=>p.id===MALL.lobby.id);
+ const lounge=places.find(p=>p.id===HOME_LOUNGE.points.rug.id);
+ if(lounge&&inHomeLounge(player))return {name:'家 · 临水客厅',place:lounge};
  if(home&&inBedroom(player))return {name:'家 · 卧室',place:home};
  if(home&&inHome(player))return {name:'家 · 河畔小屋',place:home};
  if(mall&&inMall(player))return {name:MALL_NAME,place:mall};
