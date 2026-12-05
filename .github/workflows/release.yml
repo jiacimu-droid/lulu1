@@ -1,6 +1,24 @@
 name: Lulu APK
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - '!app/src/test/**'
+      - '!app/src/androidTest/**'
+      - 'ci/**'
+      - 'scripts/**'
+      - 'services/**'
+      - 'tools/**'
+      - '!tools/live2d/test/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'preview/arcade/**'
+      - 'preview/world-joystick.js'
+      - '.github/workflows/release.yml'
   workflow_dispatch:
     inputs:
       full_tests:
