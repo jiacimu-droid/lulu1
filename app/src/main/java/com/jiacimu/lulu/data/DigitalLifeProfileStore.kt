@@ -184,6 +184,16 @@ object DigitalLifeProfileStore {
         CharacterLifeStore.clearBodyState(characterId)
     }
 
+    internal fun removeDeletedCustomLife(characterId: String) {
+        check(MigratedDomainStores.characters.isDeleted(characterId))
+        synchronized(lock) {
+            mutable.value = mutable.value - characterId
+            persistLocked()
+        }
+        DigitalWorldStore.retireResidentPresence(characterId)
+        CharacterLifeStore.clearBodyState(characterId)
+    }
+
     fun remove(characterId: String) {
         val cleanId = characterId.trim()
         if (cleanId.isBlank()) return

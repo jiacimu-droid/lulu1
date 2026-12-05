@@ -179,6 +179,9 @@ fun LuluMigrationRootAppV2(
     }
 
     fun openConversation(conversationId: String) {
+        val target = MigratedDomainStores.chat.conversations.value
+            .firstOrNull { it.id == conversationId } ?: return
+        if (target.groupChat == null && MigratedDomainStores.characters.isDeleted(target.characterId)) return
         selectedConversationId = conversationId
         selectedCharacterId = characterIdForConversation(conversationId)
         chatSessionStarted = true
@@ -250,6 +253,13 @@ fun LuluMigrationRootAppV2(
         if (!startupReady) return@LaunchedEffect
         val requestedConversationId = initialConversationId?.takeIf(String::isNotBlank)
         if (requestedConversationId != null) {
+            val target = MigratedDomainStores.chat.conversations.value.firstOrNull { it.id == requestedConversationId }
+            if (target == null || target.groupChat == null && MigratedDomainStores.characters.isDeleted(target.characterId)) {
+                selectedConversationId = ""
+                chatSessionStarted = false
+                routeStack = listOf(MigrationRoute.Home.name, MigrationRoute.Chat.name)
+                return@LaunchedEffect
+            }
             selectedConversationId = requestedConversationId
             selectedCharacterId = initialTargetCharacterId?.takeIf(String::isNotBlank)
                 ?: characterIdForConversation(requestedConversationId)
@@ -430,7 +440,9 @@ fun LuluMigrationRootAppV2(
                                     onBack = ::popRoute,
                                     onDeleted = {
                                         selectedCharacterId = "lulu"
-                                        replaceTop(MigrationRoute.Chat)
+                                        selectedConversationId = ""
+                                        chatSessionStarted = false
+                                        routeStack = listOf(MigrationRoute.Home.name, MigrationRoute.Chat.name)
                                     },
                                 )
 

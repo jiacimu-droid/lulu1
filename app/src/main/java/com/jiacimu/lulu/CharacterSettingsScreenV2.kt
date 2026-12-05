@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jiacimu.lulu.data.CharacterIdentityStore
 import com.jiacimu.lulu.data.CharacterRecordReset
+import com.jiacimu.lulu.data.CustomCharacterDeletion
 import com.jiacimu.lulu.data.CharacterVoicePreferenceStore
 import com.jiacimu.lulu.data.DigitalLifeProfileStore
 import com.jiacimu.lulu.data.DigitalWorldExpansionStore
@@ -131,7 +132,12 @@ fun CharacterSettingsScreenV2(
         keyboard?.hide()
     }
     var confirmClearRecords by remember { mutableStateOf(false) }
-    var clearingRecords by remember { mutableStateOf(false) }
+    var clearingRecords by remember(characterId) { mutableStateOf(false) }
+    var confirmDeleteCharacter by remember(characterId) { mutableStateOf(false) }
+    var deletingCharacter by remember(characterId) { mutableStateOf(false) }
+    val canDeleteCharacter = settings.containsKey(characterId) &&
+        MigratedDomainStores.characters.canDeleteUserCharacter(characterId)
+    BackHandler(deletingCharacter) { }
     var recordNotice by remember { mutableStateOf("") }
     var personaDocNotice by remember(characterId) { mutableStateOf("") }
     var pendingPersonaImport by remember(characterId) { mutableStateOf<CharacterPersonaImportDraft?>(null) }
@@ -490,6 +496,9 @@ fun CharacterSettingsScreenV2(
                     item("manage-records") {
                         CharacterManageEntry("记录管理") { managementPage = 5 }
                     }
+                    if (canDeleteCharacter) item("manage-delete-character") {
+                        CharacterManageEntry("删除角色") { confirmDeleteCharacter = true }
+                    }
                 }
             if (nativeResident != null && managementPage == 4) item {
                 CharacterV2Card {
@@ -592,6 +601,15 @@ fun CharacterSettingsScreenV2(
                         Spacer(Modifier.width(6.dp))
                         Text(if (clearingRecords) "正在清除…" else "清除所有记录")
                     }
+                    if (canDeleteCharacter) {
+                        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                        OutlinedButton(
+                            onClick = { confirmDeleteCharacter = true },
+                            enabled = !clearingRecords && !deletingCharacter,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        ) { Text("删除角色") }
+                    }
                     if (recordNotice.isNotBlank())
                         Text(recordNotice, style = MaterialTheme.typography.bodySmall)
                 }
@@ -647,6 +665,46 @@ fun CharacterSettingsScreenV2(
             },
             dismissButton = {
                 TextButton(onClick = { pendingPersonaImport = null }) { Text("取消") }
+            },
+        )
+    }
+    if (confirmDeleteCharacter) {
+        var deleteNotice by remember(characterId) { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { if (!deletingCharacter) confirmDeleteCharacter = false },
+            title = { Text("删除「${original.displayName}」？") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("会移除这个角色、停止其主动活动，并清除该角色的私聊和个人记录。其他角色和群聊记录不受影响。此操作无法撤销。")
+                    if (deleteNotice.isNotBlank()) Text(deleteNotice, color = MaterialTheme.colorScheme.error)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !deletingCharacter && !clearingRecords, onClick = {
+                    deletingCharacter = true
+                    deleteNotice = ""
+                    scope.launch {
+                        try {
+                            val result = kotlinx.coroutines.withContext(
+                                kotlinx.coroutines.Dispatchers.IO + kotlinx.coroutines.NonCancellable,
+                            ) { CustomCharacterDeletion.delete(context.applicationContext, characterId) }
+                            if (result.removed) {
+                                if (!result.cleanupComplete) {
+                                    android.widget.Toast.makeText(context, "角色已删除，部分个人记录未能清理", android.widget.Toast.LENGTH_LONG).show()
+                                }
+                                confirmDeleteCharacter = false
+                                onDeleted()
+                            } else deleteNotice = "未能保存删除，角色仍保留。"
+                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            deleteNotice = "没能保存，请稍后再试。"
+                        } finally { deletingCharacter = false }
+                    }
+                }) { Text(if (deletingCharacter) "正在删除…" else "确认删除", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(enabled = !deletingCharacter, onClick = { confirmDeleteCharacter = false }) { Text("取消") }
             },
         )
     }
