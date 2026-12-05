@@ -1,4 +1,4 @@
-import {WALKING_RESIDENTS,residentWalk,bindResidentStride} from './resident-follow.mjs';
+import {WALKING_RESIDENTS,residentWalk,residentPatrol,bindResidentStride} from './resident-follow.mjs';
 import {makeResidentGaze} from './resident-gaze.mjs';
 import {createWalkSurface} from './world-core.mjs';
 
@@ -37,6 +37,19 @@ export function withResidents(manifest){
  }
  const terrain={...layout.terrain,obstacles:[...(layout.terrain.obstacles??[]),...rects]},guarded=createWalkSurface(terrain);
  if(sites.some(r=>!guarded.clearLine(by.get(r.anchor),r.meet)))return manifest;
+ for(const r of sites.filter(r=>['ximen','yeyan'].includes(r.id))){
+  const anchor=by.get(r.anchor),clear=createWalkSurface({...terrain,obstacles:terrain.obstacles.filter(o=>
+   !(o[0]===r.p.x-.34&&o[1]===r.p.x+.34&&o[2]===r.p.z-.34&&o[3]===r.p.z+.34))});
+  if(!clear.clearLine(r.p,r.meet)||!clear.clearLine(r.meet,anchor))continue;
+  const route=[r.p,r.meet,anchor];
+  for(const edge of layout.edges.filter(e=>e.includes(r.anchor))){
+   const other=by.get(edge[0]===r.anchor?edge[1]:edge[0]);if(!other)continue;
+   const d=distance(anchor,other);if(d<2)continue;
+   const t=Math.min(1,5/d),end={x:anchor.x+(other.x-anchor.x)*t,y:anchor.y+(other.y-anchor.y)*t,z:anchor.z+(other.z-anchor.z)*t};
+   if(clear.clearLine(anchor,end)){route.push(end);break;}
+  }
+  r.patrol=route;
+ }
  return {...manifest,residentPlan:sites,layout:{...layout,terrain,nodes:[...layout.nodes,...added],
   edges:[...layout.edges,...sites.map(r=>[r.anchor,r.meet.id])]}};
 }
@@ -86,14 +99,20 @@ export function stageResidents({THREE,scene,loader,plan,terrain}){
    const mixer=new THREE.AnimationMixer(body);mixer.clipAction(idle).play();
    mixer.setTime((all.indexOf(slot)*.63)%idle.duration);
    slot.root=body;slot.mixer=mixer;
-   if(Object.hasOwn(WALKING_RESIDENTS,slot.r.id))slot.stride=bindResidentStride(THREE,body,slot.r.id);
+   if(Object.hasOwn(WALKING_RESIDENTS,slot.r.id)||slot.r.patrol)slot.stride=bindResidentStride(THREE,body,slot.r.id);
+   if(slot.r.patrol&&terrain){
+    const p=slot.r.p,clear=createWalkSurface({...terrain,obstacles:terrain.obstacles.filter(o=>
+     !(o[0]===p.x-.34&&o[1]===p.x+.34&&o[2]===p.z-.34&&o[3]===p.z+.34))});
+    slot.patrol??=residentPatrol(slot.r,slot.r.patrol,clear);
+    const pose=slot.patrol.read();body.position.set(pose.position.x,pose.position.y,pose.position.z);body.rotation.y=pose.yaw;
+   }
    slot.gaze=makeResidentGaze({THREE,body,site:slot.r,surface});
   }).catch(()=>{slot.retryAt=time+18;}).finally(()=>{slot.pending=false;inFlight--;});
  }
  const visible=()=>all.filter(s=>s.desired&&s.root?.visible).map(s=>s.r.id);
  const locations=()=>all.map(s=>{
-  const now=s.walk?.read();
-  return now?{...s.r,p:now.position,roaming:true,moving:now.moved>0}:s.r;
+  const now=s.walk?.read()??s.patrol?.read();
+  return now?{...s.r,p:now.position,yaw:now.yaw,roaming:true,moving:now.moved>0}:s.r;
  });
  return {
   locations,
@@ -130,7 +149,12 @@ export function stageResidents({THREE,scene,loader,plan,terrain}){
      if(s.desired){
       s.stride?.clear();s.gaze?.beforeIdle();s.mixer.update(elapsed);
       if(s.walk){const pose=s.walk.read();s.stride?.draw(pose.moved,pose.yaw);}
-      else s.gaze?.afterIdle(player,elapsed);
+      else if(s.patrol){
+       s.patrol.step(player,companion,elapsed);
+       const pose=s.patrol.read();
+       s.root.position.set(pose.position.x,pose.position.y,pose.position.z);
+       s.root.rotation.y=pose.yaw;s.stride?.draw(pose.moved,pose.yaw);
+      }else s.gaze?.afterIdle(player,elapsed);
      }else s.gaze?.stop();
      if(!s.desired&&time-s.seen>7)drop(s);
     }else if(s.desired&&!s.pending&&time>=s.retryAt&&inFlight<1)load(s);
