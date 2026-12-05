@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T05:25:33.728417+00:00",
-  "commit": "66216675a38f6f55bb9f7bfc45526ee59ad6b80a",
+  "generatedAt": "2026-12-05T06:19:00.903326+00:00",
+  "commit": "6958d88c3374fcb0a7eb13747e22813f94b03865",
   "branch": "game",
-  "sourceFingerprint": "2d6b45c3996be4bd1d94d0a3f13312ceac5ae0a6733068c49bab076b8b424925",
+  "sourceFingerprint": "675574c2cd48ed7c250686f5932318304fc2644d32f7a9ee140db44e7aa4c394",
   "summary": {
-    "files": 1538,
-    "lines": 344581,
-    "symbols": 5267
+    "files": 1540,
+    "lines": 345037,
+    "symbols": 5277
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -5883,7 +5883,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 77
+        "line": 78
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
@@ -7095,7 +7095,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 103
+        "line": 104
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicMapCamera.kt",
@@ -9683,7 +9683,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 115
+        "line": 116
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
@@ -11435,43 +11435,43 @@
     "ChatGenerationActivity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 18
+        "line": 19
       }
     ],
     "Activity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 19
+        "line": 20
       }
     ],
     "markPhase": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 45
+        "line": 46
       }
     ],
     "isRunning": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 90
+        "line": 91
       }
     ],
     "isWorking": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 95
+        "line": 96
       }
     ],
     "markModelCompleted": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 97
+        "line": 98
       }
     ],
     "clearConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 112
+        "line": 113
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatUnreadStore.kt",
@@ -38270,48 +38270,48 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-      "lines": 130,
-      "sha256": "4923a32f7d4ed8ecf5abb6f56345d9cce87a6c7276e65f6ac2aaabbd43668a14",
+      "lines": 131,
+      "sha256": "ec31fe53ac10f975be8999343deb15099cf34d8c8649a3b86dba2e0262f7df65",
       "symbols": [
         {
           "name": "ChatGenerationActivity",
-          "line": 18
-        },
-        {
-          "name": "Activity",
           "line": 19
         },
         {
+          "name": "Activity",
+          "line": 20
+        },
+        {
           "name": "markPhase",
-          "line": 45
+          "line": 46
         },
         {
           "name": "begin",
-          "line": 77
+          "line": 78
         },
         {
           "name": "isRunning",
-          "line": 90
+          "line": 91
         },
         {
           "name": "isWorking",
-          "line": 95
+          "line": 96
         },
         {
           "name": "markModelCompleted",
-          "line": 97
+          "line": 98
         },
         {
           "name": "end",
-          "line": 103
+          "line": 104
         },
         {
           "name": "clearConversation",
-          "line": 112
+          "line": 113
         },
         {
           "name": "clearCharacter",
-          "line": 115
+          "line": 116
         }
       ]
     },

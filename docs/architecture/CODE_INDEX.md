@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`66216675a38f6f55bb9f7bfc45526ee59ad6b80a`
+- 基准提交：`6958d88c3374fcb0a7eb13747e22813f94b03865`
 - 分支：`game`
-- 已索引文件：1538
-- 已索引代码/文本行：344581
-- 已发现符号：5267
+- 已索引文件：1540
+- 已索引代码/文本行：345037
+- 已发现符号：5277
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -429,7 +429,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterTurnStateCommit.kt` | 127 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterUnfinishedActionContext.kt` | 172 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterVoicePreferenceStore.kt` | 141 | 17 |
-| `app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt` | 130 | 10 |
+| `app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt` | 131 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/data/ChatLexiconAutomation.kt` | 664 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/ChatMemoryAutomation.kt` | 139 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/ChatRowStorage.kt` | 195 | 7 |
