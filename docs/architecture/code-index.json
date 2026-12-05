@@ -60613,14 +60613,14 @@
     },
     {
       "path": "preview/ASSET_ORIGINS.md",
-      "lines": 11,
-      "sha256": "87b64ef2d430b5d0d020088b0cc5bb2404103707dcb3cff7197dea89a7717ac9",
+      "lines": 5,
+      "sha256": "4a71d0c5d8e0e841e1a89f0334a8667e4b0c8934f5e4523844e806b9aa73bf81",
       "symbols": []
     },
     {
       "path": "preview/WORLD_ASSETS.md",
-      "lines": 40,
-      "sha256": "b205fc6e7a703c056dd0c385959b560ba0829541cd619503b49dc122416644a3",
+      "lines": 24,
+      "sha256": "4cd75d11a80f68e306f7f03559a3f1384d32c315df445897b9d11a5bd913dfd9",
       "symbols": []
     },
     {

@@ -1523,8 +1523,8 @@
 | `scripts/generate_code_index.py` | 33 | 0 |
 | `scripts/test_timeline_migration.py` | 28 | 1 |
 | `scripts/verify_phone_apk_bytecode.py` | 51 | 0 |
-| `preview/ASSET_ORIGINS.md` | 11 | 0 |
-| `preview/WORLD_ASSETS.md` | 40 | 0 |
+| `preview/ASSET_ORIGINS.md` | 5 | 0 |
+| `preview/WORLD_ASSETS.md` | 24 | 0 |
 | `preview/app.js` | 54 | 0 |
 | `preview/arcade/DESIGN.md` | 60 | 0 |
 | `preview/arcade/RulesPreview.kt` | 86 | 2 |
