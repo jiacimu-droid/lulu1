@@ -68,7 +68,7 @@ export function mountResidents(doc,{plan,runtime,walk,notice,closeRoutes,pauseMo
  function move(person){
   if(!street()||!person)return;
   const at=runtime.residentLocations().find(r=>r.id===person.id);
-  if(at?.roaming){notice(person.name+'现在在你附近走动，等停下再打招呼。');return;}
+  if(at?.roaming&&runtime.followingResident()===person.id){notice(person.name+'现在在你附近走动，等停下再打招呼。');return;}
   if(walk(person.meet.id)){closeRoutes();list.hidden=true;}
   else notice('现在走不到'+person.name+'身边，先到宽一点的地方。');
  }
