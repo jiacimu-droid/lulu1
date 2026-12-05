@@ -1,6 +1,6 @@
 export const WALKING_RESIDENTS={
- xiaohua:'好呀，正好还有一会儿才轮到我，陪你走一段。',
- xiaoyan:'行。我还想看看河边的光，走吧。',
+ xiaohua:'走呀。正好想看看，同一块布从阴影里走到灯下是什么颜色。',
+ yeyan:'走一段可以。我不赶场，路过有意思的海报就停一下。',
 };
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const copy=({x,y,z})=>({x,y,z});
@@ -74,6 +74,8 @@ export function bindResidentStride(T,root,id){
 /** A local free-walking route uses only checked ground segments. No phone or
  * model requests are needed to animate ordinary street movement. */
 export function residentPatrol(site,points,surface){
+ const lookAround=site.id==='xiaohua',theatre=site.id==='yeyan';
+ const pace=lookAround?.94:theatre?1.18:1.15;
  let position=copy(site.p),yaw=site.yaw,index=1,direction=1,wait=3,moved=0;
  return {
   step(player,companion,dt){
@@ -81,15 +83,15 @@ export function residentPatrol(site,points,surface){
    if(!Number.isFinite(dt)||dt<=0||[player,companion].some(p=>p&&gap(p,position)<2.15))return;
    if(wait>0){wait=Math.max(0,wait-dt);return;}
    const next=points[index];if(!next)return;
-   const d=gap(position,next),amount=Math.min(d,dt*1.15);
+   const d=gap(position,next),amount=Math.min(d,dt*pace);
    if(d>.001){
     const t=amount/d,candidate={x:position.x+(next.x-position.x)*t,y:position.y+(next.y-position.y)*t,z:position.z+(next.z-position.z)*t};
     if(!surface.clearLine(position,candidate)||[player,companion].some(p=>p&&gap(p,candidate)<1.05))return;
     yaw=Math.atan2(next.x-position.x,next.z-position.z);position=candidate;moved=amount;
    }
    if(d-amount<=.001){
-    if(index===points.length-1||index===0){direction=-direction;wait=index===0?5:7;}
-    else wait=1.2;
+    if(index===points.length-1||index===0){direction=-direction;wait=index===0?5:lookAround?8:theatre?5:7;}
+    else wait=lookAround?2.4:theatre?.9:1.2;
     index+=direction;
    }
   },

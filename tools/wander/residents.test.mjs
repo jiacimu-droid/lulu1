@@ -85,3 +85,21 @@ test('the two non-shop residents have checked paths and stop when a player appro
   assert.equal(walk.read().moved,0);
  }
 });
+
+test('shop handover keeps the names and assets tied to people, and old navigation points tied to places',()=>{
+ const m=worldSeed(),layout=m.layout;
+ layout.mall=true;
+ layout.nodes.push({id:'mall_fashion',x:-62,y:.05,z:18.1});
+ layout.terrain.walkable.push([-74,-53,14,34]);
+ const {residentPlan:cast,layout:map}=withResidents(m);
+ const by=id=>cast.find(r=>r.id===id);
+ const merchant=by('ximen'),wanderer=by('xiaohua');
+ assert.equal(merchant.zone,'mall');assert.equal(merchant.url,'models/resident-ximen.glb');
+ assert.equal(merchant.meet.id,'town_resident_xiaohua');
+ assert.equal(merchant.patrol,undefined);assert.equal(merchant.name,'西门');
+ assert.equal(wanderer.url,'models/resident-xiaohua.glb');assert(wanderer.patrol?.length>=3);
+ assert.equal(wanderer.meet.id,'town_resident_xiaohua_street');
+ assert.equal(by('xiaoyan').patrol,undefined);assert(by('yeyan').patrol?.length>=3);
+ assert.deepEqual(map.nodes.find(n=>n.id==='town_resident_ximen'),{id:'town_resident_ximen',x:40,y:.14,z:1.5});
+ assert.equal(map.nodes.filter(n=>n.id===merchant.meet.id).length,1);
+});

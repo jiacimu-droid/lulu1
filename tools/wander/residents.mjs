@@ -62,20 +62,59 @@ export function withResidents(manifest){
   sites.push({id:r.id,name:data[0],area:data[1],chunk:data[3],url:r.url,
    p:{x:p.x,y:p.y,z:p.z},yaw:r.meet.yaw,meet:n,anchor:anchor.id});
  }
+ const tailorStreet=sites.find(r=>r.id==='xiaohua');
  for(let i=0;i<sites.length;i++){
   const placed=workerSite(sites[i],layout,by,base,sites);
   if(!placed)continue;
   sites[i]=placed;added[i]=placed.meet;
   const p=placed.p;rects[i]=[p.x-.34,p.x+.34,p.z-.34,p.z+.34];
  }
+ // Waypoint IDs/coordinates are location history; NPC IDs/GLB URLs
+ // are identity. Preserve both previous meet points for existing saves.
+ const links=sites.map(r=>[r.anchor,r.meet.id]);
+ const mall=sites.findIndex(r=>r.id==='xiaohua'&&r.zone==='mall'),street=sites.findIndex(r=>r.id==='ximen');
+ const meetId='town_resident_xiaohua_street';
+ const swapped=mall>=0&&street>=0&&!!tailorStreet&&!by.has(meetId);
+ if(swapped){
+  const shopSite=sites[mall],streetSite=sites[street],p=tailorStreet.p;
+  // She returns to her original old-street neighborhood, including the
+  // existing lantern errand. The historical vending waypoint stays valid.
+  const relocated={...tailorStreet,meet:{...tailorStreet.meet,id:meetId}};
+  sites[mall]=relocated;
+  sites[street]={...shopSite,id:streetSite.id,name:streetSite.name,url:streetSite.url};
+  added.push(relocated.meet);links.push([relocated.anchor,meetId]);
+  rects[street]=[p.x-.34,p.x+.34,p.z-.34,p.z+.34];
+ }
  const terrain={...layout.terrain,obstacles:[...(layout.terrain.obstacles??[]),...rects]},guarded=createWalkSurface(terrain);
  if(sites.some(r=>!guarded.clearLine(by.get(r.anchor),r.meet)))return manifest;
- for(const r of sites.filter(r=>['ximen','yeyan'].includes(r.id))){
+ const walkers=swapped?['xiaohua','yeyan']:['ximen','yeyan'];
+ for(const r of sites.filter(r=>!r.zone&&walkers.includes(r.id))){
   const anchor=by.get(r.anchor),clear=createWalkSurface({...terrain,obstacles:terrain.obstacles.filter(o=>
    !(o[0]===r.p.x-.34&&o[1]===r.p.x+.34&&o[2]===r.p.z-.34&&o[3]===r.p.z+.34))});
   if(!clear.clearLine(r.p,r.meet)||!clear.clearLine(r.meet,anchor))continue;
   const route=[r.p,r.meet,anchor];
-  for(const edge of layout.edges.filter(e=>e.includes(r.anchor))){
+  if(swapped){
+   // Join a handful of neighboring sidewalk waypoints rather than pacing
+   // back and forth in front of the meet mark. Ordinary collisions still apply.
+   const limit=r.id==='xiaohua'?7.6:9.2,queue=[{last:anchor,tail:[],walked:0}];
+   let best=queue[0],reach=0;
+   for(let i=0;i<queue.length&&i<85;i++){
+    const q=queue[i];
+    if(q.tail.length>=6)continue;
+    for(const edge of layout.edges.filter(e=>e.includes(q.last.id))){
+     const other=by.get(edge.find(id=>id!==q.last.id));
+     if(!other||other===anchor||q.tail.includes(other))continue;
+     const length=distance(q.last,other);
+     if(length<.24||q.walked+length>limit||Math.abs(other.y-q.last.y)>.21||!clear.clearLine(q.last,other))continue;
+     const candidate={last:other,tail:[...q.tail,other],walked:q.walked+length};
+     queue.push(candidate);
+     const farther=distance(r.p,other);
+     if(farther>reach){best=candidate;reach=farther;}
+    }
+   }
+   route.push(...best.tail);
+  }
+  for(const edge of (route.length===3?layout.edges.filter(e=>e.includes(r.anchor)):[])){
    const other=by.get(edge[0]===r.anchor?edge[1]:edge[0]);if(!other)continue;
    const d=distance(anchor,other);if(d<2)continue;
    const t=Math.min(1,5/d),end={x:anchor.x+(other.x-anchor.x)*t,y:anchor.y+(other.y-anchor.y)*t,z:anchor.z+(other.z-anchor.z)*t};
@@ -84,7 +123,7 @@ export function withResidents(manifest){
   r.patrol=route;
  }
  return {...manifest,residentPlan:sites,layout:{...layout,terrain,nodes:[...layout.nodes,...added],
-  edges:[...layout.edges,...sites.map(r=>[r.anchor,r.meet.id])]}};
+  edges:[...layout.edges,...links]}};
 }
 export function nearbyResident(sites,player,visible){
  if(!point(player)||player.moving||player.target!==null)return null;
