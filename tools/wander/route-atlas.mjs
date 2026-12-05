@@ -1,3 +1,4 @@
+import {EAST_AVENUE} from './east-avenue.mjs';
 import {HOME} from './home-room.mjs';
 import {MALL,MALL_NAME} from './mall.mjs';
 
@@ -16,6 +17,7 @@ const streetStops=[
  ['next_street_15','灯下路口','新街尽头的长路，适合一起散步。'],
  ['metro_mouth','地铁西口','站外有黄色出口牌，叶言在这附近等人。'],
  ['arcade_entry','东广场街机房','东广场的两台街机。认完广场上的街牌就能进店。'],
+ [EAST_AVENUE.id,EAST_AVENUE.label,'从地铁东口出来，沿广场北边的长街走到街尾，可以从另一侧绕回。'],
  ['south_rear_court','南街后巷','绕到灯町背面，一条更安静的旧街。'],
 ];
 export function atlasPlaces(layout,residents=[]){
@@ -31,7 +33,7 @@ export function mountRouteAtlas(doc,{layout,places,runtime,walk,prepare}){
  const go=doc.getElementById('atlasGo'),ctx=canvas.getContext('2d');
  const byNode=new Map(layout.nodes.map(n=>[n.id,n]));
  const roads=layout.edges.map(([a,b])=>[byNode.get(a),byNode.get(b)]);
- const keySpots=new Set(['n7','n12','river_view',MALL.lobby.id,'metro_mouth','arcade_entry','south_rear_court']);
+ const keySpots=new Set(['n7','n12','river_view',MALL.lobby.id,'metro_mouth','arcade_entry','south_rear_court',EAST_AVENUE.id]);
  const bounds=layout.nodes.reduce((b,n)=>({
   west:Math.min(b.west,n.x),east:Math.max(b.east,n.x),south:Math.min(b.south,n.z),north:Math.max(b.north,n.z),
  }),{west:Infinity,east:-Infinity,south:Infinity,north:-Infinity});

@@ -6,6 +6,7 @@ import {WEATHER_KEY,readWeather,weatherLabel} from '../../wander/street-weather.
 import {riverJogLayout,mountRiverJog} from '../../wander/river-jog.mjs';
 import {mountRiverBench} from '../../wander/river-bench-ui.mjs';
 import {southLaneLoop,SOUTH_LANE_WALK} from '../../wander/south-lane-loop.mjs';
+import {eastAvenueLayout,EAST_AVENUE} from '../../wander/east-avenue.mjs';
 import {rehearsalLayout} from '../../wander/street-rehearsal.mjs';
 import {mountStreetRehearsal} from '../../wander/street-rehearsal-ui.mjs';
 import {recordLayout} from '../../wander/record-shop.mjs';
@@ -85,7 +86,7 @@ const config=await fetch(base+'manifest.json').then(r=>{
  if(!r.ok)throw new Error('没有找到资源包');
  return r.json();
 }).then(manifest=>{
- const layout=[southLaneLoop,riverLayout,riverBenchLayout,riverJogLayout,homeLayout,bedroomLayout,shopLayout,homeMealLayout,recordLayout,mallLayout]
+ const layout=[southLaneLoop,eastAvenueLayout,riverLayout,riverBenchLayout,riverJogLayout,homeLayout,bedroomLayout,shopLayout,homeMealLayout,recordLayout,mallLayout]
   .reduce((street,extend)=>extend(street),manifest.layout);
  return [withResidents,withStreetErrand,rehearsalLayout,swatchLayout,lostLayout]
   .reduce((pack,extend)=>extend(pack),{...manifest,layout});
@@ -730,8 +731,9 @@ if(config)try{
  for(const r of config.residentPlan??[])places.set(r.meet.id,r.area+' · '+r.name);
  const routeButtons=$('.routeButtons');
  if(Array.isArray(config.layout.destinations)&&routeButtons){
-  const listed=config.layout.destinations.filter(p=>p?.id!==SOUTH_LANE_WALK.id).slice(0,config.layout.riverWalk?5:4);
+  const listed=config.layout.destinations.filter(p=>p?.id!==SOUTH_LANE_WALK.id&&p?.id!==EAST_AVENUE.id).slice(0,config.layout.riverWalk?5:4);
   if(config.layout.southRearLoop)listed.push(SOUTH_LANE_WALK);
+  if(config.layout.eastAvenue)listed.push(EAST_AVENUE);
   for(const item of listed){
    if(!item||typeof item.label!=='string'||item.label.trim().length===0||item.label.length>12||!ids.has(item.id)||places.has(item.id))continue;
    places.set(item.id,item.label.trim());
@@ -2065,7 +2067,8 @@ if(config)try{
   document.body.dataset.stage=String(stage);
   const here=places.get(snap.player.node);
   if(here&&snap.player.target===null&&!snap.player.moving&&
-     (snap.player.node!==SOUTH_LANE_WALK.id||status.loaded.includes('south_street'))){
+     (snap.player.node!==SOUTH_LANE_WALK.id||status.loaded.includes('south_street'))&&
+     (snap.player.node!==EAST_AVENUE.id||status.loaded.includes('east_candidate'))){
    $('#status').textContent='已到达：'+here;
    document.body.dataset.landmark=snap.player.node;
   }else delete document.body.dataset.landmark;
