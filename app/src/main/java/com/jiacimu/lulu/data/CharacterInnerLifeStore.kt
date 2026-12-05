@@ -1513,6 +1513,7 @@ object CharacterInnerLifeStore {
         now: Instant = Instant.now(),
         alternatives: JSONArray? = null,
         observationId: String = "",
+        historyTurnId: String = "",
     ) {
         if (prefs == null || characterId.isBlank() || evidenceId.isBlank()) return
         val action = selectedAction.trim().lowercase().take(80)
@@ -1560,6 +1561,7 @@ object CharacterInnerLifeStore {
             .put("selectedAction", action)
             .put("reason", effectiveReason)
             .put("innerThought", thought)
+            .put("historyTurnId", historyTurnId)
             .put("at", now.toString())
 
         actionBasis?.let { entry.put("actionBasis", it.trace()) }
