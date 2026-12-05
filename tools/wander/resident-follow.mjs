@@ -70,3 +70,29 @@ export function bindResidentStride(T,root,id){
   }
  };
 }
+
+/** A local free-walking route uses only checked ground segments. No phone or
+ * model requests are needed to animate ordinary street movement. */
+export function residentPatrol(site,points,surface){
+ let position=copy(site.p),yaw=site.yaw,index=1,direction=1,wait=3,moved=0;
+ return {
+  step(player,companion,dt){
+   moved=0;
+   if(!Number.isFinite(dt)||dt<=0||[player,companion].some(p=>p&&gap(p,position)<2.15))return;
+   if(wait>0){wait=Math.max(0,wait-dt);return;}
+   const next=points[index];if(!next)return;
+   const d=gap(position,next),amount=Math.min(d,dt*1.15);
+   if(d>.001){
+    const t=amount/d,candidate={x:position.x+(next.x-position.x)*t,y:position.y+(next.y-position.y)*t,z:position.z+(next.z-position.z)*t};
+    if(!surface.clearLine(position,candidate)||[player,companion].some(p=>p&&gap(p,candidate)<1.05))return;
+    yaw=Math.atan2(next.x-position.x,next.z-position.z);position=candidate;moved=amount;
+   }
+   if(d-amount<=.001){
+    if(index===points.length-1||index===0){direction=-direction;wait=index===0?5:7;}
+    else wait=1.2;
+    index+=direction;
+   }
+  },
+  read:()=>({position,yaw,moved})
+ };
+}
