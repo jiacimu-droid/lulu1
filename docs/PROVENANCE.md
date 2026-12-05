@@ -21,7 +21,7 @@
 - 旧仓库 RikkaHub / OrangeChat 基础聊天骨架：`THIRD_PARTY`，不直接搬入
 - 旧仓库聊天、供应商、渲染与工具代码：`UNKNOWN` / `THIRD_PARTY`，默认不复制
 
-## 番茂钟配色
+## 番茄钟配色
 
 - `CLOUD`：云雾原版
 - `MIDNIGHT`：深夜墨蓝
