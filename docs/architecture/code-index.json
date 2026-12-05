@@ -21149,7 +21149,7 @@
     "selectDay": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-        "line": 473
+        "line": 481
       }
     ],
     "planningText": [
@@ -49244,8 +49244,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-      "lines": 763,
-      "sha256": "951a717274b4b5e5a6afd37d4814e6d7d3c3ad6e238d7b10a843ad57a8d035dd",
+      "lines": 771,
+      "sha256": "9b68eb90afb5ca83223b7e44832f121a60ad488ade3395f1bb1534ef294cd3f1",
       "symbols": [
         {
           "name": "startPomodoro",
@@ -49257,7 +49257,7 @@
         },
         {
           "name": "selectDay",
-          "line": 473
+          "line": 481
         }
       ]
     },
