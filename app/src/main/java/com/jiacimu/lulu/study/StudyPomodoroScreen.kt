@@ -11,6 +11,8 @@ import com.jiacimu.lulu.design.LuluCssScaffold
 import com.jiacimu.lulu.design.LuluCssTopAppBar
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -44,10 +46,6 @@ internal fun StudyPomodoroScreen(
     val companion by PomodoroCompanionSessions.store.state.collectAsState()
     var historyOpen by remember { mutableStateOf(false) }
     BackHandler(enabled = historyOpen) { historyOpen = false }
-    if (historyOpen) {
-        FocusHistoryScreen(onBack = { historyOpen = false })
-        return
-    }
     var task by remember(companion.task) { mutableStateOf(companion.task) }
     var minutesText by remember(companion.selectedMinutes) { mutableStateOf(companion.selectedMinutes.toString()) }
     var notice by remember { mutableStateOf("") }
@@ -81,7 +79,7 @@ internal fun StudyPomodoroScreen(
     LaunchedEffect(completed) {
         if (!completed) return@LaunchedEffect
         PomodoroCompanionSessions.clearSession()
-        if (!enteredWithCompletedSession) onBack()
+        if (!enteredWithCompletedSession && !historyOpen) onBack()
     }
 
     fun startPomodoro() {
@@ -104,6 +102,11 @@ internal fun StudyPomodoroScreen(
         PomodoroCompanionSessions.finishActiveSession()
         PomodoroCompanionSessions.clearSession()
         onBack()
+    }
+
+    if (historyOpen) {
+        FocusHistoryScreen(onBack = { historyOpen = false })
+        return
     }
 
     if (active) {
@@ -137,73 +140,85 @@ internal fun StudyPomodoroScreen(
         return
     }
 
+    val colors = SelfPrefacePalette
     LuluCssScaffold(
         cssPage = "FocusTimer",
-        containerColor = Color.White,
+        containerColor = colors.background,
         topBar = {
             LuluCssTopAppBar(
-                title = { Text("番茄钟", fontWeight = FontWeight.Bold, color = StudyDesign.ink) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, "返回", tint = StudyDesign.ink) } },
+                title = { Text("番茄钟", fontWeight = FontWeight.Bold, color = colors.ink) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, "返回", tint = colors.ink) } },
                 actions = {
+                    IconButton(onClick = {
+                        PomodoroCompanionSessions.store.updateSkin(
+                            if (companion.skin == PomodoroSkin.Light) PomodoroSkin.Dark else PomodoroSkin.Light,
+                        )
+                    }) {
+                        Icon(if (companion.skin == PomodoroSkin.Light) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                            if (companion.skin == PomodoroSkin.Light) "切换夜间计时主题" else "切换日间计时主题",
+                            tint = colors.sageDeep)
+                    }
                     TextButton(
                         onClick = { historyOpen = true },
-                        colors = ButtonDefaults.textButtonColors(contentColor = SelfPrefacePalette.sageDeep),
-                    ) { Text("学习记录") }
-                    TextButton(
-                        onClick = {
-                            PomodoroCompanionSessions.store.updateSkin(
-                                if (companion.skin == PomodoroSkin.Light) PomodoroSkin.Dark else PomodoroSkin.Light,
-                            )
-                        },
-                        colors = ButtonDefaults.textButtonColors(contentColor = StudyDesign.ink),
-                    ) { Text(if (companion.skin == PomodoroSkin.Light) "浅色" else "深色") }
+                        colors = ButtonDefaults.textButtonColors(contentColor = colors.sageDeep),
+                    ) { Text("学习记录", fontWeight = FontWeight.SemiBold) }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.background),
             )
         },
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
-                Surface(
-                    color = Color.White,
-                    shape = RoundedCornerShape(24.dp),
-                    border = BorderStroke(1.dp, StudyDesign.border),
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Surface(shape = RoundedCornerShape(26.dp), color = colors.paper,
+                    border = BorderStroke(1.dp, colors.outline)) {
+                    Column(Modifier.fillMaxWidth().background(Brush.linearGradient(
+                        listOf(colors.paper, colors.sageLight))).padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("自序 · 专注时光", color = colors.sageDeep, fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium)
+                        val previewMinutes = minutesText.toIntOrNull()?.coerceIn(1, 180) ?: companion.selectedMinutes
+                        Text(formatPomodoroClock(if (mode == PomodoroTimerMode.Countdown) previewMinutes * 60 else 0),
+                            color = colors.sageDeep, fontSize = 43.sp, fontWeight = FontWeight.SemiBold)
+                        Text(if (mode == PomodoroTimerMode.Countdown) "为接下来的时光留一点专注" else "按自己的节奏，记录专注时光",
+                            color = colors.muted, fontSize = 12.sp)
+                    }
+                }
+            }
+            item {
+                Surface(color = colors.paperBright, shape = RoundedCornerShape(22.dp),
+                    border = BorderStroke(1.dp, colors.outline)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                        Text("这一轮的学习任务", fontWeight = FontWeight.SemiBold, color = colors.ink)
                         OutlinedTextField(
                             value = task,
                             onValueChange = { task = it.take(200) },
-                            placeholder = { Text("学习任务") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(16.dp),
-                            colors = studyPomodoroFieldColors(),
+                            placeholder = { Text("例如：刑法、英语单词") },
+                            modifier = Modifier.fillMaxWidth(), singleLine = true,
+                            shape = RoundedCornerShape(14.dp), colors = studyPomodoroFieldColors(),
                         )
-                        Text("计时方式", fontWeight = FontWeight.SemiBold, color = StudyDesign.ink)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PomodoroModeChip(
-                                selected = mode == PomodoroTimerMode.Countdown,
-                                label = "倒计时",
-                                onClick = { PomodoroCompanionSessions.store.updateTimerMode(PomodoroTimerMode.Countdown) },
-                            )
-                            PomodoroModeChip(
-                                selected = mode == PomodoroTimerMode.CountUp,
-                                label = "正计时",
-                                onClick = { PomodoroCompanionSessions.store.updateTimerMode(PomodoroTimerMode.CountUp) },
-                            )
+                        Text("计时方式", fontWeight = FontWeight.SemiBold, color = colors.ink)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PomodoroModeChip(selected = mode == PomodoroTimerMode.Countdown, label = "倒计时",
+                                modifier = Modifier.weight(1f),
+                                onClick = { PomodoroCompanionSessions.store.updateTimerMode(PomodoroTimerMode.Countdown) })
+                            PomodoroModeChip(selected = mode == PomodoroTimerMode.CountUp, label = "正计时",
+                                modifier = Modifier.weight(1f),
+                                onClick = { PomodoroCompanionSessions.store.updateTimerMode(PomodoroTimerMode.CountUp) })
                         }
                         if (mode == PomodoroTimerMode.Countdown) {
-                            Text("倒计时时长", fontWeight = FontWeight.SemiBold, color = StudyDesign.ink)
-                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Text("专注时长", fontWeight = FontWeight.SemiBold, color = colors.ink)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 listOf(20, 25, 40, 50).forEach { value ->
                                     FilterChip(
                                         selected = minutesText == value.toString(),
                                         onClick = { minutesText = value.toString() },
-                                        label = { Text("$value") },
+                                        modifier = Modifier.weight(1f),
+                                        label = { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Text("$value") } },
                                         colors = studyFilterChipColors(),
                                         border = studyFilterChipBorder(minutesText == value.toString()),
                                     )
@@ -212,71 +227,73 @@ internal fun StudyPomodoroScreen(
                             OutlinedTextField(
                                 value = minutesText,
                                 onValueChange = { minutesText = it.filter(Char::isDigit).take(3) },
-                                label = { Text("自定义分钟") },
-                                suffix = { Text("分钟") },
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true,
-                                shape = RoundedCornerShape(16.dp),
-                                colors = studyPomodoroFieldColors(),
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text("10 秒微休息", fontWeight = FontWeight.SemiBold, color = StudyDesign.ink)
-                                    Text("随机每 5～7 分钟响一次，10 秒结束再响一次",
-                                        color = StudyDesign.muted, fontSize = 12.sp)
-                                }
-                                Switch(
-                                    checked = companion.microRestEnabled,
-                                    onCheckedChange = { enabled -> PomodoroCompanionSessions.store.updateMicroRestEnabled(enabled) },
-                                )
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                TextButton(onClick = { previewSound(MicroRestCue.Start) }) {
-                                    Text("微休息开始", fontSize = 12.sp)
-                                }
-                                TextButton(onClick = { previewSound(MicroRestCue.End) }) {
-                                    Text("微休息结束", fontSize = 12.sp)
-                                }
-                                TextButton(onClick = { previewSound(MicroRestCue.SessionFinished) }) {
-                                    Text("计时结束", fontSize = 12.sp)
-                                }
-                            }
-                            if (audioPreviewFailed) Text(
-                                "提示音播放失败，请重试",
-                                color = StudyDesign.error, fontSize = 12.sp,
+                                label = { Text("自定义时长") }, suffix = { Text("分钟") },
+                                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                                shape = RoundedCornerShape(14.dp), colors = studyPomodoroFieldColors(),
                             )
                         }
                     }
                 }
             }
-
+            if (mode == PomodoroTimerMode.Countdown) item {
+                Surface(color = colors.paperBright, shape = RoundedCornerShape(22.dp),
+                    border = BorderStroke(1.dp, colors.outline)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("10 秒微休息", fontWeight = FontWeight.SemiBold, color = colors.ink)
+                                Text("每 5～7 分钟随机提醒，休息结束再响一次",
+                                    color = colors.muted, fontSize = 12.sp)
+                            }
+                            Switch(checked = companion.microRestEnabled,
+                                onCheckedChange = { PomodoroCompanionSessions.store.updateMicroRestEnabled(it) },
+                                colors = SwitchDefaults.colors(checkedTrackColor = colors.sageDeep,
+                                    checkedThumbColor = colors.paperBright, uncheckedTrackColor = colors.sageLight,
+                                    uncheckedBorderColor = colors.outline, uncheckedThumbColor = colors.sage))
+                        }
+                        HorizontalDivider(color = colors.outline)
+                        Text("提示音试听", color = colors.muted, fontSize = 12.sp)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            listOf(MicroRestCue.Start to "休息开始", MicroRestCue.End to "休息结束",
+                                MicroRestCue.SessionFinished to "计时结束").forEach { (cue, label) ->
+                                TextButton(onClick = { previewSound(cue) }, modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp),
+                                    colors = ButtonDefaults.textButtonColors(contentColor = colors.sageDeep)) {
+                                    Text(label, fontSize = 12.sp, maxLines = 1)
+                                }
+                            }
+                        }
+                        if (audioPreviewFailed) Text("提示音播放失败，请重试", color = colors.overdue, fontSize = 12.sp)
+                    }
+                }
+            }
             item {
-                Button(
-                    onClick = ::startPomodoro,
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                Button(onClick = ::startPomodoro, modifier = Modifier.fillMaxWidth().height(54.dp),
                     shape = RoundedCornerShape(18.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = StudyDesign.wheat, contentColor = StudyDesign.ink),
-                ) {
-                    Text(if (mode == PomodoroTimerMode.Countdown) "开始倒计时" else "开始正计时", fontWeight = FontWeight.Bold)
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.sageDeep, contentColor = colors.paperBright)) {
+                    Icon(Icons.Outlined.PlayArrow, null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (mode == PomodoroTimerMode.Countdown) "开始倒计时" else "开始正计时",
+                        fontWeight = FontWeight.Bold)
                 }
             }
             if (notice.isNotBlank()) item {
-                Text(notice, color = if (noticeError) StudyDesign.error else StudyDesign.success, fontSize = 12.sp)
+                Text(notice, color = if (noticeError) colors.overdue else colors.sageDeep, fontSize = 12.sp)
             }
         }
     }
 }
 
 @Composable
-private fun PomodoroModeChip(selected: Boolean, label: String, onClick: () -> Unit) {
+private fun PomodoroModeChip(selected: Boolean, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     FilterChip(
         selected = selected,
         onClick = onClick,
-        label = { Text(label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium) },
+        modifier = modifier,
+        label = { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Text(label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+        } },
         colors = studyFilterChipColors(),
         border = studyFilterChipBorder(selected),
     )
@@ -284,27 +301,34 @@ private fun PomodoroModeChip(selected: Boolean, label: String, onClick: () -> Un
 
 @Composable
 private fun studyFilterChipColors() = FilterChipDefaults.filterChipColors(
-    containerColor = Color.White,
-    labelColor = StudyDesign.muted,
-    selectedContainerColor = StudyDesign.wheatSoft,
-    selectedLabelColor = StudyDesign.ink,
+    containerColor = SelfPrefacePalette.paperBright,
+    labelColor = SelfPrefacePalette.muted,
+    selectedContainerColor = SelfPrefacePalette.sageLight,
+    selectedLabelColor = SelfPrefacePalette.sageDeep,
 )
 
 @Composable
 private fun studyFilterChipBorder(selected: Boolean) = FilterChipDefaults.filterChipBorder(
     enabled = true,
     selected = selected,
-    borderColor = StudyDesign.border,
-    selectedBorderColor = StudyDesign.wheat,
+    borderColor = SelfPrefacePalette.outline,
+    selectedBorderColor = SelfPrefacePalette.sage,
     selectedBorderWidth = 1.5.dp,
 )
 
 @Composable
 private fun studyPomodoroFieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = StudyDesign.wheat,
-    unfocusedBorderColor = StudyDesign.border,
-    focusedContainerColor = Color.White,
-    unfocusedContainerColor = Color.White,
+    focusedBorderColor = SelfPrefacePalette.sage,
+    unfocusedBorderColor = SelfPrefacePalette.outline,
+    focusedContainerColor = SelfPrefacePalette.paper,
+    unfocusedContainerColor = SelfPrefacePalette.paper,
+    focusedTextColor = SelfPrefacePalette.ink,
+    unfocusedTextColor = SelfPrefacePalette.ink,
+    cursorColor = SelfPrefacePalette.sageDeep,
+    focusedLabelColor = SelfPrefacePalette.sageDeep,
+    unfocusedLabelColor = SelfPrefacePalette.muted,
+    focusedPlaceholderColor = SelfPrefacePalette.muted,
+    unfocusedPlaceholderColor = SelfPrefacePalette.muted,
 )
 
 @Composable
@@ -327,130 +351,94 @@ private fun PomodoroFocusScreen(
     onPauseResume: () -> Unit,
     onFinish: () -> Unit,
 ) {
-    Box(
-        modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(palette.background)),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter).statusBarsPadding().padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            TextButton(onClick = onBack, colors = ButtonDefaults.textButtonColors(contentColor = palette.primaryText)) {
-                Icon(Icons.Outlined.ArrowBack, null)
-                Spacer(Modifier.width(4.dp))
-                Text("返回")
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(palette.background))
+        .statusBarsPadding().navigationBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, "返回", tint = palette.primaryText) }
+            Text("专注计时", fontWeight = FontWeight.SemiBold, color = palette.primaryText)
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = onToggleSkin) {
+                Icon(if (skin == PomodoroSkin.Light) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                    "切换计时主题", tint = palette.primaryText, modifier = Modifier.size(20.dp))
             }
             TextButton(onClick = onHistory, colors = ButtonDefaults.textButtonColors(contentColor = palette.primaryText)) {
-                Text("学习记录")
-            }
-            TextButton(onClick = onToggleSkin, colors = ButtonDefaults.textButtonColors(contentColor = palette.primaryText)) {
-                Icon(if (skin == PomodoroSkin.Light) Icons.Outlined.LightMode else Icons.Outlined.DarkMode, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(5.dp))
-                Text(if (skin == PomodoroSkin.Light) "浅色" else "深色")
+                Text("学习记录", fontWeight = FontWeight.SemiBold)
             }
         }
-
-        Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp).navigationBarsPadding(),
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(Modifier.weight(0.8f))
-            Text(
-                if (mode == PomodoroTimerMode.Countdown) "倒计时" else "正计时",
-                color = palette.secondaryText,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Spacer(Modifier.height(14.dp))
-            Box(
-                modifier = Modifier.size(274.dp).clip(CircleShape).background(palette.timerSurface),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator(
-                    progress = { progress.coerceIn(0f, 1f) },
-                    modifier = Modifier.size(246.dp),
-                    strokeWidth = 6.dp,
-                    color = palette.ring,
-                    trackColor = palette.track,
-                )
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(9.dp),
-                    modifier = Modifier.padding(horizontal = 32.dp),
-                ) {
-                    Text(
-                        formatPomodoroClock(displaySeconds),
-                        color = palette.primaryText,
-                        fontSize = if (displaySeconds >= 3600) 41.sp else 51.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        task.ifBlank { "专注这一轮" },
-                        color = palette.secondaryText,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                        fontSize = 13.sp,
-                    )
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Surface(color = palette.timerSurface, shape = RoundedCornerShape(50)) {
+                Text((if (mode == PomodoroTimerMode.Countdown) "倒计时" else "正计时") +
+                    if (running) " · 专注中" else " · 已暂停",
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    color = palette.secondaryText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            }
+            Text(task.ifBlank { "专注这一轮" }, color = palette.primaryText, fontSize = 20.sp,
+                fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                val diameter = minOf(maxWidth, 278.dp)
+                Box(Modifier.size(diameter).clip(CircleShape).background(palette.timerSurface),
+                    contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(progress = { progress.coerceIn(0f, 1f) },
+                        modifier = Modifier.size(diameter - 24.dp), strokeWidth = 6.dp,
+                        color = palette.ring, trackColor = palette.track)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text(formatPomodoroClock(displaySeconds), color = palette.primaryText,
+                            fontSize = if (displaySeconds >= 3600 || diameter < 240.dp) 39.sp else 51.sp,
+                            fontWeight = FontWeight.SemiBold)
+                        Text("已专注 ${formatPomodoroElapsed(elapsedSeconds)}", color = palette.secondaryText, fontSize = 12.sp)
+                    }
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            Text(
-                "已经过去 ${formatPomodoroElapsed(elapsedSeconds)}",
-                color = palette.secondaryText,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-            TextButton(onClick = onToggleMicroRest, enabled = mode == PomodoroTimerMode.Countdown) {
-                Text(
-                    if (microRestEnabled) "10 秒微休息 · 开启" else "10 秒微休息 · 关闭",
-                    color = palette.secondaryText,
-                    fontSize = 12.sp,
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                TextButton(onClick = { onPreviewMicroRestChime(MicroRestCue.Start) },
-                    enabled = mode == PomodoroTimerMode.Countdown) {
-                    Text("微休息开始", color = palette.secondaryText, fontSize = 12.sp)
-                }
-                TextButton(onClick = { onPreviewMicroRestChime(MicroRestCue.End) },
-                    enabled = mode == PomodoroTimerMode.Countdown) {
-                    Text("微休息结束", color = palette.secondaryText, fontSize = 12.sp)
-                }
-                TextButton(onClick = { onPreviewMicroRestChime(MicroRestCue.SessionFinished) },
-                    enabled = mode == PomodoroTimerMode.Countdown) {
-                    Text("计时结束", color = palette.secondaryText, fontSize = 12.sp)
-                }
-            }
-            if (audioPreviewFailed) {
-                Text("提示音播放失败，请重试",
-                    color = palette.secondaryText, fontSize = 12.sp)
-            }
-            Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(
-                    onClick = onPauseResume,
-                    modifier = Modifier.weight(1f).height(50.dp),
+                OutlinedButton(onClick = onPauseResume, modifier = Modifier.weight(1f).height(52.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.primaryText),
-                    border = BorderStroke(1.dp, palette.controlBorder),
-                    shape = RoundedCornerShape(18.dp),
-                ) {
+                    border = BorderStroke(1.dp, palette.controlBorder), shape = RoundedCornerShape(18.dp)) {
                     Icon(if (running) Icons.Outlined.Pause else Icons.Outlined.PlayArrow, null)
                     Spacer(Modifier.width(5.dp))
                     Text(if (running) "暂停" else "继续")
                 }
-                Button(
-                    onClick = onFinish,
-                    modifier = Modifier.weight(1f).height(50.dp),
+                Button(onClick = onFinish, modifier = Modifier.weight(1f).height(52.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = palette.action, contentColor = palette.actionText),
-                    shape = RoundedCornerShape(18.dp),
-                ) {
+                    shape = RoundedCornerShape(18.dp)) {
                     Icon(Icons.Outlined.StopCircle, null)
                     Spacer(Modifier.width(5.dp))
                     Text("结束")
                 }
             }
-            Spacer(Modifier.weight(1f))
+            if (mode == PomodoroTimerMode.Countdown) {
+                Surface(color = palette.timerSurface, shape = RoundedCornerShape(20.dp),
+                    border = BorderStroke(1.dp, palette.controlBorder.copy(alpha = 0.45f))) {
+                    Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("10 秒微休息", color = palette.primaryText, fontWeight = FontWeight.Medium)
+                                Text("每 5～7 分钟随机提醒", color = palette.secondaryText, fontSize = 12.sp)
+                            }
+                            Switch(checked = microRestEnabled, onCheckedChange = { onToggleMicroRest() },
+                                colors = SwitchDefaults.colors(checkedTrackColor = palette.ring,
+                                    checkedThumbColor = palette.actionText, uncheckedTrackColor = palette.track,
+                                    uncheckedThumbColor = palette.secondaryText, uncheckedBorderColor = palette.controlBorder))
+                        }
+                        HorizontalDivider(color = palette.controlBorder.copy(alpha = 0.45f))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            listOf(MicroRestCue.Start to "休息开始", MicroRestCue.End to "休息结束",
+                                MicroRestCue.SessionFinished to "计时结束").forEach { (cue, label) ->
+                                TextButton(onClick = { onPreviewMicroRestChime(cue) }, modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp),
+                                    colors = ButtonDefaults.textButtonColors(contentColor = palette.secondaryText)) {
+                                    Text(label, fontSize = 12.sp, maxLines = 1)
+                                }
+                            }
+                        }
+                        if (audioPreviewFailed) Text("提示音播放失败，请重试", color = palette.secondaryText, fontSize = 12.sp)
+                    }
+                }
+            }
         }
     }
 }
@@ -469,29 +457,28 @@ private data class PomodoroPalette(
 
 private fun pomodoroPalette(skin: PomodoroSkin): PomodoroPalette = when (skin) {
     PomodoroSkin.Light -> PomodoroPalette(
-        background = listOf(Color(0xFFF7F8F9), Color(0xFFEEF2F4), Color(0xFFF5F6F7)),
-        primaryText = Color(0xFF2B3238),
-        secondaryText = Color(0xFF71808A),
-        ring = Color(0xFF7E98A8),
-        track = Color(0xFFDDE5E9),
-        timerSurface = Color.White.copy(alpha = 0.68f),
-        action = Color(0xFF394650),
-        actionText = Color.White,
-        controlBorder = Color(0xFFAAB7BF),
+        background = listOf(SelfPrefacePalette.background, SelfPrefacePalette.sageLight, SelfPrefacePalette.paper),
+        primaryText = SelfPrefacePalette.ink,
+        secondaryText = SelfPrefacePalette.sageDeep,
+        ring = SelfPrefacePalette.sage,
+        track = SelfPrefacePalette.outline,
+        timerSurface = SelfPrefacePalette.paperBright,
+        action = SelfPrefacePalette.sageDeep,
+        actionText = SelfPrefacePalette.paperBright,
+        controlBorder = SelfPrefacePalette.sage,
     )
     PomodoroSkin.Dark -> PomodoroPalette(
-        background = listOf(Color(0xFF10151D), Color(0xFF17202B), Color(0xFF0D131B)),
-        primaryText = Color(0xFFF0F4F7),
-        secondaryText = Color(0xFFA9B7C3),
-        ring = Color(0xFF8EAABD),
-        track = Color(0xFF2D3A46),
-        timerSurface = Color(0xFF1D2834).copy(alpha = 0.82f),
-        action = Color(0xFFD6E0E7),
-        actionText = Color(0xFF26313A),
-        controlBorder = Color(0xFF566675),
+        background = listOf(Color(0xFF182B28), Color(0xFF223832), Color(0xFF182925)),
+        primaryText = Color(0xFFF2F5EC),
+        secondaryText = Color(0xFFB5C9BD),
+        ring = Color(0xFF98B8A5),
+        track = Color(0xFF3B544B),
+        timerSurface = Color(0xFF293D36),
+        action = Color(0xFFB8D0BE),
+        actionText = Color(0xFF243C34),
+        controlBorder = Color(0xFF6C8B7C),
     )
 }
-
 
 /** Self-preface study journal: actual timer intervals, not scheduled study plans. */
 @OptIn(ExperimentalMaterial3Api::class)
