@@ -186,6 +186,39 @@ class CharacterRecordArchitectureTest {
         assertFalse(CharacterRuntime.personalityRuntimeContext(role).contains("不同的表达方式"))
     }
 
+    @Test fun heartHistoryIgnoresActionOnlyCardsAndDoesNotSpendItsLimitOnThem() {
+        val voice = CompanionPresenceState(role, innerThought = "她终于醒了，想先逗她两句。",
+            updatedAt = now, provenanceId = "voice-source")
+        val newerStatus = (1..100).map { index ->
+            CompanionPresenceState(role, statusText = "在数字世界活动 $index",
+                updatedAt = now.plusSeconds(index.toLong()))
+        }
+        val decisions = (1..100).map { index ->
+            CharacterRecordProjection.DecisionMoment("action-$index", now.plusSeconds(index.toLong()),
+                "发送消息", "", "", "different-source-$index")
+        }
+        val rows = CharacterStateHistory.entries(role, listOf(voice) + newerStatus,
+            now.plusSeconds(101), JSONObject(), decisions, maxEntries = 1, heartVoiceOnly = true)
+        assertEquals(1, rows.size)
+        assertEquals(voice.innerThought, CharacterStateHistory.display(rows.single()).voice)
+        assertTrue(rows.single().decisions.isEmpty())
+        assertTrue(CharacterStateHistory.entries(role, newerStatus, now.plusSeconds(101),
+            JSONObject(), decisions, heartVoiceOnly = true).isEmpty())
+    }
+
+    @Test fun heartHistoryKeepsTwoDistinctVoicesWithinTheSameMinute() {
+        val first = CompanionPresenceState(role, innerThought = "她刚刚醒来，想问问她昨晚睡得怎样。",
+            updatedAt = now)
+        val second = CompanionPresenceState(role, innerThought = "早餐还没吃，先去给自己找点东西。",
+            updatedAt = now.plusSeconds(10))
+        val action = CharacterRecordProjection.DecisionMoment("receipt", now.plusSeconds(3),
+            "发送消息", "", "", "unrelated-receipt")
+        val rows = CharacterStateHistory.entries(role, listOf(first, second),
+            now.plusSeconds(30), JSONObject(), listOf(action), heartVoiceOnly = true)
+        assertEquals(listOf(second.innerThought, first.innerThought),
+            rows.map { CharacterStateHistory.display(it).voice })
+    }
+
     @Test fun recentHeartHistoryIsBoundedWithoutDeletingOldMoments() {
         val old = CompanionPresenceState(role, innerThought = "很久前的心声", mood = "平静",
             updatedAt = now.minusSeconds(8L * 24 * 3600))
