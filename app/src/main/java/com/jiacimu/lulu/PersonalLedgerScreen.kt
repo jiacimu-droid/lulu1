@@ -4,6 +4,12 @@ import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.style.TextOverflow
+import com.jiacimu.lulu.design.LuluAlertDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -101,7 +107,7 @@ internal fun PersonalLedgerScreen(onBack: () -> Unit) {
             } }.onSuccess { message = "CSV 已导出" }.onFailure { message = "导出失败" }
         }
     }
-    Scaffold(topBar = { TopAppBar(title = { Text("小账本") }, navigationIcon = {
+    Scaffold(containerColor = MaterialTheme.colorScheme.surface, topBar = { TopAppBar(title = { Text("小账本") }, navigationIcon = {
         IconButton(onClick = onBack, enabled = !busy) { Icon(Icons.Outlined.ArrowBack, "返回") }
     }, actions = { TextButton(enabled = data != null && !busy, onClick = { export.launch("小账本.csv") }) { Text("导出") } }) },
         floatingActionButton = { if (data != null) ExtendedFloatingActionButton(onClick = {
@@ -134,8 +140,8 @@ internal fun PersonalLedgerScreen(onBack: () -> Unit) {
                     when (tab) {
                         0 -> {
                             item { LedgerPanel {
-                                Text("本月结余", style = MaterialTheme.typography.labelLarge)
-                                Text(ledgerMoney(totals.net), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                                Text("本月结余", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(ledgerMoney(totals.net), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.SemiBold)
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Column { Text("收入"); Text(ledgerMoney(totals.income), color = ledgerColors[0]) }
                                     Column { Text("支出"); Text(ledgerMoney(totals.expense), color = MaterialTheme.colorScheme.error) }
@@ -183,10 +189,13 @@ internal fun PersonalLedgerScreen(onBack: () -> Unit) {
                             item { LedgerPanel {
                                 val total = plans.sumOf { it.cents }
                                 Text(if (allocation) "收入分配" else "分类预算", style = MaterialTheme.typography.titleLarge)
-                                Text(if (allocation) "本月收入 " + ledgerMoney(totals.income) + " · 未分配 " + ledgerMoney(totals.income-total)
-                                    else "预算合计 " + ledgerMoney(total) + " · 本月总支出 " + ledgerMoney(totals.expense))
+                                Text(if (allocation) "待分配" else "预算合计", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(ledgerMoney(if (allocation) totals.income-total else total), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.SemiBold)
+                                Text(if (allocation) "收入 " + ledgerMoney(totals.income) + " · 已分配 " + ledgerMoney(total)
+                                    else "本月总支出 " + ledgerMoney(totals.expense), style = MaterialTheme.typography.bodySmall)
+                                LedgerBar(if (allocation) total else totals.expense, if (allocation) totals.income else total, ledgerColors[0])
                                 if (allocation && total > totals.income) Text("分配超过收入", color = MaterialTheme.colorScheme.error)
-                                TextButton(enabled = !busy, onClick = { plan = LedgerPlan(month, "", 0, allocation) }) { Text(if (allocation) "＋ 新增分配" else "＋ 新增预算") }
+                                Button(enabled = !busy, onClick = { message = ""; plan = LedgerPlan(month, "", 0, allocation) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) { Text(if (allocation) "＋ 新增分配" else "＋ 新增预算") }
                             } }
                             items(plans, key = { it.name }) { entry ->
                                 val spent = expenses.firstOrNull { it.first == entry.name }?.second ?: 0
@@ -219,13 +228,13 @@ internal fun PersonalLedgerScreen(onBack: () -> Unit) {
                         }
                     }
                 }
-                editing?.let { entry -> LedgerEntryDialog(entry, busy, { editing = null }) { save(snapshot.upsert(it)) } }
-                plan?.let { entry -> LedgerPlanDialog(entry, busy, { plan = null }) { save(snapshot.upsert(it, entry)) } }
-                deleting?.let { entry -> AlertDialog(onDismissRequest = { if (!busy) deleting = null }, title = { Text("删除这笔账单？") },
+                editing?.let { entry -> LedgerEntryDialog(entry, snapshot.balances().map { it.first }, busy, message, { editing = null }) { save(snapshot.upsert(it)) } }
+                plan?.let { entry -> LedgerPlanDialog(entry, totals.income - snapshot.plans.filter { it.month == month && it.allocation && it != entry }.sumOf { it.cents }, busy, message, { plan = null }) { save(snapshot.upsert(it, entry)) } }
+                deleting?.let { entry -> LuluAlertDialog(onDismissRequest = { if (!busy) deleting = null }, title = { Text("删除这笔账单？") },
                     text = { Text(entry.category + " " + ledgerMoney(entry.cents)) },
                     confirmButton = { TextButton(enabled = !busy, onClick = { save(snapshot.copy(entries = snapshot.entries.filterNot { it.id == entry.id })) }) { Text("删除") } },
                     dismissButton = { TextButton(enabled = !busy, onClick = { deleting = null }) { Text("取消") } }) }
-                deletingPlan?.let { entry -> AlertDialog(onDismissRequest = { if (!busy) deletingPlan = null }, title = { Text("删除此计划？") },
+                deletingPlan?.let { entry -> LuluAlertDialog(onDismissRequest = { if (!busy) deletingPlan = null }, title = { Text("删除此计划？") },
                     text = { Text(entry.name + " " + ledgerMoney(entry.cents)) },
                     confirmButton = { TextButton(enabled = !busy, onClick = { save(snapshot.copy(plans = snapshot.plans - entry)) }) { Text("删除") } },
                     dismissButton = { TextButton(enabled = !busy, onClick = { deletingPlan = null }) { Text("取消") } }) }
@@ -236,7 +245,7 @@ internal fun PersonalLedgerScreen(onBack: () -> Unit) {
 
 @Composable
 private fun LedgerPanel(content: @Composable ColumnScope.() -> Unit) {
-    OutlinedCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+    OutlinedCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
     }
 }
@@ -270,7 +279,62 @@ private fun LedgerBreakdown(rows: List<Pair<String, Long>>) {
     }
 }
 @Composable
-private fun LedgerEntryDialog(entry: LedgerEntry, busy: Boolean, close: () -> Unit, submit: (LedgerEntry) -> Unit) {
+private fun LedgerField(
+    label: String, value: String, change: (String) -> Unit, placeholder: String = "",
+    enabled: Boolean = true, error: Boolean = false, singleLine: Boolean = true,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedTextField(value = value, onValueChange = change, modifier = Modifier.fillMaxWidth(),
+            enabled = enabled, singleLine = singleLine, isError = error,
+            placeholder = { Text(placeholder, style = MaterialTheme.typography.bodyMedium) },
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                focusedContainerColor = MaterialTheme.colorScheme.surface))
+    }
+}
+
+@Composable
+private fun LedgerAmountField(amount: String, change: (String) -> Unit, busy: Boolean) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("金额（人民币）", style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextField(value = amount, onValueChange = change, modifier = Modifier.fillMaxWidth(),
+            enabled = !busy, singleLine = true, shape = RoundedCornerShape(16.dp),
+            textStyle = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
+            prefix = { Text("¥ ", style = MaterialTheme.typography.headlineMedium) },
+            placeholder = { Text("0.00", style = MaterialTheme.typography.headlineMedium) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            isError = amount.isNotBlank() && ledgerCents(amount) == null,
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .45f),
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .45f),
+                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent))
+        if (amount.isNotBlank() && ledgerCents(amount) == null) {
+            Text("请输入大于 0 且最多两位小数的金额", color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun LedgerChoices(values: List<String>, selected: String, busy: Boolean, choose: (String) -> Unit) {
+    if (values.isEmpty()) return
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        values.distinct().forEach { name ->
+            FilterChip(selected = selected == name, onClick = { choose(name) }, enabled = !busy,
+                label = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) })
+        }
+    }
+}
+
+@Composable
+private fun LedgerEntryDialog(entry: LedgerEntry, accounts: List<String>, busy: Boolean, message: String,
+                              close: () -> Unit, submit: (LedgerEntry) -> Unit) {
     var kind by remember(entry.id) { mutableStateOf(entry.kind) }
     var amount by remember(entry.id) { mutableStateOf(if (entry.cents == 0L) "" else java.math.BigDecimal.valueOf(entry.cents,2).toPlainString()) }
     var date by remember(entry.id) { mutableStateOf(entry.date.toString()) }
@@ -283,43 +347,88 @@ private fun LedgerEntryDialog(entry: LedgerEntry, busy: Boolean, close: () -> Un
     val valid = cents != null && day != null && account.isNotBlank() &&
         (kind == LedgerKind.Transfer && target.isNotBlank() && target.trim() != account.trim() ||
             kind != LedgerKind.Transfer && (kind == LedgerKind.Opening || category.isNotBlank()))
-    AlertDialog(onDismissRequest = { if (!busy) close() }, title = { Text(if (entry.cents == 0L) "记一笔" else "编辑账单") },
-        text = { LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            item { Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf(LedgerKind.Expense, LedgerKind.Income).forEach { k -> FilterChip(kind == k, { kind = k; category = if (k == LedgerKind.Expense) "餐饮" else "工资" }, { Text(k.label) }) }
-            } }
-            item { Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf(LedgerKind.Transfer, LedgerKind.Opening).forEach { k -> FilterChip(kind == k, { kind = k }, { Text(k.label) }) }
-            } }
-            item { OutlinedTextField(amount, { amount = it }, label = { Text("金额（元）") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), isError = amount.isNotBlank() && cents == null) }
-            item { OutlinedTextField(date, { date = it }, label = { Text("日期 YYYY-MM-DD") }, singleLine = true, isError = day == null) }
-            if (kind == LedgerKind.Income || kind == LedgerKind.Expense) {
-                val categories = if (kind == LedgerKind.Expense) listOf("餐饮","交通","购物","学习","住房","娱乐","订阅","医疗","其他") else listOf("工资","生活费","兼职","奖金","礼金","其他")
-                item { OutlinedTextField(category, { category = it }, label = { Text("分类（可自定义）") }, singleLine = true) }
-                items(categories.chunked(3)) { row -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    row.forEach { name -> FilterChip(category == name, { category = name }, { Text(name) }) }
-                } }
+    val accountOptions = (accounts + listOf("微信", "支付宝", "银行卡", "现金")).distinct()
+    LuluAlertDialog(onDismissRequest = { if (!busy) close() }, title = {
+        Text(if (entry.cents != 0L) "编辑账单" else if (kind == LedgerKind.Transfer) "账户转账" else "记一笔",
+            fontWeight = FontWeight.SemiBold)
+    }, text = {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LedgerChoices(LedgerKind.entries.map { it.label }, kind.label, busy) { label ->
+                val k = LedgerKind.entries.first { it.label == label }
+                if (kind != k) {
+                    kind = k
+                    if (k == LedgerKind.Expense) category = "餐饮"
+                    if (k == LedgerKind.Income) category = "工资"
+                }
             }
-            item { OutlinedTextField(account, { account = it }, label = { Text(if (kind == LedgerKind.Transfer) "转出账户" else "账户（如微信、现金）") }, singleLine = true) }
-            if (kind == LedgerKind.Transfer) item { OutlinedTextField(target, { target = it }, label = { Text("转入账户") }, singleLine = true) }
-            item { OutlinedTextField(note, { note = it }, label = { Text("备注") }) }
-        } }, confirmButton = { TextButton(enabled = valid && !busy, onClick = {
-            submit(entry.copy(kind = kind, cents = cents ?: return@TextButton, date = day ?: return@TextButton,
+            LedgerAmountField(amount, { amount = it }, busy)
+            if (kind == LedgerKind.Transfer) {
+                LedgerPanel {
+                    LedgerField("转出账户", account, { account = it }, "选择或输入账户", !busy)
+                    LedgerChoices(accountOptions, account, busy) { account = it }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                        Text("↓", color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.titleLarge)
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    LedgerField("转入账户", target, { target = it }, "选择或输入账户", !busy,
+                        error = target.isNotBlank() && target.trim() == account.trim())
+                    LedgerChoices(accountOptions.filter { it != account.trim() }, target, busy) { target = it }
+                }
+                Text("仅记录账户之间的资金移动，不计入收入或支出。",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                if (kind == LedgerKind.Income || kind == LedgerKind.Expense) {
+                    val categories = if (kind == LedgerKind.Expense) listOf("餐饮","交通","购物","学习","住房","娱乐","订阅","医疗","其他")
+                        else listOf("工资","生活费","兼职","奖金","礼金","其他")
+                    LedgerField("分类", category, { category = it }, "选择或自定义", !busy)
+                    categories.chunked(5).forEach { row -> LedgerChoices(row, category, busy) { category = it } }
+                }
+                LedgerField("账户", account, { account = it }, "选择或输入账户", !busy)
+                LedgerChoices(accountOptions, account, busy) { account = it }
+            }
+            LedgerField("日期", date, { date = it }, "YYYY-MM-DD", !busy, error = day == null)
+            LedgerField("备注（选填）", note, { note = it }, "写点什么", !busy, singleLine = false)
+            if (message == "保存失败，请重试。") Text(message, color = MaterialTheme.colorScheme.error)
+        }
+    }, confirmButton = {
+        Button(enabled = valid && !busy, shape = RoundedCornerShape(12.dp), onClick = {
+            submit(entry.copy(kind = kind, cents = cents ?: return@Button, date = day ?: return@Button,
                 category = if (kind == LedgerKind.Transfer || kind == LedgerKind.Opening) kind.label else category.trim(),
                 account = account.trim(), target = if (kind == LedgerKind.Transfer) target.trim() else "", note = note.trim()))
-        }) { Text(if (busy) "保存中" else "保存") } },
-        dismissButton = { TextButton(enabled = !busy, onClick = close) { Text("取消") } })
+        }) { Text(if (busy) "保存中" else if (kind == LedgerKind.Transfer) "记录转账" else "保存账单") }
+    }, dismissButton = { TextButton(enabled = !busy, onClick = close) { Text("取消") } })
 }
+
 @Composable
-private fun LedgerPlanDialog(entry: LedgerPlan, busy: Boolean, close: () -> Unit, submit: (LedgerPlan) -> Unit) {
+private fun LedgerPlanDialog(entry: LedgerPlan, available: Long, busy: Boolean, message: String,
+                             close: () -> Unit, submit: (LedgerPlan) -> Unit) {
     var name by remember(entry) { mutableStateOf(entry.name) }
     var amount by remember(entry) { mutableStateOf(if (entry.cents == 0L) "" else java.math.BigDecimal.valueOf(entry.cents,2).toPlainString()) }
     val cents = ledgerCents(amount)
-    AlertDialog(onDismissRequest = { if (!busy) close() }, title = { Text(if (entry.allocation) "收入分配" else "分类预算") },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(name, { name = it }, label = { Text(if (entry.allocation) "用途（如储蓄、生活费）" else "分类（与支出分类同名）") }, singleLine = true)
-            OutlinedTextField(amount, { amount = it }, label = { Text("金额（元）") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-        } }, confirmButton = { TextButton(enabled = name.isNotBlank() && cents != null && !busy, onClick = {
-            submit(entry.copy(name = name.trim(), cents = cents ?: return@TextButton))
-        }) { Text("保存") } }, dismissButton = { TextButton(enabled = !busy, onClick = close) { Text("取消") } })
+    LuluAlertDialog(onDismissRequest = { if (!busy) close() }, title = {
+        Text(if (entry.allocation) "收入分配" else "分类预算", fontWeight = FontWeight.SemiBold)
+    }, text = {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (entry.allocation) {
+                Text("可分配 " + ledgerMoney(available), style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            LedgerAmountField(amount, { amount = it }, busy)
+            LedgerField(if (entry.allocation) "用途" else "支出分类", name, { name = it }, "选择或自定义", !busy)
+            LedgerChoices(if (entry.allocation) listOf("储蓄", "生活费", "学习", "娱乐", "备用金")
+                else listOf("餐饮", "交通", "购物", "学习", "订阅"), name, busy) { name = it }
+            if (entry.allocation && cents != null && cents > available) {
+                Text("本次分配超过可分配收入", color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall)
+            }
+            if (message == "保存失败，请重试。") Text(message, color = MaterialTheme.colorScheme.error)
+        }
+    }, confirmButton = {
+        Button(enabled = name.isNotBlank() && cents != null && !busy, shape = RoundedCornerShape(12.dp), onClick = {
+            submit(entry.copy(name = name.trim(), cents = cents ?: return@Button))
+        }) { Text(if (busy) "保存中" else if (entry.allocation) "保存分配" else "保存预算") }
+    }, dismissButton = { TextButton(enabled = !busy, onClick = close) { Text("取消") } })
 }
