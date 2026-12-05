@@ -39115,8 +39115,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CustomCharacterDeletion.kt",
-      "lines": 41,
-      "sha256": "5b87c1799e4840f17eeb43dbc0bc3ace9f093370b6df474049c9fc978bce5ec1",
+      "lines": 46,
+      "sha256": "16a113c5a5e1dbcba4567e1558a91b1e280ba9bcf1e93e98022a366cab7154a6",
       "symbols": [
         {
           "name": "CustomCharacterDeletion",
