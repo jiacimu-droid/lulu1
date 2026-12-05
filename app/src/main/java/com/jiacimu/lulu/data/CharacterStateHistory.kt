@@ -27,15 +27,13 @@ internal object CharacterStateHistory {
     fun recentEntries(characterId: String, history: List<CompanionPresenceState>, cutoff: Instant): List<CharacterStateHistoryRow> =
         entries(characterId, history, cutoff,
             mind = CharacterInnerLifeStore.historySnapshot(characterId, RECENT_FIELD_LIMIT),
-            maxEntries = RECENT_LIMIT, oldestAt = cutoff.minusSeconds(7L * 24 * 60 * 60),
-            heartVoiceOnly = true)
+            maxEntries = RECENT_LIMIT, oldestAt = cutoff.minusSeconds(7L * 24 * 60 * 60))
 
     fun entries(characterId: String, history: List<CompanionPresenceState>, cutoff: Instant,
         mind: JSONObject = CharacterInnerLifeStore.historySnapshot(characterId, 200),
         decisions: List<CharacterRecordProjection.DecisionMoment> = CharacterRecordProjection.decisions(characterId, cutoff),
         maxEntries: Int = Int.MAX_VALUE,
         oldestAt: Instant = Instant.MIN,
-        heartVoiceOnly: Boolean = false,
     ): List<CharacterStateHistoryRow> {
         fun inWindow(at: Instant) = !at.isAfter(cutoff) && !at.isBefore(oldestAt)
         // The "此刻" panel is a recent preview, not the source of truth.
@@ -43,7 +41,6 @@ internal object CharacterStateHistory {
         // than building hundreds of cards and throwing them away afterward.
         val visibleHistory = if (maxEntries == Int.MAX_VALUE) history else history
             .asSequence().filter { inWindow(it.updatedAt) }
-            .filter { !heartVoiceOnly || (it.showInHistory && it.innerThought.isNotBlank()) }
             .sortedByDescending { it.updatedAt }
             .take(maxEntries.coerceAtLeast(1) * 3).toList()
         val visibleDecisions = if (maxEntries == Int.MAX_VALUE) decisions else decisions
@@ -70,9 +67,15 @@ internal object CharacterStateHistory {
         val consumed = mutableSetOf<String>()
         PresenceHistoryPresentation.entries(visibleHistory.filter { inWindow(it.updatedAt) }).forEach { entry ->
             val moment = entry.state
-            val linked = visibleDecisions.filter { it.id !in consumed && (it.at == moment.updatedAt ||
-                (moment.provenanceId.isNotBlank() && it.evidenceId == moment.provenanceId &&
-                    kotlin.math.abs(java.time.Duration.between(it.at, moment.updatedAt).toMillis()) <= 2_000)) }
+            val linked = visibleDecisions.filter { decision ->
+                decision.id !in consumed && when {
+                    moment.historyTurnId.isNotBlank() && decision.historyTurnId.isNotBlank() ->
+                        moment.historyTurnId == decision.historyTurnId
+                    else -> decision.at == moment.updatedAt ||
+                        (moment.provenanceId.isNotBlank() && decision.evidenceId == moment.provenanceId &&
+                            kotlin.math.abs(java.time.Duration.between(decision.at, moment.updatedAt).toMillis()) <= 2_000)
+                }
+            }
             consumed += linked.map { it.id }
             val detail = listOfNotNull(
                 moment.innerThought.takeIf(String::isNotBlank),
@@ -202,14 +205,6 @@ internal object CharacterStateHistory {
         }
         val visible = compactRepeatedMoments(rows.distinctBy { it.key })
             .sortedWith(compareByDescending<CharacterStateHistoryRow> { it.at }.thenBy { it.key })
-        if (heartVoiceOnly) {
-            // The heart-voice tab is not an action log. A decision, mood,
-            // concern or status alone must not consume a visible history slot.
-            // Use only explicitly authored private narration, never inferred prose.
-            return suppressRepeatedNarration(visible.filter {
-                it.moment?.innerThought?.isNotBlank() == true || it.authoredVoice.isNotBlank()
-            }).filter { display(it).voice.isNotBlank() }.take(maxEntries.coerceAtLeast(0))
-        }
         return suppressRepeatedNarration(visible.take(maxEntries.coerceAtLeast(0)))
     }
 
@@ -255,6 +250,8 @@ internal object CharacterStateHistory {
     internal fun compactRepeatedMoments(input: List<CharacterStateHistoryRow>): List<CharacterStateHistoryRow> {
         val output = mutableListOf<CharacterStateHistoryRow>()
         fun voiceOf(row: CharacterStateHistoryRow): String = sourceVoice(row)
+        fun turnOf(row: CharacterStateHistoryRow): String = row.moment?.historyTurnId.orEmpty()
+            .ifBlank { row.decisions.map { it.historyTurnId }.filter(String::isNotBlank).distinct().singleOrNull().orEmpty() }
         fun equivalent(a: String, b: String) =
             a.isNotBlank() && b.isNotBlank() && CharacterHeartVoicePolicy.sameMeaning(a, b)
         fun supportingDeletion(row: CharacterStateHistoryRow): Pair<String, String>? =
@@ -268,6 +265,10 @@ internal object CharacterStateHistory {
         // JSON record. Build ONE read-only card from its projections.
         for (row in input.sortedBy { it.at }) {
             val same = output.indexOfLast { old ->
+                val oldTurn = turnOf(old)
+                val newTurn = turnOf(row)
+                if (oldTurn.isNotBlank() && newTurn.isNotBlank())
+                    return@indexOfLast oldTurn == newTurn
                 val elapsedMs = kotlin.math.abs(java.time.Duration.between(old.at, row.at).toMillis())
                 val nearby = elapsedMs <= 120_000
                 // A later independent decision can reference the SAME old
