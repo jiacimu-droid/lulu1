@@ -25,7 +25,7 @@ object ChatGenerationActivity {
         // UI-only age of this real request/decision lease; not a response deadline.
         val startedAtMillis: Long = System.currentTimeMillis(),
         val phaseLabel: String = "本地资料准备",
-        val phaseStartedAt: Long = android.os.SystemClock.elapsedRealtime(),
+        val phaseStartedAt: Long = System.nanoTime() / 1_000_000L,
         val handedOff: Boolean = false,
         val phaseRevision: Long = 0L,
     )
@@ -46,7 +46,7 @@ object ChatGenerationActivity {
         mutable.update { current ->
             val old = current[id] ?: return@update current
             current + (id to old.copy(awaitingModel = true, phaseLabel = label,
-                phaseStartedAt = android.os.SystemClock.elapsedRealtime(),
+                phaseStartedAt = System.nanoTime() / 1_000_000L,
                 handedOff = handedOff, phaseRevision = old.phaseRevision + 1))
         }
     }
@@ -56,7 +56,7 @@ object ChatGenerationActivity {
             while (true) {
                 delay(5_000L)
                 val a = mutable.value[id] ?: break
-                val now = android.os.SystemClock.elapsedRealtime()
+                val now = System.nanoTime() / 1_000_000L
                 if (!stalled(a, now) || a.phaseRevision == reportedRevision) continue
                 reportedRevision = a.phaseRevision
                 val stage = a.phaseLabel
@@ -97,7 +97,7 @@ object ChatGenerationActivity {
     fun markModelCompleted(id: String) {
         mutable.update { current ->
             current[id]?.let { current + (id to it.copy(awaitingModel = false, phaseLabel = "处理动作与保存结果",
-                phaseStartedAt = android.os.SystemClock.elapsedRealtime(), phaseRevision = it.phaseRevision + 1)) } ?: current
+                phaseStartedAt = System.nanoTime() / 1_000_000L, phaseRevision = it.phaseRevision + 1)) } ?: current
         }
     }
     fun end(id: String) {
