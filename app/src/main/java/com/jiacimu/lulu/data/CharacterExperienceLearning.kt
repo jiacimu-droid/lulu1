@@ -534,12 +534,18 @@ internal object CharacterExperienceLearning {
             .put("applications", JSONArray()).put("challenges", JSONArray())
     }
 
-    fun dependenciesValid(characterId: String, item: JSONObject): Boolean {
+    fun dependenciesValid(
+        characterId: String, item: JSONObject,
+        readEvents: (Collection<String>) -> List<SharedTimelineEvent> = { ids ->
+            SharedExperienceTimeline.withoutRecalledGroupSpeech(
+                SharedExperienceTimeline.eventsByIds(characterId, ids),
+            )
+        },
+    ): Boolean {
         val refs = item.optJSONObject("evidenceRevisions") ?: return false
         val ids = refs.keys().asSequence().toList()
         if (ids.isEmpty()) return false
-        val live = SharedExperienceTimeline.withoutRecalledGroupSpeech(
-            SharedExperienceTimeline.eventsByIds(characterId, ids))
+        val live = readEvents(ids)
         return live.size == ids.size && live.all { it.revision == refs.optLong(it.id, -1L) }
     }
 }

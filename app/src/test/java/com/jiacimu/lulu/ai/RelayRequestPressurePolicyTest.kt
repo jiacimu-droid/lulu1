@@ -38,6 +38,28 @@ class RelayRequestPressurePolicyTest {
         assertFalse(RelayRequestPressurePolicy.shouldCompactBeforeSend("电话回复", target + 1, true))
     }
 
+    @Test fun autonomousTurnPrecompactsOnKnownLocalBridgeWithoutPretendingThereWasChat() {
+        val policy = RelayRequestPressurePolicy
+        val autonomous = "后台主动感知"
+        val local = policy.isLocalAcp("http://127.0.0.1:8765/v1", "gemini-4-hydrogen")
+        val target = policy.LOCAL_ACP_LIVE_TEXT_TARGET_BYTES
+        val eligible = policy.compactBackgroundBridge(autonomous, local, fullActor = true)
+        assertTrue(eligible)
+        assertFalse(policy.shouldCompactBeforeSend(autonomous, target, eligible))
+        assertTrue(policy.shouldCompactBeforeSend(autonomous, target + 1, eligible))
+        assertFalse(policy.compactBackgroundBridge(autonomous, localAcp = false, fullActor = true))
+        assertFalse(policy.compactBackgroundBridge(autonomous, local, fullActor = false))
+        assertFalse(policy.compactBackgroundBridge("电话回复", local, fullActor = true))
+        assertTrue(policy.isLocalPromptLimit("local_acp_prompt_too_large"))
+        assertFalse(policy.isLocalPromptLimit("context_length_exceeded"))
+        assertFalse(policy.isLocalPromptLimit(""))
+        val active = "保留本人此刻的挂心与目标\n".repeat(650)
+        val sections = listOf("成长与持续动机" to active, MemoryWorkingSet.SUMMARY to "旧事\n".repeat(24_000))
+        val result = policy.compactForLocalAcp(sections, 50_000, 100_000, preserveActiveLife = true).toMap()
+        assertEquals(active, result["成长与持续动机"])
+        assertTrue(result.getValue(MemoryWorkingSet.SUMMARY).length < sections.last().second.length)
+    }
+
     @Test fun oversizedLiveContextCanFitWithoutChangingDialogueOrCurrentEvidence() {
         val policy = RelayRequestPressurePolicy
         val observed = "【真实感知到的互动与世界事件｜按先后一起理解，不只盯着聊天】\n" +

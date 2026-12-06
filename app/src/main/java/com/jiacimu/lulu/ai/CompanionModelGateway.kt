@@ -741,6 +741,9 @@ class CompanionModelGateway(
                 dialogueRequest && contextMode == CompanionContextMode.Full && source == "后台主动感知",
                 receiptContinuation,
             )
+            val compactBackgroundBridge = RelayRequestPressurePolicy.compactBackgroundBridge(
+                source, localAcp, contextMode == CompanionContextMode.Full,
+            )
             val bridgeRequestKind = if (localAcp && source == "后台主动感知") {
                 if (dialogueRequest) "chat" else "decision"
             } else null
@@ -1329,7 +1332,7 @@ class CompanionModelGateway(
             // for a model turn. The general relay still uses it only on confirmed 503.
             val reducedHistory by lazy(LazyThreadSafetyMode.NONE) {
                 val reducedSceneFacts = when {
-                    compactLiveBridge -> RelayRequestPressurePolicy.compactLiveSceneFacts(sceneFacts)
+                    compactBackgroundBridge -> RelayRequestPressurePolicy.compactLiveSceneFacts(sceneFacts)
                     fullContext -> RelayRequestPressurePolicy.compactActorSceneFacts(sceneFacts, phoneTurnFacts)
                     else -> ""
                 }
@@ -1348,9 +1351,11 @@ class CompanionModelGateway(
                         RelayRequestPressurePolicy.compactPhoneForLocalAcp(systemOnlySections, otherBytes) {
                             "本次任务：${localAcpPhoneInstruction()}$momentProtocol"
                         }
-                    else if (compactLiveBridge)
+                    else if (compactBackgroundBridge)
                         RelayRequestPressurePolicy.compactForLocalAcp(
-                            systemOnlySections, otherBytes, RelayRequestPressurePolicy.LOCAL_ACP_LIVE_TEXT_TARGET_BYTES)
+                            systemOnlySections, otherBytes, RelayRequestPressurePolicy.LOCAL_ACP_LIVE_TEXT_TARGET_BYTES,
+                            preserveActiveLife = true,
+                        )
                     else RelayRequestPressurePolicy.compactForLocalAcp(systemOnlySections, otherBytes)
                 } else RelayRequestPressurePolicy.compactSectionPairs(systemOnlySections)
             }
@@ -1365,10 +1370,10 @@ class CompanionModelGateway(
             val reducedBytes by lazy(LazyThreadSafetyMode.NONE) {
                 (reducedTextBytes.toLong() + imageBytes).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
             }
-            val precompacted = RelayRequestPressurePolicy.shouldCompactBeforeSend(source, originalTextBytes, compactLiveBridge) &&
+            val precompacted = RelayRequestPressurePolicy.shouldCompactBeforeSend(source, originalTextBytes, compactBackgroundBridge) &&
                 reducedTextBytes < originalTextBytes
             var sentReduced = precompacted
-            failedRequestShape += ";preflightBytes=$originalBytes;precompact=$precompacted;localAcp=$localAcp;localAcpGuard=false"
+            failedRequestShape += ";preflightBytes=$originalBytes;precompact=$precompacted;localAcp=$localAcp;localAcpGuard=$compactBackgroundBridge"
             if (precompacted) failedRequestShape += ";sentTextUtf8Bytes=$reducedTextBytes"
             var sentRequestBodyBytes = 0L
             // Include payload preflight and admission checks in local preparation,
@@ -1441,7 +1446,7 @@ class CompanionModelGateway(
                         val measured = sentRequestBodyBytes.takeIf { it > 0L }
                             ?.let { "；本次实际发送约${it / 1024}KB" }.orEmpty()
                         throw ModelHttpException(413, error.message.orEmpty() +
-                            measured + "；含${imagesForThisTurn.size}张输入图片")
+                            measured + "；含${imagesForThisTurn.size}张输入图片", error.providerCode)
                     }
                     if (sentReduced || !RelayRequestPressurePolicy.canRecover(source) ||
                         !RelayRequestPressurePolicy.isMemoryGuard(error.status, error.message.orEmpty()))
@@ -2170,9 +2175,20 @@ class CompanionModelGateway(
     private fun modelHttpException(status: Int, raw: String): ModelHttpException {
         // Some relays return an entire nginx HTML document for 413. It is not
         // a model reply or a useful diagnostic to display raw in the app.
-        if (status == 413) return ModelHttpException(status,
-            "模型请求失败（413）：中转服务拒收过大的请求体，可能是图像数据或上下文过多；" +
-                "阅读原始记录未删除。请检查本次请求的实际发送字节数与中转限制。")
+        if (status == 413) {
+            val bridgeError = runCatching { JSONObject(raw).optJSONObject("error") }.getOrNull()
+            val code = bridgeError?.optString("code").orEmpty()
+            if (RelayRequestPressurePolicy.isLocalPromptLimit(code)) {
+                val message = bridgeError?.optString("message").orEmpty()
+                val limit = Regex("""Local limit is (\d+) bytes""").find(message)?.groupValues?.get(1)
+                val size = Regex("""(?:turn|prompt) is (\d+) bytes""").find(message)?.groupValues?.get(1)
+                val details = if (limit != null && size != null) "（文本 ${size} 字节，本地上限 ${limit} 字节）" else ""
+                return ModelHttpException(status,
+                    "本地 CLI 桥接在生成前拒收了超出本地文本预算的请求$details；不是模型拒绝，原始记录未删除。", code)
+            }
+            return ModelHttpException(status,
+                "模型线路返回 413：请求体过大，拒收方未确认是桥接还是上游；原始记录未删除。")
+        }
         val providerError = runCatching { JSONObject(raw).optJSONObject("error") }.getOrNull()
         val message = providerError?.optString("message").orEmpty().ifBlank { raw.take(500) }
         // Preserve a machine-readable provider error code when available.
