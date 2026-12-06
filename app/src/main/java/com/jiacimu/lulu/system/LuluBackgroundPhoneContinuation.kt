@@ -575,6 +575,7 @@ internal object LuluBackgroundPhoneContinuation {
                     2. 已核实聚焦的普通编辑框（focusedEditorVerified=true）：{"action":"type","text":"完整目标文字"}。不附editorRef或inputX/inputY。
                     3. 没有可用编辑框控件但确有当前图片：type只附text、当前screenSnapshotId及从图片读取的inputX/inputY两个整数；不附editorRef。若先tap/tap_element点击输入框，必须使用点击后的最新回执，不能沿用点击前快照。
                     坐标点击tap/long_press用x/y、当前screenSnapshotId及真实target；tap_element用当前screenSnapshotId及elementRef；swipe必须给startX/startY/endX/endY四个0至1000整数，可选durationMs，独立屏真实容器可附scrollElementRef及最新编号。navigate用navigationLabels，可原样复用已核实的navigationPageKeys。send_chat_message用recipient/text/当前screenSnapshotId，可按真实需要附成对composerX/composerY；publish_comment用当前screenSnapshotId、editorRef、elementRef、contextText及text；open_wechat_moments_composer用当前screenSnapshotId及相机elementRef；publish_wechat_moment用当前screenSnapshotId及text。longPress、expectedText、sendToChat、sendLinkToChat、caption只在实际需要时填写。
+                    独立屏正在加载且你知道要等的真实页面文字时，可用{"action":"observe","expectedText":"准确的预期文字"}；本机会只读等待约3秒，匹配后立即返回新证据，不重发点击或提交。没匹配不代表刚才发送失败；看返回的新页面再决定，不循环等待同一条件。主屏不使用此等待功能。
                     收到invalid_action_arguments表示该动作未派发。按报错纠正本动作的字段；若快照已不新鲜则先observe并使用新回执。不要凭空猜编号，不要把参数错误误判成App不能输入。
                     若App首页无障碍控件树为空、但已有实际图片与screenSnapshotId，不要卡在寻找“搜索”控件编号：你可以根据图中放大镜的位置选tap打开，再按新画面找结果。微信或抖音进了准确会话后，若显示语音栏可先点键盘切换。focusedEditorVerified=true时可直接type；否则从当前图像选真实输入框，给type附inputX/inputY。发出前核对当前联系人、草稿及发送键；点过后看会话中新出现的己方消息。标题编号或专用发送核验失败时仍可依据实际画面操作。所有坐标都必须来自本次图像。
                     或 {"decision":"finish","reason":"任务为什么可以结束，未完成时要明确说明"}
