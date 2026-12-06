@@ -407,8 +407,9 @@ internal object LuluBackgroundPhoneSession {
     private suspend fun awaitStableUi(
         displayId: Int, packageName: String, beforeFingerprint: String,
         navigation: Boolean = false,
+        authorized: () -> Boolean,
     ): Boolean {
-        if (beforeFingerprint.isBlank()) return false
+        if (beforeFingerprint.isBlank() || !authorized()) return false
         return withContext(Dispatchers.Main) {
             fun fingerprint() = if (navigation)
                 LuluAccessibilityService.virtualNavigationFingerprint(displayId, packageName)
@@ -416,21 +417,22 @@ internal object LuluBackgroundPhoneSession {
             val start = android.os.SystemClock.uptimeMillis()
             var lastTree = beforeFingerprint
             var lastChangeAt = start
-            LuluMikaChangeWait.awaitStableChange(
-                now = android.os.SystemClock::uptimeMillis,
-                sleep = { kotlinx.coroutines.delay(it) },
-                frame = { null },
-                quietForMs = { android.os.SystemClock.uptimeMillis() - lastChangeAt },
-                treeChanged = {
-                    val observed = fingerprint()
-                    if (observed.isNotBlank() && observed != lastTree) {
-                        lastTree = observed
-                        lastChangeAt = android.os.SystemClock.uptimeMillis()
-                    }
-                    lastTree != beforeFingerprint
-                },
-                beforeFrame = null,
-            )
+            // Pinky-inspired local settle: sample BEFORE testing quietness.
+            // A newly changed tree must start a new quiet period.
+            // Missing trees are transitions, not proof of a stable page.
+            while (authorized()) {
+                val observed = fingerprint()
+                val now = android.os.SystemClock.uptimeMillis()
+                if (observed != lastTree) {
+                    lastTree = observed
+                    lastChangeAt = now
+                }
+                if (observed.isNotBlank() && observed != beforeFingerprint &&
+                    now - lastChangeAt >= LuluMikaChangeWait.QUIET_MS) break
+                if (now - start >= LuluMikaChangeWait.CAP_MS) break
+                kotlinx.coroutines.delay(LuluMikaChangeWait.POLL_MS)
+            }
+            if (!authorized()) return@withContext false
             // The wait may have seen a transient transition that subsequently
             // returned to the original page. Only the final owned UI counts.
             val finalWindow = LuluAccessibilityService.observeDisplay(displayId)
@@ -438,8 +440,33 @@ internal object LuluBackgroundPhoneSession {
                 finalWindow.packageName == packageName) {
                 fingerprint()
             } else ""
-            finalFingerprint.isNotBlank() && finalFingerprint != beforeFingerprint
+            authorized() && finalFingerprint.isNotBlank() && finalFingerprint != beforeFingerprint
         }
+    }
+
+    /**
+     * Read-only local wait, inspired by Pinky's wait-for condition. A role
+     * can observe with expectedText while an owned page is loading, without
+     * paying for another model round or replaying a gesture.
+     */
+    private suspend fun awaitOwnedVisibleText(
+        id: Int, packageName: String, expected: String, authorized: () -> Boolean,
+    ): Boolean {
+        if (expected.isBlank() || expected.length > 160) return false
+        val deadline = android.os.SystemClock.uptimeMillis() + 3_000L
+        while (authorized()) {
+            if (windowGate(id, packageName).optString("kind") != "target" ||
+                humanOnlyPage(id, packageName) != null) return false
+            val matches = withContext(Dispatchers.Main) {
+                val page = LuluAccessibilityService.observeDisplay(id)
+                page.connected && page.packageName == packageName && page.visibleText.contains(expected)
+            }
+            if (matches && authorized()) return true
+            val remaining = deadline - android.os.SystemClock.uptimeMillis()
+            if (remaining <= 0) return false
+            kotlinx.coroutines.delay(minOf(250L, remaining))
+        }
+        return false
     }
 
     /** The last Mika ScreenDiagnosis port scanned all page prose, which
@@ -2860,7 +2887,8 @@ internal object LuluBackgroundPhoneSession {
                         }.put("navigationBaseline", baseline)
                     },
                     changed = { outcome ->
-                        awaitStableUi(id, activeApp, outcome.optString("navigationBaseline"), navigation = true)
+                        awaitStableUi(id, activeApp, outcome.optString("navigationBaseline"), navigation = true,
+                            authorized = stillAuthorized)
                     },
                     pageKey = { withContext(Dispatchers.Main) {
                         LuluAccessibilityService.virtualNavigationPageKey(id, activeApp)
@@ -2874,13 +2902,17 @@ internal object LuluBackgroundPhoneSession {
             else if (applied?.optBoolean("accepted") == true &&
                 action in setOf("tap", "long_press", "tap_element", "swipe", "submit", "search", "back",
                     LuluWeChatMomentsPolicy.OPEN_COMPOSER, LuluWeChatMomentsPolicy.PUBLISH))
-                awaitStableUi(id, activeApp, beforeUiFingerprint) else false
+                awaitStableUi(id, activeApp, beforeUiFingerprint, authorized = stillAuthorized) else false
             val backOutcome = if (action == "back" && applied?.optBoolean("accepted") == true)
                 when {
                     uiSettled -> "page_change_observed"
                     beforeUiFingerprint.isBlank() -> "no_prior_ui_evidence"
                     else -> "no_change_verified"
                 } else if (action == "back") "not_accepted" else ""
+            // An explicit read-only condition needs no extra model call or tap.
+            val observeCondition = args.optString("expectedText").trim()
+            if (action == "observe" && observeCondition.isNotBlank())
+                awaitOwnedVisibleText(id, activeApp, observeCondition, stillAuthorized)
             receipts.failureStage = "read_virtual_frame"
             val frame = command(JSONObject().put("action", "observe"))
             if (deviceLocked(context))
@@ -3080,7 +3112,7 @@ internal object LuluBackgroundPhoneSession {
                     else -> false
                 }
             } else false
-            val actionConditionVerified = action == "observe" ||
+            val actionConditionVerified = (action == "observe" && expected.isBlank()) ||
                 (action == "launch" && visible.packageName == requestedPackage) ||
                 (action == "focus_search" && searchStatus.optBoolean("focusedSearchField")) ||
                 (expected.isNotBlank() && visible.visibleText.contains(expected))
