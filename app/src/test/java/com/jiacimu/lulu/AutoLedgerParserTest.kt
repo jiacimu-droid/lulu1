@@ -73,6 +73,22 @@ class AutoLedgerParserTest {
         assertNull(AutoLedgerParser.parse(wechat, "朋友", "[微信红包] 0.01元", true))
     }
 
+    @Test fun bankNotificationsUseTransactionAmountNotBalance() {
+        val sms = "com.android.mms"
+        val incoming = BankLedgerParser.parse(sms, "95588", "【工商银行】您尾号1234卡转入人民币0.01元，余额人民币500.00元")
+        assertEquals(1L, incoming?.cents)
+        assertEquals(LedgerKind.Income, incoming?.kind)
+        val outgoing = BankLedgerParser.parse("com.chinamworld.main", "账户通知", "尾号1234账户消费人民币12.50元，账户余额100.00元")
+        assertEquals(1250L, outgoing?.cents)
+        assertEquals(LedgerKind.Expense, outgoing?.kind)
+        assertEquals("微信支付", BankLedgerParser.parse(sms, "95588", "【工商银行】您尾号1234卡消费人民币0.01元，商户微信支付")?.walletHint)
+        assertNull(BankLedgerParser.parse(sms, "13812345678", "【工商银行】转入0.01元"))
+        assertNull(BankLedgerParser.parse(sms, "95588", "【工商银行】验证码123456，支付0.01元"))
+        assertNull(BankLedgerParser.parse(sms, "95588", "【工商银行】余额100.00元"))
+        assertNull(BankLedgerParser.parse(sms, "95588", "【工商银行】预计到账0.01元"))
+        assertNull(BankLedgerParser.parse("other.app", "工商银行", "到账0.01元"))
+    }
+
     @Test fun excludesUncertainAndNonConsumption() {
         listOf("商品价格\n￥18.00", "支付成功\n￥18.00\n￥20.00", "支付失败\n￥18.00",
             "支付成功\n￥18.00\n转账", "支付成功\n￥18.00\n退款", "账单详情\n支付成功\n￥18.00",
