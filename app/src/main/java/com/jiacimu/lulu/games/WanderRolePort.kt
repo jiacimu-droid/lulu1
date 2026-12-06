@@ -147,7 +147,13 @@ class WanderRolePort(context: Context) {
         val persona = data.optString("persona").trim()
         val resident = speaker == "resident"
         val localResident = resident && role.isEmpty()
-        if (!foreground || !data.optString("session").matches(SESSION) || message.length !in 1..300 ||
+        val arrival = data.optString("arrival")
+        val isArrival = arrival.isNotEmpty()
+        val validInput = if (isArrival) speaker == "companion" && arrival in MEETUP_SITES &&
+            message.isEmpty() && data.optBoolean("voiceForeground") &&
+            (data.optJSONArray("options")?.length() ?: 0) == 0
+        else message.length in 1..300
+        if (!foreground || !data.optString("session").matches(SESSION) || !validInput ||
             if (resident) person !in WANDER_RESIDENTS || persona.length !in 1..900 || (!localResident && name == null)
             else speaker != "companion" || name == null) {
             fail("对话内容不完整，或角色已经不在身边。")
@@ -168,6 +174,7 @@ class WanderRolePort(context: Context) {
         }
         if (previous.size != history.length()) { fail("对话内容格式不完整。"); return }
         val facts = JSONObject().put("场景", data.optString("scene").take(420))
+        if (isArrival) facts.put("程序事件（不是玩家发言）", "刚刚两人都实际到达了同一个会合点：${MEETUP_SITES.getValue(arrival)}。")
         if (localResident) {
             facts.put("街坊本人资料", persona).put("已说过的话", history).put("玩家当前原话", message)
         }
@@ -182,7 +189,9 @@ class WanderRolePort(context: Context) {
             }.toMap()
         } else emptyMap()
         if (options.isNotEmpty()) facts.put("眼下可走的路线", JSONObject(options))
-        val instruction = if (localResident)
+        val instruction = if (isArrival)
+            "这是你与玩家真正在现场会合时的第一句话。以 App 原角色的身份自然开口，只说自己的短台词。不代玩家说话、不编造此前对白，不输出动作。"
+        else if (localResident)
             "扮演素材中这个虚构东京街区的居民，接当前一句话。可以有自己的想法，但只输出本人自然说的短台词，不编造已经发生的任务、约会或动作。"
         else if (options.isEmpty())
             "你以 App 原角色身份在《与你漫游》中与你面前的玩家聊天。只说此刻要说的话，别把想做的动作说成已经做成。"
@@ -200,10 +209,11 @@ class WanderRolePort(context: Context) {
                     LuluAiServices.gateway.generate(
                         characterId = if (localResident) "wander-town:$person" else role,
                         facts = facts.toString(), instruction = instruction, source = "游戏 · 与你漫游",
-                        title = "与你漫游·街区闲聊", usage = ModelUsage.Game, maxTokens = 300,
+                        title = if (isArrival) "与你漫游·会合开场" else "与你漫游·街区闲聊",
+                        usage = ModelUsage.Game, maxTokens = 300,
                         connectionOverride = modelChoice()?.let(LuluAiServices.connectionStore::resolveConnection),
                         contextMode = if (localResident) CompanionContextMode.Isolated else CompanionContextMode.Full,
-                        conversation = if (localResident) emptyList() else previous +
+                        conversation = if (localResident || isArrival) emptyList() else previous +
                             ModelConversationMessage(ModelConversationMessage.Role.USER, message),
                     ).getOrThrow()
                 }
@@ -612,6 +622,8 @@ class WanderRolePort(context: Context) {
         const val FIRST_LANTERN = "在《与你漫游》中，角色按自己选定的路线抵达鸟居人行道，与玩家一起把「第一盏为你留的灯」写进纪念册。"
         val SESSION = Regex("[0-9]{10,16}-[a-z0-9]{1,8}")
         val TEA_NODE = Regex("[A-Za-z0-9_-]{1,96}")
+        val MEETUP_SITES=mapOf("river" to "河畔步道", "street" to "老街暖灯下",
+            "newstreet" to "长街灯下", "metro" to "地铁西口外")
         val WANDER_RESIDENTS=setOf("xiaohua","xiaoyan","ximen","yeyan")
         val ROAM_ACTIONS=setOf("wait","follow","roam0","roam1","roam2")
         val ACTIONS=setOf("wait","follow","west","east","gate","street","end")
