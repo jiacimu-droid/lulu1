@@ -5,6 +5,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class AndroidEnvironmentPerceptionTest {
+    @Test fun inclinationUsesGravityAndRejectsUnreliableSamples() {
+        assertEquals(0, AndroidEnvironmentPerception.screenInclination(floatArrayOf(0f, 0f, -9.8f)))
+        assertEquals(45, AndroidEnvironmentPerception.screenInclination(floatArrayOf(0f, 6.93f, 6.93f)))
+        assertEquals(90, AndroidEnvironmentPerception.screenInclination(floatArrayOf(0f, 9.8f, 0f)))
+        assertNull(AndroidEnvironmentPerception.screenInclination(floatArrayOf(0f, 0f, 0f)))
+        assertNull(AndroidEnvironmentPerception.screenInclination(floatArrayOf(Float.NaN, 0f, 9.8f)))
+    }
+
     @Test fun deviceOrientationDoesNotInventUserPosture() {
         assertEquals("近水平，屏幕朝上", AndroidEnvironmentPerception.orientation(floatArrayOf(0f, 0f, 9.8f)))
         assertEquals("近水平，屏幕朝下", AndroidEnvironmentPerception.orientation(floatArrayOf(0f, 0f, -9.8f)))

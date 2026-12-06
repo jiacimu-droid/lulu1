@@ -1444,7 +1444,7 @@ object ProactivePerceptionRuntime {
             coroutineScope {
                 val device = async(Dispatchers.IO) {
                     val started = System.nanoTime()
-                    UserDevicePerception.context(appContext, characterId, now) to
+                    UserDevicePerception.read(appContext, characterId, now) to
                         (System.nanoTime() - started)
                 }
                 val photos = async(Dispatchers.IO) {
@@ -1455,7 +1455,7 @@ object ProactivePerceptionRuntime {
                 device.await() to photos.await()
             }
         } ?: return deferSupersededDecision()
-        val (deviceContext, deviceReadNanos) = preparedInputs.first
+        val (deviceReading, deviceReadNanos) = preparedInputs.first
         val (unreadPhotos, photoReadNanos) = preparedInputs.second
         val deviceReadyNanos = System.nanoTime()
         if (batchSuperseded()) return deferSupersededDecision()
@@ -1612,7 +1612,7 @@ object ProactivePerceptionRuntime {
                 appendLine("重要归属：下面的电量、前台应用、通知、位置、健康/手环和学习信息都属于用户本人或用户正在使用的现实设备，不属于角色自己的手机或身体。")
                 appendLine("触发来源：$trigger")
                 // Read current user facts and existing duties together before optional life plans.
-                appendLine(deviceContext)
+                appendLine(deviceReading.prompt)
                 val openCommitments = CommitmentTaskStore.active(characterId)
                 // Keep independent undated responsibilities in the SAME paid
                 // perception/expiry decision, even behind many earlier alarms.
@@ -2153,10 +2153,12 @@ object ProactivePerceptionRuntime {
             )
             return null
         }
+        val observationChannel = if (awakeReflection) "在线感知" else "后台复查"
         SharedExperienceTimeline.record(
             eventId = awakeObservationId, characterId = characterId,
-            channel = if (awakeReflection) "在线感知" else "后台复查", speaker = "实际观察",
-            content = "本次${if (awakeReflection) "在线感知" else "后台复查"}：${UserDevicePerception.briefPerceptionSummary(appContext, characterId, now)}；新增聊天=${onlineUnread.text.isNotBlank()}；新增场景观察=${observedWorld.size}",
+            channel = observationChannel, speaker = "实际观察",
+            content = deviceReading.timelineEvidence(observationChannel, onlineUnread.messageIds.isNotEmpty(), observedWorld.size),
+            // Keep the evidence on the decision's timeline. The body retains the actual sample time.
             occurredAt = now, triggerExtraction = false,
             source = if (awakeReflection) "online-awareness" else "background-awareness",
             evidenceKind = EventEvidenceKind.Observation)
