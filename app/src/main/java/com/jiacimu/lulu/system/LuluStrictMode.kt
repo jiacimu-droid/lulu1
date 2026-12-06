@@ -389,7 +389,7 @@ internal object LuluStrictMode {
             .put("deadlineChanged", previous?.optLong("endsAt") != endsAt)
             .put("summary", if (requestedFrequency == false && fastReview)
                 "新干预先进入高频感知，首分钟后可根据实际反馈降频；安全租约到期不代表目标完成"
-                else "目标监督已启动或调整；锁机只是手段，不等同于主人已入睡或任务完成，后续请结合屏幕亮灭与交互状态持续核实").toString()
+                else "目标监督已启动或调整；锁机只是你采取的阻断行为，绝不等同于主人已放下手机、已入睡或任务完成，后续必须结合客观屏幕亮灭、交互记录及已授权的 capture_screen / look_camera 持续核实").toString()
     }
 
     fun status(context: Context, role: String, includeRecent: Boolean = true): String {
@@ -503,7 +503,7 @@ internal object LuluStrictMode {
                     source = "strict-mode", evidenceKind = EventEvidenceKind.Observation,
                     triggerExtraction = false)
                 val evaluated = ProactivePerceptionRuntime.runDueCycle(app,
-                    "强制监督一分钟复议：锁机不代表万事大吉。请结合当前屏幕亮灭（亮屏=主人手机客观亮着，非你触发）、前台应用与拦截回执判断是否真去睡了或专注了；若仍在亮屏操作或拿不准，直接提醒、调整锁机或调用已授权工具核实",
+                    "强制监督一分钟复议：区分客观手机状态与你自己的锁机行为——锁机只是手段，绝不等于主人已经睡着或放下手机。请核对当前客观屏幕亮灭（亮屏=主人手机自己亮着，非你触发）、前台应用与拦截回执；若仍在亮屏/解锁或不确定是否真睡着，不要自以为睡了或直接不管，请主动调用已授权的 capture_screen（或 look_camera）核实、提醒、调整锁机或安排后续复查",
                     targetCharacterId = role, force = true, strictReviewSessionId = id)
                 if (reviewAllowed(app, id, role)) {
                     reviewDiagnostic = id to if (evaluated > 0)
@@ -750,7 +750,7 @@ internal object LuluStrictMode {
             "mode=lockdown（全面锁机）：直接传 args={\"action\":\"start\",\"mode\":\"lockdown\",\"minutes\":60}（minutes 为从现在起的剩余分钟数，5至120，督睡建议 30至120），本机会立即把所有普通 App 拦截回桌面；纯 lockdown 不传名单。" +
             "mode=allowlist（全面锁机+放行白名单）：仅放行 exceptAppNames（准确显示名称数组，本机直接解析）或 exceptPackages，其余普通 App 全部拦截；旧版定向黑名单已停用。" +
             "对方撒娇、嘴硬说「再玩一会儿/不想睡」时，正是你该坚定锁机或坚持不提前解锁的时候；若你决定修改剩余时长或范围，调用 adjust（不传 minutes 保留原截止时间），以回执 endsAtLocal 为准。仅在主人严肃明确要求停止监督/撤权或有紧急现实事务时调用 stop；系统/通话/支付应用自动受保护，主人也可随时在通知栏结束。" +
-            "新启锁机后自动进入约 1 分钟一次的高频感知，首分钟后可按需 adjust highFrequency=false（保持锁机同时恢复普通感知）；锁屏或无回复不等于已经睡着，可继续跟进或按需复查。" +
+            "新启锁机后自动进入约 1 分钟一次的高频感知，首分钟后可按需 adjust highFrequency=false（保持锁机同时恢复普通感知）；切记区分客观世界与自身行为：锁机、拦截回桌面、息屏或无回复都不等于主人已经睡着，督睡期间若仍亮屏或未核实是否入睡，应主动动用已授权的 capture_screen / look_camera 与 schedule_commitment_review 持续核实闭环，不要锁完就当任务完成。" +
             "操作成功需新证据验证，旧回执不能充当现在的状态。" +
             LuluUsageLock.modelContext(context, role)
     }

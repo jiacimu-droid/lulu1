@@ -30,6 +30,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -58,10 +59,14 @@ internal object ToolDecision {
         "digital_world_action", "background_phone", "manage_self_todo",
         "gig_work", "read_self_preface", "evolve_behavior_policy",
     )
-    private const val TIMEOUT_MILLIS = 6_000L
-    private const val RESULT_BUDGET_MILLIS = 1_000L
+    private const val LOCAL_PREP_TIMEOUT_MILLIS = 8_000L
+    private const val TIMEOUT_MILLIS = 8_000L
+    private const val RESULT_BUDGET_MILLIS = 2_000L
+    /** Network-only Decision routing budget; local preparation never eats into this deadline. */
     internal fun routingBudgetMillis(interactive: Boolean): Long =
-        if (interactive) 2_500L else TIMEOUT_MILLIS
+        if (interactive) 5_000L else TIMEOUT_MILLIS
+
+    internal fun localPrepBudgetMillis(): Long = LOCAL_PREP_TIMEOUT_MILLIS
 
     /** Optional screening must not repeatedly delay the actor during a provider outage.
      * Monotonic elapsed time avoids wall-clock changes. A changed configuration is independent. */
@@ -79,8 +84,8 @@ internal object ToolDecision {
     }
     private val timeoutCooldown = TimeoutCooldown()
     // Local contention is distinct from provider outage. Skip speculative routing
-    // briefly when it cannot even prepare input within the interactive budget.
-    private val localCooldown = TimeoutCooldown(60_000L)
+    // briefly when it cannot even prepare input within the local budget.
+    private val localCooldown = TimeoutCooldown(15_000L)
     private val diagnosticsScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val routingScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(2))
     // Never stack speculative disk/ledger projections behind a blocked one. Leave one
@@ -459,36 +464,76 @@ internal object ToolDecision {
             "$speaker：${decisionText(turn.content, 320)}"
         }
 
-    private fun buildActorState(context: Context, characterId: String, sceneLabel: String,
-                                latestUserText: String, pendingIntentions: List<String>,
-                                opportunityHints: String, offered: Set<String>,
-                                privateDialogue: List<ModelConversationMessage>?, mark: (String) -> Unit): JSONObject {
-        mark("身份与关系")
+    private suspend fun buildActorState(context: Context, characterId: String, sceneLabel: String,
+                                        latestUserText: String, pendingIntentions: List<String>,
+                                        opportunityHints: String, offered: Set<String>,
+                                        privateDialogue: List<ModelConversationMessage>?, mark: (String) -> Unit): JSONObject = coroutineScope {
+        mark("并行读取角色现场与状态")
         val now = Instant.now()
-        val character = MigratedDomainStores.characters.get(characterId)
-        val profile = CharacterDevelopmentStore.effectiveProfile(characterId)
-        val fields = CharacterProfileSchema.fields.filterNot {
-            it.key in setOf("typing", "dialogueExamples")
-        }.map { it.label to profile.optString(it.key) }
-        val prior = actorPrior(character.persona, fields, CharacterSocialRelationship.promptSection(characterId),
-            CharacterIdentityStore.identities.value[characterId].orEmpty())
         val resident = characterId.startsWith("resident:")
-        mark("近期对话")
-        val recent = privateDialogue?.let(::recentPrivateDialogue) ?: SharedExperienceTimeline.withoutRecalledGroupSpeech(
-            SharedExperienceTimeline.recentStatementEvents(characterId, now, 40))
-            .filter { event ->
-                when (event.evidenceKind) {
-                    EventEvidenceKind.UserStatement -> TimelineStatementOwnership.involvesUser(event)
-                    EventEvidenceKind.CharacterStatement -> TimelineStatementOwnership.isOwnDialogueStatement(event)
-                    else -> false
+        val priorDeferred = async(Dispatchers.IO) {
+            val character = MigratedDomainStores.characters.get(characterId)
+            val profile = CharacterDevelopmentStore.effectiveProfile(characterId)
+            val fields = CharacterProfileSchema.fields.filterNot {
+                it.key in setOf("typing", "dialogueExamples")
+            }.map { it.label to profile.optString(it.key) }
+            character to actorPrior(character.persona, fields, CharacterSocialRelationship.promptSection(characterId),
+                CharacterIdentityStore.identities.value[characterId].orEmpty())
+        }
+        val recentDeferred = async(Dispatchers.IO) {
+            privateDialogue?.let(::recentPrivateDialogue) ?: SharedExperienceTimeline.withoutRecalledGroupSpeech(
+                SharedExperienceTimeline.recentStatementEvents(characterId, now, 40))
+                .filter { event ->
+                    when (event.evidenceKind) {
+                        EventEvidenceKind.UserStatement -> TimelineStatementOwnership.involvesUser(event)
+                        EventEvidenceKind.CharacterStatement -> TimelineStatementOwnership.isOwnDialogueStatement(event)
+                        else -> false
+                    }
+                }.takeLast(4).joinToString("\n") { event ->
+                    val safe = decisionText(event.content, 320)
+                    "${event.occurredAt} [${event.channel}] ${if (event.evidenceKind == EventEvidenceKind.UserStatement) "用户" else "角色本人"}：$safe"
                 }
-            }.takeLast(4).joinToString("\n") { event ->
-                val safe = decisionText(event.content, 320)
-                "${event.occurredAt} [${event.channel}] ${if (event.evidenceKind == EventEvidenceKind.UserStatement) "用户" else "角色本人"}：$safe"
-            }
-        mark("心理与目标")
-        val mind = CharacterInnerLifeStore.snapshot(characterId)
-        val last = CompanionPresenceStore.current(characterId)
+        }
+        val mindDeferred = async(Dispatchers.IO) { CharacterInnerLifeStore.snapshot(characterId) }
+        val presenceDeferred = async(Dispatchers.IO) { CompanionPresenceStore.current(characterId) }
+        val dutiesDeferred = async(Dispatchers.IO) {
+            CommitmentTaskStore.active(characterId)
+                .joinToString("\n") { "- ${it.goal.take(140)}（${it.status}）；执行时刻=${it.dueAt}；复查=${it.nextCheckAt}；完成条件=${it.completionCondition.take(100)}；已尝试=${it.attemptCount}；最近结果=${it.lastActionResult.take(120)}" }
+        }
+        val shareDeferred = async(Dispatchers.IO) {
+            if (com.jiacimu.lulu.data.DigitalLifeProfileStore.isEnabled(characterId)) {
+                com.jiacimu.lulu.data.CharacterLifeFollowThroughStore.briefContext(characterId, now)
+            } else ""
+        }
+        val lifeDesiresDeferred = async(Dispatchers.IO) {
+            com.jiacimu.lulu.data.EmbodiedBodyRuntime.sensorySnapshot(characterId, now)?.let {
+                com.jiacimu.lulu.data.EmbodiedBodyPhysics.appetitePrompt(it) + "\n" +
+                    com.jiacimu.lulu.data.DigitalWorldStore.decisionEconomyContext(characterId, now)
+            }.orEmpty()
+        }
+        val routineDeferred = async(Dispatchers.IO) {
+            if (resident) "" else UserRoutinePatterns.nearTimeContext(characterId, now)
+        }
+        val recentActionsDeferred = async(Dispatchers.IO) {
+            com.jiacimu.lulu.data.CharacterExperienceLearning.recentActionAwareness(context, characterId, now,
+                compactForDecision = true)
+        }
+        val workshopDeferred = async(Dispatchers.IO) {
+            if ("self_workshop" in offered) {
+                com.jiacimu.lulu.data.SelfWorkshop.decisionContext(
+                    com.jiacimu.lulu.data.CharacterLifeStore.state(characterId))
+            } else ""
+        }
+
+        val (character, prior) = priorDeferred.await()
+        val mind = mindDeferred.await()
+        val drivesDeferred = async(Dispatchers.IO) {
+            val readings = if (resident) com.jiacimu.lulu.data.CharacterMotiveDrive.allReadings(characterId, mind, now)
+                else com.jiacimu.lulu.data.DigitalLifeDriveContext.readings(characterId, character.displayName, now)
+            readings.joinToString("\n") { "${it.kind.label}=${it.displayValue()}；依据=${it.basis}（身体模拟或主模型上次本人自评；Decision不得重新评定欲望，只筛注意资料）" }
+        }
+        val recent = recentDeferred.await()
+        val last = presenceDeferred.await()
         val liveEmotion = mind.optJSONObject("emotion")?.let { emo ->
             CharacterInnerLifeStore.emotionInfluence(emo, now)?.let { influence ->
                 "此刻情绪=${emo.optString("feeling").take(60)}（影响=${influence.impact}；距今${influence.elapsedMinutes}分；由=${emo.optString("cause").take(90)}）" +
@@ -506,46 +551,34 @@ internal object ToolDecision {
         val concerns = CharacterOpenConcernRuntime.active(mind.optJSONArray("openConcerns"), now)
             .sortedByDescending { it.optInt("priority", 2) }.take(4)
             .joinToString("\n") { "${it.optString("focus").take(140)}；${it.optString("possibleNextStep").take(80)}" }
-        val duties = CommitmentTaskStore.active(characterId)
-            .joinToString("\n") { "- ${it.goal.take(140)}（${it.status}）；执行时刻=${it.dueAt}；复查=${it.nextCheckAt}；完成条件=${it.completionCondition.take(100)}；已尝试=${it.attemptCount}；最近结果=${it.lastActionResult.take(120)}" }
+        val duties = dutiesDeferred.await()
         val intentions = pendingIntentions
-        mark("生活与身体资料")
-        val readings = if (resident) com.jiacimu.lulu.data.CharacterMotiveDrive.allReadings(characterId, mind, now)
-            else com.jiacimu.lulu.data.DigitalLifeDriveContext.readings(characterId, character.displayName, now)
-        val drives = readings.joinToString("\n") { "${it.kind.label}=${it.displayValue()}；依据=${it.basis}（身体模拟或主模型上次本人自评；Decision不得重新评定欲望，只筛注意资料）" }
-        val shareEvidence = if (com.jiacimu.lulu.data.DigitalLifeProfileStore.isEnabled(characterId)) {
-            com.jiacimu.lulu.data.CharacterLifeFollowThroughStore.briefContext(characterId, now)
-        } else ""
-        val lifeDesires = com.jiacimu.lulu.data.EmbodiedBodyRuntime.sensorySnapshot(characterId, now)?.let {
-            com.jiacimu.lulu.data.EmbodiedBodyPhysics.appetitePrompt(it) + "\n" +
-                com.jiacimu.lulu.data.DigitalWorldStore.decisionEconomyContext(characterId, now)
-        }.orEmpty()
-        // Growth is not a tool preference: everyday relationship learning and
-        // independent interests must influence attention even when no tool fits.
-        mark("成长记录与证据")
+        mark("并行读取成长与经验账本")
         val growthQuery = "$latestUserText\n$recent\n$wishes\n$concerns"
-        val learned = com.jiacimu.lulu.data.CharacterDevelopmentRecall.select(
-            CharacterDevelopmentStore.active(characterId), growthQuery, 4, now)
-            .joinToString("\n") { "${it.kind.label}：${it.content.take(200)}" }
-        mark("经验账本与证据")
-        val (interactionCues, methodCues) = CharacterLearningLedger.decisionCues(characterId, growthQuery + "\n" + duties, offered)
-        mark("近期自我修正")
+        val learnedDeferred = async(Dispatchers.IO) {
+            com.jiacimu.lulu.data.CharacterDevelopmentRecall.select(
+                CharacterDevelopmentStore.active(characterId), growthQuery, 4, now)
+                .joinToString("\n") { "${it.kind.label}：${it.content.take(200)}" }
+        }
+        val ledgerDeferred = async(Dispatchers.IO) {
+            CharacterLearningLedger.decisionCues(characterId, growthQuery + "\n" + duties, offered)
+        }
+        val correctionDeferred = async(Dispatchers.IO) {
+            CharacterInnerLifeStore.correctionContext(characterId, mind, growthQuery, now, limit = 2)
+        }
+        val (interactionCues, methodCues) = ledgerDeferred.await()
         val growthCues = listOf(
-            CharacterInnerLifeStore.correctionContext(characterId, mind, growthQuery, now, limit = 2),
-            learned, interactionCues
+            correctionDeferred.await(),
+            learnedDeferred.await(),
+            interactionCues,
         ).filter(String::isNotBlank).joinToString("\n")
-        mark("生活习惯与近期行动")
-        return actorState(sceneLabel, latestUserText, duties, intentions, opportunityHints, prior, recent,
+        actorState(sceneLabel, latestUserText, duties, intentions, opportunityHints, prior, recent,
             presence, wishes, concerns, methodCues,
-            if (resident) "" else UserRoutinePatterns.nearTimeContext(characterId, now),
-            com.jiacimu.lulu.data.CharacterExperienceLearning.recentActionAwareness(context, characterId, now,
-                compactForDecision = true), lifeDesires, drives, shareEvidence, growthCues).apply {
+            routineDeferred.await(),
+            recentActionsDeferred.await(), lifeDesiresDeferred.await(), drivesDeferred.await(), shareDeferred.await(), growthCues).apply {
             put("currentLocalTime", now.atZone(java.time.ZoneId.systemDefault()).toString())
-            if ("self_workshop" in offered) {
-                val known = com.jiacimu.lulu.data.SelfWorkshop.decisionContext(
-                    com.jiacimu.lulu.data.CharacterLifeStore.state(characterId))
-                if (known.isNotBlank()) put("ownCreatedCapabilities", known)
-            }
+            val known = workshopDeferred.await()
+            if (known.isNotBlank()) put("ownCreatedCapabilities", known)
         }
     }
 
@@ -554,9 +587,10 @@ internal object ToolDecision {
     internal suspend fun exchange(
         apiKey: String, body: String, endpoint: String = ENDPOINT,
         onTiming: ((ModelPostTransport.Timing) -> Unit)? = null,
+        readTimeoutMillis: Int = TIMEOUT_MILLIS.toInt(),
     ): JSONObject = ModelPostTransport.executeCancellable(
         url = endpoint, headers = mapOf("x-goog-api-key" to apiKey),
-        body = body, readTimeoutMillis = TIMEOUT_MILLIS.toInt(), onTiming = onTiming,
+        body = body, readTimeoutMillis = readTimeoutMillis, onTiming = onTiming,
     ) { response ->
         if (!response.isSuccessful) throw DecisionHttpError(response.code)
         JSONObject(checkNotNull(response.body).string())
@@ -598,7 +632,7 @@ internal object ToolDecision {
             .firstOrNull { it.id == routeKey } ?: return null
         val started = System.nanoTime()
         val requestId = UUID.randomUUID().toString()
-        val budget = routingBudgetMillis(allowInCall || latestUserText.isNotBlank())
+        val networkBudget = routingBudgetMillis(allowInCall || latestUserText.isNotBlank())
         val stages = mutableListOf<Pair<String, Long>>()
         val networkStarted = AtomicBoolean()
         val transport = AtomicReference<ModelPostTransport.Timing?>()
@@ -610,10 +644,8 @@ internal object ToolDecision {
         suspend fun <T : Any> runPhase(stage: String, timeoutMillis: Long, admission: java.util.concurrent.Semaphore? = null, work: suspend () -> T?): T? {
             phase = stage
             val start = System.nanoTime()
-            val remaining = budget - (start - started) / 1_000_000L
-            if (remaining <= 0L) { timedOut = true; return null }
             try {
-                return withinRoutingBudget(minOf(timeoutMillis, remaining), onTimeout = { timedOut = true }, admission = admission, route = work)
+                return withinRoutingBudget(timeoutMillis, onTimeout = { timedOut = true }, admission = admission, route = work)
             } finally {
                 stages += stage to (System.nanoTime() - start) / 1_000_000
             }
@@ -655,17 +687,18 @@ internal object ToolDecision {
         }
 
         return try {
-            // Preparation, network and result parsing share one end-to-end optional routing deadline.
-            // Local preparation timeout still has its own cooldown classification.
-            val prepared = runPhase("Decision·输入准备", budget, preparationSlot) {
+            // Keep local preparation timeout separate from the Decision model network deadline
+            // so busy phone I/O never truncates a fast Google Decision request.
+            val prepared = runPhase("Decision·输入准备", LOCAL_PREP_TIMEOUT_MILLIS, preparationSlot) {
                 prepareRoute(context, characterId, sceneLabel, latestUserText, allowInCall, pendingIntentions,
                     opportunityHints, attentionCandidates, sceneAllowedTools, privateDialogue) { preparationStep.set(it) }
             } ?: return if (timedOut) recordFailure() else null
             bodyBytes = prepared.bodyBytes
-            val result = runPhase("Decision·网络等待", budget) {
+            val result = runPhase("Decision·网络等待", networkBudget) {
                 currentCoroutineContext().ensureActive()
                 networkStarted.set(true)
-                exchange(configuration.apiKey, prepared.body, onTiming = transport::set)
+                exchange(configuration.apiKey, prepared.body, onTiming = transport::set,
+                    readTimeoutMillis = networkBudget.toInt())
             } ?: return recordFailure()
             val resolved = runPhase("Decision·结果整理", RESULT_BUDGET_MILLIS) {
                 val scores = probabilities(result, prepared.questionKeys)

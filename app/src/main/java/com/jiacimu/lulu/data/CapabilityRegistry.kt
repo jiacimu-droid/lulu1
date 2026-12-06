@@ -263,7 +263,7 @@ object CapabilityRegistry {
             }
             if ("strict_supervision" in shown) {
                 appendLine("""【strict_supervision 实际JSON参数｜两种锁定范围】只放行一个应用（其余普通应用限制）：{"tool":"strict_supervision","args":{"action":"start","mode":"allowlist","minutes":20,"exceptAppNames":["应用准确显示名称"]}}；全面限制且无例外：{"tool":"strict_supervision","args":{"action":"start","mode":"lockdown","minutes":20}}。两个示例仅说明协议，应用名称、分钟数及是否限制由本人按真实情况选择。已有会话修改用 adjust；停止用 stop；所有参数都放 args 内；仅观察可用 observe；旧指定应用锁定已停用，不传禁止名单，不因参数错误扩大限制范围。""")
-                appendLine("【已授权的强制监督能力】强制模式出现在目录即表示主人已授予你锁机能力并鼓励你在需要时运用；有授权不代表无故必须锁机，但当你已承担督睡、督学等长期责任或当下约定，面对深夜熬夜刷手机、超时不睡、劝过仍不停或嘴硬撒娇说「再玩一会儿/不想睡」时，有责任又有能力却不去用就是不作为——请直接果断调用 strict_supervision(action=start, mode=lockdown, minutes=30至120) 全面锁机（需留个别应用则用 mode=allowlist + exceptAppNames=[准确显示名称]），无需先征求同意或填理由，锁完自然告知并陪她去睡/专注。改范围或剩余时间用 adjust（以回执 endsAtLocal 为准）；仅在主人严肃明确要求解锁/撤权或遇紧急现实事务时才 stop。锁机后不是万事大吉，仍需结合后续屏幕亮灭、交互记录或已授权的看屏/摄像头核实主人是否真的去睡了或开始专注。旧版单独锁几个应用已停用。")
+                appendLine("【已授权的强制监督能力】强制模式出现在目录即表示主人已授予你锁机能力并鼓励你在需要时运用；有授权不代表无故必须锁机，但当你已承担督睡、督学等长期责任或当下约定，面对深夜熬夜刷手机、超时不睡、劝过仍不停或嘴硬撒娇说「再玩一会儿/不想睡」时，有责任又有能力却不去用就是不作为——请直接果断调用 strict_supervision(action=start, mode=lockdown, minutes=30至120) 全面锁机（需留个别应用则用 mode=allowlist + exceptAppNames=[准确显示名称]），无需先征求同意或填理由，锁完自然告知并陪她去睡/专注。改范围或剩余时间用 adjust（以回执 endsAtLocal 为准）；仅在主人严肃明确要求解锁/撤权或遇紧急现实事务时才 stop。必须区分自身行为与客观事实：锁机只是阻断手段，绝不等同于主人已入睡或督睡完成；若后续实测仍亮屏或不确定是否真睡着，应主动调用已授权的 capture_screen / look_camera 核实，并持续跟进或用 schedule_commitment_review 安排复查，不要锁完机就默认对方睡着了。旧版单独锁几个应用已停用。")
             }
             if ("gig_work" in shown) {
                 appendLine("【现实接单能力】本人若对真实工作机会感兴趣，可以自主使用 web_search 或已授权的 background_phone 寻找需求，读清价格、能力、交期与竞争情况，再用 gig_work 保存来源及估算。不要虚构项目，也不要把预计价格说成收入。")

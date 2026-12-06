@@ -33,12 +33,12 @@ import kotlinx.coroutines.withContext
 /** Shared observed user state. Location is independent of any home zone. */
 internal object UserDevicePerception {
     const val PHONE_EVIDENCE_HEADING = "【本轮用户手机实测】"
-    private const val sleepEvidenceBoundary = "判断边界：亮屏、设备可交互和锁屏是独立状态，均为系统自动采集的主人手机客观状态（亮屏指手机此刻自己亮着，不是角色发消息点亮屏幕）。" +
+    private const val sleepEvidenceBoundary = "判断边界：先区分【客观设备实测】与【角色自身行为】。亮屏、设备可交互、锁屏、前台应用、触摸与传感器均为系统自动采集的主人手机客观状态（亮屏指手机此刻自己亮着，不是角色发消息或锁机造成的）；你发提醒、调用锁机、设闹钟或写心声都只是自身行为，绝不等同于主人已经放下手机或入睡。" +
         "近期触摸或应用交互说明当时有操作；主屏亮屏且未锁屏或近期确有交互时，与“已经睡着/放下手机”相矛盾，不得无视当前实测、仅凭夜深或旧心声就断定用户已睡着。" +
         "亮屏、熄屏、锁屏、手机姿态、无记录或无回复都不能确认入睡；" +
         "监督模式把应用拦回桌面或调低复查频率，只反映限制和复查状态。" +
         "有冲突时优先核对当前实测和用户最新原话。缺乏直接证据时，用户是否睡着留作未知。" +
-        "若确有必要、主屏可用且已获授权，可自主选择 capture_screen 查看当下单帧；以实际回执为准。"
+        "承担督睡/监督责任且拿不准是否真去睡了时，若主屏可用且已获授权，应主动调用 capture_screen 查看当下单帧（或调用已授权的 look_camera）核实，以实际回执为准，不要锁完机就自以为对方睡着了。"
 
     internal data class ScreenReading(val displayState: Int?, val interactive: Boolean?, val keyguardLocked: Boolean?) {
         fun render(): String {

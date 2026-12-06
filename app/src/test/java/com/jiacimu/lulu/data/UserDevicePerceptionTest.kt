@@ -43,7 +43,8 @@ class UserDevicePerceptionTest {
             "未连接健康 App", "手机姿态=近竖直，手机纵向",
         )
         assertTrue(report.contains("主屏=亮屏；设备交互=可交互；系统锁屏=未锁屏"))
-        assertTrue(report.contains("亮屏指手机此刻自己亮着，不是角色发消息点亮屏幕"))
+        assertTrue(report.contains("先区分【客观设备实测】与【角色自身行为】"))
+        assertTrue(report.contains("亮屏指手机此刻自己亮着，不是角色发消息或锁机造成的"))
         assertTrue(report.contains("主屏亮屏且未锁屏或近期确有交互时，与“已经睡着/放下手机”相矛盾"))
         assertTrue(report.contains("应用交互="))
         assertTrue(report.contains("约0 分钟前有应用交互事件"))

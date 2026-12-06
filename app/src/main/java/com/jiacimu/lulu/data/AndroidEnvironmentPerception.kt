@@ -53,6 +53,9 @@ internal object AndroidEnvironmentPerception {
     )
 
     private val lastSensorByRole = java.util.concurrent.ConcurrentHashMap<String, SensorObservation>()
+    private data class CachedSensorReport(val atElapsedMillis: Long, val text: String)
+    private val lastSensorReportByRole = java.util.concurrent.ConcurrentHashMap<String, CachedSensorReport>()
+    private const val SENSOR_REUSE_WINDOW_MILLIS = 15_000L
 
     internal fun describeSensorDelta(previous: SensorObservation?, current: SensorObservation): String {
         if (previous == null) return ""
@@ -116,6 +119,12 @@ internal object AndroidEnvironmentPerception {
         Sensor.TYPE_GYROSCOPE, Sensor.TYPE_LIGHT, Sensor.TYPE_PROXIMITY, Sensor.TYPE_LINEAR_ACCELERATION)
 
     private fun sensorContext(context: Context, characterId: String = ""): String {
+        val elapsedNow = SystemClock.elapsedRealtime()
+        if (characterId.isNotBlank()) {
+            lastSensorReportByRole[characterId]?.takeIf {
+                elapsedNow >= it.atElapsedMillis && elapsedNow - it.atElapsedMillis <= SENSOR_REUSE_WINDOW_MILLIS
+            }?.let { return it.text }
+        }
         val manager = context.getSystemService(SensorManager::class.java) ?: return "手机传感器＝系统服务不可用"
         val available = sensorTypes.mapNotNull { manager.getDefaultSensor(it) }
         if (available.isEmpty()) return "手机传感器＝设备未提供所需传感器"
@@ -133,11 +142,31 @@ internal object AndroidEnvironmentPerception {
                 }
             }
         }
+        val hasGravity = available.any { it.type == Sensor.TYPE_GRAVITY || it.type == Sensor.TYPE_ACCELEROMETER }
+        val hasMotionOrLight = available.any {
+            it.type == Sensor.TYPE_GYROSCOPE || it.type == Sensor.TYPE_LINEAR_ACCELERATION || it.type == Sensor.TYPE_LIGHT
+        }
         try {
             val handler = Handler(thread.looper)
-            available.forEach { manager.registerListener(listener, it, SensorManager.SENSOR_DELAY_NORMAL, handler) }
-            // A brief low-rate sample is enough to describe device state, not to track a person.
-            Thread.sleep(650)
+            available.forEach { manager.registerListener(listener, it, SensorManager.SENSOR_DELAY_UI, handler) }
+            // Stop early once core orientation/motion/light samples arrive instead of always sleeping 650ms.
+            val deadline = SystemClock.elapsedRealtime() + 500L
+            val minWait = SystemClock.elapsedRealtime() + 200L
+            while (SystemClock.elapsedRealtime() < deadline) {
+                Thread.sleep(50)
+                if (SystemClock.elapsedRealtime() >= minWait) {
+                    val ready = synchronized(lock) {
+                        val gravityReady = !hasGravity ||
+                            samples.containsKey(Sensor.TYPE_GRAVITY) || samples.containsKey(Sensor.TYPE_ACCELEROMETER)
+                        val otherReady = !hasMotionOrLight ||
+                            samples.containsKey(Sensor.TYPE_GYROSCOPE) ||
+                            samples.containsKey(Sensor.TYPE_LINEAR_ACCELERATION) ||
+                            samples.containsKey(Sensor.TYPE_LIGHT)
+                        gravityReady && otherReady
+                    }
+                    if (ready) break
+                }
+            }
         } finally {
             manager.unregisterListener(listener)
             thread.quitSafely()
@@ -161,7 +190,7 @@ internal object AndroidEnvironmentPerception {
             describeSensorDelta(prev, currentObs)
         } else ""
         return buildString {
-            append("手机传感器采样结束=$at（约0.65秒观测；非连续监测）")
+            append("手机传感器采样结束=$at（短时客观设备观测；非连续监测）")
             append("；手机姿态=$orientationLabel")
             gravity?.let(::screenInclination)?.let { append("（屏幕平面与水平面约${it}°）") }
             append("；陀螺仪=${motionLabel(gyro, "rad/s")}")
@@ -170,6 +199,10 @@ internal object AndroidEnvironmentPerception {
             append("；距离传感器=${proximityLabel(proximity, maxRange)}")
             if (delta.isNotBlank()) append("；$delta")
             append("；只能描述手机，不能断言人正在躺着、运动或睡着；锁屏/后台/缺硬件可能无样本")
+        }.also { report ->
+            if (characterId.isNotBlank()) {
+                lastSensorReportByRole[characterId] = CachedSensorReport(SystemClock.elapsedRealtime(), report)
+            }
         }
     }
 
