@@ -10,7 +10,67 @@ import java.security.MessageDigest
 import java.util.UUID
 
 internal data class AutoLedgerReceipt(val app: String, val kind: LedgerKind, val cents: Long,
-    val merchant: String = "", val category: String = "其他")
+    val merchant: String = "", val category: String = "其他", val walletHint: String = "")
+
+/** Local bank-app and SMS notification parser. No access to SMS history. */
+internal object BankLedgerParser {
+    private val apps = mapOf("com.icbc" to "工商银行", "com.chinamworld.bocmbci" to "中国银行",
+        "com.chinamworld.main" to "建设银行", "com.android.bankabc" to "农业银行",
+        "cmb.pb" to "招商银行", "com.bankcomm.Bankcomm" to "交通银行",
+        "com.yitong.mbank.psbc" to "邮储银行", "com.unionpay" to "云闪付")
+    private val sms = setOf("com.android.mms", "com.google.android.apps.messaging", "com.miui.mms",
+        "com.samsung.android.messaging", "com.android.messaging", "com.coloros.mms", "com.vivo.mms")
+    private val senders = mapOf("95588" to "工商银行", "95566" to "中国银行", "95533" to "建设银行",
+        "95599" to "农业银行", "95555" to "招商银行", "95559" to "交通银行", "95580" to "邮储银行",
+        "95558" to "中信银行", "95568" to "民生银行", "95595" to "光大银行", "95561" to "兴业银行",
+        "95528" to "浦发银行", "95511" to "平安银行", "95577" to "华夏银行", "95508" to "广发银行")
+    private val blocked = listOf("验证码", "动态密码", "支付密码", "失败", "未到账", "未入账", "未扣款",
+        "待支付", "待入账", "待到账", "预计到账", "预约转账", "交易取消", "退款中", "退款申请",
+        "还款提醒", "应还", "最低还款", "账单日", "额度调整", "本人账户", "本人名下", "转给自己",
+        "账户互转", "信用卡还款", "银行卡充值", "钱包充值", "零钱充值", "零钱提现", "支付宝提现",
+        "支付宝充值", "理财申购", "理财赎回", "美元", "港币", "港元", "日元", "欧元", "外币", "USD", "HKD", "JPY", "EUR")
+    private val credits = listOf("收入", "转入", "入账", "到账", "贷记", "存入", "汇入", "收款", "退款", "退回")
+    private val debits = listOf("支出", "转出", "扣款", "消费", "支付", "借记", "汇出", "取现", "付款")
+    private val money = Regex("""(?:人民币|RMB|CNY|[¥￥])\s*([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)(?![\d.,])|(?<![\d.,])([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)\s*元""")
+    private val labeled = Regex("""(?:收入|转入|入账|到账|贷记|存入|汇入|收款|退款|退回|支出|转出|扣款|消费|支付|借记|汇出|取现|付款)(?:金额|交易|人民币)?\s*[：:]?\s*([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)(?![\d.,])""")
+    private val balance = Regex("""(?:账户余额|可用余额|当前余额|交易后余额|剩余余额|卡内余额|余额|可用额度|剩余额度)\s*[：:]?.*""")
+    fun mayRead(pkg: String) = pkg in apps || pkg in sms
+    fun source(pkg: String) = if (pkg in sms) "bank_sms" else "bank_app"
+    fun parse(pkg: String, title: String, body: String): AutoLedgerReceipt? {
+        val bank = apps[pkg] ?: run {
+            if (pkg !in sms) return null
+            val name = senders[title.trim().replace(" ", "").removePrefix("+86")] ?: return null
+            if (!body.contains("【" + name + "】") && !body.contains("[" + name + "]") &&
+                !body.contains("【" + name.removePrefix("中国") + "】") &&
+                !body.contains("【" + name.removeSuffix("银行") + "】")) return null
+            name
+        }
+        val text = (if (pkg in sms) body else title + "\n" + body).take(3000)
+        if (blocked.any { text.contains(it) }) return null
+        val parts = text.split(Regex("""[，；;。\n]|,(?!\d{3}(?:[,.元]|$))"""))
+            .map { balance.replace(it, "").trim() }.filter { it.isNotBlank() }
+        val found = parts.mapNotNull { line ->
+            val refund = listOf("退款到账", "退款入账", "退款成功", "退回", "消费退款").any { line.contains(it) }
+            val incoming = credits.any { line.contains(it) }
+            val outgoing = debits.any { line.contains(it) }
+            if (!refund && incoming == outgoing) return@mapNotNull null
+            val cents = (money.findAll(line).mapNotNull {
+                ledgerCents(it.groupValues[1].ifBlank { it.groupValues[2] }.replace(",", ""))
+            }.toList() + labeled.findAll(line).mapNotNull {
+                ledgerCents(it.groupValues[1].replace(",", ""))
+            }.toList()).distinct().singleOrNull() ?: return@mapNotNull null
+            Triple(if (refund || incoming) LedgerKind.Income else LedgerKind.Expense, cents, refund)
+        }.distinct()
+        val (kind, cents, refund) = found.singleOrNull() ?: return null
+        val wallet = when {
+            text.contains("支付宝") && !text.contains("微信") -> "支付宝"
+            (text.contains("微信支付") || text.contains("财付通")) && !text.contains("支付宝") -> "微信支付"
+            else -> ""
+        }
+        val category = if (refund) "退款/退回" else if (kind == LedgerKind.Income) "银行卡收入" else "银行卡支出"
+        return AutoLedgerReceipt(bank, kind, cents, category = category, walletHint = wallet)
+    }
+}
 
 /** Deliberately conservative: no OCR, no network, no editable or inferred amounts. */
 internal object AutoLedgerParser {
@@ -257,8 +317,10 @@ internal object AutoLedger {
     }
     @Synchronized fun notification(context: Context, pkg: String, title: String, text: String, key: String, at: Long) {
         if (!enabled(context)) return
-        val receipt = AutoLedgerParser.parse(pkg, title, text, true)
+        val isBank = BankLedgerParser.mayRead(pkg)
+        val receipt = if (isBank) BankLedgerParser.parse(pkg, title, text) else AutoLedgerParser.parse(pkg, title, text, true)
         if (receipt == null) {
+            if (isBank) return
             val hint = AutoLedgerParser.pendingNotice(pkg, title, text)
             if (hint != null) {
                 val token = "$key|$at"
@@ -274,7 +336,7 @@ internal object AutoLedger {
         }
         val bytes = MessageDigest.getInstance("SHA-256").digest(("$key|$at").toByteArray(Charsets.UTF_8))
         val id = bytes.joinToString("") { "%02x".format(it) }
-        val queued = queue.trySend(Pending(context.applicationContext, receipt, "notification", "n:" + id, at)).isSuccess
+        val queued = queue.trySend(Pending(context.applicationContext, receipt, if (isBank) BankLedgerParser.source(pkg) else "notification", "n:" + id, at)).isSuccess
         lastStatus.value = if (queued) "${receipt.app} · 已识别通知，正在保存" else "记账队列繁忙，通知未入账"
     }
 }
