@@ -21,8 +21,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.acos
-import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /** Local, bounded observations. No additional model call, sensor stream, or private memory store. */
@@ -40,7 +38,7 @@ internal object AndroidEnvironmentPerception {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(key, enabled).apply()
     }
 
-    internal fun roleAllowed(context: Context, characterId: String): Boolean =
+    private fun roleAllowed(context: Context, characterId: String): Boolean =
         CapabilityRegistry.find("get_battery")?.let {
             CapabilityRegistry.allows(context, characterId, it, userRequested = false)
         } == true
@@ -49,7 +47,7 @@ internal object AndroidEnvironmentPerception {
         val at: Instant,
         val orientation: String,
         val lightLux: Float?,
-        val moving: Boolean?,
+        val moving: Boolean,
     )
 
     private val lastSensorByRole = java.util.concurrent.ConcurrentHashMap<String, SensorObservation>()
@@ -72,34 +70,27 @@ internal object AndroidEnvironmentPerception {
             !previous.orientation.contains("未知") && !current.orientation.contains("未知")) {
             changes += "手机姿态由「${previous.orientation}」变为「${current.orientation}」"
         }
-        if (previous.moving != null && current.moving != null && previous.moving != current.moving) {
+        if (previous.moving != current.moving) {
             changes += if (current.moving) "设备由相对静止转为出现移动" else "设备由移动转为相对静止"
         }
         return if (changes.isEmpty()) "" else "较上次观测变化（仅客观设备变化）：" + changes.joinToString("；")
     }
 
-    internal data class Reading(val sensors: String, val other: String = "")
-
     /** Both normal perception and outcome review run off the main thread. */
-    fun read(context: Context, characterId: String, now: Instant, compact: Boolean = false): Reading {
-        val unavailable = Reading("手机传感器＝角色未获设备读取授权")
-        if (!roleAllowed(context, characterId)) return unavailable
+    fun context(context: Context, characterId: String, now: Instant, compact: Boolean = false): String {
+        if (!roleAllowed(context, characterId)) return ""
         val result = observe(context, now, compact, characterId)
-        return result.takeIf { roleAllowed(context, characterId) } ?: unavailable
+        return result.takeIf { roleAllowed(context, characterId) }.orEmpty()
     }
 
-    fun ownerPreview(context: Context): String = observe(context, Instant.now(), false, "").let {
-        listOf(it.sensors, it.other).filter(String::isNotBlank).joinToString("\n")
-    }
+    fun ownerPreview(context: Context): String =
+        observe(context, Instant.now(), false, "").ifBlank { "尚未开启新的环境感知开关" }
 
-    private fun observe(context: Context, now: Instant, compact: Boolean, characterId: String): Reading {
-        val sensors = if (enabled(context, SENSORS)) runCatching { sensorContext(context, characterId) }
-            .getOrDefault("手机传感器＝读取失败，状态未知") else null
-        val other = scheduleAndCalendar(context, now, compact)
-        return Reading(sensors?.takeIf { enabled(context, SENSORS) } ?: "手机传感器＝姿态与运动感知开关已关闭", other)
-    }
-
-    private fun scheduleAndCalendar(context: Context, now: Instant, compact: Boolean): String = buildList {
+    private fun observe(context: Context, now: Instant, compact: Boolean, characterId: String): String = buildList {
+        if (enabled(context, SENSORS)) {
+            val sensor = runCatching { sensorContext(context, characterId) }.getOrDefault("设备传感器读取失败，状态未知")
+            if (enabled(context, SENSORS)) add(sensor)
+        }
         if (enabled(context, SCHEDULE)) {
             val state = runCatching { scheduleContext(context, now) }.getOrDefault("系统模式/闹钟暂不可读")
             if (enabled(context, SCHEDULE)) add(state)
@@ -109,16 +100,16 @@ internal object AndroidEnvironmentPerception {
             if (enabled(context, CALENDAR) && calendarGranted(context)) add(calendar)
             else if (enabled(context, CALENDAR)) add("系统日历未获读取权限")
         }
-    }.takeIf { it.isNotEmpty() }?.joinToString("\n", prefix = "【现实环境｜本轮读取的系统模式与日程】\n").orEmpty()
+    }.takeIf { it.isNotEmpty() }?.joinToString("\n", prefix = "【现实环境｜系统自动采样的主人手机环境状态】\n").orEmpty()
 
     internal data class Sample(val values: FloatArray, val elapsedNanos: Long)
     private val sensorTypes = listOf(Sensor.TYPE_GRAVITY, Sensor.TYPE_ACCELEROMETER,
         Sensor.TYPE_GYROSCOPE, Sensor.TYPE_LIGHT, Sensor.TYPE_PROXIMITY, Sensor.TYPE_LINEAR_ACCELERATION)
 
     private fun sensorContext(context: Context, characterId: String = ""): String {
-        val manager = context.getSystemService(SensorManager::class.java) ?: return "手机传感器＝系统服务不可用"
+        val manager = context.getSystemService(SensorManager::class.java) ?: return "传感器服务不可用"
         val available = sensorTypes.mapNotNull { manager.getDefaultSensor(it) }
-        if (available.isEmpty()) return "手机传感器＝设备未提供所需传感器"
+        if (available.isEmpty()) return "设备未提供所需传感器"
         val samples = mutableMapOf<Int, MutableList<Sample>>()
         val lock = Any()
         val thread = HandlerThread("lulu-environment-sample").apply { start() }
@@ -144,7 +135,6 @@ internal object AndroidEnvironmentPerception {
         }
         val observed = synchronized(lock) { samples.mapValues { it.value.toList() } }
         val at = Instant.now()
-        if (observed.isEmpty()) return "手机传感器采样结束=$at；本轮没有可用样本，手机姿态未知（后台或系统限制可能影响上报）"
         val gravity = observed[Sensor.TYPE_GRAVITY]?.lastOrNull()?.values
             ?: observed[Sensor.TYPE_ACCELEROMETER]?.lastOrNull()?.values
         val gyro = observed[Sensor.TYPE_GYROSCOPE].orEmpty().mapNotNull { magnitude(it.values) }
@@ -153,8 +143,7 @@ internal object AndroidEnvironmentPerception {
         val proximity = observed[Sensor.TYPE_PROXIMITY]?.lastOrNull()?.values?.firstOrNull()
         val maxRange = available.firstOrNull { it.type == Sensor.TYPE_PROXIMITY }?.maximumRange
         val orientationLabel = gravity?.let(::orientation) ?: "未知"
-        val moving = if (gyro.isNotEmpty() || linear.isNotEmpty())
-            (gyro.maxOrNull() ?: 0f) >= 0.45f || (linear.maxOrNull() ?: 0f) >= 0.65f else null
+        val moving = (gyro.maxOrNull() ?: 0f) >= 0.45f || (linear.maxOrNull() ?: 0f) >= 0.65f
         val currentObs = SensorObservation(at, orientationLabel, light?.takeIf { it.isFinite() && it >= 0f }, moving)
         val delta = if (characterId.isNotBlank()) {
             val prev = lastSensorByRole.put(characterId, currentObs)
@@ -163,13 +152,12 @@ internal object AndroidEnvironmentPerception {
         return buildString {
             append("手机传感器采样结束=$at（约0.65秒观测；非连续监测）")
             append("；手机姿态=$orientationLabel")
-            gravity?.let(::screenInclination)?.let { append("（屏幕平面与水平面约${it}°）") }
             append("；陀螺仪=${motionLabel(gyro, "rad/s")}")
             append("；线性加速度=${motionLabel(linear, "m/s²")}")
             append("；环境光=${light?.takeIf { it >= 0 }?.let { "${decimal(it)} lux" } ?: "未知"}")
             append("；距离传感器=${proximityLabel(proximity, maxRange)}")
             if (delta.isNotBlank()) append("；$delta")
-            append("；只能描述手机，不能断言人正在躺着、运动或睡着；锁屏/后台/缺硬件可能无样本")
+            append("（客观设备采样，可与屏幕亮灭、交互记录交叉参考；锁屏或后台可能缺样本）")
         }
     }
 
@@ -182,11 +170,6 @@ internal object AndroidEnvironmentPerception {
         if (abs(y) / norm >= 0.85f) return "近竖直，手机纵向"
         if (abs(x) / norm >= 0.85f) return "近竖直，手机横向"
         return "倾斜"
-    }
-
-    internal fun screenInclination(values: FloatArray): Int? {
-        val norm = magnitude(values)?.takeIf { it in 7f..13f } ?: return null
-        return Math.toDegrees(acos((abs(values[2]) / norm).coerceIn(0f, 1f).toDouble())).roundToInt()
     }
 
     private fun magnitude(v: FloatArray): Float? =
