@@ -508,19 +508,14 @@ fun LuluMigrationRootAppV2(
                                     initialCharacterId = selectedCharacterId,
                                     personal = routeStack.contains(MigrationRoute.ChatDetail.name),
                                 )
-                                MigrationRoute.Meeting -> DigitalWorldMeetingApp(
-                                    onBack = ::popRoute,
-                                    invitedCharacterId = meetingInviteCharacterId,
-                                    invitationText = meetingInvitationText.orEmpty(),
-                                    invitationLocation = meetingInviteLocation.orEmpty(),
-                                    invitationId = meetingInvitationId.orEmpty(),
-                                    onInvitationConsumed = {
-                                        meetingInviteCharacterId = null
-                                        meetingInvitationText = null
-                                        meetingInviteLocation = null
-                                        meetingInvitationId = null
-                                    },
-                                )
+                                MigrationRoute.Meeting -> {
+                                    // Retire the duplicate meeting map. Legacy chat entry points
+                                    // open the existing 3D world, not a second location database.
+                                    LaunchedEffect(Unit) {
+                                        context.startActivity(Intent(context, com.jiacimu.lulu.games.PrivateWanderActivity::class.java))
+                                        popRoute()
+                                    }
+                                }
                                 MigrationRoute.Games -> gamesUiStateHolder.SaveableStateProvider("games-$gameLaunchGeneration") {
                                     LuluGamesAppV2(
                                         onBack = {
