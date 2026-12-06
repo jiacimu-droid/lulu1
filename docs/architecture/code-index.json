@@ -773,7 +773,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 455
+        "line": 454
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterActivityExpectation.kt",
@@ -9055,13 +9055,13 @@
     "screenVisionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 350
+        "line": 349
       }
     ],
     "phoneOperationContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 406
+        "line": 405
       }
     ],
     "CareDutyBoard": [
@@ -36166,8 +36166,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-      "lines": 484,
-      "sha256": "b182348b10cdd321c482a93a592ada379e8a1a3cb6c1726039d59a722cc9f3ff",
+      "lines": 483,
+      "sha256": "15b6aab5cad4003111369555bab08cafa69f3702ae97d709fe9b114e98a05242",
       "symbols": [
         {
           "name": "Capability",
@@ -36199,15 +36199,15 @@
         },
         {
           "name": "screenVisionContext",
-          "line": 350
+          "line": 349
         },
         {
           "name": "phoneOperationContext",
-          "line": 406
+          "line": 405
         },
         {
           "name": "context",
-          "line": 455
+          "line": 454
         }
       ]
     },
