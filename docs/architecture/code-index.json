@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T12:54:12.680142+00:00",
-  "commit": "a3294baf42eb211fa8fd3d352e64ed637aa57e3f",
+  "generatedAt": "2026-12-06T13:03:18.625245+00:00",
+  "commit": "e59d3ec13303136ff61952f6992454a4d1203bca",
   "branch": "main",
-  "sourceFingerprint": "a861a5e12a7be12cd119c4bbc83e31011af3dbedaffd76550e481cc99977ecd7",
+  "sourceFingerprint": "b77a883f269c0a0653522d3d57997a39e26c1023d3aa0281db59b4670eec2bad",
   "summary": {
     "files": 1558,
-    "lines": 349623,
+    "lines": 349622,
     "symbols": 5311
   },
   "symbolIndex": {
@@ -2033,7 +2033,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 155
+        "line": 154
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
@@ -2497,7 +2497,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 449
+        "line": 448
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WorldHomeEditor.kt",
@@ -33136,8 +33136,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-      "lines": 554,
-      "sha256": "b785d5ef7cc0e7f58ee21fd7dbdf31c9df6c2008b6cd549dc40fcec21101e1c2",
+      "lines": 553,
+      "sha256": "cf21a0310914d90ee5c9b51cd2fffc7476dee559a4468a83bc57aab7bb0c5d1a",
       "symbols": [
         {
           "name": "load",
@@ -33161,11 +33161,11 @@
         },
         {
           "name": "save",
-          "line": 155
+          "line": 154
         },
         {
           "name": "commit",
-          "line": 449
+          "line": 448
         }
       ]
     },
