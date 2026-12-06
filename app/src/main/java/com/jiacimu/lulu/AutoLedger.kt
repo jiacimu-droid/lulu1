@@ -19,6 +19,14 @@ internal object AutoLedgerParser {
         "com.tencent.mm" -> "微信支付"
         else -> null
     }
+    // A chat transfer/red packet card is an invitation to collect, not proof of money.
+    fun pendingNotice(pkg: String, title: String, body: String): String? {
+        if (pkg != "com.tencent.mm" || title.isBlank()) return null
+        val text = body.trim()
+        val marker = Regex("""(?:^|[:：\s])\[(微信转账|转账|微信红包|红包)\](?:$|[\s:：])""").find(text)
+            ?.groupValues?.get(1) ?: return null
+        return if (marker.contains("红包")) "收到红包提醒，领取后核实入账" else "收到转账提醒，确认收款后核实入账"
+    }
     private val paid = listOf("支付成功", "付款成功", "交易成功", "已成功付款")
     private val received = listOf("收款成功", "收款到账", "收钱到账", "收款已到账")
     private val excluded = listOf("提现", "充值", "待支付", "支付失败", "转账失败", "转账中",
@@ -26,10 +34,10 @@ internal object AutoLedgerParser {
         "自己转账", "转给自己", "本人账户", "红包记录", "零钱明细", "余额明细", "银行卡互转",
         "退款失败", "退款中", "退款申请", "退款处理中", "退回失败", "待退款")
     private val pendingCredit = listOf("待收款", "待领取", "待确认", "未收款", "未领取")
-    private val otherCredit = listOf("对方已收款", "对方已领取", "对方已收钱")
+    private val otherCredit = listOf("对方已收款", "对方已领取", "对方已收钱", "已被接收", "已被领取")
     private val ownCredit = listOf("已存入零钱", "已存入你的零钱", "已存入余额", "已存入你的余额",
         "已存入零钱通", "你已收款", "你已收钱", "你已确认收款", "你已领取", "你领取了",
-        "已领取到零钱", "已领取到余额")
+        "已领取到零钱", "已领取到余额", "已存入微信零钱", "已存入你的微信零钱", "已入账至零钱", "已存入账户")
     private val refundDone = listOf("退款成功", "退款到账", "退款已到账", "已退款", "已退回零钱",
         "已退回余额", "已退回原支付账户", "已退回原付款账户", "红包已退回", "转账已退回", "退款已原路退回")
     private val refundOwn = listOf("已退回你的", "退回至你的", "退回到你的", "你收到退款",
@@ -164,6 +172,9 @@ internal object AutoLedger {
     private var screenKey: String? = null
     private var screenAt = 0L
     private var screenQueued = false
+    val lastStatus = kotlinx.coroutines.flow.MutableStateFlow("尚未收到支付凭证")
+    private var lastPendingKey: String? = null
+    private var lastScreenStatusAt = 0L
 
     init {
         worker.launch {
@@ -171,11 +182,44 @@ internal object AutoLedger {
                 if (LedgerStore(p.context).recordAuto(p.receipt, p.source, p.key, p.at)) {
                     val direction = if (p.receipt.kind == LedgerKind.Income) "收入" else "支出"
                     val amount = java.math.BigDecimal.valueOf(p.receipt.cents, 2).toPlainString()
-                    android.os.Handler(android.os.Looper.getMainLooper()).post {
-                        android.widget.Toast.makeText(p.context, "已记账 · $direction ¥$amount · ${p.receipt.category}", android.widget.Toast.LENGTH_LONG).show()
-                    }
+                    val message = "已记账 · $direction ¥$amount · ${p.receipt.category}"
+                    lastStatus.value = "${p.receipt.app} · $message"
+                    showNotice(p.context, message, p.key.hashCode())
+                } else if (enabled(p.context)) {
+                    lastStatus.value = "${p.receipt.app} · 已核对，重复凭证未再次入账"
                 }
-            }.onFailure { android.util.Log.w("AutoLedger", "Automatic ledger write failed", it) }
+            }.onFailure {
+                lastStatus.value = "自动记账保存失败，请检查账本"
+                android.util.Log.w("AutoLedger", "Automatic ledger write failed", it)
+            }
+        }
+    }
+    private fun showNotice(context: Context, message: String, id: Int) {
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            if (!enabled(context)) return@post
+            val shown = runCatching {
+                val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+                if (!manager.areNotificationsEnabled()) return@runCatching false
+                val channelId = "personal_ledger_receipts"
+                if (android.os.Build.VERSION.SDK_INT >= 26) {
+                    manager.createNotificationChannel(android.app.NotificationChannel(
+                        channelId, "自动记账提醒", android.app.NotificationManager.IMPORTANCE_HIGH))
+                    if (manager.getNotificationChannel(channelId)?.importance == android.app.NotificationManager.IMPORTANCE_NONE)
+                        return@runCatching false
+                }
+                val builder = if (android.os.Build.VERSION.SDK_INT >= 26)
+                    android.app.Notification.Builder(context, channelId) else android.app.Notification.Builder(context)
+                manager.notify("auto_ledger", id, builder
+                    .setSmallIcon(android.R.drawable.ic_dialog_info)
+                    .setContentTitle("自动记账")
+                    .setContentText(message)
+                    .setVisibility(android.app.Notification.VISIBILITY_PRIVATE)
+                    .setOnlyAlertOnce(true)
+                    .setAutoCancel(true)
+                    .build())
+                true
+            }.getOrDefault(false)
+            if (!shown) android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
         }
     }
     fun enabled(context: Context) = LedgerStore(context).autoEnabled()
@@ -191,7 +235,13 @@ internal object AutoLedger {
     @Synchronized fun screen(context: Context, pkg: String, text: String, at: Long) {
         if (!enabled(context)) { screenSignature = null; screenKey = null; screenQueued = false; return }
         val receipt = AutoLedgerParser.parse(pkg, "", text, false)
-        if (receipt == null) { leavePaymentScreen(); return }
+        if (receipt == null) {
+            if (at - lastScreenStatusAt > 5_000L && (text.contains("转账") || text.contains("红包") || text.contains("收款") || text.contains("支付成功"))) {
+                lastScreenStatusAt = at
+                lastStatus.value = "${AutoLedgerParser.app(pkg)} · 已读取页面，尚无明确到账/支付凭证"
+            }
+            leavePaymentScreen(); return
+        }
         val signature = "$pkg|${receipt.kind}|${receipt.cents}|${receipt.merchant}"
         if (screenSignature != signature || screenKey == null) {
             screenSignature = signature
@@ -200,13 +250,31 @@ internal object AutoLedger {
             screenQueued = false
         }
         val key = screenKey ?: return
-        if (!screenQueued) screenQueued = queue.trySend(Pending(context.applicationContext, receipt, "screen", key, screenAt)).isSuccess
+        if (!screenQueued) {
+            screenQueued = queue.trySend(Pending(context.applicationContext, receipt, "screen", key, screenAt)).isSuccess
+            lastStatus.value = if (screenQueued) "${receipt.app} · 已识别，正在保存" else "记账队列繁忙，等待重试"
+        }
     }
-    fun notification(context: Context, pkg: String, title: String, text: String, key: String, at: Long) {
+    @Synchronized fun notification(context: Context, pkg: String, title: String, text: String, key: String, at: Long) {
         if (!enabled(context)) return
-        val receipt = AutoLedgerParser.parse(pkg, title, text, true) ?: return
+        val receipt = AutoLedgerParser.parse(pkg, title, text, true)
+        if (receipt == null) {
+            val hint = AutoLedgerParser.pendingNotice(pkg, title, text)
+            if (hint != null) {
+                val token = "$key|$at"
+                if (lastPendingKey != token) {
+                    lastPendingKey = token
+                    lastStatus.value = "微信 · $hint"
+                    showNotice(context.applicationContext, hint, token.hashCode())
+                }
+            } else if (text.contains("转账") || text.contains("红包") || text.contains("收款") || text.contains("支付")) {
+                lastStatus.value = "${AutoLedgerParser.app(pkg)} · 收到通知，未确认到账或金额"
+            }
+            return
+        }
         val bytes = MessageDigest.getInstance("SHA-256").digest(("$key|$at").toByteArray(Charsets.UTF_8))
         val id = bytes.joinToString("") { "%02x".format(it) }
-        queue.trySend(Pending(context.applicationContext, receipt, "notification", "n:" + id, at))
+        val queued = queue.trySend(Pending(context.applicationContext, receipt, "notification", "n:" + id, at)).isSuccess
+        lastStatus.value = if (queued) "${receipt.app} · 已识别通知，正在保存" else "记账队列繁忙，通知未入账"
     }
 }

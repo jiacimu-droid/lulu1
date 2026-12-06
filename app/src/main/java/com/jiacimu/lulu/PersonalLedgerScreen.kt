@@ -148,6 +148,7 @@ internal fun PersonalLedgerScreen(onBack: () -> Unit) {
     var autoSettings by remember { mutableStateOf(false) }
     val accessibility by com.jiacimu.lulu.system.LuluAccessibilityService.state.collectAsState()
     val notificationConnected by com.jiacimu.lulu.system.LuluNotificationListenerService.isConnected.collectAsState()
+    val lastAutoStatus by AutoLedger.lastStatus.collectAsState()
     LaunchedEffect(store, revision) {
         runCatching { withContext(Dispatchers.IO) { store.load() } }
             .onSuccess { data = it }.onFailure { message = "账本读取失败，原数据未覆盖。" }
@@ -175,7 +176,8 @@ internal fun PersonalLedgerScreen(onBack: () -> Unit) {
             TextButton(onClick = { runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) } }) { Text("无障碍授权") }
             Text("通知读取：" + if (notificationConnected) "已连接" else "未连接")
             TextButton(onClick = { runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } }) { Text("通知读取授权") }
-            Text("识别可能漏记；请核对明细。关闭后停止自动入账，不删除已有记录。", style = MaterialTheme.typography.bodySmall)
+            Text("最近识别：$lastAutoStatus", style = MaterialTheme.typography.bodySmall)
+            Text("通知监听在后台运行；普通转账提醒不等于到账，确认收款后由支付凭证核实。识别可能漏记；关闭后停止自动入账。", style = MaterialTheme.typography.bodySmall)
         } }, confirmButton = { TextButton(onClick = { autoSettings = false }) { Text("完成") } })
     val current = data
     val entry = editing

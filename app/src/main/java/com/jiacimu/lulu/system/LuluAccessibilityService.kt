@@ -34,6 +34,19 @@ import java.time.Instant
  */
 class LuluAccessibilityService : AccessibilityService() {
     private val passiveEventBudget = LuluAccessibilityEventBudget()
+    private var ledgerSampleScheduled = false
+    private var ledgerSamplePackage = ""
+    private val ledgerSample = Runnable {
+        ledgerSampleScheduled = false
+        if (instance !== this || !com.jiacimu.lulu.AutoLedger.enabled(applicationContext)) return@Runnable
+        val root = rootInActiveWindow ?: return@Runnable
+        val pkg = root.packageName?.toString().orEmpty()
+        if (pkg != ledgerSamplePackage || com.jiacimu.lulu.AutoLedgerParser.app(pkg) == null) return@Runnable
+        if (Build.VERSION.SDK_INT >= 30 && root.window?.displayId == Display.DEFAULT_DISPLAY) {
+            com.jiacimu.lulu.AutoLedger.screen(applicationContext, pkg,
+                root.collectVisibleText(maxNodes = 220, maxChars = 3_000), System.currentTimeMillis())
+        }
+    }
     // Only a local main-screen check; never a ten-second paid model loop.
     private val strictPulseHandler = Handler(Looper.getMainLooper())
     private val appLockEnforcer by lazy { LuluAppLockEnforcer(this) }
@@ -93,6 +106,16 @@ class LuluAccessibilityService : AccessibilityService() {
         LuluStrictMode.onWindowChanged(applicationContext, source)
         LuluUsageLock.onWindowChanged(applicationContext, source)
         val packageName = source.packageName?.toString().orEmpty()
+        // A success page can arrive during the general 750ms throttle. Sample
+        // once after it settles, even if Android emits no additional event.
+        if (com.jiacimu.lulu.AutoLedgerParser.app(packageName) != null &&
+            com.jiacimu.lulu.AutoLedger.enabled(applicationContext)) {
+            ledgerSamplePackage = packageName
+            if (!ledgerSampleScheduled) {
+                ledgerSampleScheduled = true
+                strictPulseHandler.postDelayed(ledgerSample, 900L)
+            }
+        }
         if (!passiveEventBudget.shouldRead(packageName, SystemClock.uptimeMillis())) return
         val root = rootInActiveWindow ?: return
         // The event may originate from a different virtual display. Never
@@ -120,6 +143,8 @@ class LuluAccessibilityService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onUnbind(intent: android.content.Intent?): Boolean {
+        strictPulseHandler.removeCallbacks(ledgerSample)
+        ledgerSampleScheduled = false
         appLockEnforcer.close()
         if (instance === this) {
             instance = null
