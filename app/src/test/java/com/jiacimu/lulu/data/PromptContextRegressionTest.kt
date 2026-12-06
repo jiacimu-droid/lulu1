@@ -36,14 +36,22 @@ class PromptContextRegressionTest {
         })
     }
 
+    @Test fun typicalTargetGrowsWithNecessaryContextRatherThanCuttingItAtFiftyThousand() {
+        assertEquals(90_000L, PromptContextPolicy.actorSoftTargetCharacters(40_000L, 18_000))
+        assertEquals(108_000L, PromptContextPolicy.actorSoftTargetCharacters(90_000L, 18_000))
+        assertEquals(126_000L, PromptContextPolicy.actorSoftTargetCharacters(102_000L, 24_000))
+        assertEquals(144_000L, PromptContextPolicy.actorSoftTargetCharacters(120_000L, 30_000))
+        assertEquals(144_000L, PromptContextPolicy.actorSoftTargetCharacters(Long.MAX_VALUE, 30_000))
+    }
+
     @Test fun largerActorBackgroundOnlyReducesOptionalRecallAllowance() {
         val base = PromptContextPolicy.forRequest("后台主动感知", UnifiedMemoryRequest())
-        assertEquals(4_000, PromptContextPolicy.actorRecallBudget(base, 55_000).workingSetCharacters)
-        assertEquals(4_000, PromptContextPolicy.actorRecallBudget(base, 90_000).workingSetCharacters)
-        assertEquals(4_000, PromptContextPolicy.actorRecallBudget(base, 160_000).workingSetCharacters)
+        assertEquals(18_000, PromptContextPolicy.actorRecallBudget(base, 55_000).workingSetCharacters)
+        assertEquals(18_000, PromptContextPolicy.actorRecallBudget(base, 90_000).workingSetCharacters)
+        assertEquals(10_000, PromptContextPolicy.actorRecallBudget(base, 160_000).workingSetCharacters)
         val precise = base.copy(precise = true)
-        assertEquals(6_000, PromptContextPolicy.actorRecallBudget(precise, 100_000).workingSetCharacters)
-        assertEquals(6_000, PromptContextPolicy.actorRecallBudget(precise, 160_000).workingSetCharacters)
+        assertEquals(24_000, PromptContextPolicy.actorRecallBudget(precise, 100_000).workingSetCharacters)
+        assertEquals(16_000, PromptContextPolicy.actorRecallBudget(precise, 160_000).workingSetCharacters)
     }
 
     @Test fun recalledMaterialGuidesDiscretionWithoutForcingAnExtraMemoryDecision() {

@@ -16,9 +16,18 @@ data class PromptContextBudget(
 )
 
 internal object PromptContextPolicy {
-    // Shared soft text target, not a tokenizer or serialized request-byte limit.
-    // Protected identity, current turn and obligations are never silently cut.
-    private const val ACTOR_INPUT_TARGET_CHARACTERS = 50_000
+    // The owner's usual ~50k input-token target is a preference, not an admission cap.
+    // Use the existing rough 1.8 chars/token diagnostic conversion; actual provider
+    // tokenization and serialized transport bytes are measured independently.
+    private const val ACTOR_TYPICAL_CHARACTERS = 90_000L
+    private const val ACTOR_EXPANDED_CHARACTERS = 144_000L
+
+    internal fun actorSoftTargetCharacters(fixedCharacters: Long, desiredRecall: Int): Long {
+        val fixed = fixedCharacters.coerceIn(0L, ACTOR_EXPANDED_CHARACTERS)
+        // Large necessary tool/scene context can grow into the 60–80k token range.
+        // Never pad a small request just to hit the target; this is only available room.
+        return (fixed + desiredRecall.coerceAtLeast(0)).coerceIn(ACTOR_TYPICAL_CHARACTERS, ACTOR_EXPANDED_CHARACTERS)
+    }
 
     fun speedTier(source: String): ActorSpeedTier = ActorTurnProtocol.speedTier(source)
 
@@ -39,8 +48,13 @@ internal object PromptContextPolicy {
         }
         // Preserve a modest retrieval reserve even if protected text exceeds the target.
         // Exact fact/commitment checks get more space for original evidence.
-        val minimum = if (budget.precise) 6_000 else 4_000
-        val remaining = (ACTOR_INPUT_TARGET_CHARACTERS - fixedCharacters.coerceAtLeast(0L))
+        val minimum = when {
+            budget.precise -> 16_000
+            fastTier || deepMemorySignal == false -> 8_000
+            else -> 10_000
+        }
+        val target = actorSoftTargetCharacters(fixedCharacters, preferred)
+        val remaining = (target - fixedCharacters.coerceAtLeast(0L))
             .coerceIn(minimum.toLong(), preferred.toLong()).toInt()
         return budget.copy(workingSetCharacters = minOf(budget.workingSetCharacters, remaining))
     }
