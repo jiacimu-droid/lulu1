@@ -116,7 +116,6 @@ internal class LedgerStore(context: Context) {
         private val lock = Any()
         val revision = kotlinx.coroutines.flow.MutableStateFlow(0L)
     }
-    }
 }
 private val ledgerExpenseCategories = listOf("餐饮", "购物", "交通", "学习", "AI", "娱乐", "医疗", "住房", "订阅", "其他")
 private fun LedgerEntry.displayCategory() = if (kind == LedgerKind.Expense && category.equals("AI", ignoreCase = true)) "AI" else category
