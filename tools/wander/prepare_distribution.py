@@ -51,7 +51,7 @@ def approved_lulu_checkout():
     if not (os.environ.get("GITHUB_ACTIONS") == "true"
             and os.environ.get("GITHUB_REPOSITORY") == "jiacimu-droid/lulu1"
             and os.environ.get("GITHUB_REF") == "refs/heads/game"
-            and os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"):
+            and os.environ.get("GITHUB_EVENT_NAME") in {"workflow_dispatch", "push"}):
         return False
     event = json.loads(pathlib.Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
     return event.get("repository", {}).get("private") is False
@@ -60,6 +60,12 @@ def approved_lulu_checkout():
 def approved_lulu_pack(staging):
     approval = json.loads((DIST / "lulu-game-public.json").read_text(encoding="utf-8"))
     pins = (approval["base_sha256"], approval["outfit_sha256"])
+    # Automatic releases only embed the already approved compiled APK assets.
+    if os.environ.get("GITHUB_EVENT_NAME") == "push" and pins != (
+        "104d36583dc6963997df33a8bae250bf5423adc293f2c5e0ec9c2001b87fb5e1",
+        "486f325d4baaef7114d5c56fd4c003f7e03fe917ae011580814b26909e587d3a",
+    ):
+        raise ValueError("Updated Lulu game assets require explicit release approval")
     count = approval["parts"]
     if (approval.get("public_redistribution_authorized") is not True
             or not approval.get("license_notice", "").strip()

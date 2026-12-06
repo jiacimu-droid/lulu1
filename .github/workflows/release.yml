@@ -3,7 +3,24 @@ name: Lulu APK
 on:
   push:
     branches: [game]
-    paths: ['.github/workflows/release.yml']
+    paths:
+      - 'app/**'
+      - '!app/src/test/**'
+      - '!app/src/androidTest/**'
+      - 'ci/**'
+      - 'scripts/**'
+      - 'services/**'
+      - 'tools/**'
+      - '!tools/live2d/test/**'
+      - '!tools/wander/**/*.test.mjs'
+      - '!tools/wander/distribution/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'preview/arcade/**'
+      - 'preview/world-joystick.js'
+      - '.github/workflows/release.yml'
   workflow_dispatch:
     inputs:
       wander_pack_sha256:
