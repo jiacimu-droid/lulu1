@@ -43,7 +43,8 @@ internal object AutoLedgerParser {
             if (lines.none { amountOnly.matches(it) }) return null
             if (lines.any { it == "发送" || it == "聊天详情" || it == "聊天记录" }) return null
         }
-        val out = paid.any { text.contains(it) }
+        val out = paid.any { text.contains(it) } || (notification && pkg == "com.tencent.mm" &&
+            text.contains("微信支付凭证") && text.contains("付款金额"))
         val income = received.any { text.contains(it) }
         if (out == income) return null
         val amounts = money.findAll(text).mapNotNull {
@@ -69,6 +70,7 @@ internal object AutoLedger {
     private var screenSignature: String? = null
     private var screenKey: String? = null
     private var screenAt = 0L
+    private var screenQueued = false
 
     init {
         worker.launch {
@@ -77,21 +79,27 @@ internal object AutoLedger {
     }
     fun enabled(context: Context) = LedgerStore(context).autoEnabled()
     @Synchronized fun leavePaymentScreen() {
-        screenSignature = null
-        screenKey = null
+        // Preserve the last fingerprint briefly across transient window changes.
+        // A later equal-amount payment receives a new key.
+        if (System.currentTimeMillis() - screenAt > 20_000L) {
+            screenSignature = null
+            screenKey = null
+            screenQueued = false
+        }
     }
     @Synchronized fun screen(context: Context, pkg: String, text: String, at: Long) {
-        if (!enabled(context)) { leavePaymentScreen(); return }
+        if (!enabled(context)) { screenSignature = null; screenKey = null; screenQueued = false; return }
         val receipt = AutoLedgerParser.parse(pkg, "", text, false)
         if (receipt == null) { leavePaymentScreen(); return }
         val signature = "$pkg|${receipt.kind}|${receipt.cents}|${receipt.merchant}"
-        if (screenSignature != signature) {
+        if (screenSignature != signature || screenKey == null) {
             screenSignature = signature
             screenKey = "s:" + UUID.randomUUID().toString()
             screenAt = at
+            screenQueued = false
         }
         val key = screenKey ?: return
-        queue.trySend(Pending(context.applicationContext, receipt, "screen", key, screenAt))
+        if (!screenQueued) screenQueued = queue.trySend(Pending(context.applicationContext, receipt, "screen", key, screenAt)).isSuccess
     }
     fun notification(context: Context, pkg: String, title: String, text: String, key: String, at: Long) {
         if (!enabled(context)) return
