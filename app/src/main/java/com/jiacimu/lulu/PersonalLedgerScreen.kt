@@ -170,7 +170,7 @@ internal fun PersonalLedgerScreen(onBack: () -> Unit) {
                 Text("自动识别支付与收款", Modifier.weight(1f))
                 Switch(checked = autoEnabled, onCheckedChange = { store.setAutoEnabled(it); autoEnabled = it })
             }
-            Text("仅在本机解析支付宝和微信的明确成功凭证，包含已确认到账的转账收入。直接记入总余额，保存成功后弹出提示；不需要 AI。待收款、退款、自转账和方向不明的转账不自动入账。")
+            Text("本机识别微信和支付宝的消费、收款、收发红包、双向转账及已到账退款/退回。成功入账后提示；未实际支付或到账、自有账户互转和方向不明的凭证不计入。不需要 AI。退款作为资金退回收入单独分类。")
             Text("无障碍：" + if (accessibility.connected) "已连接" else "未连接")
             TextButton(onClick = { runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) } }) { Text("无障碍授权") }
             Text("通知读取：" + if (notificationConnected) "已连接" else "未连接")
