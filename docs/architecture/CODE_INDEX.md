@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`d5734a07fccde71f418fd59eb4145d19ab271214`
+- 基准提交：`21714603e9df033f181698522451cfc699814450`
 - 分支：`main`
 - 已索引文件：1559
-- 已索引代码/文本行：350294
+- 已索引代码/文本行：350316
 - 已发现符号：5318
 
 | 文件 | 行数 | 符号数 |
@@ -582,7 +582,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt` | 5120 | 20 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt` | 1486 | 34 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveSendAttribution.kt` | 166 | 6 |
-| `app/src/main/java/com/jiacimu/lulu/data/PromptContextPolicy.kt` | 195 | 8 |
+| `app/src/main/java/com/jiacimu/lulu/data/PromptContextPolicy.kt` | 209 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/PromptMemoryRenderer.kt` | 40 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/PromptRuleAssemblyPolicy.kt` | 36 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/ReadingChatReceiptFormatter.kt` | 63 | 5 |
@@ -1332,7 +1332,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/ProactiveQuietDecisionTest.kt` | 656 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/ProactiveSendAttributionTest.kt` | 327 | 11 |
 | `app/src/test/java/com/jiacimu/lulu/data/PromptContextPolicyTest.kt` | 302 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/PromptContextRegressionTest.kt` | 162 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/PromptContextRegressionTest.kt` | 170 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt` | 290 | 11 |
 | `app/src/test/java/com/jiacimu/lulu/data/PromptRuleAssemblyPolicyTest.kt` | 45 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ReadingChatReceiptFormatterTest.kt` | 49 | 1 |

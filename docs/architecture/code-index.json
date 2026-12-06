@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T16:44:01.827353+00:00",
-  "commit": "d5734a07fccde71f418fd59eb4145d19ab271214",
+  "generatedAt": "2026-12-06T16:48:49.532772+00:00",
+  "commit": "21714603e9df033f181698522451cfc699814450",
   "branch": "main",
-  "sourceFingerprint": "8fa2c4c8c9e780526330dd2a023fa1bc0f0de721d33da53da4ba6051fe4ba4db",
+  "sourceFingerprint": "d92ae5caf23956e66fc89e643e61a2d293fac67dfbc757662f3a2d85c3f18c28",
   "summary": {
     "files": 1559,
-    "lines": 350294,
+    "lines": 350316,
     "symbols": 5318
   },
   "symbolIndex": {
@@ -8699,7 +8699,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PromptContextPolicy.kt",
-        "line": 22
+        "line": 31
       }
     ],
     "offeredCapabilities": [
@@ -16425,37 +16425,37 @@
     "budgetedActorSource": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PromptContextPolicy.kt",
-        "line": 26
+        "line": 35
       }
     ],
     "actorRecallBudget": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PromptContextPolicy.kt",
-        "line": 27
+        "line": 36
       }
     ],
     "paidRankingFor": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PromptContextPolicy.kt",
-        "line": 52
+        "line": 66
       }
     ],
     "forRequest": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PromptContextPolicy.kt",
-        "line": 73
+        "line": 87
       }
     ],
     "compactWorld": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PromptContextPolicy.kt",
-        "line": 138
+        "line": 152
       }
     ],
     "briefWorld": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PromptContextPolicy.kt",
-        "line": 175
+        "line": 189
       }
     ],
     "renderWithTrace": [
@@ -43578,8 +43578,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/PromptContextPolicy.kt",
-      "lines": 195,
-      "sha256": "c0d30bd128e886b38814930ce4c870164833c63c1840785b0ddcca446033534b",
+      "lines": 209,
+      "sha256": "328e4a2dad048d735555f7d49855bc6f7653f5f0300407768dd6690e19e56ef2",
       "symbols": [
         {
           "name": "PromptContextBudget",
@@ -43587,31 +43587,31 @@
         },
         {
           "name": "speedTier",
-          "line": 22
+          "line": 31
         },
         {
           "name": "budgetedActorSource",
-          "line": 26
+          "line": 35
         },
         {
           "name": "actorRecallBudget",
-          "line": 27
+          "line": 36
         },
         {
           "name": "paidRankingFor",
-          "line": 52
+          "line": 66
         },
         {
           "name": "forRequest",
-          "line": 73
+          "line": 87
         },
         {
           "name": "compactWorld",
-          "line": 138
+          "line": 152
         },
         {
           "name": "briefWorld",
-          "line": 175
+          "line": 189
         }
       ]
     },
@@ -58417,8 +58417,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/PromptContextRegressionTest.kt",
-      "lines": 162,
-      "sha256": "8289a62c45b267fd40b47e1444281d6f4184706a8744e52f8da403e230bcea5d",
+      "lines": 170,
+      "sha256": "50bc1e5093e5fb6c84f0b6fb65a2eb2a09501fc659700c84f99bac1dea118eae",
       "symbols": [
         {
           "name": "PromptContextRegressionTest",
@@ -58429,7 +58429,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt",
       "lines": 290,
-      "sha256": "22b148e69c8ed9e0f774e6be7fcae1a31608b87c870c4b1396963d3419f53502",
+      "sha256": "5a8482c81231a1d57cbd7461ce7ea371c3180b6fa356c479e57a8f0822650a8d",
       "symbols": [
         {
           "name": "PromptLosslessSlimmingTest",
