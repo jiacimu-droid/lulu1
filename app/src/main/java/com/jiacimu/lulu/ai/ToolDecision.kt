@@ -52,6 +52,7 @@ internal object ToolDecision {
     private const val MOTIVE_ATTENTION = 0.60
     private const val RELATED_TOOL_FLOOR = 0.15
     private const val MAX_EXTRA_CANDIDATES = 3
+    private const val MAX_OPTIONAL_HEAVY_MANUALS = 2
     /** Only multi-subcommand heavy tools need on-demand manual routing; all other granted tools stay always-visible with 1-line signatures. */
     internal val HEAVY_MANUAL_TOOLS = setOf(
         "digital_world_action", "background_phone", "manage_self_todo",
@@ -308,6 +309,13 @@ internal object ToolDecision {
         return (protected + normal.take(remaining - extra.size) + extra).toCollection(linkedSetOf())
     }
 
+    // Due work remains available; ordinary optional heavy manuals are the only capped group.
+    internal fun limitOptionalHeavyManuals(selected: Set<String>, due: Set<String>): Set<String> {
+        val optional = selected.filter { it in HEAVY_MANUAL_TOOLS && it !in due }
+            .take(MAX_OPTIONAL_HEAVY_MANUALS).toSet()
+        return selected.filterTo(linkedSetOf()) { it !in HEAVY_MANUAL_TOOLS || it in due || it in optional }
+    }
+
     internal fun withGrantedTools(route: Route, grantedTools: List<Capability>): Route {
         val offered = grantedTools.mapTo(linkedSetOf()) { it.name }
         val visible = offered.filterNotTo(linkedSetOf()) { it in HEAVY_MANUAL_TOOLS }
@@ -373,7 +381,8 @@ internal object ToolDecision {
         }.toMap()
         // Deep memory is a retrieval-budget signal, never a second tool round.
         val activeTools = tools.filterTo(linkedSetOf()) { it != "recall_memory" }
-        val selectedTools = contextualShortlist(scores, activeTools, motives, protectedTools.intersect(activeTools))
+        val due = protectedTools.intersect(activeTools)
+        val selectedTools = limitOptionalHeavyManuals(contextualShortlist(scores, activeTools, motives, due), due)
         val focus = discretionaryAttention(cues).mapNotNull { (i, cue) -> scores["attention_$i"]?.let { cue to it } }
         val selected = focus.filter { it.second >= MIN_PROBABILITY }
             .sortedByDescending { it.second }.take(6).map { it.first }
@@ -599,8 +608,10 @@ internal object ToolDecision {
         suspend fun <T : Any> runPhase(stage: String, timeoutMillis: Long, admission: java.util.concurrent.Semaphore? = null, work: suspend () -> T?): T? {
             phase = stage
             val start = System.nanoTime()
+            val remaining = budget - (start - started) / 1_000_000L
+            if (remaining <= 0L) { timedOut = true; return null }
             try {
-                return withinRoutingBudget(timeoutMillis, onTimeout = { timedOut = true }, admission = admission, route = work)
+                return withinRoutingBudget(minOf(timeoutMillis, remaining), onTimeout = { timedOut = true }, admission = admission, route = work)
             } finally {
                 stages += stage to (System.nanoTime() - start) / 1_000_000
             }
@@ -642,8 +653,8 @@ internal object ToolDecision {
         }
 
         return try {
-            // Local data work and the native HTTP request each get their own deadline.
-            // A slow local read must neither eat Google's response window nor cool down the provider.
+            // Preparation, network and result parsing share one end-to-end optional routing deadline.
+            // Local preparation timeout still has its own cooldown classification.
             val prepared = runPhase("Decision·输入准备", budget, preparationSlot) {
                 prepareRoute(context, characterId, sceneLabel, latestUserText, allowInCall, pendingIntentions,
                     opportunityHints, attentionCandidates, sceneAllowedTools, privateDialogue) { preparationStep.set(it) }
@@ -756,12 +767,13 @@ internal object ToolDecision {
         elapsed: Long, preparationMillis: Long, requestMillis: Long, networkStages: List<Pair<String, Long>>,
     ) {
         val route = resolved.route
-        val selected = route.tools
+        val selected = route.tools.intersect(prepared.heavyTools)
+        val lightCount = route.tools.count { it !in HEAVY_MANUAL_TOOLS }
         val usage = result.optJSONObject("usage")
         val cached = GeminiUsageRequestPolicy.cachedInput(result)
         val otherChars = prepared.body.length - prepared.questionChars
         LuluRepositories.performance.recordGeneration(
-            source = SOURCE, title = "$sceneLabel · 认知 ${route.cognitiveMode.label} · 候选 ${selected.size}/${prepared.tools.size} · " +
+            source = SOURCE, title = "$sceneLabel · 认知 ${route.cognitiveMode.label} · 重型候选 ${selected.size}/${prepared.heavyTools.size} · 常驻轻量 $lightCount · " +
                 selected.joinToString("、") { name ->
                     resolved.scores[name]?.let { "$name:${(it * 100).toInt()}%" } ?: "$name:保留"
                 }.ifBlank { "无" } +

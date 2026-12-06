@@ -22,6 +22,14 @@ import java.util.concurrent.TimeUnit
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
 class GeminiToolDecisionTest {
+    @Test fun optionalHeavyManualsAreCappedButDueAndLightToolsRemain() {
+        val selected = linkedSetOf("digital_world_action", "background_phone", "gig_work", "manage_self_todo", "read_book")
+        assertEquals(setOf("digital_world_action", "background_phone", "manage_self_todo", "read_book"),
+            ToolDecision.limitOptionalHeavyManuals(selected, setOf("manage_self_todo")))
+        assertEquals(setOf("digital_world_action", "background_phone", "read_book"),
+            ToolDecision.limitOptionalHeavyManuals(selected, emptySet()))
+    }
+
     @Test fun interactiveRoutingBudgetAndProviderCooldown() {
         assertEquals(2_500L, ToolDecision.routingBudgetMillis(true))
         assertEquals(6_000L, ToolDecision.routingBudgetMillis(false))

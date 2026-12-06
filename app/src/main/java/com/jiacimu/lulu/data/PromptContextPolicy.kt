@@ -16,9 +16,9 @@ data class PromptContextBudget(
 )
 
 internal object PromptContextPolicy {
-    // The transport has no tokenizer for relay aliases. Keep a margin below
-    // the owner's 70–80k ordinary target: observed relay tokenization is ~1.1x the text estimate.
-    private const val ACTOR_INPUT_TARGET_CHARACTERS = 128_000
+    // Shared soft text target, not a tokenizer or serialized request-byte limit.
+    // Protected identity, current turn and obligations are never silently cut.
+    private const val ACTOR_INPUT_TARGET_CHARACTERS = 50_000
 
     fun speedTier(source: String): ActorSpeedTier = ActorTurnProtocol.speedTier(source)
 
@@ -37,14 +37,10 @@ internal object PromptContextPolicy {
             fastTier || deepMemorySignal == false -> 12_000
             else -> 18_000
         }
-        // Preserve a small room for checking exact promises or facts even
-        // with unusually large protected recent turns or world-book material.
-        val minimum = when {
-            budget.precise -> 16_000
-            fastTier || deepMemorySignal == false -> 8_000
-            else -> 10_000
-        }
-        val remaining = (ACTOR_INPUT_TARGET_CHARACTERS - fixedCharacters)
+        // Ordinary optional recall yields to the measured fixed input. Exact fact/commitment
+        // checks retain a small evidence reserve even if protected text exceeds the target.
+        val minimum = if (budget.precise) 4_000 else 0
+        val remaining = (ACTOR_INPUT_TARGET_CHARACTERS - fixedCharacters.coerceAtLeast(0L))
             .coerceIn(minimum.toLong(), preferred.toLong()).toInt()
         return budget.copy(workingSetCharacters = minOf(budget.workingSetCharacters, remaining))
     }
@@ -64,7 +60,7 @@ internal object PromptContextPolicy {
     private val worldSignals = listOf(
         "数字世界", "见面", "家里", "你家", "我家", "房间", "家具", "物品",
         "串门", "公共区", "云眠原", "咖啡角", "庭院", "蟑螂",
-        "世界事件", "摆放", "装修", "散步", "去哪里", "在哪儿",
+        "世界事件", "摆放", "装修", "散步", "去哪里", "在哪儿", "漫游", "衣柜", "衣橱", "换装", "穿搭", "衣服", "购物", "兼职", "余额", "背包", "百货",
     )
     private val liveSignals = listOf(
         "帮我操作", "看看屏幕", "查一下", "搜索", "打开", "电量", "位置", "天气",
@@ -113,7 +109,7 @@ internal object PromptContextPolicy {
             // group chat, games, meetings, moments, etc.) share one unified historical
             // recall budget. Fast/slow scene splitting is deferred.
             sharedLifeTurn -> PromptContextBudget(
-                recallLimit = 40,
+                recallLimit = if (precise) 16 else 10,
                 // Owner-configured recent turns are independent and complete.
                 // Only ranked historical recall has a modest cap: 30k chars.
                 // Core, current motives, tool contracts, responsibilities, world
@@ -191,6 +187,7 @@ internal object PromptContextPolicy {
         else presentResidents.joinToString("、") { "${it.name}(resident:${it.id})" }
         return buildString {
             append("【数字世界现况】当前位于$label；此地登记在场居民：$residentText。如需操作地点、物品或居民，先展开 digital_world_action 获取真实ID，不编造物品或碰面。")
+            DigitalWorldStore.briefEconomyContext(characterId).takeIf(String::isNotBlank)?.let { append("\n").append(it) }
             if (activeEvents.isNotBlank()) append("\n").append(activeEvents)
         }.trim()
     }
