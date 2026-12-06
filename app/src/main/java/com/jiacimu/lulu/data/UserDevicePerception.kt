@@ -90,10 +90,12 @@ internal object UserDevicePerception {
         val sampledApp = if (sampleApps) foregroundObservation(context, observedAt, sampledScreen) else null
         val sampledInteraction = if (sampleApps) runCatching { recentInteractionContext(context, observedAt) }
             .getOrDefault("暂时无法读取使用事件，近期活动未知") else null
-        val touch = recentTouch(observedAt)
+        val sampledTouch = recentTouch(observedAt)
         val environment = AndroidEnvironmentPerception.read(context, characterId, now)
-        val screen = if (AndroidEnvironmentPerception.roleAllowed(context, characterId)) sampledScreen
+        val deviceReadAllowed = AndroidEnvironmentPerception.roleAllowed(context, characterId)
+        val screen = if (deviceReadAllowed) sampledScreen
             else ScreenReading(null, sampledScreen.interactive, null)
+        val touch = if (deviceReadAllowed) sampledTouch else "角色未获设备读取授权"
         val appAllowed = sampleApps && appObservationAllowed(context, characterId)
         val appObservation = sampledApp?.takeIf { appAllowed && !LuluScreenAwareness.isExcluded(context, it.packageName) }
         val appDisabled = "未授权或已关闭应用感知"
