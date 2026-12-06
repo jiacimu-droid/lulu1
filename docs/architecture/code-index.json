@@ -1,31 +1,35 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T14:31:34.823292+00:00",
-  "commit": "33bcfdb938099d498b2f2ce8c6b98254cae4a1cd",
+  "generatedAt": "2026-12-06T14:57:36.937666+00:00",
+  "commit": "707d94824b38b939f8915716579e99cb4f1ec43a",
   "branch": "main",
-  "sourceFingerprint": "b72ee62564695d4f34d53225790293cbb17fbba323e3a69dbe66f458728c7536",
+  "sourceFingerprint": "a625d405c9b4e7db0395761340bc4749aae29ffa2a1ec613e71aa7006a988a4c",
   "summary": {
     "files": 1559,
-    "lines": 350162,
-    "symbols": 5315
+    "lines": 350257,
+    "symbols": 5318
   },
   "symbolIndex": {
-    "app": [
+    "mayRead": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-        "line": 17
+        "line": 37
       }
     ],
-    "pendingNotice": [
+    "source": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-        "line": 23
+        "line": 38
       }
     ],
     "parse": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-        "line": 59
+        "line": 39
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
+        "line": 119
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerFlexibleTextImport.kt",
@@ -92,10 +96,22 @@
         "line": 10
       }
     ],
+    "app": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
+        "line": 77
+      }
+    ],
+    "pendingNotice": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
+        "line": 83
+      }
+    ],
     "has": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-        "line": 63
+        "line": 123
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingIndex.kt",
@@ -109,7 +125,7 @@
     "enabled": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-        "line": 225
+        "line": 285
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRoleSongPipeline.kt",
@@ -2043,7 +2059,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 156
+        "line": 171
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
@@ -2507,7 +2523,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 451
+        "line": 466
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WorldHomeEditor.kt",
@@ -22505,7 +22521,7 @@
     "LuluNotificationSnapshot": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluNotificationListenerService.kt",
-        "line": 55
+        "line": 57
       }
     ],
     "hardBlocked": [
@@ -29444,28 +29460,40 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-      "lines": 281,
-      "sha256": "8b7d934cab2192f13c1c6be020e690516b6acbcde644c9dc777d74e3ab1f497b",
+      "lines": 343,
+      "sha256": "ae07f63b60029ec02574c43ba653b4e99f977ebdc0c9a8259e7cb3e8cc1f6731",
       "symbols": [
         {
-          "name": "app",
-          "line": 17
+          "name": "mayRead",
+          "line": 37
         },
         {
-          "name": "pendingNotice",
-          "line": 23
+          "name": "source",
+          "line": 38
         },
         {
           "name": "parse",
-          "line": 59
+          "line": 39
+        },
+        {
+          "name": "app",
+          "line": 77
+        },
+        {
+          "name": "pendingNotice",
+          "line": 83
+        },
+        {
+          "name": "parse",
+          "line": 119
         },
         {
           "name": "has",
-          "line": 63
+          "line": 123
         },
         {
           "name": "enabled",
-          "line": 225
+          "line": 285
         }
       ]
     },
@@ -33164,8 +33192,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-      "lines": 556,
-      "sha256": "7b3e220bdcfc9c1dd455ec6491e0abefa3145c65d45c5162e29ea5c1210f8b86",
+      "lines": 571,
+      "sha256": "a6f5392bb2525624e3291a8c88b1aad40575bdb6623d59bbf0a99be3e9522661",
       "symbols": [
         {
           "name": "load",
@@ -33189,11 +33217,11 @@
         },
         {
           "name": "save",
-          "line": 156
+          "line": 171
         },
         {
           "name": "commit",
-          "line": 451
+          "line": 466
         }
       ]
     },
@@ -50990,8 +51018,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluNotificationListenerService.kt",
-      "lines": 62,
-      "sha256": "b3c7d322e0726c57ae5e263bf583ed27d4b374aab7f4c0459b6a7a7c7760be26",
+      "lines": 64,
+      "sha256": "d8eac414fff87f377fe78a86656c219748a57bf40cc7f100ec661705951beb81",
       "symbols": [
         {
           "name": "LuluNotificationListenerService",
@@ -50999,7 +51027,7 @@
         },
         {
           "name": "LuluNotificationSnapshot",
-          "line": 55
+          "line": 57
         }
       ]
     },
@@ -53088,8 +53116,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/AutoLedgerParserTest.kt",
-      "lines": 85,
-      "sha256": "e177a98c110cea03d3cfb418d3e633cb2323c45d20652839a70d0f9b6f9d9c60",
+      "lines": 101,
+      "sha256": "31a446844fe5363ba2547e1bfd28cd3298b108b180616422149e1a5f4440a3dc",
       "symbols": [
         {
           "name": "AutoLedgerParserTest",
