@@ -1,16 +1,16 @@
 package com.jiacimu.lulu.data
 
 import android.content.Context
-import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 
 @RunWith(RobolectricTestRunner::class)
 class CustomCharacterDeletionTest {
     @Test fun deletionPersistsAndRejectsStaleEditorsWithoutTouchingAnotherRole() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
+        val context = RuntimeEnvironment.getApplication() as Context
         val initial = CharacterSettingsStore().apply { initialize(context) }
         val keep = initial.create("留下", "另一人的人设")
         val remove = initial.create("待删", "不该恢复的人设")
@@ -32,7 +32,7 @@ class CustomCharacterDeletionTest {
     }
 
     @Test fun deletedLegacyIdDoesNotChangeConfirmedDisplayNameOrOtherIdentity() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
+        val context = RuntimeEnvironment.getApplication() as Context
         val store = CharacterSettingsStore().apply { initialize(context) }
         store.update(CharacterSettings("lulu", "星禾"))
         val other = store.create("露露", "独立角色")
@@ -44,7 +44,7 @@ class CustomCharacterDeletionTest {
     }
 
     @Test fun registeredDefaultAndNativeRolesCanBeRetiredButUnknownRolesCannot() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
+        val context = RuntimeEnvironment.getApplication() as Context
         val store = CharacterSettingsStore().apply { initialize(context) }
         store.update(CharacterSettings("lulu", "默认"))
         store.update(CharacterSettings("resident:test", "原住民"))
