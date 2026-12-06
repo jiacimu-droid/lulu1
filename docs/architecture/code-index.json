@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T12:53:16.811138+00:00",
-  "commit": "3e3a74c71932cca7c03b16de0a5957687f1dcf26",
+  "generatedAt": "2026-12-06T12:54:12.680142+00:00",
+  "commit": "a3294baf42eb211fa8fd3d352e64ed637aa57e3f",
   "branch": "main",
-  "sourceFingerprint": "7fb7c4baa6327d78b75b1c11fa04c72edaa45ddf04628aa753ede6ccbdfbd70e",
+  "sourceFingerprint": "a861a5e12a7be12cd119c4bbc83e31011af3dbedaffd76550e481cc99977ecd7",
   "summary": {
-    "files": 1557,
-    "lines": 349580,
-    "symbols": 5310
+    "files": 1558,
+    "lines": 349623,
+    "symbols": 5311
   },
   "symbolIndex": {
     "app": [
@@ -89,7 +89,7 @@
     "enabled": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-        "line": 78
+        "line": 80
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRoleSongPipeline.kt",
@@ -135,7 +135,7 @@
     "notification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-        "line": 96
+        "line": 104
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ImportantEventBridge.kt",
@@ -24176,6 +24176,12 @@
         "line": 52
       }
     ],
+    "AutoLedgerParserTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/AutoLedgerParserTest.kt",
+        "line": 5
+      }
+    ],
     "AvatarPcmAvailabilityTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/AvatarPcmAvailabilityTest.kt",
@@ -29414,8 +29420,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-      "lines": 104,
-      "sha256": "9d39f35b3e8fa4f99014c71f3c33144b956aa7b7db8470d8579244a04fdf5eea",
+      "lines": 112,
+      "sha256": "a0c3d0220dc163bdc1cb071309bca4f112d7ce1ba887a98f63a683c04c03fbf4",
       "symbols": [
         {
           "name": "app",
@@ -29427,11 +29433,11 @@
         },
         {
           "name": "enabled",
-          "line": 78
+          "line": 80
         },
         {
           "name": "notification",
-          "line": 96
+          "line": 104
         }
       ]
     },
@@ -53047,6 +53053,17 @@
       "lines": 17,
       "sha256": "c6bb89ea534ceae0d1accca1229f0c70aebd5e2b45466f37435720846ca6ec57",
       "symbols": []
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/AutoLedgerParserTest.kt",
+      "lines": 35,
+      "sha256": "10296f4e8e40cc052f74078b55e3588dda0b0270f3490e1b644b899ee6a6cf97",
+      "symbols": [
+        {
+          "name": "AutoLedgerParserTest",
+          "line": 5
+        }
+      ]
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/AvatarPcmAvailabilityTest.kt",

@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`3e3a74c71932cca7c03b16de0a5957687f1dcf26`
+- 基准提交：`a3294baf42eb211fa8fd3d352e64ed637aa57e3f`
 - 分支：`main`
-- 已索引文件：1557
-- 已索引代码/文本行：349580
-- 已发现符号：5310
+- 已索引文件：1558
+- 已索引代码/文本行：349623
+- 已发现符号：5311
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -14,7 +14,7 @@
 | `app/src/main/assets/live2d/stage.html` | 17 | 0 |
 | `app/src/main/cpp/cubism_native_probe.cpp` | 33 | 0 |
 | `app/src/main/cpp/whisper_jni.cpp` | 94 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/AutoLedger.kt` | 104 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/AutoLedger.kt` | 112 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/AutomaticVoiceForeground.kt` | 67 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/AvatarController.kt` | 37 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/CallAudioInput.kt` | 259 | 3 |
@@ -957,6 +957,7 @@
 | `app/src/main/res/xml/lulu_system_widget_info_square.xml` | 17 | 0 |
 | `app/src/main/res/xml/lulu_system_widget_info_tall.xml` | 17 | 0 |
 | `app/src/main/res/xml/lulu_system_widget_info_wide.xml` | 17 | 0 |
+| `app/src/test/java/com/jiacimu/lulu/AutoLedgerParserTest.kt` | 35 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/AvatarPcmAvailabilityTest.kt` | 25 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/BundledCuteStickerCatalogTest.kt` | 33 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallAudioRecoveryPolicyTest.kt` | 16 | 1 |
