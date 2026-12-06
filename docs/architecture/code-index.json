@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T18:32:59.285369+00:00",
-  "commit": "2752f39a554bab5fd528618ea6f28da6597a53ed",
+  "generatedAt": "2026-12-06T20:03:08.053101+00:00",
+  "commit": "c8621edce528278d98e662b7882f9b87f854844f",
   "branch": "game",
-  "sourceFingerprint": "5edcf023aff4ec674196243b437385a704ac25d360ea8b2dd3cb2c4ce016137b",
+  "sourceFingerprint": "fbd5f8b5fe2651d55c0d98a0473139e0c5d2ae44fc8ca148eec51528ca7a7248",
   "summary": {
-    "files": 1543,
-    "lines": 347115,
-    "symbols": 5307
+    "files": 1544,
+    "lines": 347433,
+    "symbols": 5311
   },
   "symbolIndex": {
     "mayRead": [
@@ -425,7 +425,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 281
+        "line": 282
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheater.kt",
@@ -1261,7 +1261,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2341
+        "line": 2379
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -2787,7 +2787,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 649
+        "line": 650
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
@@ -6607,7 +6607,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 483
+        "line": 499
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
@@ -7775,105 +7775,105 @@
     "ApiConfiguration": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 46
+        "line": 62
       }
     ],
     "ModelArchive": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 65
+        "line": 81
       }
     ],
     "ModelUsage": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 72
+        "line": 88
       }
     ],
     "CompanionContextMode": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 88
+        "line": 104
       }
     ],
     "ModelLibraryState": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 96
+        "line": 112
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 108
+        "line": 124
       }
     ],
     "ModelConnection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 126
+        "line": 142
       }
     ],
     "ModelReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 136
+        "line": 152
       }
     ],
     "ModelConnectionStore": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 167
+        "line": 183
       }
     ],
     "saveConfiguration": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 173
+        "line": 189
       }
     ],
     "deleteConfiguration": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 212
+        "line": 228
       }
     ],
     "addArchive": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 232
+        "line": 248
       }
     ],
     "updateArchiveReasoningEffort": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 258
+        "line": 274
       }
     ],
     "reasoningEffortFor": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 270
+        "line": 286
       }
     ],
     "removeArchive": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 281
+        "line": 297
       }
     ],
     "selectArchive": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 300
+        "line": 316
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 306
+        "line": 322
       }
     ],
     "selectedArchiveId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 319
+        "line": 335
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -7883,13 +7883,13 @@
     "clearSleepArchive": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 324
+        "line": 340
       }
     ],
     "resolveConnection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 328
+        "line": 344
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -7899,19 +7899,19 @@
     "archiveLabel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 338
+        "line": 354
       }
     ],
     "normalizeBaseUrl": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 481
+        "line": 497
       }
     ],
     "project": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 497
+        "line": 513
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
@@ -7933,43 +7933,43 @@
     "asUserMessages": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 511
+        "line": 527
       }
     ],
     "CompanionModelGateway": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 516
+        "line": 532
       }
     ],
     "worldBookSection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 965
+        "line": 981
       }
     ],
     "positionedBooks": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 971
+        "line": 987
       }
     ],
     "publishVisibleProgress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2004
+        "line": 2042
       }
     ],
     "consumeEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2021
+        "line": 2059
       }
     ],
     "LuluAiServices": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2331
+        "line": 2369
       }
     ],
     "cachedInput": [
@@ -20388,6 +20388,24 @@
         "line": 588
       }
     ],
+    "invitationOptions": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WanderMeetingSites.kt",
+        "line": 21
+      }
+    ],
+    "nameForArrival": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WanderMeetingSites.kt",
+        "line": 23
+      }
+    ],
+    "siteForSavedCard": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WanderMeetingSites.kt",
+        "line": 25
+      }
+    ],
     "Source": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderPackStore.java",
@@ -20419,25 +20437,25 @@
     "answer": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 285
+        "line": 286
       }
     ],
     "error": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 286
+        "line": 287
       }
     ],
     "lights": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 437
+        "line": 438
       }
     ],
     "scenePosition": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 497
+        "line": 498
       }
     ],
     "stepped": [
@@ -35097,136 +35115,136 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-      "lines": 2349,
-      "sha256": "ac63e2822298bdb9b43262d083a7038f44db241cf4ea91e600a5109ce75e95c5",
+      "lines": 2387,
+      "sha256": "6a9b7908095c64c0aa4f53d457bce80d512142be4be561525bdc5c90efcc03a9",
       "symbols": [
         {
           "name": "ApiConfiguration",
-          "line": 46
+          "line": 62
         },
         {
           "name": "ModelArchive",
-          "line": 65
+          "line": 81
         },
         {
           "name": "ModelUsage",
-          "line": 72
-        },
-        {
-          "name": "CompanionContextMode",
           "line": 88
         },
         {
-          "name": "ModelLibraryState",
-          "line": 96
+          "name": "CompanionContextMode",
+          "line": 104
         },
         {
           "name": "ModelLibraryState",
-          "line": 108
+          "line": 112
+        },
+        {
+          "name": "ModelLibraryState",
+          "line": 124
         },
         {
           "name": "ModelConnection",
-          "line": 126
+          "line": 142
         },
         {
           "name": "ModelReply",
-          "line": 136
+          "line": 152
         },
         {
           "name": "ModelConnectionStore",
-          "line": 167
+          "line": 183
         },
         {
           "name": "saveConfiguration",
-          "line": 173
+          "line": 189
         },
         {
           "name": "deleteConfiguration",
-          "line": 212
+          "line": 228
         },
         {
           "name": "addArchive",
-          "line": 232
+          "line": 248
         },
         {
           "name": "updateArchiveReasoningEffort",
-          "line": 258
+          "line": 274
         },
         {
           "name": "reasoningEffortFor",
-          "line": 270
+          "line": 286
         },
         {
           "name": "removeArchive",
-          "line": 281
+          "line": 297
         },
         {
           "name": "selectArchive",
-          "line": 300
+          "line": 316
         },
         {
           "name": "selectArchive",
-          "line": 306
+          "line": 322
         },
         {
           "name": "selectedArchiveId",
-          "line": 319
+          "line": 335
         },
         {
           "name": "clearSleepArchive",
-          "line": 324
+          "line": 340
         },
         {
           "name": "resolveConnection",
-          "line": 328
+          "line": 344
         },
         {
           "name": "archiveLabel",
-          "line": 338
+          "line": 354
         },
         {
           "name": "normalizeBaseUrl",
-          "line": 481
-        },
-        {
-          "name": "create",
-          "line": 483
-        },
-        {
-          "name": "project",
           "line": 497
         },
         {
+          "name": "create",
+          "line": 499
+        },
+        {
+          "name": "project",
+          "line": 513
+        },
+        {
           "name": "asUserMessages",
-          "line": 511
+          "line": 527
         },
         {
           "name": "CompanionModelGateway",
-          "line": 516
+          "line": 532
         },
         {
           "name": "worldBookSection",
-          "line": 965
+          "line": 981
         },
         {
           "name": "positionedBooks",
-          "line": 971
+          "line": 987
         },
         {
           "name": "publishVisibleProgress",
-          "line": 2004
+          "line": 2042
         },
         {
           "name": "consumeEvent",
-          "line": 2021
+          "line": 2059
         },
         {
           "name": "LuluAiServices",
-          "line": 2331
+          "line": 2369
         },
         {
           "name": "initialize",
-          "line": 2341
+          "line": 2379
         }
       ]
     },
@@ -39087,7 +39105,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
       "lines": 2336,
-      "sha256": "91209234d600635a0604280634dd58ea59af838144810ad143214602d8b08d50",
+      "sha256": "feeabbb341907fc1ad8fa51475686cc06059df4d098c8ff1786fb398a8e8ab38",
       "symbols": [
         {
           "name": "asJson",
@@ -43303,8 +43321,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 5122,
-      "sha256": "ff9a471df6aec884f8975f1c972168c5b0f336342777e101091058f4c3f53d03",
+      "lines": 5166,
+      "sha256": "947119e0f11ff939a23bd942cda67c7ae69b4118ec4ac899531f7e8cad5b8a9a",
       "symbols": [
         {
           "name": "start",
@@ -48480,6 +48498,25 @@
       ]
     },
     {
+      "path": "app/src/main/java/com/jiacimu/lulu/games/WanderMeetingSites.kt",
+      "lines": 31,
+      "sha256": "5f36201e856d8625039352d15ad1295fb6d97e5cc6d86944fb3fd91237bb1ed1",
+      "symbols": [
+        {
+          "name": "invitationOptions",
+          "line": 21
+        },
+        {
+          "name": "nameForArrival",
+          "line": 23
+        },
+        {
+          "name": "siteForSavedCard",
+          "line": 25
+        }
+      ]
+    },
+    {
       "path": "app/src/main/java/com/jiacimu/lulu/games/WanderModelExport.java",
       "lines": 117,
       "sha256": "7ce632d2afbf836a7d81147102724461160249ca9a2486a86bbba35530477064",
@@ -48498,8 +48535,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-      "lines": 677,
-      "sha256": "bacdff6319722461b337f53940151da54285e2b10ddbc0cc804bfee458728aed",
+      "lines": 671,
+      "sha256": "a020b15d1f88ba78dbdd5b4fd68427440b61c0ed262c42d75e2e83e55d6b5963",
       "symbols": [
         {
           "name": "WanderRolePort",
@@ -48523,27 +48560,27 @@
         },
         {
           "name": "request",
-          "line": 281
+          "line": 282
         },
         {
           "name": "answer",
-          "line": 285
-        },
-        {
-          "name": "error",
           "line": 286
         },
         {
+          "name": "error",
+          "line": 287
+        },
+        {
           "name": "lights",
-          "line": 437
+          "line": 438
         },
         {
           "name": "scenePosition",
-          "line": 497
+          "line": 498
         },
         {
           "name": "close",
-          "line": 649
+          "line": 650
         }
       ]
     },
