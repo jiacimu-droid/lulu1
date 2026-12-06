@@ -19,7 +19,7 @@
     "parse": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-        "line": 33
+        "line": 51
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerFlexibleTextImport.kt",
@@ -86,10 +86,24 @@
         "line": 10
       }
     ],
+    "has": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
+        "line": 55
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingIndex.kt",
+        "line": 142
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseChapterSummaryV5.kt",
+        "line": 45
+      }
+    ],
     "enabled": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-        "line": 103
+        "line": 181
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRoleSongPipeline.kt",
@@ -135,7 +149,7 @@
     "notification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-        "line": 127
+        "line": 205
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ImportantEventBridge.kt",
@@ -24096,6 +24110,12 @@
         "line": 5
       }
     ],
+    "check": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/AutoLedgerParserTest.kt",
+        "line": 40
+      }
+    ],
     "AvatarPcmAvailabilityTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/AvatarPcmAvailabilityTest.kt",
@@ -29412,8 +29432,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-      "lines": 135,
-      "sha256": "6687bdc4a10f19453d3365000fa04070ce5a89ca204cb6cae145600c63841229",
+      "lines": 213,
+      "sha256": "c05ea3f62829b297ecb3c8d655a9b1034b62ee549b766818a7db2fb2880e68fa",
       "symbols": [
         {
           "name": "app",
@@ -29421,15 +29441,19 @@
         },
         {
           "name": "parse",
-          "line": 33
+          "line": 51
+        },
+        {
+          "name": "has",
+          "line": 55
         },
         {
           "name": "enabled",
-          "line": 103
+          "line": 181
         },
         {
           "name": "notification",
-          "line": 127
+          "line": 205
         }
       ]
     },
@@ -33129,7 +33153,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
       "lines": 554,
-      "sha256": "40100b0cf3287c8781fb1164cb495aca6664daa8ff2fd54f66cfaa9748929bfe",
+      "sha256": "0bc977c4f446271b05adfd47328ab4e06e7ba8b713c39d5b40d463612841a5eb",
       "symbols": [
         {
           "name": "load",
@@ -52827,12 +52851,16 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/AutoLedgerParserTest.kt",
-      "lines": 48,
-      "sha256": "ac9fa16e54d33589e2e2396da2acb4f940e6d02c3e434f5c6e4ebb997898e016",
+      "lines": 77,
+      "sha256": "278f75794fd55e2443d983cf3fcf322ebeba1cbcd7c14c8f61faf93bbeef2c07",
       "symbols": [
         {
           "name": "AutoLedgerParserTest",
           "line": 5
+        },
+        {
+          "name": "check",
+          "line": 40
         }
       ]
     },
