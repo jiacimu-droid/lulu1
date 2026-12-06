@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T17:43:37.655098+00:00",
-  "commit": "local",
-  "branch": "local",
-  "sourceFingerprint": "150281a535e1b9ab17818e06d78fc3d6f5b62107166c2e3252b136fae868c5d0",
+  "generatedAt": "2026-12-06T17:53:58.800819+00:00",
+  "commit": "e27fa6b058f3a6c408218af11a8eb8771c08e05f",
+  "branch": "main",
+  "sourceFingerprint": "e61c51cafade2a54c5045febfe6d6150144caabc0093a9c84fcc7bfc5eaa0557",
   "summary": {
-    "files": 1559,
-    "lines": 350470,
-    "symbols": 5322
+    "files": 1578,
+    "lines": 354491,
+    "symbols": 5369
   },
   "symbolIndex": {
     "mayRead": [
@@ -66,6 +66,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
         "line": 29
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsExplicitReadRequest.kt",
+        "line": 18
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandActorPlay.kt",
@@ -3104,6 +3108,10 @@
         "line": 126
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingEngine.kt",
+        "line": 129
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt",
         "line": 2901
       }
@@ -4300,6 +4308,10 @@
         "line": 13
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingEngine.kt",
+        "line": 287
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandSupplyCaches.kt",
         "line": 46
       },
@@ -4316,6 +4328,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
         "line": 166
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
+        "line": 128
       }
     ],
     "abandon": [
@@ -4560,6 +4576,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluContinuousSpeechRecognizer.kt",
         "line": 55
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/XhsAppBrowserSession.kt",
+        "line": 176
       }
     ],
     "LuluCrashApplication": [
@@ -5168,6 +5188,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluWidgetRoleActions.kt",
         "line": 22
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
+        "line": 170
       }
     ],
     "characterContext": [
@@ -5200,6 +5224,40 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
         "line": 116
+      }
+    ],
+    "loadList": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
+        "line": 132
+      }
+    ],
+    "browserNavigation": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
+        "line": 201
+      }
+    ],
+    "nativeBrowserClient": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
+        "line": 237
+      }
+    ],
+    "startNativeReadTest": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
+        "line": 271
+      }
+    ],
+    "back": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
+        "line": 349
+      },
+      {
+        "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTextInput.kt",
+        "line": 104
       }
     ],
     "PendingTouch": [
@@ -6862,6 +6920,10 @@
         "line": 9
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingEngine.kt",
+        "line": 632
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
         "line": 41
       },
@@ -6874,6 +6936,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
         "line": 57
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsNoteReadiness.kt",
+        "line": 7
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGuardianEncounter.kt",
@@ -7574,6 +7640,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WatchPlaybackEvidence.kt",
         "line": 12
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingEngine.kt",
+        "line": 273
       }
     ],
     "advance": [
@@ -7774,6 +7844,42 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WorldSceneDepthArt.kt",
         "line": 21
+      }
+    ],
+    "setNavigationHandler": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/XhsAppBrowserSession.kt",
+        "line": 34
+      }
+    ],
+    "prepareForForeground": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/XhsAppBrowserSession.kt",
+        "line": 42
+      }
+    ],
+    "reuse": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/XhsAppBrowserSession.kt",
+        "line": 136
+      }
+    ],
+    "adopt": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/XhsAppBrowserSession.kt",
+        "line": 145
+      }
+    ],
+    "park": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/XhsAppBrowserSession.kt",
+        "line": 154
+      }
+    ],
+    "hasBrowser": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/XhsAppBrowserSession.kt",
+        "line": 174
       }
     ],
     "sceneMessage": [
@@ -17862,6 +17968,120 @@
         "line": 46
       }
     ],
+    "failureMessage": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsMcpLoginStatus.kt",
+        "line": 11
+      }
+    ],
+    "fromToolText": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsMcpLoginStatus.kt",
+        "line": 20
+      }
+    ],
+    "url": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingEngine.kt",
+        "line": 39
+      }
+    ],
+    "attachBrowser": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingEngine.kt",
+        "line": 99
+      }
+    ],
+    "detachBrowser": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingEngine.kt",
+        "line": 110
+      }
+    ],
+    "parkBrowser": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingEngine.kt",
+        "line": 124
+      }
+    ],
+    "lastDiagnosticSummary": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingEngine.kt",
+        "line": 217
+      }
+    ],
+    "lastDiagnostic": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingEngine.kt",
+        "line": 219
+      }
+    ],
+    "recordToolStage": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingEngine.kt",
+        "line": 229
+      }
+    ],
+    "requestVisibleReadTest": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingEngine.kt",
+        "line": 245
+      }
+    ],
+    "visibleReadTestPending": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingEngine.kt",
+        "line": 248
+      }
+    ],
+    "consumeVisibleReadTest": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingEngine.kt",
+        "line": 250
+      }
+    ],
+    "mcpFallbackEnabled": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingEngine.kt",
+        "line": 255
+      }
+    ],
+    "setMcpFallbackEnabled": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingEngine.kt",
+        "line": 257
+      }
+    ],
+    "mcpPrimaryEnabled": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingEngine.kt",
+        "line": 263
+      }
+    ],
+    "setMcpPrimaryEnabled": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingEngine.kt",
+        "line": 264
+      }
+    ],
+    "localEnabled": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingEngine.kt",
+        "line": 266
+      }
+    ],
+    "setLocalEnabled": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingEngine.kt",
+        "line": 267
+      }
+    ],
+    "resume": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingEngine.kt",
+        "line": 269
+      }
+    ],
     "parseDirect": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/XhsSharedLink.kt",
@@ -23792,12 +24012,6 @@
         "line": 35
       }
     ],
-    "back": [
-      {
-        "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTextInput.kt",
-        "line": 104
-      }
-    ],
     "paste": [
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTextInput.kt",
@@ -28458,9 +28672,51 @@
         "line": 6
       }
     ],
+    "XhsAutonomousReadingTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/XhsAutonomousReadingTest.kt",
+        "line": 36
+      }
+    ],
+    "XhsBrowserSessionTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/XhsBrowserSessionTest.kt",
+        "line": 29
+      }
+    ],
+    "XhsExplicitReadIntentTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/XhsExplicitReadIntentTest.kt",
+        "line": 5
+      }
+    ],
+    "XhsGoMcpCompatibilityTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/XhsGoMcpCompatibilityTest.kt",
+        "line": 12
+      }
+    ],
+    "XhsGoMcpHandshakeTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/XhsGoMcpHandshakeTest.kt",
+        "line": 17
+      }
+    ],
     "XhsImagePolicyTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/XhsImagePolicyTest.kt",
+        "line": 5
+      }
+    ],
+    "XhsMcpLoginStatusTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/XhsMcpLoginStatusTest.kt",
+        "line": 11
+      }
+    ],
+    "XhsNoteReadinessTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/XhsNoteReadinessTest.kt",
         "line": 5
       }
     ],
@@ -29426,6 +29682,12 @@
         "line": 8
       }
     ],
+    "XHR": [
+      {
+        "path": "scripts/test_xhs_reader.js",
+        "line": 538
+      }
+    ],
     "Island": [
       {
         "path": "preview/arcade/RulesPreview.kt",
@@ -29468,6 +29730,30 @@
       "path": "app/src/main/assets/live2d/stage.html",
       "lines": 17,
       "sha256": "191e488d29e3db294137d41313a4e6817b9cfdab7df65b730b502c818262c13f",
+      "symbols": []
+    },
+    {
+      "path": "app/src/main/assets/stickers/cats.json",
+      "lines": 1,
+      "sha256": "7245d509596b7560c0e996930b10beeeba6aa650d4591674206187a7b0cec8f3",
+      "symbols": []
+    },
+    {
+      "path": "app/src/main/assets/stickers/moods.json",
+      "lines": 1,
+      "sha256": "00caf14cbc2f8555e4e627fe1baa18486bd24efaceabb91b07116a43ab05177d",
+      "symbols": []
+    },
+    {
+      "path": "app/src/main/assets/xhs-browser-route.js",
+      "lines": 92,
+      "sha256": "d9ac3c8ade47959e8de0e5ba9a8a366a0fe54755f87b97a6671ef23200585f13",
+      "symbols": []
+    },
+    {
+      "path": "app/src/main/assets/xhs-reader.js",
+      "lines": 452,
+      "sha256": "d0ef5d68d05762dabaa1640dced9ef4141907a04cacf5485504e27daf61c93a0",
       "symbols": []
     },
     {
@@ -29541,6 +29827,12 @@
           "line": 13
         }
       ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/BundledCuteStickerCatalog.kt",
+      "lines": 49,
+      "sha256": "82e6d03bbfe0b8eaae92ea41c02a64224986f6b86b593089a19ccbb780911fee",
+      "symbols": []
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CallAudioInput.kt",
@@ -32771,6 +33063,41 @@
       ]
     },
     {
+      "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
+      "lines": 855,
+      "sha256": "d3dddd6e2308a4c224bcd0adea066c9c8088523d54fdfafc560cbecc8eda87ad",
+      "symbols": [
+        {
+          "name": "failure",
+          "line": 128
+        },
+        {
+          "name": "loadList",
+          "line": 132
+        },
+        {
+          "name": "readNote",
+          "line": 170
+        },
+        {
+          "name": "browserNavigation",
+          "line": 201
+        },
+        {
+          "name": "nativeBrowserClient",
+          "line": 237
+        },
+        {
+          "name": "startNativeReadTest",
+          "line": 271
+        },
+        {
+          "name": "back",
+          "line": 349
+        }
+      ]
+    },
+    {
       "path": "app/src/main/java/com/jiacimu/lulu/MeetingLivingWorldRuntime.kt",
       "lines": 210,
       "sha256": "bad80365ddbf39e655bbc2fee8727ad2036bee5b5cfdce69df6e356768687d5f",
@@ -35110,6 +35437,41 @@
         {
           "name": "p",
           "line": 94
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/XhsAppBrowserSession.kt",
+      "lines": 195,
+      "sha256": "94c5db6725226b76130dbd3251e3677e50631413431d881e2eec7fb3a1cd2d16",
+      "symbols": [
+        {
+          "name": "setNavigationHandler",
+          "line": 34
+        },
+        {
+          "name": "prepareForForeground",
+          "line": 42
+        },
+        {
+          "name": "reuse",
+          "line": 136
+        },
+        {
+          "name": "adopt",
+          "line": 145
+        },
+        {
+          "name": "park",
+          "line": 154
+        },
+        {
+          "name": "hasBrowser",
+          "line": 174
+        },
+        {
+          "name": "destroy",
+          "line": 176
         }
       ]
     },
@@ -45210,6 +45572,17 @@
       ]
     },
     {
+      "path": "app/src/main/java/com/jiacimu/lulu/data/XhsExplicitReadRequest.kt",
+      "lines": 31,
+      "sha256": "272e09a245d1bace01197c42219792171d5ec6679089b6aa3b3fe9efeec2b672",
+      "symbols": [
+        {
+          "name": "parse",
+          "line": 18
+        }
+      ]
+    },
+    {
       "path": "app/src/main/java/com/jiacimu/lulu/data/XhsImageLoader.kt",
       "lines": 129,
       "sha256": "7b2d759e430ac1f1dc58c68db714d63c68287b70bfc559983f62cf5b45122e66",
@@ -45217,6 +45590,123 @@
         {
           "name": "normalize",
           "line": 18
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/data/XhsMcpLoginStatus.kt",
+      "lines": 43,
+      "sha256": "6d404a91df1c729136c50a10e59c1cbc02d9a74e440126a897430c400ee16633",
+      "symbols": [
+        {
+          "name": "failureMessage",
+          "line": 11
+        },
+        {
+          "name": "fromToolText",
+          "line": 20
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/data/XhsNoteReadiness.kt",
+      "lines": 24,
+      "sha256": "18b34c9eb8e73e57512f580f7dae050577f39807e144e4393785e28d0a16d0c9",
+      "symbols": [
+        {
+          "name": "ready",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingEngine.kt",
+      "lines": 922,
+      "sha256": "514d5932f6856eca72690d482f966f56c061d1a14f5f5b9ddb642435b8d358f3",
+      "symbols": [
+        {
+          "name": "url",
+          "line": 39
+        },
+        {
+          "name": "attachBrowser",
+          "line": 99
+        },
+        {
+          "name": "detachBrowser",
+          "line": 110
+        },
+        {
+          "name": "parkBrowser",
+          "line": 124
+        },
+        {
+          "name": "controls",
+          "line": 129
+        },
+        {
+          "name": "lastDiagnosticSummary",
+          "line": 217
+        },
+        {
+          "name": "lastDiagnostic",
+          "line": 219
+        },
+        {
+          "name": "recordToolStage",
+          "line": 229
+        },
+        {
+          "name": "requestVisibleReadTest",
+          "line": 245
+        },
+        {
+          "name": "visibleReadTestPending",
+          "line": 248
+        },
+        {
+          "name": "consumeVisibleReadTest",
+          "line": 250
+        },
+        {
+          "name": "mcpFallbackEnabled",
+          "line": 255
+        },
+        {
+          "name": "setMcpFallbackEnabled",
+          "line": 257
+        },
+        {
+          "name": "mcpPrimaryEnabled",
+          "line": 263
+        },
+        {
+          "name": "setMcpPrimaryEnabled",
+          "line": 264
+        },
+        {
+          "name": "localEnabled",
+          "line": 266
+        },
+        {
+          "name": "setLocalEnabled",
+          "line": 267
+        },
+        {
+          "name": "resume",
+          "line": 269
+        },
+        {
+          "name": "pause",
+          "line": 273
+        },
+        {
+          "name": "available",
+          "line": 287
+        },
+        {
+          "name": "stage",
+          "line": 632
         }
       ]
     },
@@ -59538,12 +60028,89 @@
       ]
     },
     {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/XhsAutonomousReadingTest.kt",
+      "lines": 128,
+      "sha256": "59cec02c7c34cd24b755cb76b385ec00262a991eee8cdfb4b1dfb43aa5a74fa9",
+      "symbols": [
+        {
+          "name": "XhsAutonomousReadingTest",
+          "line": 36
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/XhsBrowserSessionTest.kt",
+      "lines": 276,
+      "sha256": "2a0d13956720fa37dd028b7376cccfb7ed5fe8a2e5c3bf84570c22087bfee5b5",
+      "symbols": [
+        {
+          "name": "XhsBrowserSessionTest",
+          "line": 29
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/XhsExplicitReadIntentTest.kt",
+      "lines": 38,
+      "sha256": "598b3424a6f6b17238bfda8e6325b752023c28fd4649f51be50aba8e6af9f388",
+      "symbols": [
+        {
+          "name": "XhsExplicitReadIntentTest",
+          "line": 5
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/XhsGoMcpCompatibilityTest.kt",
+      "lines": 60,
+      "sha256": "4387826747842cad87796eaff24da39ca265cf8e043a6e902a002a5eea82bc77",
+      "symbols": [
+        {
+          "name": "XhsGoMcpCompatibilityTest",
+          "line": 12
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/XhsGoMcpHandshakeTest.kt",
+      "lines": 39,
+      "sha256": "ccf2f7a4c720563907863928f4df9116e5454b1d7d55367fd4db9a7741dbd59e",
+      "symbols": [
+        {
+          "name": "XhsGoMcpHandshakeTest",
+          "line": 17
+        }
+      ]
+    },
+    {
       "path": "app/src/test/java/com/jiacimu/lulu/data/XhsImagePolicyTest.kt",
       "lines": 18,
       "sha256": "7002267c8e3502b5d29b5b1b26e03ddf283bee7518c7d0fd13dd883b4d9cdbf2",
       "symbols": [
         {
           "name": "XhsImagePolicyTest",
+          "line": 5
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/XhsMcpLoginStatusTest.kt",
+      "lines": 32,
+      "sha256": "e233eff7feb4ed39f63ffc1b4ea0b0e9ab46d9d66a1dca3ac7ec0145c1861a69",
+      "symbols": [
+        {
+          "name": "XhsMcpLoginStatusTest",
+          "line": 11
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/XhsNoteReadinessTest.kt",
+      "lines": 39,
+      "sha256": "0e2aab60beb90d6be0e14c84f5719418afbd49d5974c498aca44bff8970ffacb",
+      "symbols": [
+        {
+          "name": "XhsNoteReadinessTest",
           "line": 5
         }
       ]
@@ -61262,6 +61829,17 @@
         {
           "name": "TimelineMigrationTest",
           "line": 8
+        }
+      ]
+    },
+    {
+      "path": "scripts/test_xhs_reader.js",
+      "lines": 744,
+      "sha256": "2f4f741b7a4fa51922aca06be8e23ad92ff21d9971bcea0da8683b190c0d541b",
+      "symbols": [
+        {
+          "name": "XHR",
+          "line": 538
         }
       ]
     },
