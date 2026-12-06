@@ -549,7 +549,6 @@ private fun GameHome(
     val divider = if (dark) Color(0xFF3C3C3C) else Color(0xFFE1E1E1)
     val entries: List<Pair<String, GameRoute?>> = buildList {
         if (LuluGameEdition.worldGamesEnabled) {
-            add("与你漫游" to null)
             add("星桥旅伴" to GameRoute.StarBridge)
             add("迷雾摸金" to GameRoute.RelicEscape)
         }
