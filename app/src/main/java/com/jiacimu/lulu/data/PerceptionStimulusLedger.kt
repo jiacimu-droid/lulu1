@@ -83,6 +83,25 @@ internal object PerceptionStimulusLedger {
         return contains(event.characterId, inlineFeedbackKey(event.id), event.revision)
     }
 
+    /** Filter legacy v1 tokens without re-querying exact checkpoints already checked by pendingPerceptionKeys. */
+    fun filterLegacyUnseen(
+        context: Context, role: String, events: List<SharedTimelineEvent>,
+        eligible: (SharedTimelineEvent) -> Boolean = { true },
+    ): List<SharedTimelineEvent> {
+        val candidates = events.filter(eligible)
+        if (role.isBlank() || candidates.none { it.revision == 1L }) return candidates
+        return synchronized(this) {
+            initialize(context)
+            val tokens = legacyTokens(role)
+            if (tokens.isEmpty()) return@synchronized candidates
+            candidates.filterNot { event ->
+                if (event.revision != 1L || event.id.hashCode().toString() !in tokens) return@filterNot false
+                insert(role, event.id, event.revision)
+                true
+            }
+        }
+    }
+
     /** One indexed checkpoint read per timeline page, including exact revisions. */
     fun notYetSeen(
         context: Context, role: String, events: List<SharedTimelineEvent>,

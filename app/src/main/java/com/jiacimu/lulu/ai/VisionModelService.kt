@@ -324,17 +324,34 @@ object VisionModelService {
             runCatching { boundedChatImageDataUrl(context, Uri.parse(imageUri)) }
         }
 
+    /** Compact thumbnail encoder for avatars and sticker previews (<=48KB binary / ~64KB base64). */
+    suspend fun prepareCompactThumbnailDataUrl(context: Context, imageUri: String): Result<String> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                boundedChatImageDataUrl(
+                    context,
+                    Uri.parse(imageUri),
+                    settings = listOf(512 to 72, 384 to 64, 256 to 56),
+                    maxBinaryBytes = 48 * 1024,
+                )
+            }
+        }
+
     /**
      * Two 2048px/92% base64 photos could dwarf the entire perception prompt.
      * Keep the original attachment untouched; encode a bounded model-only copy.
      * Smaller JPEG retries retain actual pixels, rather than silently dropping
      * a photo while claiming the model saw it.
      */
-    private fun boundedChatImageDataUrl(context: Context, uri: Uri): String {
+    private fun boundedChatImageDataUrl(
+        context: Context,
+        uri: Uri,
+        settings: List<Pair<Int, Int>> = listOf(1400 to 82, 1152 to 76, 960 to 70, 800 to 63, 640 to 58),
+        maxBinaryBytes: Int = 144 * 1024,
+    ): String {
         val bitmap = context.applicationContext.contentResolver.openInputStream(uri)
             ?.use(BitmapFactory::decodeStream) ?: error("无法读取这张图片")
         try {
-            val settings = listOf(1400 to 82, 1152 to 76, 960 to 70, 800 to 63, 640 to 58)
             for ((edge, quality) in settings) {
                 val scaled = scaleDown(bitmap, edge)
                 val bytes = ByteArrayOutputStream().use { output ->
@@ -344,7 +361,7 @@ object VisionModelService {
                     output.toByteArray()
                 }
                 if (scaled !== bitmap) scaled.recycle()
-                if (bytes.isNotEmpty() && bytes.size <= 144 * 1024) {
+                if (bytes.isNotEmpty() && bytes.size <= maxBinaryBytes) {
                     return "data:image/jpeg;base64,${Base64.encodeToString(bytes, Base64.NO_WRAP)}"
                 }
             }

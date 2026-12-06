@@ -62,7 +62,7 @@ internal object UserAvatarVision {
         val revision = revisionFor(prefs, uri)
         if (!refresh && (prefs.getString(SEEN + role, null) == revision ||
             prefs.getInt(ATTEMPTS + role + ":" + revision, 0) >= 2)) return null
-        val pixels = VisionModelService.prepareChatImageDataUrl(app, uri).getOrNull()
+        val pixels = VisionModelService.prepareCompactThumbnailDataUrl(app, uri).getOrNull()
         if (pixels == null) {
             record(app, role, revision,
                 "用户已更换头像，但未能读取实际图片；当前还没有头像画面细节，并非模型没有识图权限。")

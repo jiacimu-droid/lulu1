@@ -70,7 +70,7 @@ internal object StickerVisionRouting {
         val records = mutableListOf<String>()
         for (sticker in choice) {
             try {
-                val data = VisionModelService.prepareChatImageDataUrl(context, sticker.uri).getOrThrow()
+                val data = VisionModelService.prepareCompactThumbnailDataUrl(context, sticker.uri).getOrThrow()
                 urls += data
                 records += "第${priorImages + urls.size}张附图是本地待选表情；stickerId=${sticker.id}；名称=${sticker.name}。"
             } catch (cancelled: CancellationException) {

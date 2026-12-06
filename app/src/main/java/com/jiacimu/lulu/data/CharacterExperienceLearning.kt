@@ -27,6 +27,9 @@ internal object CharacterExperienceLearning {
     """.trimIndent()
 
     val receiptSources = setOf("tool-router", "screen-consent", "cloud-service")
+    // Bounded per-process skip cache for immutable (id, revision) rows whose receipt() is null.
+    private val ineligibleMethodCache = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.ConcurrentHashMap<Pair<String, Long>, Boolean>>()
+    private const val MAX_METHOD_SKIP_CACHE_PER_ROLE = 4_096
     private val groupDeliveryTools = setOf("send_group_message", "send_group_sticker")
     private val receiptMetadata = setOf("success", "status", "evidenceId", "requestId", "conversationId")
 
@@ -373,6 +376,7 @@ internal object CharacterExperienceLearning {
                        stillCurrent: () -> Boolean = { true },
                        interactive: Boolean = false): List<SharedTimelineEvent> {
         val selected = mutableListOf<SharedTimelineEvent>()
+        val skipCache = ineligibleMethodCache.computeIfAbsent(role) { java.util.concurrent.ConcurrentHashMap() }
         var after: SharedExperienceTimeline.PerceptionKey? = null
         val limit = 6
         val pageSize = 192
@@ -382,11 +386,23 @@ internal object CharacterExperienceLearning {
             val page = SharedExperienceTimeline.perceptionKeyPage(role, now, after, pageSize,
                 sources = receiptSources, newestFirst = interactive)
             if (page.isEmpty() || !stillCurrent()) break
-            val pending = PerceptionStimulusLedger.pendingMethodKeys(context, role, page)
-            val bodies = SharedExperienceTimeline.eventsByIds(role, pending.map { it.id }).associateBy { it.id }
-            val unchanged = pending.mapNotNull { key -> bodies[key.id]?.takeIf { it.revision == key.revision } }
-            val unread = PerceptionStimulusLedger.methodsNotReviewed(context, role, unchanged)
-            selected += eligible(role, unread).take(limit - selected.size)
+            val candidateKeys = page.filterNot { skipCache.containsKey(it.id to it.revision) }
+            val pending = if (candidateKeys.isEmpty()) emptyList()
+                else PerceptionStimulusLedger.pendingMethodKeys(context, role, candidateKeys)
+            if (pending.isNotEmpty()) {
+                val bodies = SharedExperienceTimeline.eventsByIds(role, pending.map { it.id }).associateBy { it.id }
+                val unchanged = pending.mapNotNull { key -> bodies[key.id]?.takeIf { it.revision == key.revision } }
+                val withReceipt = unchanged.filter { event ->
+                    val hasReceipt = receipt(event) != null
+                    if (!hasReceipt && skipCache.size < MAX_METHOD_SKIP_CACHE_PER_ROLE) {
+                        skipCache[event.id to event.revision] = true
+                    }
+                    hasReceipt
+                }
+                if (withReceipt.isNotEmpty()) {
+                    selected += eligible(role, withReceipt).take(limit - selected.size)
+                }
+            }
             if (page.size < pageSize) break
             after = page.last()
         }

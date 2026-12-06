@@ -18,13 +18,17 @@ import com.jiacimu.lulu.data.TokenBreakdownItem
 import com.jiacimu.lulu.data.UserProfileContext
 import com.jiacimu.lulu.data.evidenceContent
 import com.jiacimu.lulu.data.sourceIds
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -38,6 +42,18 @@ private data class ActorMemoryPreparation(
     val startedAt: Long,
     val finishedAt: Long,
 )
+
+private data class ActorLiveContextProjection(
+    val currentWorld: String,
+    val continuitySection: String,
+    val socialAwarenessSection: String,
+    val liveSocialAuthority: String,
+    val developmentSection: String,
+    val scheduledResponsibilities: List<String>,
+    val liveActorSections: List<Pair<String, String>>,
+)
+
+private val postResponseIoScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
 /** Shared request output headroom: small per-scene hints must not starve hidden reasoning. */
 internal const val MODEL_OUTPUT_HEADROOM_TOKENS = 60_000
@@ -707,14 +723,14 @@ class CompanionModelGateway(
                 source in setOf("后台主动感知", "聊天工具规划", "电话回复"))
                 com.jiacimu.lulu.data.UserAvatarVision.prepare(
                     connectionStore.appContext, characterId, imageDataUrls.size,
-                    refresh = imageDataUrls.isNotEmpty())
+                    refresh = false)
             else null
             val roleAvatar = if (originalWorldContext && !characterId.startsWith("resident:") &&
                 source in setOf("后台主动感知", "聊天工具规划", "电话回复"))
                 com.jiacimu.lulu.data.RoleAvatarVision.prepare(
                     connectionStore.appContext, characterId,
                     imageDataUrls.size + if (ownerAvatar != null) 1 else 0,
-                    refresh = imageDataUrls.isNotEmpty())
+                    refresh = false)
             else null
             // Keep the user avatar last, matching the established owner prompt.
             val imagesForThisTurn = imageDataUrls +
@@ -1005,102 +1021,105 @@ class CompanionModelGateway(
                 }
                 }.trim()
             }
-            val currentWorld = if (fullContext && DigitalLifeProfileStore.isEnabled(characterId)) {
-                when {
-                    budget.worldDetails -> DigitalWorldStore.contextFor(characterId) + "\n" +
-                        DigitalWorldLifeEventStore.contextFor(characterId)
-                    needsWorldDetail -> com.jiacimu.lulu.data.PromptContextPolicy.compactWorld(characterId)
-                    else -> com.jiacimu.lulu.data.PromptContextPolicy.briefWorld(characterId)
+            val digitalEnabled = DigitalLifeProfileStore.isEnabled(characterId)
+            val (currentWorld, continuitySection, socialAwarenessSection, liveSocialAuthority, developmentSection, scheduledResponsibilities, liveActorSections) = coroutineScope {
+                val worldDef = async(Dispatchers.IO) {
+                    if (fullContext && digitalEnabled) {
+                        when {
+                            budget.worldDetails -> DigitalWorldStore.contextFor(characterId) + "\n" +
+                                DigitalWorldLifeEventStore.contextFor(characterId)
+                            needsWorldDetail -> com.jiacimu.lulu.data.PromptContextPolicy.compactWorld(characterId)
+                            else -> com.jiacimu.lulu.data.PromptContextPolicy.briefWorld(characterId)
+                        }
+                    } else if ((leanExpression && contextMode == CompanionContextMode.Full ||
+                        effectiveMode == CompanionContextMode.CharacterAndScenario) && digitalEnabled) {
+                        DigitalWorldStore.personalEconomyContext(characterId)
+                    } else ""
                 }
-            } else if ((leanExpression && contextMode == CompanionContextMode.Full ||
-                effectiveMode == CompanionContextMode.CharacterAndScenario) &&
-                DigitalLifeProfileStore.isEnabled(characterId)) {
-                DigitalWorldStore.personalEconomyContext(characterId)
-            } else ""
-            // The same observed conversation continuity is delivered to chat,
-            // calls, meetings and autonomous Full-mode decisions. Channel
-            // adapters must not inject a second conflicting copy. Motives are
-            // already rendered once by CharacterInnerLifeStore.
-            val continuitySection = if (fullContext)
-                com.jiacimu.lulu.data.CharacterContinuityRuntime.context(
-                    characterId, request.currentInput, includeMotives = false,
-                    excludedEventIds = request.unavailableEventIds)
-            else ""
-            // The same live digital-world social observations are available to
-            // real character decisions in a call, private/group chat, meeting,
-            // game or spontaneous life. Previously ONLY the background worker
-            // supplied this view, making other scenes seem like another person.
-            // The view is read-only, actor/ACL scoped and selected inside the
-            // existing bounded working-set; never purchase an extra model turn.
-            // Workers that already handed off this exact observed view do not
-            // need a duplicate.
-            val socialAwarenessSection = if (fullContext &&
-                com.jiacimu.lulu.data.DigitalLifeProfileStore.isEnabled(characterId)) {
-                if (!needsPeerSocial && dialogueRequest) ""
-                else observedSocialContext ?: if (source == "游戏" || source.startsWith("游戏 ·")) {
-                    // Digital-life identity/world ontology is protected above in
-                    // identitySection. Only this live social *detail* is compact.
-                    if (budget.precise) com.jiacimu.lulu.data.CharacterEverydaySocialContext.render(characterId)
-                    else com.jiacimu.lulu.data.CharacterEverydaySocialContext.gameUpdates(characterId)
-                } else com.jiacimu.lulu.data.CharacterEverydaySocialContext.render(characterId)
-            } else ""
-            // A small untrimmed authority register guards against old episodes
-            // and unused NPC templates being mistaken for currently living
-            // people or confirmed QQ friendships. Shared by ALL Full scenes;
-            // never a separate decision, memory ledger, or paid model request.
-            val liveSocialAuthority = if (fullContext &&
-                com.jiacimu.lulu.data.DigitalLifeProfileStore.isEnabled(characterId)) {
-                if (needsPeerSocial) com.jiacimu.lulu.data.CharacterEverydaySocialContext.currentSocialAuthority(characterId)
-                else com.jiacimu.lulu.data.CharacterEverydaySocialContext.compactSocialAuthority(characterId)
-            } else ""
-            val developmentSection = when {
-                fullContext -> com.jiacimu.lulu.data.CharacterRuntime.developmentContext(
-                    characterId, compact = !budget.richInnerLife,
-                    query = request.retrievalQuery(), includeActiveCommitments = false,
-                    freshAnswer = request.excludedEventIds.isNotEmpty(),
-                    includeOwnerKnowledge = false, includeHistoricalGrowth = false, attention = decisionAttention)
-                // Private chat's second model pass renders text only. It still
-                // receives the same character's unfinished intention, but no
-                // broad timeline or new decision-making authority.
-                leanExpression && contextMode == CompanionContextMode.Full ->
-                    com.jiacimu.lulu.data.CharacterRuntime.leanExpressionContext(characterId,
-                        request.retrievalQuery(), freshAnswer = request.excludedEventIds.isNotEmpty())
-                else -> ""
+                val continuityDef = async(Dispatchers.IO) {
+                    if (fullContext)
+                        com.jiacimu.lulu.data.CharacterContinuityRuntime.context(
+                            characterId, request.currentInput, includeMotives = false,
+                            excludedEventIds = request.unavailableEventIds)
+                    else ""
+                }
+                val socialDef = async(Dispatchers.IO) {
+                    if (fullContext && digitalEnabled) {
+                        if (!needsPeerSocial && dialogueRequest) ""
+                        else observedSocialContext ?: if (source == "游戏" || source.startsWith("游戏 ·")) {
+                            if (budget.precise) com.jiacimu.lulu.data.CharacterEverydaySocialContext.render(characterId)
+                            else com.jiacimu.lulu.data.CharacterEverydaySocialContext.gameUpdates(characterId)
+                        } else com.jiacimu.lulu.data.CharacterEverydaySocialContext.render(characterId)
+                    } else ""
+                }
+                val socialAuthDef = async(Dispatchers.IO) {
+                    if (fullContext && digitalEnabled) {
+                        if (needsPeerSocial) com.jiacimu.lulu.data.CharacterEverydaySocialContext.currentSocialAuthority(characterId)
+                        else com.jiacimu.lulu.data.CharacterEverydaySocialContext.compactSocialAuthority(characterId)
+                    } else ""
+                }
+                val developmentDef = async(Dispatchers.IO) {
+                    when {
+                        fullContext -> com.jiacimu.lulu.data.CharacterRuntime.developmentContext(
+                            characterId, compact = !budget.richInnerLife,
+                            query = request.retrievalQuery(), includeActiveCommitments = false,
+                            freshAnswer = request.excludedEventIds.isNotEmpty(),
+                            includeOwnerKnowledge = false, includeHistoricalGrowth = false, attention = decisionAttention)
+                        leanExpression && contextMode == CompanionContextMode.Full ->
+                            com.jiacimu.lulu.data.CharacterRuntime.leanExpressionContext(characterId,
+                                request.retrievalQuery(), freshAnswer = request.excludedEventIds.isNotEmpty())
+                        else -> ""
+                    }
+                }
+                val schedulesDef = async(Dispatchers.IO) {
+                    if (fullContext) {
+                        val now = java.time.Instant.now()
+                        val store = com.jiacimu.lulu.data.RoleDayScheduleStore
+                        val plans = store.plans(connectionStore.appContext, characterId, now)
+                        listOf(
+                            store.plannedContext(plans, now).takeIf(String::isNotBlank)
+                                ?.let { "【本人有效日程与近期执行记录｜到期仍未完成】\n$it\n已安排的事保留原 planId；要改期或取消才选择原工具，等待或回复不等于已完成。" }.orEmpty(),
+                            store.futureConcernChecks(plans, now).entries
+                                .joinToString("\n") { (id, due) -> "挂心 threadId=$id；已安排复查时间=$due" }
+                                .takeIf(String::isNotBlank)?.let { "【已登记的挂心复查】\n$it" }.orEmpty(),
+                        )
+                    } else emptyList()
+                }
+                val todoDef = async(Dispatchers.IO) {
+                    if (fullContext && !citizen && fullActorDecision && !repairOrRendering)
+                        com.jiacimu.lulu.SelfTodoRoleRead.opportunityForCharacter(connectionStore.appContext, characterId)
+                    else ""
+                }
+                val recentActionsDef = async(Dispatchers.IO) {
+                    if (fullContext)
+                        com.jiacimu.lulu.data.CharacterExperienceLearning.recentActionAwareness(
+                            connectionStore.appContext, characterId, excluded = request.unavailableEventIds)
+                    else ""
+                }
+                val methodDef = async(Dispatchers.IO) {
+                    if (fullContext)
+                        decisionTools?.let {
+                            com.jiacimu.lulu.data.CharacterLearningLedger.selectedMethodContext(characterId, it, request.unavailableEventIds)
+                        }.orEmpty()
+                    else ""
+                }
+                val w = worldDef.await()
+                val c = continuityDef.await()
+                val s = socialDef.await()
+                val sa = socialAuthDef.await()
+                val d = developmentDef.await()
+                val sch = schedulesDef.await()
+                val live = if (fullContext) listOf(
+                    "主人今日计划与时间约束" to todoDef.await(),
+                    "当前状态" to presenceSection,
+                    "近期自身行动连续性" to recentActionsDef.await(),
+                    "跨场景连续性锚点" to c,
+                    "成长与持续动机" to d,
+                    "候选工具已有经验" to methodDef.await(),
+                    "本人可见的社交与数字世界现场" to s,
+                ) else emptyList()
+                ActorLiveContextProjection(w, c, s, sa, d, sch, live)
             }
-            // Authoritative present-tense character state is NOT historical recall.
-            // Never make the current private state, continuity, live motives or
-            // currently witnessed social facts compete against older memories
-            // inside the 33k retrieval working set. All Full scene adapters use
-            // this same partition; only historic evidence/learning is ranked.
-            // Schedules, like responsibilities, are current facts rather than recall candidates.
-            // All Full entry points see the same role-owned plans, independent of Decision.
-            val scheduledResponsibilities = if (fullContext) {
-                val now = java.time.Instant.now()
-                val store = com.jiacimu.lulu.data.RoleDayScheduleStore
-                val plans = store.plans(connectionStore.appContext, characterId, now)
-                listOf(
-                    store.plannedContext(plans, now).takeIf(String::isNotBlank)
-                        ?.let { "【本人有效日程与近期执行记录｜到期仍未完成】\n$it\n已安排的事保留原 planId；要改期或取消才选择原工具，等待或回复不等于已完成。" }.orEmpty(),
-                    store.futureConcernChecks(plans, now).entries
-                        .joinToString("\n") { (id, due) -> "挂心 threadId=$id；已安排复查时间=$due" }
-                        .takeIf(String::isNotBlank)?.let { "【已登记的挂心复查】\n$it" }.orEmpty(),
-                )
-            } else emptyList()
-
-            val liveActorSections = if (fullContext) listOf(
-                "主人今日计划与时间约束" to (if (!citizen && fullActorDecision && !repairOrRendering)
-                    com.jiacimu.lulu.SelfTodoRoleRead.opportunityForCharacter(connectionStore.appContext, characterId)
-                    else ""),
-                "当前状态" to presenceSection,
-                "近期自身行动连续性" to com.jiacimu.lulu.data.CharacterExperienceLearning.recentActionAwareness(
-                    connectionStore.appContext, characterId, excluded = request.unavailableEventIds),
-                "跨场景连续性锚点" to continuitySection,
-                "成长与持续动机" to developmentSection,
-                "候选工具已有经验" to (decisionTools?.let {
-                    com.jiacimu.lulu.data.CharacterLearningLedger.selectedMethodContext(characterId, it, request.unavailableEventIds)
-                }.orEmpty()),
-                "本人可见的社交与数字世界现场" to socialAwarenessSection,
-            ) else emptyList()
             val actorContextFinishedAt = System.nanoTime()
             com.jiacimu.lulu.data.ChatGenerationActivity.markCurrentPhase("等待记忆召回")
             val preparedMemory = pendingMemory?.await()?.getOrThrow()
@@ -1452,6 +1471,9 @@ class CompanionModelGateway(
                         bridgeConversationId = bridgeConversationId,
                         bridgeSessionReuse = bridgeSessionReuse,
                         bridgeStablePrefixHash = bridgeStablePrefixHash,
+                        bridgeDefaultEffort = if (localAcp && connection.reasoningEffort == null &&
+                            connection.model.startsWith("gemini-", ignoreCase = true))
+                            (if (repairOrRendering) "low" else "medium") else null,
                         onRequestBodyBytes = { sentRequestBodyBytes = it; failedRequestBytes = it },
                         onRequestTiming = { timing -> networkStages.addAll(timing.stages()) },
                         onFirstVisible = { millis -> networkStages.add("响应头到首段模型正文" to millis) },
@@ -1485,6 +1507,9 @@ class CompanionModelGateway(
                                 bridgeConversationId = bridgeConversationId,
                                 bridgeSessionReuse = false,
                                 bridgeStablePrefixHash = bridgeStablePrefixHash,
+                                bridgeDefaultEffort = if (localAcp && connection.reasoningEffort == null &&
+                                    connection.model.startsWith("gemini-", ignoreCase = true))
+                                    (if (repairOrRendering) "low" else "medium") else null,
                                 onRequestBodyBytes = { sentRequestBodyBytes = it; failedRequestBytes = it },
                                 onRequestTiming = { timing -> networkStages.addAll(timing.stages()) },
                                 onFirstVisible = { millis -> networkStages.add("响应头到首段模型正文" to millis) },
@@ -1542,6 +1567,9 @@ class CompanionModelGateway(
                         bridgeConversationId = bridgeConversationId,
                         bridgeSessionReuse = false,
                         bridgeStablePrefixHash = bridgeStablePrefixHash,
+                        bridgeDefaultEffort = if (localAcp && connection.reasoningEffort == null &&
+                            connection.model.startsWith("gemini-", ignoreCase = true))
+                            (if (repairOrRendering) "low" else "medium") else null,
                         onRequestBodyBytes = { sentRequestBodyBytes = it; failedRequestBytes = it },
                         onRequestTiming = { timing -> networkStages.addAll(timing.stages()) },
                         onFirstVisible = { millis -> networkStages.add("响应头到首段模型正文" to millis) },
@@ -1604,15 +1632,20 @@ class CompanionModelGateway(
                 // provider request, never pre-ranking candidates or reduced text.
                 // Usage telemetry must not turn an already paid-for reply into a
                 // retry if the local preference file cannot be written.
-                runCatching {
-                    com.jiacimu.lulu.data.MemoryRecallUsageStore.recordSuccessfulInjection(
-                        characterId, injected,
-                    )
-                    if (fullActorDecision) com.jiacimu.lulu.data.CharacterLifeStore.recordReportedMemoryUse(
-                        characterId,reply.text,injected,unifiedMemory.ownedMemories,
-                    )
-                }.onFailure { error ->
-                    android.util.Log.w("CompanionModelGateway", "Recall usage not persisted", error)
+                // Usage telemetry must not block chat delivery or turn an already paid-for reply into a retry.
+                val replyTextSnapshot = reply.text
+                val ownedMemoriesSnapshot = unifiedMemory.ownedMemories
+                postResponseIoScope.launch {
+                    runCatching {
+                        com.jiacimu.lulu.data.MemoryRecallUsageStore.recordSuccessfulInjection(
+                            characterId, injected,
+                        )
+                        if (fullActorDecision) com.jiacimu.lulu.data.CharacterLifeStore.recordReportedMemoryUse(
+                            characterId, replyTextSnapshot, injected, ownedMemoriesSnapshot,
+                        )
+                    }.onFailure { error ->
+                        android.util.Log.w("CompanionModelGateway", "Recall usage not persisted", error)
+                    }
                 }
                 if (turnTraceId.isNotBlank()) {
                     // Opaque IDs and counts only: no recalled prose, persona
@@ -1752,6 +1785,7 @@ class CompanionModelGateway(
         bridgeConversationId: String? = null,
         bridgeSessionReuse: Boolean = false,
         bridgeStablePrefixHash: String? = null,
+        bridgeDefaultEffort: String? = null,
         onRequestBodyBytes: ((Long) -> Unit)? = null,
         onRequestTiming: ((ModelPostTransport.Timing) -> Unit)? = null,
         onFirstVisible: ((Long) -> Unit)? = null,
@@ -1812,9 +1846,12 @@ class CompanionModelGateway(
                 },
             )
         body.put("max_tokens", maxOf(MODEL_OUTPUT_HEADROOM_TOKENS, maxTokens ?: 0))
-        connection.reasoningEffort?.let { body.put("reasoning_effort", it) }
-        val url = "${connection.baseUrl}/chat/completions"
         val localAcpTransport = RelayRequestPressurePolicy.isLocalAcp(connection.baseUrl, connection.model)
+        val explicitEffort = connection.reasoningEffort
+        val effectiveEffort = explicitEffort ?: if (localAcpTransport) bridgeDefaultEffort else null
+        val effortOptional = explicitEffort == null && effectiveEffort != null
+        effectiveEffort?.let { body.put("reasoning_effort", it) }
+        val url = "${connection.baseUrl}/chat/completions"
         if (streamResponse) {
             body.put("stream", true)
             GeminiUsageRequestPolicy.addStreamingUsageWhenSupported(connection.baseUrl, body)
@@ -1827,6 +1864,7 @@ class CompanionModelGateway(
                     bridgeConversationId?.let { put("X-Lulu-Conversation-Id", it) }
                     if (bridgeSessionReuse) put("X-Lulu-Session-Reuse", "1")
                     bridgeStablePrefixHash?.let { put("X-Lulu-Stable-Prefix-Hash", it) }
+                    if (effortOptional) put("X-Lulu-Effort-Optional", "1")
                 }
             }
             val jsonBody = if (streamResponse) {

@@ -14,11 +14,17 @@ import com.jiacimu.lulu.data.MigratedDomainStores
 import com.jiacimu.lulu.data.UserProfileContext
 import com.jiacimu.lulu.system.LuluDeviceToolBridge
 import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.random.Random
+
+private val expressiveDeliveryIoScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
 internal const val SemanticBubbleSeparator = "⟪BUBBLE⟫"
 
@@ -450,9 +456,9 @@ internal suspend fun appendRoleReplyWithPacingReceipt(
     val favoriteTarget = presentation.favoriteMessageId?.takeIf { it in allowed }?.let { id -> before.firstOrNull { it.id == id && it.sender == LuluChatMessage.Sender.User } }
     val spoken = mutableListOf<LuluChatMessage>()
     val replyBatchId = UUID.randomUUID().toString()
-    // A reply to a real private message has already waited for generation.
-    // Publish its first authored bubble as soon as the source can be verified.
-    if (replyGroup != null || actionableUserMessageIds.isNullOrEmpty())
+    // A private message (reply or proactive) has already waited for model generation.
+    // Publish the first authored bubble immediately; keep lead delay only for group chat.
+    if (replyGroup != null)
         delay(roleTypingLeadDelayMillis(characterId))
     var stale = false
     var alreadyDeliveredWorkCards = 0
@@ -498,19 +504,29 @@ internal suspend fun appendRoleReplyWithPacingReceipt(
                 }
         }
         // Only actual delivered bubbles influence the character's future
-        // expression style. A mere planner selection is not a real message.
+        // expression style. Persist asynchronously so per-bubble delivery never blocks on SharedPreferences commit.
         if (presentation.recallBubbleNumber != index + 1) {
+            val deliveredMessageId = created.id
             val illustration = decodeQqChatImage(visibleBubble)
             if (illustration?.sticker == true) {
-                val sticker = StickerLibraryStore.items.value.firstOrNull { it.uri == illustration.imageUri }
-                com.jiacimu.lulu.data.CharacterInnerLifeStore.recordExpressiveDelivery(
-                    characterId, created.id, "图片表情", sticker?.name ?: illustration.imageDescription.take(90),
-                )
+                val stickerLabel = StickerLibraryStore.items.value.firstOrNull { it.uri == illustration.imageUri }?.name
+                    ?: illustration.imageDescription.take(90)
+                expressiveDeliveryIoScope.launch {
+                    runCatching {
+                        com.jiacimu.lulu.data.CharacterInnerLifeStore.recordExpressiveDelivery(
+                            characterId, deliveredMessageId, "图片表情", stickerLabel,
+                        )
+                    }
+                }
             } else {
                 com.jiacimu.lulu.data.CharacterExpressionContinuity.classifyDelivery(visibleBubble)?.let { detected ->
-                    com.jiacimu.lulu.data.CharacterInnerLifeStore.recordExpressiveDelivery(
-                        characterId, created.id, detected.first, detected.second,
-                    )
+                    expressiveDeliveryIoScope.launch {
+                        runCatching {
+                            com.jiacimu.lulu.data.CharacterInnerLifeStore.recordExpressiveDelivery(
+                                characterId, deliveredMessageId, detected.first, detected.second,
+                            )
+                        }
+                    }
                 }
             }
         }

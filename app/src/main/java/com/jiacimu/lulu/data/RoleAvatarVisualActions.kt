@@ -125,7 +125,7 @@ internal object RoleAvatarVision {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!refresh && !prefs.getBoolean(requested(role), false) &&
             prefs.getString(seen(role), null) == uri) return null
-        val image = VisionModelService.prepareChatImageDataUrl(context, uri).getOrNull()
+        val image = VisionModelService.prepareCompactThumbnailDataUrl(context, uri).getOrNull()
             ?: return null
         return Attachment(uri, image, usedSlots + 1)
     }

@@ -2948,9 +2948,30 @@ object ProactivePerceptionRuntime {
         // committed from a decision made without that user message.
         if (batchSuperseded()) return deferSupersededDecision()
         val causalCommitStartedNanos = System.nanoTime()
+        // Coalesce all same-turn CharacterInnerLifeStore mutations (observe, causal transition,
+        // social expectations, private turn, and pending decision) into ONE atomic disk commit.
+        val innerLifeBatchToken = CharacterInnerLifeStore.beginBatch(characterId)
+        var newlyObserved: List<PerceptionStimulus> = emptyList()
+        var stimulus: PerceptionStimulus? = null
+        var emotionalAnchor = ""
+        var freshStimulus = false
+        var canonicalInnerLife: JSONObject? = null
+        var privateDelta = PrivateStateDelta(false, false, false, false, false, false, false, "")
+        var groundedInnerThought = ""
+        var causalEvidenceId = ""
+        var shadowRequestId = ""
+        var causalCommitFinishedNanos = causalCommitStartedNanos
+        var resolvedMotiveId = ""
+        var priorEvidence: Set<String> = emptySet()
+        var protectedSearchTurn = false
+        var executionDecisionId = ""
+        var choseOnlySteps = false
+        var recordedChoice = ""
+        var previousEvidence = ""
+        try {
         // Emotion and intent are decided together in this same action call.
         CharacterMotivationOwnership.updateLegacyIfPresent(characterId, decision.intention, now)
-        val canonicalInnerLife = CharacterMotivationOwnership.canonicalInnerLife(
+        canonicalInnerLife = CharacterMotivationOwnership.canonicalInnerLife(
             decision.intention, decision.innerLife,
         )
         // Capture the private state before this proposal is applied. Delta must compare two moments,
@@ -2966,14 +2987,10 @@ object ProactivePerceptionRuntime {
             claimDirect = true,
             deferAcknowledgement = true,
         )
-        val newlyObserved = perceptionInput.freshStimuli
-        val stimulus = perceptionInput.combined
-        val emotionalAnchor = stimulus?.description.orEmpty()
-        val freshStimulus = stimulus != null
-        if (freshStimulus) CharacterLifeStore.recordAfterglow(
-            characterId, emotionalAnchor, decision.afterglow, now,
-            evidenceId = stimulus?.evidenceId.orEmpty(),
-        )
+        newlyObserved = perceptionInput.freshStimuli
+        stimulus = perceptionInput.combined
+        emotionalAnchor = stimulus?.description.orEmpty()
+        freshStimulus = stimulus != null
         if (freshStimulus && stimulus != null) {
             val socialProposal = canonicalInnerLife?.optJSONObject("social")
             val target = socialProposal?.optString("targetId")?.trim().orEmpty()
@@ -3005,7 +3022,7 @@ object ProactivePerceptionRuntime {
         val revisitingConflict = listOf("争执", "冲突", "歉意", "强烈情绪", "后续整理", "悔恨")
             .any(trigger::contains)
         val previousFeeling = privateStateBefore.optJSONObject("emotion")
-        val previousEvidence = if (revisitingConflict)
+        previousEvidence = if (revisitingConflict)
             previousFeeling?.optString("evidenceId").orEmpty() else ""
         if (emotionalAnchor.isBlank() && previousEvidence.isNotBlank() && canonicalInnerLife != null) {
             CharacterInnerLifeStore.observe(
@@ -3022,7 +3039,7 @@ object ProactivePerceptionRuntime {
         // Heart voice is a sparse projection of a real private-state delta. The model may propose
         // prose, but the program rejects a paraphrase of outward speech and generic waiting scripts
         // when nothing genuinely changed.
-        val privateDelta = PrivateStateDeltaEngine.evaluate(
+        privateDelta = PrivateStateDeltaEngine.evaluate(
             previous = privateStateBefore,
             proposal = canonicalInnerLife,
             appraisal = decision.appraisal,
@@ -3038,7 +3055,7 @@ object ProactivePerceptionRuntime {
             hasFreshDirectObservation = newlyObserved.isNotEmpty() || observedWorld.isNotEmpty(),
         )
         val appraisedConcern = CharacterOpenConcernRuntime.hasProposals(decision.appraisal)
-        val groundedInnerThought = CharacterHeartVoicePolicy.keepOrBlank(
+        groundedInnerThought = CharacterHeartVoicePolicy.keepOrBlank(
             thought = decision.innerThought,
             outward = decision.text,
             innerLife = canonicalInnerLife,
@@ -3063,7 +3080,7 @@ object ProactivePerceptionRuntime {
                 "新观察=${newlyObserved.size + observedWorld.size}；" +
                 "本地恢复=${firstFailure == "JSON不完整" && initialDecision != null && !needsCorrection}",
             traceId = turnTraceId)
-        val causalEvidenceId = when {
+        causalEvidenceId = when {
             // The user owns the reply lane. Persist subjective state against the
             // real input message instead of the synthetic combined world+chat ID.
             messageStimulus != null &&
@@ -3080,11 +3097,6 @@ object ProactivePerceptionRuntime {
             previousEvidence.isNotBlank() && revisitingConflict -> previousEvidence
             else -> awakeObservationId
         }
-        CharacterLearningLedger.observeInteraction(characterId, decision.experienceLearning,
-            decision.learningFeedback, decision.learningChallenge, onlineUnread.messageIds)
-        runCatching {
-            CharacterExperienceLearning.reviewMethods(appContext, characterId, decision.toolMethods, toolMethodsOffered)
-        }.onFailure { android.util.Log.w("CharacterLearning", "Tool method review was not saved", it) }
         // Shared post-decision commit with foreground chat/voice: write the
         // character's chosen causal state before claiming newly observed facts.
         // An interrupted ancillary write leaves the original stimulus unread.
@@ -3104,7 +3116,7 @@ object ProactivePerceptionRuntime {
             chosenActionSignature, decision.journalTitle, decision.journalContent,
             decision.toolArgs.toString(), decision.sideActions?.toString().orEmpty(),
         ).joinToString("|").hashCode().toUInt().toString(16)
-        val shadowRequestId = when {
+        shadowRequestId = when {
             // A new user message is a NEW decision. Never reuse the older
             // call-end/world-event request key while the user is waiting.
             messageStimulus != null ->
@@ -3143,9 +3155,9 @@ object ProactivePerceptionRuntime {
         // Exploration counts only after an executor receipt, never from model prose.
         // Snapshot every previously recorded ID, not only the latest 24: otherwise an
         // older event could be mistaken for a fresh executor receipt on a quiet turn.
-        val causalCommitFinishedNanos = System.nanoTime()
+        causalCommitFinishedNanos = System.nanoTime()
         val currentMotives = CharacterInnerLifeStore.snapshot(characterId).optJSONArray("motives")
-        val resolvedMotiveId = listOf(causalEvidenceId, stimulus?.evidenceId.orEmpty(),
+        resolvedMotiveId = listOf(causalEvidenceId, stimulus?.evidenceId.orEmpty(),
             previousEvidence, awakeObservationId).distinct().map { source ->
             CharacterMotiveProgress.resolveMotiveId(
                 currentMotives,
@@ -3175,128 +3187,103 @@ object ProactivePerceptionRuntime {
         // current five-minute online batch. Protect that whole accepted tail:
         // the prior code protected search IO but lost the feedback coroutine
         // when a newer message cancelled the parent during tool execution.
-        val protectedSearchTurn = SearchResultContinuation.requiresCompletion(
+        protectedSearchTurn = SearchResultContinuation.requiresCompletion(
             onlineUnread.text.isNotBlank(),
             if (decision.action == Action.TOOL) decision.tool else "",
             decision.sideActions,
             decision.toolArgs,
         )
-        // P0 shadow only, step 1: evaluate + Log.d, never branch performAction,
-        // never rewrite decision/text, never change scheduling. No new storage,
-        // no new model call, no timeline write, no CharacterInnerLifeStore write.
-        // The requestId construction below is moved here unchanged so the
-        // shadow decisionId matches the execution requestId exactly.
         val possibleReceiptIds = (listOf(shadowRequestId) +
             (0 until (decision.sideActions?.length() ?: 0)).map { "$shadowRequestId:step:$it" })
             .flatMap { id -> listOf("tool-$characterId-$id", "tool-rejected-$characterId-$id") }
-        val priorEvidence = if (needsHistoricalActionFallback) historicalEvidence else
+        priorEvidence = if (needsHistoricalActionFallback) historicalEvidence else
             SharedExperienceTimeline.eventsByIds(characterId, possibleReceiptIds).mapTo(hashSetOf()) { it.id }
-        // Phase 2: log the drive snapshot beside the gate decision, so
-        // "why did she send this" can later be answered from numbers, not
-        // guessed. Logging only; it never changes the decision or text.
-        // This is only shadow diagnostics, not input to the character. A direct
-        // user reply does not need a second drive calculation before delivery.
-        val driveReadings = if (messageStimulus != null) emptyList() else runCatching {
-            DigitalLifeDriveContext.readings(characterId, character.displayName, now)
-        }.getOrDefault(emptyList())
-        val driveSummary = driveReadings.joinToString(",") {
-            "${it.kind.label}${if (it.evidenceKnown) (it.value * 100).toInt().toString() else "未知"}"
-        }
-        val driveTop = DriveState.strongest(driveReadings)?.kind?.label.orEmpty()
-        // Long-term evaluation, phase 1: a weekly local census only. It
-        // never changes the decision or text; it only appends one
-        // snapshot per week and logs the report when a new week rolls
-        // over, piggybacking on this existing wake-up instead of adding
-        // a new poller.
-        if (messageStimulus == null) runCatching {
-            CharacterEvaluationLedger.weeklyReport(characterId, now)?.let { report ->
-                android.util.Log.d("ProactiveGateShadow", report)
+        // Shadow diagnostics & weekly census only emit Log.d and never alter the
+        // decision or text; run asynchronously so they never block bubble delivery.
+        val shadowHasFreshMessage = messageStimulus != null
+        val shadowAction = decision.action
+        val shadowSideCount = decision.sideActions?.length() ?: 0
+        independentReadScope.launch {
+            runCatching {
+                val driveReadings = if (shadowHasFreshMessage) emptyList() else runCatching {
+                    DigitalLifeDriveContext.readings(characterId, character.displayName, now)
+                }.getOrDefault(emptyList())
+                val driveSummary = driveReadings.joinToString(",") {
+                    "${it.kind.label}${if (it.evidenceKnown) (it.value * 100).toInt().toString() else "未知"}"
+                }
+                val driveTop = DriveState.strongest(driveReadings)?.kind?.label.orEmpty()
+                if (!shadowHasFreshMessage) runCatching {
+                    CharacterEvaluationLedger.weeklyReport(characterId, now)?.let { report ->
+                        android.util.Log.d("ProactiveGateShadow", report)
+                    }
+                }
+                if (!shadowHasFreshMessage && (shadowAction == Action.MESSAGE || shadowAction == Action.KAOMOJI)) {
+                    val shadowPolicy = ProactivePerceptionPolicyStore.get(characterId)
+                    val shadowNow = Instant.now()
+                    val proactiveSummary = runCatching {
+                        ProactiveSendAttribution.summarize(characterId)
+                    }.getOrNull()
+                    val proactiveSentToday = proactiveSummary?.receipts?.count { receipt ->
+                        receipt.sentAt.atZone(zoneId).toLocalDate() == shadowNow.atZone(zoneId).toLocalDate()
+                    } ?: 0
+                    val shadowDecision = ProactiveMessageGate.evaluate(
+                        ProactiveGateInput(
+                            characterId = characterId,
+                            requestId = shadowRequestId,
+                            now = shadowNow,
+                            localTime = shadowNow.atZone(zoneId).toLocalTime(),
+                            policy = ProactiveGatePolicy(
+                                enabled = shadowPolicy.enabled,
+                                quietHoursEnabled = shadowPolicy.enforcesQuietHours,
+                                quietStartMinutesOfDay = shadowPolicy.quietStartMinutesOfDay,
+                                quietEndMinutesOfDay = shadowPolicy.quietEndMinutesOfDay,
+                            ),
+                            modelAction = shadowAction.name.lowercase(),
+                            hasFreshUserMessage = false,
+                            lastProactiveSentAt = proactiveSummary?.lastSentAt,
+                            proactiveSentToday = proactiveSentToday,
+                            unansweredOutstanding = proactiveSummary?.unanswered ?: 0,
+                            recentAttempts = proactiveSummary?.receipts?.map {
+                                ProactiveAttempt(
+                                    topicKey = it.motiveId,
+                                    attemptedAt = it.sentAt,
+                                    delivered = true,
+                                )
+                            } ?: emptyList(),
+                            thought = null,
+                        )
+                    )
+                    android.util.Log.d(
+                        "ProactiveGateShadow",
+                        "decisionId=$shadowRequestId characterId=$characterId " +
+                            "modelAction=$shadowAction hasFreshUserMessage=false " +
+                            "allowedInShadow=${shadowDecision.allowedInShadow} reasons=${shadowDecision.reasons} " +
+                            "proactiveSentToday=$proactiveSentToday " +
+                            "unansweredOutstanding=${proactiveSummary?.unanswered ?: 0} " +
+                            "attributable=${proactiveSummary?.attributable ?: 0} " +
+                            "unattributed=${proactiveSummary?.unattributed ?: 0} " +
+                            "drives=[$driveSummary] strongest=$driveTop",
+                    )
+                } else if (shadowAction == Action.SILENT) {
+                    android.util.Log.d(
+                        "ProactiveGateShadow",
+                        "silentDecision characterId=$characterId trigger=$trigger " +
+                            "hasFreshUserMessage=$shadowHasFreshMessage " +
+                            "hasSideActions=${shadowSideCount > 0} " +
+                            "drives=[$driveSummary] strongest=$driveTop",
+                    )
+                }
             }
         }
-        if (messageStimulus == null && (decision.action == Action.MESSAGE || decision.action == Action.KAOMOJI)) {
-            val shadowPolicy = ProactivePerceptionPolicyStore.get(characterId)
-            val shadowNow = Instant.now()
-            // Step 2: delivery facts now come from the stored proactive-send
-            // receipts (batch 25), so this shadow evaluation reconciles
-            // against real sends instead of placeholders. Only the thought
-            // metadata is still unavailable, so same-topic and expiry
-            // checks stay unevaluated; thought must stay null, never
-            // fabricate createdAt/expiresAt from now. Receipts share the
-            // last-60-decisions store, so on a busy day the counts are a
-            // lower bound, not a full-day census. On failure this falls
-            // back to the old placeholder values; the gate stays shadow-only.
-            val proactiveSummary = runCatching {
-                ProactiveSendAttribution.summarize(characterId)
-            }.getOrNull()
-            val proactiveSentToday = proactiveSummary?.receipts?.count { receipt ->
-                receipt.sentAt.atZone(zoneId).toLocalDate() == shadowNow.atZone(zoneId).toLocalDate()
-            } ?: 0
-            val shadowDecision = ProactiveMessageGate.evaluate(
-                ProactiveGateInput(
-                    characterId = characterId,
-                    requestId = shadowRequestId,
-                    now = shadowNow,
-                    localTime = shadowNow.atZone(zoneId).toLocalTime(),
-                    policy = ProactiveGatePolicy(
-                        enabled = shadowPolicy.enabled,
-                        quietHoursEnabled = shadowPolicy.enforcesQuietHours,
-                        quietStartMinutesOfDay = shadowPolicy.quietStartMinutesOfDay,
-                        quietEndMinutesOfDay = shadowPolicy.quietEndMinutesOfDay,
-                    ),
-                    modelAction = decision.action.name.lowercase(),
-                    hasFreshUserMessage = messageStimulus != null,
-                    lastProactiveSentAt = proactiveSummary?.lastSentAt,
-                    proactiveSentToday = proactiveSentToday,
-                    unansweredOutstanding = proactiveSummary?.unanswered ?: 0,
-                    recentAttempts = proactiveSummary?.receipts?.map {
-                        ProactiveAttempt(
-                            topicKey = it.motiveId,
-                            attemptedAt = it.sentAt,
-                            delivered = true,
-                        )
-                    } ?: emptyList(),
-                    // No gate metadata for this thought yet, so same-topic
-                    // and expiry checks are effectively not evaluated;
-                    // thought must stay null, never fabricate
-                    // createdAt/expiresAt from now.
-                    thought = null,
-                )
-            )
-            android.util.Log.d(
-                "ProactiveGateShadow",
-                "decisionId=$shadowRequestId characterId=$characterId " +
-                    "modelAction=${decision.action} hasFreshUserMessage=${messageStimulus != null} " +
-                    "allowedInShadow=${shadowDecision.allowedInShadow} reasons=${shadowDecision.reasons} " +
-                    "proactiveSentToday=$proactiveSentToday " +
-                    "unansweredOutstanding=${proactiveSummary?.unanswered ?: 0} " +
-                    "attributable=${proactiveSummary?.attributable ?: 0} " +
-                    "unattributed=${proactiveSummary?.unattributed ?: 0} " +
-                    "drives=[$driveSummary] strongest=$driveTop",
-            )
-        } else if (decision.action == Action.SILENT) {
-            // Silent-decision diagnosis only (“想发又没发”): log separately,
-            // NEVER ProactiveMessageGate.evaluate() — the gate has no
-            // non-message branch and SKIPPED would pollute statistics.
-            // No decision text/reason/innerThought is logged here.
-            android.util.Log.d(
-                "ProactiveGateShadow",
-                "silentDecision characterId=$characterId trigger=$trigger " +
-                    "hasFreshUserMessage=${messageStimulus != null} " +
-                    "hasSideActions=${(decision.sideActions?.length() ?: 0) > 0} " +
-                    "drives=[$driveSummary] strongest=$driveTop",
-            )
-        }
-        // GROUP_MESSAGE / GROUP_KAOMOJI and all other actions are not
-        // evaluated in step 1 (private-message gate scope only).
         // Persist the role's actual model selection before entering the tool
         // executor. Previously this happened only AFTER all primary/side
         // effects, so a process death left a real tool receipt with no
         // decision explaining why it was requested.
         currentCoroutineContext().ensureActive()
-        val executionDecisionId = "perception:$shadowRequestId"
-        val choseOnlySteps = decision.action == Action.SILENT &&
+        executionDecisionId = "perception:$shadowRequestId"
+        choseOnlySteps = decision.action == Action.SILENT &&
             (decision.sideActions?.length() ?: 0) > 0
-        val recordedChoice = if (choseOnlySteps) "steps" else decision.action.name.lowercase()
+        recordedChoice = if (choseOnlySteps) "steps" else decision.action.name.lowercase()
         CharacterInnerLifeStore.recordDecision(
             characterId = characterId,
             decisionId = executionDecisionId,
@@ -3332,6 +3319,9 @@ object ProactivePerceptionRuntime {
             executionHasPrimary = decision.action != Action.SILENT,
             executionState = "pending",
         )
+        } finally {
+            CharacterInnerLifeStore.endBatch(innerLifeBatchToken)
+        }
         val actionHandoffNanos = System.nanoTime()
         LuluRepositories.performance.recordTimings(listOf(
             PerformanceTimingRecord(stage = "决策返回到动作交接",
@@ -3447,6 +3437,23 @@ object ProactivePerceptionRuntime {
                 "含实际设备动作、工具后续和可能的气泡入库",
                 traceId = turnTraceId)
         }
+        // Run non-blocking learning/afterglow persistence AFTER action & first bubble delivery
+        // so slow SharedPreferences/ledger disk commits never delay the user's visible chat reply.
+        if (freshStimulus) {
+            runCatching {
+                CharacterLifeStore.recordAfterglow(
+                    characterId, emotionalAnchor, decision.afterglow, now,
+                    evidenceId = stimulus?.evidenceId.orEmpty(),
+                )
+            }
+        }
+        runCatching {
+            CharacterLearningLedger.observeInteraction(characterId, decision.experienceLearning,
+                decision.learningFeedback, decision.learningChallenge, onlineUnread.messageIds)
+        }
+        runCatching {
+            CharacterExperienceLearning.reviewMethods(appContext, characterId, decision.toolMethods, toolMethodsOffered)
+        }.onFailure { android.util.Log.w("CharacterLearning", "Tool method review was not saved", it) }
         // Only the exact original ToolRouter request now owns the unfinished
         // read. Do not run any stale psychology, speech, sleep, or due-task
         // acknowledgements after handing the conversational lease back.
@@ -4248,6 +4255,44 @@ object ProactivePerceptionRuntime {
             "后台手机确实额外执行${it.actions}步；主动结束=${it.finishedByRole}；" +
                 it.notes.takeLast(600)
         }
+        // Deliver an authored private reply BEFORE running multi-step sideActions when the primary tool
+        // is not a result-bearing read, so the first chat bubble lands on screen immediately.
+        var deliveredExtra = false
+        var extraConversationId: String? = null
+        var extraDeliveredIds = emptyList<String>()
+        var earlyDeliveredPrivateText = ""
+        val canDeliverPrivateTextBeforeSteps = decision.action == Action.TOOL && decision.text.isNotBlank() &&
+            tool !in setOf("send_private_message", "send_group_message", "read_self_todo", "web_search", "image_search", "capture_screen", "read_screen") &&
+            (tool != "read_self_preface" || SearchReceiptFeedback.requestsPrivateReply(tool, args).not()) &&
+            hasFreshUserMessage && replyConversationIds.isNotEmpty() && !ownerTurnSuperseded()
+        if (canDeliverPrivateTextBeforeSteps) {
+            val destination = MigratedDomainStores.chat.conversations.value.firstOrNull {
+                it.id in replyConversationIds && it.groupChat == null &&
+                    it.characterId == character.characterId
+            }
+            if (destination != null) {
+                val responseArgs = JSONObject().put("text", decision.text)
+                    .put("voiceBubbles", org.json.JSONArray(decision.voiceBubbleTexts))
+                    .put("bubbleDeliveries", org.json.JSONArray(decision.bubbleDeliveryModes))
+                    .put("bubbleSpeechTracks", org.json.JSONArray(decision.bubbleSpeechTracks))
+                    .put("_replyEvidenceIds", org.json.JSONArray(responseEvidenceIds.toList()))
+                    .put("_turnTraceId", turnTraceId)
+                val replyResult = runCatching {
+                    JSONObject(ToolRouter.execute(appContext, character.characterId,
+                        "send_private_message", responseArgs,
+                        requestId = requestId + ":reply", intentionId = decision.intentionId))
+                }.getOrElse { JSONObject().put("success", false)
+                    .put("error", it.message.orEmpty().ifBlank { "消息发送失败" }) }
+                deliveredExtra = replyResult.optBoolean("success")
+                extraConversationId = replyResult.optString("conversationId").takeIf(String::isNotBlank)
+                extraDeliveredIds = replyResult.optJSONArray("deliveredMessageIds")?.let { ids ->
+                    (0 until ids.length()).mapNotNull { ids.optString(it).takeIf(String::isNotBlank) }
+                }.orEmpty()
+                if (deliveredExtra) earlyDeliveredPrivateText = decision.text
+                else effectNotes += "回复未送达：" + replyResult.optString("error").take(150)
+            }
+        }
+        val alreadySentPrivateText = primaryDeliveredPrivateText.ifBlank { earlyDeliveredPrivateText }
         // The same role-model response may choose a separate device action
         // AND a conversational reply. Neither effect is permission for the
         // other; each receives an independent, persisted ToolRouter receipt.
@@ -4279,7 +4324,7 @@ object ProactivePerceptionRuntime {
                     shouldDeferRemaining = supersededByNewMessage,
                     goalReviewMode = goalReviewMode,
                     turnTraceId = turnTraceId,
-                    alreadyDeliveredPrivateText = primaryDeliveredPrivateText,
+                    alreadyDeliveredPrivateText = alreadySentPrivateText,
                     groupNoticeFollowUp = groupNoticeFollowUp,
                     handoffScreenToPerception = true,
                     onToolResult = { _, stepId, stepArgs, stepReceipt, stepReason ->
@@ -4298,7 +4343,7 @@ object ProactivePerceptionRuntime {
             shouldDeferRemaining = supersededByNewMessage,
             goalReviewMode = goalReviewMode,
             turnTraceId = turnTraceId,
-            alreadyDeliveredPrivateText = primaryDeliveredPrivateText,
+            alreadyDeliveredPrivateText = alreadySentPrivateText,
             groupNoticeFollowUp = groupNoticeFollowUp,
             handoffScreenToPerception = true,
             onToolResult = { _, stepId, stepArgs, stepReceipt, stepReason ->
@@ -4328,12 +4373,10 @@ object ProactivePerceptionRuntime {
         // A chosen tool does not consume its own optional spoken message.
         // This text is authored by the original model decision; there is no
         // second personality/model call after tool execution.
-        var deliveredExtra = false
-        var extraConversationId: String? = null
-        var extraDeliveredIds = emptyList<String>()
         // A fast local 所行 read has one user-visible answer AFTER its receipt.
         // Do not send an extra "I'll check" bubble before the actual task data.
-        if (decision.action == Action.TOOL && decision.text.isNotBlank() &&
+        if (!deliveredExtra && !canDeliverPrivateTextBeforeSteps &&
+            decision.action == Action.TOOL && decision.text.isNotBlank() &&
             tool !in setOf("send_private_message", "send_group_message", "read_self_todo") &&
             (tool != "read_self_preface" || SearchReceiptFeedback.requestsPrivateReply(tool, args).not()) &&
             hasFreshUserMessage && replyConversationIds.isNotEmpty() &&
