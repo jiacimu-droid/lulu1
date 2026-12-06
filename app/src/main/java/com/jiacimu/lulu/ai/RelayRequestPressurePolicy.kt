@@ -24,6 +24,11 @@ internal object RelayRequestPressurePolicy {
         LocalModelRequestScheduler.laneKey(baseUrl) == "loopback:8765" &&
             (model == "agy-default" || model.startsWith("gemini-", ignoreCase = true))
 
+    fun compactBackgroundBridge(source: String, localAcp: Boolean, fullActor: Boolean): Boolean =
+        source == BACKGROUND && localAcp && fullActor
+
+    fun isLocalPromptLimit(providerCode: String): Boolean = providerCode == "local_acp_prompt_too_large"
+
     fun compactLiveReply(baseUrl: String, model: String, hasActualPrivateTurn: Boolean,
                          receiptContinuation: Boolean): Boolean =
         hasActualPrivateTurn && !receiptContinuation && isLocalAcp(baseUrl, model)
@@ -51,8 +56,8 @@ internal object RelayRequestPressurePolicy {
 
     /** An ordinary relay needs an explicit 503 before a compact retry.
      * The known local ACP path can budget optional background before sending. */
-    fun shouldCompactBeforeSend(source: String, payloadBytes: Int, compactLiveBridge: Boolean = false): Boolean =
-        compactLiveBridge && source == BACKGROUND && payloadBytes > LOCAL_ACP_LIVE_TEXT_TARGET_BYTES
+    fun shouldCompactBeforeSend(source: String, payloadBytes: Int, compactBackgroundBridge: Boolean = false): Boolean =
+        compactBackgroundBridge && source == BACKGROUND && payloadBytes > LOCAL_ACP_LIVE_TEXT_TARGET_BYTES
 
     /**
      * These aren't local-memory quotas. A relay failure may justify omitting
@@ -357,15 +362,20 @@ internal object RelayRequestPressurePolicy {
         sections: List<Pair<String, String>>,
         otherTextBytes: Int,
         targetTextBytes: Int = LOCAL_ACP_SAFE_TEXT_BYTES,
+        preserveActiveLife: Boolean = false,
     ): List<Pair<String, String>> {
+        val liveProtected = if (preserveActiveLife)
+            setOf("主人今日计划与时间约束", "成长与持续动机", "当前状态", "跨场景连续性锚点")
+        else emptySet()
         val current = sections.filter { it.second.isNotBlank() }.toMutableList()
-        if (utf8BytesOf(current) + otherTextBytes <= targetTextBytes) return current
+        var projectedBytes = utf8BytesOf(current).toLong() + otherTextBytes
+        if (projectedBytes <= targetTextBytes) return current
 
         fun applyLimits(limits: Map<String, Int>, defaultLimit: Int? = null) {
             for (i in current.indices) {
-                if (utf8BytesOf(current) + otherTextBytes <= targetTextBytes) break
+                if (projectedBytes <= targetTextBytes) break
                 val (label, content) = current[i]
-                if (label in localAcpLocked) continue
+                if (label in localAcpLocked || label in liveProtected) continue
                 val cap = limits[label] ?: defaultLimit ?: continue
                 if (content.length <= cap) continue
                 val trimmed = if (label == "本轮背景依据") {
@@ -380,6 +390,8 @@ internal object RelayRequestPressurePolicy {
                             label == "近期自身行动连续性",
                     )
                 }
+                projectedBytes += trimmed.toByteArray(Charsets.UTF_8).size.toLong() -
+                    content.toByteArray(Charsets.UTF_8).size
                 current[i] = label to trimmed
             }
         }
@@ -397,7 +409,7 @@ internal object RelayRequestPressurePolicy {
                 "历史心理取舍" to 1_500,
             ),
         )
-        if (utf8BytesOf(current) + otherTextBytes <= targetTextBytes) return current
+        if (projectedBytes <= targetTextBytes) return current
 
         // Stage 2: Cap oversized timeline & inner-life sections while keeping newest lines intact.
         applyLimits(
@@ -410,7 +422,7 @@ internal object RelayRequestPressurePolicy {
             ),
             defaultLimit = 3_000,
         )
-        if (utf8BytesOf(current) + otherTextBytes <= targetTextBytes) return current
+        if (projectedBytes <= targetTextBytes) return current
 
         // Stage 3: Final recovery projection on non-locked sections if still above target.
         applyLimits(

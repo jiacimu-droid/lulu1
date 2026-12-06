@@ -43,7 +43,45 @@ internal object CharacterLearningLedger {
      * Revised conclusions remain in the ledger but cannot compete with their replacement. */
     private fun activeRecords(characterId: String): List<JSONObject> {
         val all = records(characterId)
-        val valid = all.filter { valid(characterId, it, all) }
+        if (all.isEmpty()) return emptyList()
+        // Keep evidence reads fresh and role scoped. Bound each batch so
+        // a large ledger does not retain every original evidence body at once.
+        val valid = all.chunked(24).flatMap { batch ->
+            val roots = batch.asSequence().flatMap {
+                sequenceOf(it.optString("sourceEvidenceId"), it.optString("revisesEvidenceId"))
+            }.filter(String::isNotBlank).toSet()
+            val references = batch.asSequence().flatMap {
+                it.optJSONObject("evidenceRevisions")?.keys()?.asSequence() ?: emptySequence()
+            }.toSet()
+            val wanted = roots.flatMap { listOf(it, "$it:group:$characterId") } + references
+            val evidence = SharedExperienceTimeline.withoutRecalledGroupSpeech(
+                SharedExperienceTimeline.eventsByIds(characterId, wanted),
+            ).associateBy(SharedTimelineEvent::id)
+            val sourceLookup = { id: String ->
+                val direct = evidence[id.trim()]
+                val group = evidence["$id:group:$characterId"]
+                when {
+                    id !in roots -> source(characterId, id)
+                    direct == null -> group
+                    group == null -> direct
+                    direct.occurredAt == group.occurredAt -> source(characterId, id)
+                    direct.occurredAt < group.occurredAt -> direct
+                    else -> group
+                }
+            }
+            val dependencyLookup = { ids: Collection<String> ->
+                if (ids.all { it in references }) {
+                    ids.map(String::trim).filter(String::isNotBlank).distinct().mapNotNull(evidence::get)
+                } else {
+                    SharedExperienceTimeline.withoutRecalledGroupSpeech(
+                        SharedExperienceTimeline.eventsByIds(characterId, ids),
+                    )
+                }
+            }
+            batch.filter {
+                valid(characterId, it, all, sourceLookup = sourceLookup, dependencyLookup = dependencyLookup)
+            }
+        }
         val replaced = valid.mapTo(hashSetOf()) { it.optString("revisesEvidenceId") }
         return valid.filterNot { it.optString("sourceEvidenceId") in replaced }
     }
@@ -318,16 +356,19 @@ internal object CharacterLearningLedger {
     private fun valid(
         characterId: String, item: JSONObject, all: List<JSONObject> = records(characterId),
         visited: Set<String> = emptySet(),
+        sourceLookup: (String) -> SharedTimelineEvent? = { source(characterId, it) },
+        dependencyLookup: ((Collection<String>) -> List<SharedTimelineEvent>)? = null,
     ): Boolean {
         val id = item.optString("sourceEvidenceId")
         if (id.isBlank() || id in visited) return false
-        val event = source(characterId, id) ?: return false
+        val event = sourceLookup(id) ?: return false
         val experience = item.optString("kind") == "experience"
         if ((if (experience) (if (item.optString("experienceType") == "interaction")
                 event.evidenceKind != EventEvidenceKind.UserStatement || item.optString("feedbackQuote").isBlank() ||
                     !event.content.contains(item.optString("feedbackQuote"))
                 else CharacterExperienceLearning.receipt(event) == null) ||
-                !CharacterExperienceLearning.dependenciesValid(characterId, item)
+                !(if (dependencyLookup == null) CharacterExperienceLearning.dependenciesValid(characterId, item)
+                    else CharacterExperienceLearning.dependenciesValid(characterId, item, dependencyLookup))
             else if (item.optString("virtualReading").isNotBlank())
                 !storedVirtualReadingValid(virtualScreenResult(event), item)
             else !materialSource(characterId, event)) ||
@@ -338,9 +379,9 @@ internal object CharacterLearningLedger {
             it.optString("sourceEvidenceId") == previousId &&
                 it.optString("topic").equals(item.optString("topic"), ignoreCase = true)
         } ?: return false
-        val previousEvent = source(characterId, previousId) ?: return false
+        val previousEvent = sourceLookup(previousId) ?: return false
         return previousEvent.occurredAt.isBefore(event.occurredAt) &&
-            valid(characterId, previous, all, visited + id)
+            valid(characterId, previous, all, visited + id, sourceLookup, dependencyLookup)
     }
 
     internal data class ExperienceApplicationReview(val insight: String, val withheldReason: String)

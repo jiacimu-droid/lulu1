@@ -522,12 +522,14 @@ internal object ToolDecision {
         }.orEmpty()
         // Growth is not a tool preference: everyday relationship learning and
         // independent interests must influence attention even when no tool fits.
-        mark("成长与经验")
+        mark("成长记录与证据")
         val growthQuery = "$latestUserText\n$recent\n$wishes\n$concerns"
         val learned = com.jiacimu.lulu.data.CharacterDevelopmentRecall.select(
             CharacterDevelopmentStore.active(characterId), growthQuery, 4, now)
             .joinToString("\n") { "${it.kind.label}：${it.content.take(200)}" }
+        mark("经验账本与证据")
         val (interactionCues, methodCues) = CharacterLearningLedger.decisionCues(characterId, growthQuery + "\n" + duties, offered)
+        mark("近期自我修正")
         val growthCues = listOf(
             CharacterInnerLifeStore.correctionContext(characterId, mind, growthQuery, now, limit = 2),
             learned, interactionCues
