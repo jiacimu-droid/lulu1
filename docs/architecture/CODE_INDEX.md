@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`74d38e07e050a5faa113680757d52e327c2fd057`
+- 基准提交：`ec02c8725f0c04496af9a5219104d7c8aa85c3cf`
 - 分支：`main`
 - 已索引文件：1559
-- 已索引代码/文本行：350532
+- 已索引代码/文本行：350534
 - 已发现符号：5322
 
 | 文件 | 行数 | 符号数 |
@@ -616,7 +616,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/UnifiedReplyAndActionPolicy.kt` | 50 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/UserAvatarVisionWorker.kt` | 114 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/UserDataUpgradeGuard.kt` | 163 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt` | 406 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt` | 408 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/UserInteractionPresence.kt` | 117 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/UserMessageFavorites.kt` | 125 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/UserProfileContext.kt` | 95 | 5 |

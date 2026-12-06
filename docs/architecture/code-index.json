@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T17:37:33.640215+00:00",
-  "commit": "74d38e07e050a5faa113680757d52e327c2fd057",
+  "generatedAt": "2026-12-06T17:39:01.127238+00:00",
+  "commit": "ec02c8725f0c04496af9a5219104d7c8aa85c3cf",
   "branch": "main",
-  "sourceFingerprint": "4405e52540bb957040e09350a7762b0a69b0cd416b5e72e3f741d60ca6d641a3",
+  "sourceFingerprint": "81b3f0fc1aa9d1de26303ba98645ae9954afe13a6957c850ed7aaba4973d6420",
   "summary": {
     "files": 1559,
-    "lines": 350532,
+    "lines": 350534,
     "symbols": 5322
   },
   "symbolIndex": {
@@ -9951,7 +9951,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-        "line": 304
+        "line": 306
       }
     ],
     "recentContext": [
@@ -44685,8 +44685,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-      "lines": 406,
-      "sha256": "6459bb1e1ee5e3a72d66fe3df25ea0ceb811dcded7403c4c5a6dc0f01619773e",
+      "lines": 408,
+      "sha256": "9a55673122f4a3e26409057a3905f4a17ea5495285adfa208be3e2c97e8968c0",
       "symbols": [
         {
           "name": "render",
@@ -44698,7 +44698,7 @@
         },
         {
           "name": "age",
-          "line": 304
+          "line": 306
         }
       ]
     },
