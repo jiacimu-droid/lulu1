@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T17:36:01.773601+00:00",
-  "commit": "e59c525738a4804c257478745c8daa68f9062269",
+  "generatedAt": "2026-12-06T17:37:33.640215+00:00",
+  "commit": "74d38e07e050a5faa113680757d52e327c2fd057",
   "branch": "main",
-  "sourceFingerprint": "5d135560222e8777cccf29d48b89c44e9e7888bd983dc447acd918a72680550c",
+  "sourceFingerprint": "4405e52540bb957040e09350a7762b0a69b0cd416b5e72e3f741d60ca6d641a3",
   "summary": {
     "files": 1559,
-    "lines": 350530,
+    "lines": 350532,
     "symbols": 5322
   },
   "symbolIndex": {
@@ -2743,7 +2743,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-        "line": 42
+        "line": 43
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StarWishTheaterStoryExport.kt",
@@ -9951,7 +9951,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-        "line": 303
+        "line": 304
       }
     ],
     "recentContext": [
@@ -17525,7 +17525,7 @@
     "timelineEvidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-        "line": 56
+        "line": 57
       }
     ],
     "UserInteractionPresence": [
@@ -30013,7 +30013,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterMomentHistoryCard.kt",
       "lines": 130,
-      "sha256": "f55760c1b3c71f1cdc88528d8290c1eea68aa93f6601655d415ff2e380021d34",
+      "sha256": "2d3487c7e92d06d9903966c093b90c3cbb725562d0275dcae7b71deb14e1e220",
       "symbols": []
     },
     {
@@ -44685,20 +44685,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-      "lines": 405,
-      "sha256": "75cd5298f622c7d6118ab1d37fcc6df92d8c16afc5606cad99d0acfe46e704ac",
+      "lines": 406,
+      "sha256": "6459bb1e1ee5e3a72d66fe3df25ea0ceb811dcded7403c4c5a6dc0f01619773e",
       "symbols": [
         {
           "name": "render",
-          "line": 42
+          "line": 43
         },
         {
           "name": "timelineEvidence",
-          "line": 56
+          "line": 57
         },
         {
           "name": "age",
-          "line": 303
+          "line": 304
         }
       ]
     },
@@ -59266,8 +59266,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/UserDevicePerceptionTest.kt",
-      "lines": 131,
-      "sha256": "10b4aeaf3d70bffdfe1afc739abe981fa9c68f394dad68e7f3d35b26210940d1",
+      "lines": 132,
+      "sha256": "5869ab274bb4b8afa51ba571260daee0facb1adac451c10bcc8c83b026e26f01",
       "symbols": [
         {
           "name": "UserDevicePerceptionTest",
