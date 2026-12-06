@@ -192,7 +192,9 @@ fun LuluMigrationRootAppV2(
     }
 
     fun openDesktopTarget(target: MigrationRoute) {
-        if (target == MigrationRoute.Playground) {
+        if (target == MigrationRoute.Meeting) {
+            context.startActivity(Intent(context, com.jiacimu.lulu.games.PrivateWanderActivity::class.java))
+        } else if (target == MigrationRoute.Playground) {
             context.startActivity(Intent(context, Live2DPreviewPlaygroundActivity::class.java))
         } else {
             if (target == MigrationRoute.WorldBook) selectedCharacterId = MigratedDomainStores.characters.settings.value.keys.firstOrNull().orEmpty()
