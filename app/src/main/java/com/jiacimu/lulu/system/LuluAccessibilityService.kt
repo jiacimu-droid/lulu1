@@ -823,7 +823,10 @@ class LuluAccessibilityService : AccessibilityService() {
                 return denied("virtual_input_target_unverified")
             return typeVerifiedVirtualEditor(
                 displayId, packageName, field, text, authorized, requireFocus = !exactWechatComposer)
-                ?.put("inputMethod", "exact_editor_ref_accessibility")
+                ?.apply {
+                    if (optString("inputMethod") != "accessibility_input_connection")
+                        put("inputMethod", "exact_editor_ref_accessibility")
+                }
                 ?: denied("virtual_input_focused_editor_missing")
         }
 
@@ -2265,8 +2268,10 @@ class LuluAccessibilityService : AccessibilityService() {
 
         /** ACTION_SET_TEXT targets a node directly, even if the view does not
          * expose input focus. Only an explicit, live WeChat composer may use
-         * that route. An attempted write must never trigger a second paste. */
-        fun typeVerifiedVirtualEditor(
+         * that route. An acknowledged or ambiguous write must never trigger
+         * another input. An explicit rejection with a still-empty, identical
+         * focused field can use the verified Android input connection. */
+        suspend fun typeVerifiedVirtualEditor(
             displayId: Int, packageName: String, field: AccessibilityNodeInfo, text: String,
             authorized: () -> Boolean, requireFocus: Boolean = true,
         ): JSONObject? {
@@ -2311,10 +2316,14 @@ class LuluAccessibilityService : AccessibilityService() {
             val arguments = Bundle().apply {
                 putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
             }
-            if (!field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments))
+            if (!field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)) {
+                val fallback = tryRejectedSetTextConnection(
+                    displayId, packageName, field, text, authorized, requireFocus = focused)
+                if (fallback != null) return fallback
                 return receipt(false, false, "virtual_input_set_text_rejected")
                     .put("inputAttempted", true)
-                    .put("verification", "当前点选的输入框拒绝ACTION_SET_TEXT；没有切换到可能重复的Unicode粘贴")
+                    .put("verification", "当前输入框拒绝无障碍写入；未核实安全备用路径，不重复输入")
+            }
             val exact = selectedVirtualDraftMatches(displayId, packageName, field, text, requireFocus)
             return receipt(true, exact, if (exact) "" else "virtual_input_readback_unverified")
                 .put("inputAttempted", true)
@@ -2333,6 +2342,55 @@ class LuluAccessibilityService : AccessibilityService() {
                 !field.isShowingHintText && field.text?.toString() == expected &&
                 virtualWindowStatus(displayId, packageName).optString("kind") == "target" &&
                 topVirtualAppWindow(service, displayId, packageName)?.id == field.windowId
+        }
+
+        /**
+         * Inspired by Pinky's multi-route text input (DIYgod/pinky, Apache-2.0).
+         * Only a definitively rejected SET_TEXT with a stable empty editor may
+         * fall through. Never replay a possibly successful or partial write.
+         * This is a draft operation: the input connection never submits here.
+         */
+        private suspend fun tryRejectedSetTextConnection(
+            displayId: Int, packageName: String, field: AccessibilityNodeInfo,
+            text: String, authorized: () -> Boolean, requireFocus: Boolean,
+        ): JSONObject? {
+            val service = instance ?: return null
+            val identity = virtualChatWindowIdentity(displayId, packageName)
+            if (identity.isBlank()) return null
+            fun sameField(): Boolean =
+                authorized() && instance === service &&
+                    virtualChatWindowIdentity(displayId, packageName) == identity &&
+                    virtualWindowStatus(displayId, packageName).optString("kind") == "target" &&
+                    field.refresh() && safeEditable(field) && !protectedEditor(field) &&
+                    field.packageName?.toString() == packageName &&
+                    topVirtualAppWindow(service, displayId, packageName)?.id == field.windowId &&
+                    (!requireFocus || focusedVirtualEditor(service, displayId, packageName) == field)
+            fun emptyField(): Boolean =
+                field.isShowingHintText || field.text?.isEmpty() == true
+            repeat(2) {
+                if (!sameField()) return null
+                if (!field.isShowingHintText && field.text?.toString() == text)
+                    return JSONObject().put("accepted", true)
+                        .put("inputAttempted", true).put("inputDispatched", true)
+                        .put("inputTextReadbackVerified", true).put("inputVerification", "match")
+                        .put("inputMethod", "accessibility_set_text_readback")
+                        .put("actionMethod", "accessibility_set_text_readback")
+                        .put("errorCode", "").put("taskCompleted", false)
+                if (!emptyField()) return null
+                kotlinx.coroutines.delay(100L)
+            }
+            if (Build.VERSION.SDK_INT < 33 || !requireFocus || !sameField() || !emptyField())
+                return null
+            val input = tryVirtualInputConnection(
+                displayId, packageName, identity, text,
+                authorized = { sameField() },
+                searchOnly = searchEditor(field),
+            )
+            return input.put("primaryInputMethod", "accessibility_set_text")
+                .put("primaryInputRejected", true)
+                // The first attempted route must remain visible to callers
+                // even when the connection could not be used.
+                .put("inputAttempted", true)
         }
 
         /** Public Android 13 IME path. The connection is global, not display
@@ -2504,16 +2562,20 @@ class LuluAccessibilityService : AccessibilityService() {
             val field = focusedVirtualEditor(service, displayId, packageName)
                 ?: return result(false, false, "virtual_input_focused_editor_missing")
                     .put("verification", "当前未看到已聚焦的输入框。请按新画面点进文字框，或用该输入框的坐标执行type。")
+            if (!field.isShowingHintText && field.text?.toString() == text && authorized())
+                return result(true, true, "").put("inputAttempted", false).put("inputDispatched", false)
             if (field.actionList.none { it.id == AccessibilityNodeInfo.ACTION_SET_TEXT })
-                return result(false, false, "virtual_input_set_text_unavailable")
-                    .put("verification", "当前聚焦的输入框未开放无障碍写入，可重新观察后用同屏输入。")
+                return tryRejectedSetTextConnection(displayId, packageName, field, text, authorized, true)
+                    ?: result(false, false, "virtual_input_set_text_unavailable")
+                        .put("verification", "当前输入框未开放无障碍写入，备用输入连接未核实。")
             val arguments = Bundle().apply {
                 putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
             }
             if (!authorized() || focusedVirtualEditor(service, displayId, packageName) != field)
                 return result(false, false, "virtual_input_target_unverified")
             if (!field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments))
-                return result(false, false, "virtual_input_set_text_rejected").put("inputAttempted", true)
+                return tryRejectedSetTextConnection(displayId, packageName, field, text, authorized, true)
+                    ?: result(false, false, "virtual_input_set_text_rejected").put("inputAttempted", true)
             // The platform dispatch acknowledgement is weaker than reading
             // the exact text back from the same currently focused field.
             fun exactDraft() = authorized() &&
