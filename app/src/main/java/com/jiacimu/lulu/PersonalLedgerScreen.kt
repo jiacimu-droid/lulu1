@@ -87,12 +87,12 @@ internal class LedgerStore(context: Context) {
     }
     fun autoEnabled(): Boolean = prefs.getBoolean("auto_enabled", false)
     fun setAutoEnabled(enabled: Boolean) { prefs.edit().putBoolean("auto_enabled", enabled).apply() }
-    fun recordAuto(receipt: AutoLedgerReceipt, source: String, key: String, at: Long) = synchronized(lock) {
-        if (!autoEnabled()) return@synchronized
+    fun recordAuto(receipt: AutoLedgerReceipt, source: String, key: String, at: Long): Boolean = synchronized(lock) {
+        if (!autoEnabled()) return@synchronized false
         val data = read()
         val old = JSONArray(prefs.getString("auto_receipts", "[]") ?: "[]")
         val records = (0 until old.length()).map { old.getJSONObject(it) }.toMutableList()
-        if (records.any { it.optString("key") == key }) return@synchronized
+        if (records.any { it.optString("key") == key }) return@synchronized false
         // Pair at most one screen receipt with one notification, never merge
         // two distinct same-source transactions solely because amounts match.
         val match = records.asReversed().firstOrNull {
@@ -111,6 +111,7 @@ internal class LedgerStore(context: Context) {
             note = "自动记账 · " + receipt.app + (if (receipt.merchant.isBlank()) "" else " · " + receipt.merchant) +
                 " · " + java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault()).toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")))
         write(if (match == null) data.upsert(entry) else data, bounded)
+        match == null
     }
     companion object {
         private val lock = Any()
@@ -169,7 +170,7 @@ internal fun PersonalLedgerScreen(onBack: () -> Unit) {
                 Text("自动识别支付与收款", Modifier.weight(1f))
                 Switch(checked = autoEnabled, onCheckedChange = { store.setAutoEnabled(it); autoEnabled = it })
             }
-            Text("仅在本机解析支付宝和微信的明确成功凭证。直接记入总余额；不需要 AI。转账、退款和不确定金额暂不自动入账。")
+            Text("仅在本机解析支付宝和微信的明确成功凭证，包含已确认到账的转账收入。直接记入总余额，保存成功后弹出提示；不需要 AI。待收款、退款、自转账和方向不明的转账不自动入账。")
             Text("无障碍：" + if (accessibility.connected) "已连接" else "未连接")
             TextButton(onClick = { runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) } }) { Text("无障碍授权") }
             Text("通知读取：" + if (notificationConnected) "已连接" else "未连接")
