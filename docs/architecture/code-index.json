@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T15:24:49.075386+00:00",
-  "commit": "a70a67306187e7d5482547dcd39736e23afd73b2",
+  "generatedAt": "2026-12-06T15:29:44.655730+00:00",
+  "commit": "f1a663a3fc7109f422c5199dc7904b8ad3a3f8c6",
   "branch": "main",
-  "sourceFingerprint": "d5d8fc5e9691092831cb7bb3e570828641bf562746631adac41bfd53c2b1aad3",
+  "sourceFingerprint": "f12e74fba49737e96cad008bf3045ef1804fb793b5fd154b03ee0099bf7ddd30",
   "summary": {
     "files": 1559,
-    "lines": 350269,
+    "lines": 350268,
     "symbols": 5318
   },
   "symbolIndex": {
@@ -769,7 +769,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 455
+        "line": 454
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterActivityExpectation.kt",
@@ -9033,13 +9033,13 @@
     "screenVisionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 350
+        "line": 349
       }
     ],
     "phoneOperationContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 406
+        "line": 405
       }
     ],
     "CareDutyBoard": [
@@ -36170,8 +36170,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-      "lines": 484,
-      "sha256": "b182348b10cdd321c482a93a592ada379e8a1a3cb6c1726039d59a722cc9f3ff",
+      "lines": 483,
+      "sha256": "15b6aab5cad4003111369555bab08cafa69f3702ae97d709fe9b114e98a05242",
       "symbols": [
         {
           "name": "Capability",
@@ -36203,15 +36203,15 @@
         },
         {
           "name": "screenVisionContext",
-          "line": 350
+          "line": 349
         },
         {
           "name": "phoneOperationContext",
-          "line": 406
+          "line": 405
         },
         {
           "name": "context",
-          "line": 455
+          "line": 454
         }
       ]
     },

@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`a70a67306187e7d5482547dcd39736e23afd73b2`
+- 基准提交：`f1a663a3fc7109f422c5199dc7904b8ad3a3f8c6`
 - 分支：`main`
 - 已索引文件：1559
-- 已索引代码/文本行：350269
+- 已索引代码/文本行：350268
 - 已发现符号：5318
 
 | 文件 | 行数 | 符号数 |
@@ -350,7 +350,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/BackgroundCompanionService.kt` | 234 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/BackgroundModelRequestBudget.kt` | 71 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CallMediaSemanticBoundary.kt` | 23 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt` | 484 | 10 |
+| `app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt` | 483 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/data/CareDutyBoard.kt` | 147 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterAccountabilityContext.kt` | 76 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterActionEvidence.kt` | 66 | 3 |
