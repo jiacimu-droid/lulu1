@@ -2962,6 +2962,7 @@ object ProactivePerceptionRuntime {
         var shadowRequestId = ""
         var causalCommitFinishedNanos = causalCommitStartedNanos
         var resolvedMotiveId = ""
+        var possibleReceiptIds: List<String> = emptyList()
         var priorEvidence: Set<String> = emptySet()
         var protectedSearchTurn = false
         var executionDecisionId = ""
@@ -3193,7 +3194,7 @@ object ProactivePerceptionRuntime {
             decision.sideActions,
             decision.toolArgs,
         )
-        val possibleReceiptIds = (listOf(shadowRequestId) +
+        possibleReceiptIds = (listOf(shadowRequestId) +
             (0 until (decision.sideActions?.length() ?: 0)).map { "$shadowRequestId:step:$it" })
             .flatMap { id -> listOf("tool-$characterId-$id", "tool-rejected-$characterId-$id") }
         priorEvidence = if (needsHistoricalActionFallback) historicalEvidence else

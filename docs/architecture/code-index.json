@@ -801,7 +801,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2641
+        "line": 2646
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -7247,7 +7247,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 179
+        "line": 184
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterOpenConcernRuntime.kt",
@@ -9333,7 +9333,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1934
+        "line": 1939
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SleepCallContinuationPolicyTest.kt",
@@ -9773,7 +9773,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 639
+        "line": 644
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
@@ -10215,37 +10215,37 @@
     "needsPostOnlineReflection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 613
+        "line": 618
       }
     ],
     "backedBy": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 654
+        "line": 659
       }
     ],
     "authoredReaction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 856
+        "line": 861
       }
     ],
     "interactionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1218
+        "line": 1223
       }
     ],
     "groundingContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1381
+        "line": 1386
       }
     ],
     "completed": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1944
+        "line": 1949
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
@@ -10267,13 +10267,13 @@
     "axis": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2092
+        "line": 2097
       }
     ],
     "key": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2112
+        "line": 2117
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DevelopmentEvidence.kt",
@@ -10291,7 +10291,7 @@
     "compactContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2467
+        "line": 2472
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
@@ -16115,31 +16115,31 @@
     "saveStudyCheckAfterSleep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3479
+        "line": 3480
       }
     ],
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3929
+        "line": 3930
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4132
+        "line": 4133
       }
     ],
     "finishOriginalReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4181
+        "line": 4182
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 5087
+        "line": 5088
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -37139,8 +37139,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-      "lines": 2822,
-      "sha256": "fcfdafa2505c1a08fd46a2fb7683e2590d4e9df7512deca70dd118094be2175f",
+      "lines": 2827,
+      "sha256": "b4fac6b62febf07adad1a290af968a28cebc26430b83efdaf889e35136df2b9a",
       "symbols": [
         {
           "name": "CharacterInnerLifeStore",
@@ -37148,55 +37148,55 @@
         },
         {
           "name": "matches",
-          "line": 179
+          "line": 184
         },
         {
           "name": "needsPostOnlineReflection",
-          "line": 613
+          "line": 618
         },
         {
           "name": "invalidateEvidence",
-          "line": 639
+          "line": 644
         },
         {
           "name": "backedBy",
-          "line": 654
+          "line": 659
         },
         {
           "name": "authoredReaction",
-          "line": 856
+          "line": 861
         },
         {
           "name": "interactionContext",
-          "line": 1218
+          "line": 1223
         },
         {
           "name": "groundingContext",
-          "line": 1381
+          "line": 1386
         },
         {
           "name": "eligible",
-          "line": 1934
+          "line": 1939
         },
         {
           "name": "completed",
-          "line": 1944
+          "line": 1949
         },
         {
           "name": "axis",
-          "line": 2092
+          "line": 2097
         },
         {
           "name": "key",
-          "line": 2112
+          "line": 2117
         },
         {
           "name": "compactContext",
-          "line": 2467
+          "line": 2472
         },
         {
           "name": "context",
-          "line": 2641
+          "line": 2646
         }
       ]
     },
@@ -43368,23 +43368,23 @@
         },
         {
           "name": "saveStudyCheckAfterSleep",
-          "line": 3479
+          "line": 3480
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3929
+          "line": 3930
         },
         {
           "name": "awaitsReadReply",
-          "line": 4132
+          "line": 4133
         },
         {
           "name": "finishOriginalReceipt",
-          "line": 4181
+          "line": 4182
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 5087
+          "line": 5088
         }
       ]
     },
