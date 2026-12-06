@@ -7,6 +7,7 @@ internal object WanderMeetingSites {
         "street" to "老街的暖灯下",
         "newstreet" to "长街灯下",
         "metro" to "地铁西口外",
+        "teahouse" to "西边茶间",
         "entry" to "旧鸟居前",
     )
 
