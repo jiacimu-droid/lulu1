@@ -65,6 +65,14 @@ class AutoLedgerParserTest {
         assertNull(AutoLedgerParser.parse(wechat, "朋友", "红包到账0.01元", true))
     }
 
+    @Test fun chatCardIsPendingNotIncome() {
+        assertNotNull(AutoLedgerParser.pendingNotice(wechat, "朋友", "[转账]"))
+        assertNotNull(AutoLedgerParser.pendingNotice(wechat, "朋友", "[微信红包]"))
+        assertNull(AutoLedgerParser.pendingNotice(wechat, "朋友", "普通聊天转账0.01元"))
+        assertNull(AutoLedgerParser.parse(wechat, "朋友", "[转账] 0.01元", true))
+        assertNull(AutoLedgerParser.parse(wechat, "朋友", "[微信红包] 0.01元", true))
+    }
+
     @Test fun excludesUncertainAndNonConsumption() {
         listOf("商品价格\n￥18.00", "支付成功\n￥18.00\n￥20.00", "支付失败\n￥18.00",
             "支付成功\n￥18.00\n转账", "支付成功\n￥18.00\n退款", "账单详情\n支付成功\n￥18.00",
