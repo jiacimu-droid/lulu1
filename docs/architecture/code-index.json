@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T20:03:08.053101+00:00",
-  "commit": "c8621edce528278d98e662b7882f9b87f854844f",
+  "generatedAt": "2026-12-06T20:35:31.997845+00:00",
+  "commit": "63d589798074a14c62d6f4af295b2496fefdc279",
   "branch": "game",
-  "sourceFingerprint": "fbd5f8b5fe2651d55c0d98a0473139e0c5d2ae44fc8ca148eec51528ca7a7248",
+  "sourceFingerprint": "9a1014c5aa1f4b7429c331fdc47b2dae7d4040373a733897634da0b8bd69cd69",
   "summary": {
     "files": 1544,
-    "lines": 347433,
+    "lines": 347434,
     "symbols": 5311
   },
   "symbolIndex": {
@@ -20391,19 +20391,19 @@
     "invitationOptions": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderMeetingSites.kt",
-        "line": 21
+        "line": 22
       }
     ],
     "nameForArrival": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderMeetingSites.kt",
-        "line": 23
+        "line": 24
       }
     ],
     "siteForSavedCard": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderMeetingSites.kt",
-        "line": 25
+        "line": 26
       }
     ],
     "Source": [
@@ -48499,20 +48499,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/WanderMeetingSites.kt",
-      "lines": 31,
-      "sha256": "5f36201e856d8625039352d15ad1295fb6d97e5cc6d86944fb3fd91237bb1ed1",
+      "lines": 32,
+      "sha256": "5afb69ed1df465fd746a3a19b4a0ad75d5d30560a82f62ccea9de2afa81f586e",
       "symbols": [
         {
           "name": "invitationOptions",
-          "line": 21
+          "line": 22
         },
         {
           "name": "nameForArrival",
-          "line": 23
+          "line": 24
         },
         {
           "name": "siteForSavedCard",
-          "line": 25
+          "line": 26
         }
       ]
     },

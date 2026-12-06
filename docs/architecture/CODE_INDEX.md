@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`c8621edce528278d98e662b7882f9b87f854844f`
+- 基准提交：`63d589798074a14c62d6f4af295b2496fefdc279`
 - 分支：`game`
 - 已索引文件：1544
-- 已索引代码/文本行：347433
+- 已索引代码/文本行：347434
 - 已发现符号：5311
 
 | 文件 | 行数 | 符号数 |
@@ -780,7 +780,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt` | 812 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupTable.kt` | 518 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/WanderAssetLab.kt` | 136 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/games/WanderMeetingSites.kt` | 31 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/games/WanderMeetingSites.kt` | 32 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/games/WanderModelExport.java` | 117 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/WanderPackStore.java` | 171 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt` | 671 | 11 |
