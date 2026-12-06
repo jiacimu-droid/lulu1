@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`6958d88c3374fcb0a7eb13747e22813f94b03865`
+- 基准提交：`fec89053256520eacaa6cd07346bc8163da721e3`
 - 分支：`game`
-- 已索引文件：1540
-- 已索引代码/文本行：345037
-- 已发现符号：5277
+- 已索引文件：1543
+- 已索引代码/文本行：346616
+- 已发现符号：5300
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -14,7 +14,7 @@
 | `app/src/main/assets/live2d/stage.html` | 17 | 0 |
 | `app/src/main/assets/wander/index.html` | 138 | 0 |
 | `app/src/main/assets/wander/lab.html` | 8 | 0 |
-| `app/src/main/assets/wander/wandering.css` | 209 | 0 |
+| `app/src/main/assets/wander/wandering.css` | 221 | 0 |
 | `app/src/main/cpp/cubism_native_probe.cpp` | 33 | 0 |
 | `app/src/main/cpp/whisper_jni.cpp` | 94 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/AutoLedger.kt` | 343 | 8 |
@@ -161,7 +161,7 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluFirstRunAgreement.kt` | 187 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/LuluGroupVoiceCallScreen.kt` | 483 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/LuluIntegrationsSettingsScreen.kt` | 224 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt` | 764 | 10 |
+| `app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt` | 761 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/LuluOnboardingGuideScreen.kt` | 856 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluPersonalPlacesCard.kt` | 201 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluProfileAvatar.kt` | 402 | 0 |
@@ -733,7 +733,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/LegacyGameModelConnection.kt` | 52 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/games/LuluConversationParentCompatibility.kt` | 8 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt` | 979 | 32 |
-| `app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt` | 934 | 13 |
+| `app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt` | 933 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/games/LuluGamesAppV2.kt` | 933 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/games/PrivateWanderActivity.java` | 208 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicActorPlay.kt` | 531 | 4 |
@@ -782,7 +782,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/WanderAssetLab.kt` | 136 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/games/WanderModelExport.java` | 117 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/WanderPackStore.java` | 171 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt` | 611 | 10 |
+| `app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt` | 621 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/games/WorldFollowPath.kt` | 56 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt` | 304 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/games/YachtMatchSnapshot.kt` | 95 | 3 |

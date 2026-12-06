@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T06:19:00.903326+00:00",
-  "commit": "6958d88c3374fcb0a7eb13747e22813f94b03865",
+  "generatedAt": "2026-12-06T16:37:28.698731+00:00",
+  "commit": "fec89053256520eacaa6cd07346bc8163da721e3",
   "branch": "game",
-  "sourceFingerprint": "675574c2cd48ed7c250686f5932318304fc2644d32f7a9ee140db44e7aa4c394",
+  "sourceFingerprint": "a84f2b9f732a4de4e35e2b1688c7f07c3bf78c488364b7ced6670fd257e7b682",
   "summary": {
-    "files": 1540,
-    "lines": 345037,
-    "symbols": 5277
+    "files": 1543,
+    "lines": 346616,
+    "symbols": 5300
   },
   "symbolIndex": {
     "mayRead": [
@@ -68,16 +68,12 @@
         "line": 29
       },
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandActorPlay.kt",
-        "line": 187
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandInvitation.kt",
-        "line": 12
+        "path": "app/src/main/java/com/jiacimu/lulu/games/GameActorChoice.kt",
+        "line": 18
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicLobbyInvitation.kt",
-        "line": 13
+        "line": 15
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt",
@@ -120,6 +116,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseChapterSummaryV5.kt",
         "line": 45
+      },
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 27
       }
     ],
     "enabled": [
@@ -425,7 +425,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 230
+        "line": 240
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheater.kt",
@@ -2787,7 +2787,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 590
+        "line": 600
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
@@ -4705,25 +4705,25 @@
     "popRoute": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 210
+        "line": 212
       }
     ],
     "closeChatDetail": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 218
+        "line": 220
       }
     ],
     "replaceTop": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 228
+        "line": 230
       }
     ],
     "openActivePomodoro": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 232
+        "line": 234
       }
     ],
     "LuluSettingsHomeScreen": [
@@ -6982,68 +6982,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerFlexibleTextImport.kt",
         "line": 20
-      }
-    ],
-    "parse": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/StickerFlexibleTextImport.kt",
-        "line": 32
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/StickerImportManifest.kt",
-        "line": 26
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousEncounterDirector.kt",
-        "line": 58
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPersonaDocument.kt",
-        "line": 79
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt",
-        "line": 48
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/LuluCssRuntime.kt",
-        "line": 101
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/WakeCommitmentParser.kt",
-        "line": 30
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/WorldBookJsonImporter.kt",
-        "line": 25
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
-        "line": 29
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/GameActorChoice.kt",
-        "line": 18
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicLobbyInvitation.kt",
-        "line": 15
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt",
-        "line": 140
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/study/MiniTheaterLibrary.kt",
-        "line": 265
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingReactionPolicy.kt",
-        "line": 39
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/study/TheaterPlanningPayload.kt",
-        "line": 10
       }
     ],
     "persistLast": [
@@ -14952,20 +14890,6 @@
         "line": 101
       }
     ],
-    "has": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingIndex.kt",
-        "line": 142
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseChapterSummaryV5.kt",
-        "line": 45
-      },
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 27
-      }
-    ],
     "hasLegacy": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingIndex.kt",
@@ -18487,7 +18411,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt",
-        "line": 2548
+        "line": 2644
       }
     ],
     "canTick": [
@@ -20449,25 +20373,25 @@
     "answer": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 234
+        "line": 244
       }
     ],
     "error": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 235
+        "line": 245
       }
     ],
     "lights": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 378
+        "line": 388
       }
     ],
     "scenePosition": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 438
+        "line": 448
       }
     ],
     "stepped": [
@@ -20525,7 +20449,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 955
+        "line": 982
       },
       {
         "path": "preview/arcade/browser/Json.kt",
@@ -29427,7 +29351,7 @@
     {
       "path": "app/src/main/assets/wander/index.html",
       "lines": 138,
-      "sha256": "2115f33fb2f4d6a223a6180ad99e9c2170f22dae9847a4a5fd57a3b1b2b4b513",
+      "sha256": "42b30aa834dd276d0b58593363846fbe3ff245587c3cddf391831738eb0c4f03",
       "symbols": []
     },
     {
@@ -29438,8 +29362,8 @@
     },
     {
       "path": "app/src/main/assets/wander/wandering.css",
-      "lines": 209,
-      "sha256": "51890248ef5de3b48431da716949b1230a1badc3c9c238ecacde8aaab041a8d8",
+      "lines": 221,
+      "sha256": "d8def1fb8124952f556b82f4b12541f07bbcc21ac2585d5197aab84f2b0c4e4e",
       "symbols": []
     },
     {
@@ -32251,8 +32175,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-      "lines": 764,
-      "sha256": "484c5c76b65fa4bef086c0efe38d7d403cf3460f831a39d7016a0b94207dc7da",
+      "lines": 761,
+      "sha256": "b36c3d55187984f6eaf598ef7d270231d7f5edfcdabb4e790fba05263d9b3c39",
       "symbols": [
         {
           "name": "LuluMigrationRootAppV2",
@@ -32280,19 +32204,19 @@
         },
         {
           "name": "popRoute",
-          "line": 210
+          "line": 212
         },
         {
           "name": "closeChatDetail",
-          "line": 218
+          "line": 220
         },
         {
           "name": "replaceTop",
-          "line": 228
+          "line": 230
         },
         {
           "name": "openActivePomodoro",
-          "line": 232
+          "line": 234
         }
       ]
     },
@@ -32940,7 +32864,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/MigrationDesktopScreenV2.kt",
       "lines": 692,
-      "sha256": "56305aa303f0b308b3a02a40eece25f42ad139066b6562e5e1c06b0cec05a752",
+      "sha256": "9ac3092527d8931c90cce2ea831b0e825e64f88a507a078dc833071f88c34eba",
       "symbols": [
         {
           "name": "currentGrid",
@@ -39101,7 +39025,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
       "lines": 2336,
-      "sha256": "9ef90d1311a300b3ea6c01cf73a323c05b859ba8582f3bec0620c11eb23cfdee",
+      "sha256": "91209234d600635a0604280634dd58ea59af838144810ad143214602d8b08d50",
       "symbols": [
         {
           "name": "asJson",
@@ -46836,8 +46760,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-      "lines": 934,
-      "sha256": "e26f3a143ec6a3100493864f756359fd06f9f331d9489eba997a6e2a52f73001",
+      "lines": 933,
+      "sha256": "ea2fab7359943da3430a59f8a716501839db14eb41eb2cb7adaa7a73b689789a",
       "symbols": [
         {
           "name": "Home",
@@ -48500,8 +48424,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-      "lines": 611,
-      "sha256": "5bc7a8d49522d1fb74015ace7ad14659ccf794852142d8d747e23b14fb5651bd",
+      "lines": 621,
+      "sha256": "1f008e21b553ef3cfb78ccdbf2459734801f763cce0c2f337d72478768e0674f",
       "symbols": [
         {
           "name": "WanderRolePort",
@@ -48521,27 +48445,27 @@
         },
         {
           "name": "request",
-          "line": 230
+          "line": 240
         },
         {
           "name": "answer",
-          "line": 234
+          "line": 244
         },
         {
           "name": "error",
-          "line": 235
+          "line": 245
         },
         {
           "name": "lights",
-          "line": 378
+          "line": 388
         },
         {
           "name": "scenePosition",
-          "line": 438
+          "line": 448
         },
         {
           "name": "close",
-          "line": 590
+          "line": 600
         }
       ]
     },
