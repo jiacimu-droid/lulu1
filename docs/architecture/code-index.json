@@ -89,7 +89,7 @@
     "enabled": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-        "line": 78
+        "line": 80
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRoleSongPipeline.kt",
@@ -135,7 +135,7 @@
     "notification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-        "line": 96
+        "line": 104
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ImportantEventBridge.kt",
@@ -24084,6 +24084,12 @@
         "line": 52
       }
     ],
+    "AutoLedgerParserTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/AutoLedgerParserTest.kt",
+        "line": 5
+      }
+    ],
     "AvatarPcmAvailabilityTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/AvatarPcmAvailabilityTest.kt",
@@ -29400,8 +29406,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-      "lines": 104,
-      "sha256": "9d39f35b3e8fa4f99014c71f3c33144b956aa7b7db8470d8579244a04fdf5eea",
+      "lines": 112,
+      "sha256": "a0c3d0220dc163bdc1cb071309bca4f112d7ce1ba887a98f63a683c04c03fbf4",
       "symbols": [
         {
           "name": "app",
@@ -29413,11 +29419,11 @@
         },
         {
           "name": "enabled",
-          "line": 78
+          "line": 80
         },
         {
           "name": "notification",
-          "line": 96
+          "line": 104
         }
       ]
     },
@@ -52808,6 +52814,17 @@
       "lines": 17,
       "sha256": "c6bb89ea534ceae0d1accca1229f0c70aebd5e2b45466f37435720846ca6ec57",
       "symbols": []
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/AutoLedgerParserTest.kt",
+      "lines": 35,
+      "sha256": "10296f4e8e40cc052f74078b55e3588dda0b0270f3490e1b644b899ee6a6cf97",
+      "symbols": [
+        {
+          "name": "AutoLedgerParserTest",
+          "line": 5
+        }
+      ]
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/AvatarPcmAvailabilityTest.kt",
