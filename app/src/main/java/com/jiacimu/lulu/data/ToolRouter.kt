@@ -435,6 +435,16 @@ object ToolRouter {
                                 visual.put("controls", ui.optJSONArray("controls") ?: org.json.JSONArray())
                             visual.toString()
                         }
+                    } else if (name == "read_today_expenses") {
+                        val today = java.time.LocalDate.now()
+                        val expenses = com.jiacimu.lulu.LedgerStore(context).load().entries.filter {
+                            it.date == today && it.kind == com.jiacimu.lulu.LedgerKind.Expense
+                        }
+                        JSONObject().put("success", true).put("date", today.toString())
+                            .put("expenseCents", expenses.sumOf { it.cents })
+                            .put("expenseYuan", java.math.BigDecimal.valueOf(expenses.sumOf { it.cents }, 2).toPlainString())
+                            .put("count", expenses.size).put("currency", "CNY")
+                            .put("note", "仅小账本今日已记录支出，不代表全部真实消费；不含游戏币、转账和期初余额").toString()
                     } else if (name == "read_self_todo") {
                         com.jiacimu.lulu.SelfTodoRoleRead.execute(context, args).toString()
                     } else if (name == "manage_self_todo") {
