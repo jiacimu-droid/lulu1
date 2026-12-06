@@ -41,9 +41,14 @@ object CharacterInnerLifeStore {
         if (activeBatch.get() === ctx) activeBatch.remove()
         val draft = ctx.draft
         if (ctx.dirty && draft != null) {
-            val combinedRemove: ((String, JSONObject) -> Boolean)? = if (ctx.removeArchives.isEmpty()) null else {
+            val combinedRemove: ((String, JSONObject) -> Boolean)? = if (ctx.removeArchives.isEmpty()) {
+                null
+            } else {
                 val predicates = ctx.removeArchives.toList()
-                { field, entry -> predicates.any { it(field, entry) } }
+                val matcher: (String, JSONObject) -> Boolean = { field, entry ->
+                    predicates.any { predicate -> predicate(field, entry) }
+                }
+                matcher
             }
             saveWithRetiredDirect(ctx.characterId, draft, combinedRemove, ctx.retired)
         }
