@@ -2033,7 +2033,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 155
+        "line": 154
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
@@ -2497,7 +2497,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 449
+        "line": 448
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WorldHomeEditor.kt",
@@ -33122,8 +33122,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-      "lines": 554,
-      "sha256": "b785d5ef7cc0e7f58ee21fd7dbdf31c9df6c2008b6cd549dc40fcec21101e1c2",
+      "lines": 553,
+      "sha256": "cf21a0310914d90ee5c9b51cd2fffc7476dee559a4468a83bc57aab7bb0c5d1a",
       "symbols": [
         {
           "name": "load",
@@ -33147,11 +33147,11 @@
         },
         {
           "name": "save",
-          "line": 155
+          "line": 154
         },
         {
           "name": "commit",
-          "line": 449
+          "line": 448
         }
       ]
     },
