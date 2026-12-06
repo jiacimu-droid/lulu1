@@ -106,6 +106,15 @@ class LuluAccessibilityService : AccessibilityService() {
             visibleText = root.collectVisibleText(maxNodes = 180, maxChars = 3_000),
             capturedAt = Instant.now(),
         )
+        // Reuse the already bounded passive snapshot. Never inspect a virtual display.
+        if (Build.VERSION.SDK_INT >= 30 && root.window?.displayId == Display.DEFAULT_DISPLAY) {
+            if (com.jiacimu.lulu.AutoLedgerParser.app(actualPackage) != null) {
+                com.jiacimu.lulu.AutoLedger.screen(applicationContext, actualPackage,
+                    mutableState.value.visibleText, System.currentTimeMillis())
+            } else {
+                com.jiacimu.lulu.AutoLedger.leavePaymentScreen()
+            }
+        }
     }
 
     override fun onInterrupt() = Unit

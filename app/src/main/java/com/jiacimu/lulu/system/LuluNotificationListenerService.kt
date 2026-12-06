@@ -25,6 +25,10 @@ class LuluNotificationListenerService : NotificationListenerService() {
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
         val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
         if (title.isBlank() && text.isBlank()) return
+        if (com.jiacimu.lulu.AutoLedgerParser.app(item.packageName) != null) {
+            com.jiacimu.lulu.AutoLedger.notification(applicationContext, item.packageName,
+                title, text, item.key, item.postTime)
+        }
         val snapshot = LuluNotificationSnapshot(
             packageName = item.packageName,
             title = title,
