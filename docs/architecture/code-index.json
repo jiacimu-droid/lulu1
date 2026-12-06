@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T12:50:24.570297+00:00",
-  "commit": "c6700cc37c467f7add2a0c9a7c28fd1db040b764",
+  "generatedAt": "2026-12-06T12:52:14.142917+00:00",
+  "commit": "9a3d173a10a40340a241333fc30f25bab2bc0a55",
   "branch": "main",
-  "sourceFingerprint": "f3a5168fffc9b4158acbf83eb9566e456af2fd9b3225d0d1ee0f3a1c30d13cd9",
+  "sourceFingerprint": "24ec00dde0f24a00b436ba3a837dcbf2ed507957f572a8a3774f3d09dbac0988",
   "summary": {
     "files": 1556,
-    "lines": 349384,
-    "symbols": 5303
+    "lines": 349463,
+    "symbols": 5306
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -1897,11 +1897,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 59
+        "line": 74
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 99
+        "line": 155
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
@@ -2365,7 +2365,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 370
+        "line": 449
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WorldHomeEditor.kt",
@@ -5556,6 +5556,24 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ProactiveQuietDecisionTest.kt",
         "line": 578
+      }
+    ],
+    "autoEnabled": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
+        "line": 88
+      }
+    ],
+    "setAutoEnabled": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
+        "line": 89
+      }
+    ],
+    "recordAuto": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
+        "line": 90
       }
     ],
     "shouldCapture": [
@@ -33071,8 +33089,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-      "lines": 475,
-      "sha256": "9f9fff0f584a8fdf30133def33fce15038c34295710eaa90b76aa90ef267131f",
+      "lines": 554,
+      "sha256": "b785d5ef7cc0e7f58ee21fd7dbdf31c9df6c2008b6cd549dc40fcec21101e1c2",
       "symbols": [
         {
           "name": "load",
@@ -33080,15 +33098,27 @@
         },
         {
           "name": "save",
-          "line": 59
+          "line": 74
+        },
+        {
+          "name": "autoEnabled",
+          "line": 88
+        },
+        {
+          "name": "setAutoEnabled",
+          "line": 89
+        },
+        {
+          "name": "recordAuto",
+          "line": 90
         },
         {
           "name": "save",
-          "line": 99
+          "line": 155
         },
         {
           "name": "commit",
-          "line": 370
+          "line": 449
         }
       ]
     },

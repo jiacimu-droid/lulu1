@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`c6700cc37c467f7add2a0c9a7c28fd1db040b764`
+- 基准提交：`9a3d173a10a40340a241333fc30f25bab2bc0a55`
 - 分支：`main`
 - 已索引文件：1556
-- 已索引代码/文本行：349384
-- 已发现符号：5303
+- 已索引代码/文本行：349463
+- 已发现符号：5306
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -207,7 +207,7 @@
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreen.kt` | 544 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt` | 715 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/PersonalLedgerModel.kt` | 48 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 475 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 554 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneBargeInPolicy.kt` | 63 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneCallTranscriptFilter.kt` | 57 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneInspectionScreen.kt` | 943 | 2 |
