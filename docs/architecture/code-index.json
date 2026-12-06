@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T14:57:36.937666+00:00",
-  "commit": "707d94824b38b939f8915716579e99cb4f1ec43a",
+  "generatedAt": "2026-12-06T15:24:49.075386+00:00",
+  "commit": "a70a67306187e7d5482547dcd39736e23afd73b2",
   "branch": "main",
-  "sourceFingerprint": "a625d405c9b4e7db0395761340bc4749aae29ffa2a1ec613e71aa7006a988a4c",
+  "sourceFingerprint": "d5d8fc5e9691092831cb7bb3e570828641bf562746631adac41bfd53c2b1aad3",
   "summary": {
     "files": 1559,
-    "lines": 350257,
+    "lines": 350269,
     "symbols": 5318
   },
   "symbolIndex": {
@@ -769,7 +769,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 453
+        "line": 455
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterActivityExpectation.kt",
@@ -7951,7 +7951,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
-        "line": 726
+        "line": 736
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluSharedWebLinks.kt",
@@ -9015,31 +9015,31 @@
     "decisionCapabilityOverview": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 176
+        "line": 177
       }
     ],
     "scheduledActionName": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 290
+        "line": 291
       }
     ],
     "allows": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 302
+        "line": 303
       }
     ],
     "screenVisionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 348
+        "line": 350
       }
     ],
     "phoneOperationContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 404
+        "line": 406
       }
     ],
     "CareDutyBoard": [
@@ -35624,7 +35624,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
       "lines": 786,
-      "sha256": "de999881324f200d20935827f60eb61d03c029aed0d9ea60ed35577a75a7191a",
+      "sha256": "3cc2868275812e6200e3111a946a30a179d5ea769502452034d2357cad348d3a",
       "symbols": [
         {
           "name": "enabled",
@@ -36170,8 +36170,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-      "lines": 482,
-      "sha256": "8e6c6bbad67475b88b1a8d8265457f68534bd28b248c3a1e7506123ee95463ec",
+      "lines": 484,
+      "sha256": "b182348b10cdd321c482a93a592ada379e8a1a3cb6c1726039d59a722cc9f3ff",
       "symbols": [
         {
           "name": "Capability",
@@ -36191,27 +36191,27 @@
         },
         {
           "name": "decisionCapabilityOverview",
-          "line": 176
+          "line": 177
         },
         {
           "name": "scheduledActionName",
-          "line": 290
+          "line": 291
         },
         {
           "name": "allows",
-          "line": 302
+          "line": 303
         },
         {
           "name": "screenVisionContext",
-          "line": 348
+          "line": 350
         },
         {
           "name": "phoneOperationContext",
-          "line": 404
+          "line": 406
         },
         {
           "name": "context",
-          "line": 453
+          "line": 455
         }
       ]
     },
@@ -44493,8 +44493,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
-      "lines": 861,
-      "sha256": "6688cc058f0638e5c04949e021939df8457a0c4ddb9266c50396d65af1260dc8",
+      "lines": 871,
+      "sha256": "af2c2ae5d4f44b46fad39979c067b3eab9a031c09b58db4003e5641849b7d35f",
       "symbols": [
         {
           "name": "completed",
@@ -44526,7 +44526,7 @@
         },
         {
           "name": "project",
-          "line": 726
+          "line": 736
         }
       ]
     },
