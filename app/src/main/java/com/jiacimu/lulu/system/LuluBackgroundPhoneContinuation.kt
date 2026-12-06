@@ -149,6 +149,61 @@ internal object LuluBackgroundPhoneContinuation {
         val verificationReason: String = "",
     )
 
+    // A short batch is a model-authored plan, not a task-wide action quota.
+    // Restrict it to semantic navigation, verified search and read-only waits;
+    // never pre-authorize coordinates, sends, purchases or clipboard actions.
+    internal fun parseBatch(decision: JSONObject): List<JSONObject>? {
+        val raw = decision.optJSONArray("steps") ?: return null
+        if (raw.length() !in 2..5 || decision.has("args")) return null
+        val steps = mutableListOf<JSONObject>()
+        for (i in 0 until raw.length()) {
+            val step = raw.optJSONObject(i) ?: return null
+            val action = step.optString("action")
+            val allowed = when (action) {
+                "navigate" -> setOf("action", "navigationLabels", "navigationPageKeys", "requireText")
+                "search" -> setOf("action", "text", "requireText")
+                "observe" -> setOf("action", "expectedText", "requireText")
+                else -> return null
+            }
+            if (step.keys().asSequence().any { it !in allowed }) return null
+            val required = step.opt("requireText") as? String ?: return null
+            if (required.isBlank() || required.length > 160) return null
+            if (action == "observe" && (step.opt("expectedText") !is String ||
+                    step.optString("expectedText").isBlank() || step.optString("expectedText").length > 160))
+                return null
+            if (action == "search" && step.opt("text") !is String) return null
+            val args = JSONObject(step.toString()).apply {
+                remove("requireText")
+                put("mode", LuluBackgroundPhoneArgumentPolicy.INDEPENDENT_MODE)
+            }
+            if (LuluBackgroundPhoneArgumentPolicy.invalidReason(action, args) != null) return null
+            steps += JSONObject(step.toString())
+        }
+        return steps
+    }
+
+    internal fun batchPageReady(receipt: JSONObject?, packageName: String, required: String): Boolean =
+        hasFreshExecutionReceipt(receipt) && receipt != null &&
+            receipt.optString("mode") == LuluBackgroundPhoneArgumentPolicy.INDEPENDENT_MODE &&
+            packageName.isNotBlank() && receipt.optString("packageName") == packageName &&
+            receipt.optBoolean("targetWindowVerified") &&
+            receipt.optString("screenSnapshotId").isNotBlank() &&
+            !receipt.optBoolean("needsHuman") && !receipt.optBoolean("actionFrameUnverified") &&
+            receipt.optString("status") !in setOf("denied", "waiting_user", "failed") &&
+            required.isNotBlank() && receipt.optString("visibleText").contains(required)
+
+    internal fun batchStepSucceeded(args: JSONObject, receipt: JSONObject?): Boolean =
+        hasFreshExecutionReceipt(receipt) && receipt != null &&
+            receipt.optBoolean("success") && receipt.optBoolean("targetWindowVerified") &&
+            !receipt.optBoolean("needsHuman") && !receipt.optBoolean("actionFrameUnverified") &&
+            receipt.optString("status") !in setOf("failed", "denied", "waiting_user", "unverified") &&
+            when (args.optString("action")) {
+                "navigate" -> receipt.optBoolean("navigationCompleted")
+                "search" -> receipt.optBoolean("searchSubmitted") && receipt.optBoolean("inputTextReadbackVerified")
+                "observe" -> receipt.optString("visibleText").contains(args.optString("expectedText"))
+                else -> false
+            }
+
     fun decodeDecision(raw: String): JSONObject? {
         val fence = 96.toChar().toString().repeat(3)
         val clean = raw.trim().removePrefix(fence + "json")
@@ -485,6 +540,9 @@ internal object LuluBackgroundPhoneContinuation {
         // The role decides finish/ask/defer/continue after each actual receipt;
         // resource failures and owner interruption still exit with an unfinished result.
         var decisionOrdinal = 0L
+        val pendingBatch = java.util.ArrayDeque<JSONObject>()
+        var batchPackage = ""
+        var batchReason = ""
         while (true) {
             currentCoroutineContext().ensureActive()
             decisionOrdinal++
@@ -497,6 +555,14 @@ internal object LuluBackgroundPhoneContinuation {
                 history.appendLine("主人有新消息或通话轮次已变化，手机任务在本次安全边界暂缓；当前已执行动作保留，交回同一角色先理解新消息")
                 return Outcome(history.toString().takeLast(5_000), image, false, count)
             }
+            // Never let queued steps survive a change of owner intent or a
+            // missing prerequisite. Return to normal model planning instead.
+            if (pendingBatch.isNotEmpty() && !batchPageReady(lastScreenReceipt, batchPackage,
+                    pendingBatch.peekFirst().optString("requireText"))) {
+                pendingBatch.clear()
+                history.appendLine("批量操作在前置页面核验处停止；未执行剩余步骤，请依据当前证据重新决定。")
+            }
+            val queuedStep = pendingBatch.pollFirst()
             val readingReceipt = lastScreenReceipt
             val imageInLearningRequest = !image.isNullOrBlank() &&
                 readingReceipt?.optBoolean("imageForwardedToRole") == true
@@ -519,6 +585,12 @@ internal object LuluBackgroundPhoneContinuation {
                 } else ""
             // Only cancel the unexecuted model choice; a dispatched device
             // gesture still keeps its real receipt and is never replayed.
+            val decision: JSONObject
+            if (queuedStep != null) {
+                decision = JSONObject().put("decision", "continue")
+                    .put("args", JSONObject(queuedStep.toString()).apply { remove("requireText") })
+                    .put("reason", batchReason)
+            } else {
             val response = (OnlineChatBatchStore.untilNextUserBubble(characterId, ownerSignalAtStart) {
                 LuluAiServices.gateway.generate(
                 characterId = characterId,
@@ -587,6 +659,7 @@ internal object LuluBackgroundPhoneContinuation {
                     chatRecipientVerified=true 表示已核实在目标会话；键盘切换、输入正文、发送是三项不同的操作。若输入或发送没核实，向主人说明真正停止的阶段。chat_recipient_unverified 只表示标题无法核实，不能据此声称页面没跳进去。
                     若某次点击/滑动/搜索提交已被设备接受但效果未知，先核对当前页面或换安全目标；读到相同页面不能解除重复动作保护。
                     continue 每次仅提交本角色真正想执行的一步，不存在默认下一步。
+                    独立屏有明确连续步骤时也可选批量：{"decision":"batch","reason":"本人为何选择这条路径","steps":[{"action":"navigate","navigationLabels":["真实导航名"],"requireText":"当前真实页面文字"},{"action":"search","text":"完整关键词","requireText":"搜索页面真实文字"},{"action":"observe","expectedText":"预期结果文字","requireText":"结果页真实文字"}]}。2至5步，每步requireText必须是该步执行前可核实的页面文字；仅navigate/search/observe允许批量，observe必须有expectedText。不能附坐标、旧快照、发送、发布、购买等动作。搜索必须在唯一真实搜索框中执行。任一步前置条件、窗口或执行回执不符即丢弃后续步骤，按最新画面重新决定。未知页面优先单步探索。
                     搜索时，当前目标App回执若有唯一可验证搜索框，可一次选择{"action":"search","text":"关键词"}。本机会核实焦点、输入读回后才提交，并返回实际页面；searchSubmitted只说明提交已派发，要阅读页面才知道搜到了什么。没有唯一搜索框时先根据真实控件或画面打开搜索入口；type仍只填入，单独submit才会提交。弹出输入法时仍根据后台App窗口核验，不能把键盘当目标App。launch可提供真实packageName或准确appName（例如「抖音」）；appName只由本机精确查找已安装App，找不到、重名或被主人排除就停止，不猜包名。相对坐标0至1000，滑动使用startX/startY/endX/endY。只有想真实给主人看这块后台屏时，才在observe等操作附加sendToChat=true；capture_screen永远是主屏，不能冒充后台。
                     分享小红书帖子、商品或网页给主人的统一方法：在实际页面打开分享，选择看到的复制链接按钮，用tap_element或tap并附本次screenSnapshotId及sendLinkToChat=true。只有linkSent=true才说明本次复制的链接已作为私聊卡片发给主人；找不到复制按钮就按新画面继续观察。sendToChat=true只发后台截图。
                     ${if (offerLearning) "这次你确实读到值得以后尝试的东西时，可在原JSON附 learning={topic,understanding,applicableWhen,question,sourceExcerpt}。写本人理解和想试的具体做法，关联当前真的读到的内容。sourceExcerpt 只摘本轮可见文字的准确片段；仅从当前附图有所得时留空，记为画面心得。搜索列表、按钮、记忆中的文字不能冒充读到的正文。心得是自己选的待验证方法，日后实际尝试和对方反馈才决定它是否适用。没读到可用内容就省略。" else ""}
@@ -632,13 +705,14 @@ internal object LuluBackgroundPhoneContinuation {
                 history.appendLine("等待下一步模型期间主人有新消息或通话轮次变化；未执行旧决定，手机任务暂缓并保留已有回执")
                 return Outcome(history.toString().takeLast(5_000), image, false, count)
             }
-            val decision = decodeDecision(response.text)
-            if (decision == null) {
+            val decoded = decodeDecision(response.text)
+            if (decoded == null) {
                 history.appendLine("下一步结构无效；未派发任何操作。请按当前真实画面重新输出一个完整JSON决定。")
                 if (++malformedDecisions >= 2)
                     return Outcome(history.toString().takeLast(5_000), image, false, count)
                 continue
             }
+            decision = decoded
             malformedDecisions = 0
             com.jiacimu.lulu.data.CharacterObservedMoment.recordScene(
                 characterId, response, "手机任务", requestId, "step-$index",
@@ -660,6 +734,24 @@ internal object LuluBackgroundPhoneContinuation {
             if (witnessedIndependentScreen) runCatching {
                 com.jiacimu.lulu.data.CharacterLearningLedger.recordMethod(characterId,
                     decision.optJSONObject("method"), listOf(readingEvidenceId))
+            }
+            }
+            val isNewBatch = decision.optString("decision") == "batch"
+            if (isNewBatch) {
+                val steps = parseBatch(decision)
+                val pkg = lastScreenReceipt?.optString("packageName").orEmpty()
+                if (visibleMainScreen || momentResultReadOnly || steps == null ||
+                    !batchPageReady(lastScreenReceipt, pkg, steps.first().optString("requireText"))) {
+                    history.appendLine("批量计划未执行：仅独立屏允许2至5个有真实前置文字的导航/搜索/等待步骤；请改用单步。")
+                    if (++duplicateRefusals >= 2)
+                        return Outcome(history.toString().takeLast(5_000), image, false, count)
+                    continue
+                }
+                batchPackage = pkg
+                batchReason = decision.optString("reason").take(240)
+                pendingBatch.addAll(steps)
+                history.appendLine("本人选择批量计划：${steps.size}步；每步仍核实当前页面和真实回执。")
+                continue
             }
             when (decision.optString("decision")) {
                 "finish" -> {
@@ -730,6 +822,12 @@ internal object LuluBackgroundPhoneContinuation {
                 ?: return Outcome(history.appendLine("继续动作缺少参数，已停止")
                     .toString().takeLast(5_000), image, false, count)
             val action = args.optString("action")
+            if (queuedStep != null && action == "search" &&
+                lastScreenReceipt?.optJSONObject("searchEditorStatus")?.optBoolean("uniqueSearchField") != true) {
+                pendingBatch.clear()
+                history.appendLine("批量搜索停止：当前页面没有唯一可核实搜索框，交回本人重新观察。")
+                continue
+            }
             if (!LuluBackgroundPhoneArgumentPolicy.isSupportedAction(action)) {
                 history.appendLine("动作未获准：" + action.take(80))
                 return Outcome(history.toString().takeLast(5_000), image, false, count)
@@ -806,6 +904,7 @@ internal object LuluBackgroundPhoneContinuation {
                 (action == "launch" || action == LuluVirtualNavigation.ACTION)
             if (action to target in stalledGestures || (isNavigation && target in unresolvedNavigation)) {
                 history.appendLine("已跳过重复操作：同一目标的前次尝试被拒绝或未确认生效，且没有新的页面证据")
+                pendingBatch.clear()
                 duplicateRefusals++
                 if (duplicateRefusals >= 2) {
                     history.appendLine("连续两次选择同一无证据动作，本轮停止；请给主人真实故障回执")
@@ -837,6 +936,10 @@ internal object LuluBackgroundPhoneContinuation {
             history.appendLine("下一步 " + index + "：" + action +
                 "；本人原因：" + decision.optString("reason").take(240))
             val result = runCatching { JSONObject(receipt) }.getOrNull()
+            if (queuedStep != null && !batchStepSucceeded(args, result)) {
+                pendingBatch.clear()
+                history.appendLine("批量步骤未获完整核实，剩余计划已丢弃；保留本步实际回执，不自动重试。")
+            }
             rememberCompletionReceipt(args, result, nextId)
             val previousFingerprint = lastScreenReceipt?.optString("uiTreeFingerprint")
             history.appendLine("实际回执：" +
