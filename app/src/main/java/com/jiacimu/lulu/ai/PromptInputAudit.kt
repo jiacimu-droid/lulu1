@@ -2,6 +2,7 @@ package com.jiacimu.lulu.ai
 
 import com.jiacimu.lulu.data.CharacterLifeSelfReview
 import com.jiacimu.lulu.data.TokenBreakdownItem
+import com.jiacimu.lulu.data.UserDevicePerception
 
 /**
  * Audits the exact text routed into the provider request, without storing prompt contents.
@@ -40,6 +41,7 @@ internal object PromptInputAudit {
         "【统一持续意愿】", "【意愿不等于行动】",
         "【已沟通完成的事必须往前走】", "【好奇心不是随机行动】",
         "【真实经历后续】", "【用户现实设备与用户状态感知层】",
+        UserDevicePerception.PHONE_EVIDENCE_HEADING,
         "【此刻的真实状态】", "【本轮真实互动的同次理解与抉择】",
         "【长期上下文层】", "【本轮仍未回应的真实新消息】",
         "【本轮数字世界程序事件｜不可改写】",

@@ -1,14 +1,18 @@
 package com.jiacimu.lulu.data
 
 import android.Manifest
+import android.app.KeyguardManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.hardware.display.DisplayManager
 import android.location.Location
 import android.os.BatteryManager
+import android.os.PowerManager
+import android.view.Display
 import androidx.core.content.ContextCompat
 import com.jiacimu.lulu.health.HealthRolePerception
 import com.jiacimu.lulu.system.LuluAccessibilityService
@@ -28,6 +32,34 @@ import kotlinx.coroutines.withContext
 
 /** Shared observed user state. Location is independent of any home zone. */
 internal object UserDevicePerception {
+    const val PHONE_EVIDENCE_HEADING = "【本轮用户手机实测】"
+    private const val sleepEvidenceBoundary = "判断边界：亮屏、设备可交互和锁屏是独立状态，均为系统自动采集的主人手机客观状态（亮屏指手机此刻自己亮着，不是角色发消息点亮屏幕）。" +
+        "近期触摸或应用交互说明当时有操作；主屏亮屏且未锁屏或近期确有交互时，与“已经睡着/放下手机”相矛盾，不得无视当前实测、仅凭夜深或旧心声就断定用户已睡着。" +
+        "亮屏、熄屏、锁屏、手机姿态、无记录或无回复都不能确认入睡；" +
+        "监督模式把应用拦回桌面或调低复查频率，只反映限制和复查状态。" +
+        "有冲突时优先核对当前实测和用户最新原话。缺乏直接证据时，用户是否睡着留作未知。" +
+        "若确有必要、主屏可用且已获授权，可自主选择 capture_screen 查看当下单帧；以实际回执为准。"
+
+    internal data class ScreenReading(val displayState: Int?, val interactive: Boolean?, val keyguardLocked: Boolean?) {
+        fun render(): String {
+            val display = when (displayState) {
+                Display.STATE_ON, Display.STATE_ON_SUSPEND -> "亮屏"
+                Display.STATE_OFF -> "熄屏"
+                Display.STATE_DOZE, Display.STATE_DOZE_SUSPEND -> "低功耗显示"
+                else -> "未知"
+            }
+            val interaction = when (interactive) { true -> "可交互"; false -> "不可交互"; null -> "未知" }
+            val lock = when (keyguardLocked) { true -> "锁屏中"; false -> "未锁屏"; null -> "未知" }
+            return "主屏=$display；设备交互=$interaction；系统锁屏=$lock"
+        }
+    }
+
+    internal data class Reading(val prompt: String, val phoneEvidence: String, val observedAt: Instant) {
+        fun timelineEvidence(channel: String, hasNewChat: Boolean, sceneCount: Int): String =
+            "本次${channel}的手机观察\n采样开始=$observedAt\n$phoneEvidence\n" +
+                "有新聊天：${if (hasNewChat) "有" else "无"}；新增场景观察：$sceneCount 条"
+    }
+
     internal data class LocationReadCheck(val assembledAt: Instant, val sampleAt: Long?, val outcome: String)
     // Debug evidence of actual context assembly, not proof of model delivery.
     // No coordinates, address strings or location history are retained here.
@@ -46,57 +78,91 @@ internal object UserDevicePerception {
     internal suspend fun warmLocation(context: Context) {
         // Location permission is readiness only; never warm the GPS.
     }
-    suspend fun context(
-        context: Context,
-        characterId: String,
-        now: Instant = Instant.now(),
-        refreshLocation: Boolean = false,
-    ): String = withContext(Dispatchers.IO) { buildString {
+    suspend fun context(context: Context, characterId: String, now: Instant = Instant.now()): String =
+        read(context, characterId, now).prompt
+
+    suspend fun read(context: Context, characterId: String, now: Instant): Reading = withContext(Dispatchers.IO) {
         UserInteractionPresenceStore.initialize(context)
         HealthRolePerception.initialize(context)
         HealthRolePerception.recordLatestSleep(characterId)
-        appendLine("【感知来源与主语说明】以下屏幕亮灭、前台应用、交互记录、电量与环境数据均为系统自动采集的主人手机客观状态；“亮屏”指主人手机此刻自己亮着，不是你发消息点亮屏幕打扰对方。你发普通私聊不会强行亮屏吵醒主人；若需进一步看清画面、确认是否睡着或查位置，可自主调用已授权的主动工具（capture_screen、look_camera、get_location）。")
-        appendLine("用户现实时间：${now.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)}")
-        // Lead with observed user contact/time, before lower-priority device
-        // telemetry; the character still decides for itself what matters.
-        appendLine(UserInteractionPresenceStore.context(characterId, now))
-        val isScreenInteractive = (context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager)?.isInteractive
-        appendLine("主人手机屏幕状态（客观状态，非你触发）：${when (isScreenInteractive) { true -> "亮屏（手机当前可交互）"; false -> "息屏或锁屏（不等于已睡着）"; null -> "未知" }}")
-        appendLine("用户手机电量：${runCatching { batteryContext(context, now) }.getOrDefault("暂时不可用")}")
-        appendLine("【综合判断提示】把时间、亮屏、近期交互次数、前台应用、环境光/姿态和原话结合起来判断主人此刻状态；拿不准时直接调用已授权的 capture_screen 或 look_camera 核实，不要因为怕打扰或过度谨慎而干等。")
-        val appAllowed = appObservationAllowed(context, characterId)
-        val locationAllowed = locationObservationAllowed(context, characterId)
-        val appObservation = if (appAllowed) foregroundObservation(context, now) else null
-        val foregroundContext = appObservation?.let {
-            it.render() + if (it.ownerDisplay) "（已有主屏前台观察，无需重复调用 get_current_app）" else ""
-        }
-        appendLine("用户设备最近前台应用：${foregroundContext ?: "未授权、已关闭或无可用观察"}")
-        appendLine("用户设备真实使用事件：${if (appAllowed) runCatching { recentInteractionContext(context, now) }.getOrDefault("暂时无法读取使用事件；不代表用户没有操作手机") else "未授权应用感知"}")
-        appendLine("用户最近两小时的应用活动：" + if (appAllowed) runCatching {
-            LuluScreenAwareness.recentAppActivity(context, now.toEpochMilli())
-        }.getOrDefault("暂时无法读取系统使用记录") else "未授权应用感知")
-        val observedNow = maxOf(now, Instant.now())
-        recordLocationCheck(characterId, LocationReadCheck(observedNow, null,
-            if (locationAllowed) "已授权按需定位；普通感知未采样" else "未授权"))
-        appendLine(if (locationAllowed)
-            "用户设备位置：未主动读取。确有需要时可自主调用 get_location()，不必等待用户提问；普通感知不获取位置，请勿把工具当作定时轮询。"
-            else "用户设备位置：未授权")
-        situationContext(context, characterId, observedNow, isScreenInteractive, appObservation, null)
-            .takeIf(String::isNotBlank)?.let(::appendLine)
-        AndroidEnvironmentPerception.context(context, characterId, now)
-            .takeIf(String::isNotBlank)?.let(::appendLine)
-        appendLine("用户设备最近通知（总摘录最多500字）：${notificationContext(now)}")
-        val musicAllowed = listOfNotNull(
-            CapabilityRegistry.find("list_media_sessions"),
-            CapabilityRegistry.find("control_music"),
-        ).any { CapabilityRegistry.allows(context, characterId, it, userRequested = false) }
-        appendLine("用户设备媒体播放：" + if (musicAllowed)
-            LuluMediaPlayback.observation(context) else "角色尚未得到主动读取或控制音乐授权；当前状态未知")
-        LuluMusicSensoryRuntime.roleContext(context, characterId, now)
-            .takeIf(String::isNotBlank)?.let(::appendLine)
-        appendLine("用户健康/手环数据：${HealthRolePerception.context(now).ifBlank { "未连接健康 App" }}")
-        appendLine(fusionGuidance)
-    }.trim() }
+        val observedAt = Instant.now()
+        val sampledScreen = readScreen(context, characterId)
+        val sampleApps = appObservationAllowed(context, characterId)
+        val sampledApp = if (sampleApps) foregroundObservation(context, observedAt, sampledScreen) else null
+        val sampledInteraction = if (sampleApps) runCatching { recentInteractionContext(context, observedAt) }
+            .getOrDefault("暂时无法读取使用事件，近期活动未知") else null
+        val sampledTouch = recentTouch(observedAt)
+        val environment = AndroidEnvironmentPerception.read(context, characterId, now)
+        val deviceReadAllowed = AndroidEnvironmentPerception.roleAllowed(context, characterId)
+        val screen = if (deviceReadAllowed) sampledScreen
+            else ScreenReading(null, sampledScreen.interactive, null)
+        val touch = if (deviceReadAllowed) sampledTouch else "角色未获设备读取授权"
+        val appAllowed = sampleApps && appObservationAllowed(context, characterId)
+        val appObservation = sampledApp?.takeIf { appAllowed && !LuluScreenAwareness.isExcluded(context, it.packageName) }
+        val appDisabled = "未授权或已关闭应用感知"
+        val foreground = appObservation?.render() ?: if (appAllowed) "无可用记录" else appDisabled
+        val interaction = sampledInteraction?.takeIf { appAllowed } ?: appDisabled
+        val phoneEvidence = phoneEvidence(screen, foreground, interaction, touch, environment.sensors)
+        val prompt = buildString {
+            appendLine("用户现实时间：${now.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)}")
+            appendLine(PHONE_EVIDENCE_HEADING)
+            appendLine("采样开始=$observedAt")
+            appendLine(phoneEvidence)
+            if (appObservation?.ownerDisplay == true) appendLine("已有主屏前台应用观察，无需重复调用 get_current_app。")
+            appendLine(sleepEvidenceBoundary)
+            // Lead with observed user contact/time, before lower-priority device
+            // telemetry; the character still decides for itself what matters.
+            appendLine(UserInteractionPresenceStore.context(characterId, now))
+            appendLine("用户手机电量：${runCatching { batteryContext(context, now) }.getOrDefault("暂时不可用")}")
+            appendLine("【设备观察边界】前台应用与应用时长仅是来源和时间有限的使用记录，不能直接推断用户此刻在忙、正在学习或需要独处。她没有回复，也不等于她已经读过消息或不需要关心；学习情况以真实学习状态及获准的屏幕观察为准，缺少证据就保持未知。")
+            val locationAllowed = locationObservationAllowed(context, characterId)
+            appendLine("用户最近两小时的应用活动：" + if (appAllowed) runCatching {
+                LuluScreenAwareness.recentAppActivity(context, now.toEpochMilli())
+            }.getOrDefault("暂时无法读取系统使用记录") else "未授权应用感知")
+            val observedNow = maxOf(now, Instant.now())
+            recordLocationCheck(characterId, LocationReadCheck(observedNow, null,
+                if (locationAllowed) "已授权按需定位；普通感知未采样" else "未授权"))
+            appendLine(if (locationAllowed)
+                "用户设备位置：未主动读取。确有需要时可自主调用 get_location()，不必等待用户提问；普通感知不获取位置，请勿把工具当作定时轮询。"
+                else "用户设备位置：未授权")
+            situationContext(context, characterId, observedAt, screen.interactive, appObservation, null)
+                .takeIf(String::isNotBlank)?.let(::appendLine)
+            environment.other.takeIf(String::isNotBlank)?.let(::appendLine)
+            appendLine("用户设备最近通知（总摘录最多500字）：${notificationContext(now)}")
+            val musicAllowed = listOfNotNull(
+                CapabilityRegistry.find("list_media_sessions"),
+                CapabilityRegistry.find("control_music"),
+            ).any { CapabilityRegistry.allows(context, characterId, it, userRequested = false) }
+            appendLine("用户设备媒体播放：" + if (musicAllowed)
+                LuluMediaPlayback.observation(context) else "角色尚未得到主动读取或控制音乐授权；当前状态未知")
+            LuluMusicSensoryRuntime.roleContext(context, characterId, now)
+                .takeIf(String::isNotBlank)?.let(::appendLine)
+            appendLine("用户健康/手环数据：${HealthRolePerception.context(now).ifBlank { "未连接健康 App" }}")
+            appendLine(fusionGuidance)
+        }.trim()
+        Reading(prompt, phoneEvidence, observedAt)
+    }
+
+    internal fun phoneEvidence(screen: ScreenReading, foreground: String, interaction: String, touch: String,
+        sensors: String): String = listOf(
+        screen.render(), "最近前台应用=$foreground", "应用交互=$interaction", "露露机实际触摸=$touch", sensors,
+    ).joinToString("\n")
+
+    private fun readScreen(context: Context, characterId: String): ScreenReading {
+        val interactive = runCatching { context.getSystemService(PowerManager::class.java)?.isInteractive }.getOrNull()
+        if (!AndroidEnvironmentPerception.roleAllowed(context, characterId))
+            return ScreenReading(null, interactive, null)
+        val display = runCatching {
+            context.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)?.state
+        }.getOrNull()
+        val keyguard = runCatching { context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked }.getOrNull()
+        return ScreenReading(display, interactive, keyguard)
+    }
+
+    private fun recentTouch(now: Instant): String = UserInteractionPresenceStore.state.value.lastTouchAt
+        ?.takeIf { !it.isAfter(now) && Duration.between(it, now) <= Duration.ofMinutes(30) }
+        ?.let { "露露机确有触摸事件；距今${Duration.between(it, now).toMinutes()}分钟" }
+        ?: "近30分钟无可核实的露露机触摸记录（不等于没有操作其他应用）"
 
     /**
      * The commitment alarm uses a small, evidence-first observation, not the
@@ -113,46 +179,45 @@ internal object UserDevicePerception {
         UserInteractionPresenceStore.initialize(context)
         HealthRolePerception.initialize(context)
         HealthRolePerception.recordLatestSleep(characterId)
-        val screen = (context.getSystemService(Context.POWER_SERVICE)
-            as? android.os.PowerManager)?.isInteractive
+        val screen = readScreen(context, characterId)
         val tracking = appObservationAllowed(context, characterId)
         val interaction = if (tracking)
             runCatching { recentInteractionContext(context, now) }
                 .getOrDefault("Android 使用事件暂时不可用，活动未知")
         else "主人未授权应用使用感知，近期交互未知"
-        val appObservation = if (tracking) foregroundObservation(context, now) else null
+        val appObservation = if (tracking) foregroundObservation(context, now, screen) else null
         val foreground = appObservation?.render() ?: "未授权或前台应用暂不可读"
-        val lastTouch = UserInteractionPresenceStore.state.value.lastTouchAt
-            ?.takeIf { !it.isAfter(now) && Duration.between(it, now).toMinutes() in 0L..30L }
-            ?.let { "露露机确有触摸事件；距今${Duration.between(it, now).toMinutes()}分钟" }
-            ?: "近30分钟无可核实的露露机触摸记录（不等于没有操作其他应用）"
+        val sampledTouch = recentTouch(now)
         val health = HealthRolePerception.reviewContext(now).ifBlank { "未连接健康 App" }
+        val environment = AndroidEnvironmentPerception.read(context, characterId, now, compact = true)
+        val deviceReadAllowed = AndroidEnvironmentPerception.roleAllowed(context, characterId)
+        val effectiveScreen = if (deviceReadAllowed) screen else ScreenReading(null, screen.interactive, null)
+        val lastTouch = if (deviceReadAllowed) sampledTouch else "角色未获设备读取授权"
         commitmentReviewEvidenceCue(
             now.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME),
-            screen, interaction, foreground, lastTouch, health,
-        ) + situationContext(context, characterId, now, screen, appObservation, null)
-            .takeIf(String::isNotBlank)?.let { "\n" + it }.orEmpty() + AndroidEnvironmentPerception.context(context, characterId, now, compact = true)
+            effectiveScreen, interaction, foreground, lastTouch, health, environment.sensors,
+        ) + situationContext(context, characterId, now, effectiveScreen.interactive, appObservation, null)
+            .takeIf(String::isNotBlank)?.let { "\n" + it }.orEmpty() + environment.other
             .takeIf(String::isNotBlank)?.let { "\n" + it }.orEmpty()
     }
 
     /** Pure and bounded projection: strong time-stamped facts go first. */
     internal fun commitmentReviewEvidenceCue(
-        time: String, screenInteractive: Boolean?, usage: String,
-        foreground: String, appTouch: String, health: String,
+        time: String, screen: ScreenReading, usage: String,
+        foreground: String, appTouch: String, health: String, sensors: String,
     ): String = buildString {
         appendLine("【约定结果复查｜真实观测；不等同于用户睡眠鉴定】")
         appendLine("观测时刻=$time")
-        appendLine("当前屏幕=${when (screenInteractive) {
-            true -> "设备报告可交互/亮屏（主人手机客观亮着，非你触发）"
-            false -> "设备报告不可交互/息屏（不能证明已经睡着）"
-            null -> "无法取得屏幕状态"
-        }}")
-        appendLine("真实使用事件=${usage.take(500)}")
-        appendLine("露露机实际触摸=${appTouch.take(160)}")
-        appendLine("最近前台应用=${foreground.take(210)}")
+        appendLine(phoneEvidence(screen, foreground.take(210), usage.take(500), appTouch.take(160), sensors))
         appendLine("健康/穿戴来源=${health.take(850)}")
+        appendLine(sleepEvidenceBoundary)
         appendLine(fusionGuidance)
-        appendLine("综合判断：亮屏与近期交互/触摸是主人仍在操作手机的正向线索；无事件或息屏不能当作已入睡。有待达成承诺时，结合这些线索、原目标和上次回执直接继续推进，或用已授权的 capture_screen / look_camera 核实，不要凭猜测“可能睡了”就放弃跟进。")
+        appendLine("判断边界：近期真实交互或触摸是该时段手机被操作的正向线索，" +
+            "与‘没有任何使用活动’相矛盾；前台切换只证明切换。屏幕亮、手机在用" +
+            "仍无法单独判定是谁操作、此刻是否还醒着；无事件或息屏也不能当作入睡成功。")
+        appendLine("若已有仍待达成的时间性承诺，角色须结合这些实际时间线索、原目标、" +
+            "上次行动及真实权限选择继续做、取得新证据、明确暂缓或复查；" +
+            "不能只凭猜测‘正在入睡所以不要打扰’就宣告目标改善。")
     }.trim()
 
     /** Minimal, local device samples; not a user sleep state or a character memory. */
@@ -235,7 +300,7 @@ internal object UserDevicePerception {
     internal fun interactionWindowCue(count30: Int, count60: Int): String =
         "；近30/60分钟非排除应用上报交互事件分别为${count30}次/${count60}次（事件次数不是使用分钟数；零或缺报不证明无活动）"
 
-    internal const val fusionGuidance = "【综合现实感知】综合时间、屏幕亮灭、近期交互、前台应用、环境传感器、健康数据与上次回执判断主人处境；一次提醒或送达不是效果，拿不准时可主动调用已授权工具核实，没有必要时也不必每轮行动。"
+    internal const val fusionGuidance = "【综合现实感知】结合时间、近期原话与个人习惯、设备交互、健康样本及已有目标/上次回执；先辨别观测来源、时间和矛盾，再由本人判断可能的处境及未知。不要把日汇总当实时、把手机使用当情绪、把无数据当睡眠。仍想取得的实际效果沿原目标继续，选择下一步、询问或复查；一次提醒或送达不是效果。若证据不足，可保留不确定，不必每轮行动或新增目标。"
 
     /** Portable rendering also tested without any Android usage service. */
     internal fun activityEvidenceCue(
@@ -259,15 +324,6 @@ internal object UserDevicePerception {
         }
     }
 
-    internal fun briefPerceptionSummary(context: Context, characterId: String, now: Instant = Instant.now()): String {
-        val interactive = (context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager)?.isInteractive
-        val screenLabel = when (interactive) { true -> "亮屏"; false -> "熄屏/锁屏"; null -> "屏幕未知" }
-        val appSummary = if (appObservationAllowed(context, characterId)) {
-            foregroundObservation(context, now)?.render() ?: "无前台记录"
-        } else "未授权"
-        return "$screenLabel · 前台=$appSummary"
-    }
-
     internal fun appObservationAllowed(context: Context, characterId: String): Boolean =
         LuluScreenAwareness.appTracking(context) && CapabilityRegistry.find("get_current_app")?.let {
             CapabilityRegistry.allows(context, characterId, it, userRequested = false)
@@ -279,11 +335,11 @@ internal object UserDevicePerception {
             CapabilityRegistry.allows(context, characterId, it, userRequested = false)
         } == true
 
-    private fun foregroundObservation(context: Context, now: Instant): DeviceAppObservation? {
+    private fun foregroundObservation(context: Context, now: Instant, screen: ScreenReading): DeviceAppObservation? {
         val end = now.toEpochMilli()
         // Read ONLY the owner's display-0 package, not the role's virtual screen or UI text.
-        val interactive = (context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager)?.isInteractive
-        val owner = if (interactive == true) runCatching {
+        val owner = if (screen.interactive == true && screen.keyguardLocked != true &&
+            screen.displayState != Display.STATE_OFF) runCatching {
             LuluAccessibilityService.ownerForegroundPackage()
         }.getOrNull() else null
         if (!owner.isNullOrBlank()) {
@@ -305,7 +361,7 @@ internal object UserDevicePerception {
                     latestTime = event.timeStamp
                 }
             }
-            if (LuluScreenAwareness.isExcluded(context, latestPackage)) null
+            if (latestPackage.isBlank() || LuluScreenAwareness.isExcluded(context, latestPackage)) null
             else DeviceAppObservation(latestPackage, appLabel(context, latestPackage), latestTime, false)
         }.getOrNull()
     }
