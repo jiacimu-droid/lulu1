@@ -2,6 +2,7 @@ package com.jiacimu.lulu.ai
 
 import com.jiacimu.lulu.data.CharacterLifeSelfReview
 import com.jiacimu.lulu.data.MemoryWorkingSet
+import com.jiacimu.lulu.data.UserDevicePerception
 
 /** Projects optional context for measured local ACP limits or confirmed relay
  * request pressure. The actor and persisted records retain their authority. */
@@ -132,6 +133,7 @@ internal object RelayRequestPressurePolicy {
     private val priorityBackgroundTitles = setOf(
         CharacterLifeSelfReview.HEADING,
         "【用户现实设备与用户状态感知层】",
+        UserDevicePerception.PHONE_EVIDENCE_HEADING,
         "【你自己的数字手机 · 不是用户的Android设备】",
         "【在线窗口到期｜现场状态】",
         "【休眠前尚无后续安排的本人责任｜权威任务ID】",

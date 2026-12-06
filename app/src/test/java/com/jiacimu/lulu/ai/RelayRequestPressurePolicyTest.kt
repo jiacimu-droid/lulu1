@@ -4,8 +4,19 @@ import org.junit.Assert.*
 import org.junit.Test
 import com.jiacimu.lulu.data.CharacterLifeSelfReview
 import com.jiacimu.lulu.data.MemoryWorkingSet
+import com.jiacimu.lulu.data.UserDevicePerception
 
 class RelayRequestPressurePolicyTest {
+    @Test fun bothSceneCompactorsKeepThisRoundsPhoneEvidence() {
+        val device = "${UserDevicePerception.PHONE_EVIDENCE_HEADING}\n" +
+            "主屏=亮屏；设备交互=可交互；系统锁屏=未锁屏\n" +
+            "应用交互=刚刚有应用交互事件\n手机姿态=近竖直\n用户是否睡着留作未知"
+        val facts = "【较早背景】\n${"旧记录\n".repeat(10_000)}$device\n" +
+            "【其他计划】\n${"其他记录\n".repeat(10_000)}"
+        assertTrue(RelayRequestPressurePolicy.compactActorSceneFacts(facts).contains(device))
+        assertTrue(RelayRequestPressurePolicy.compactLiveSceneFacts(facts).contains(device))
+    }
+
     @Test fun localAcpProtectionIsScopedToKnownLoopbackBridge() {
         assertTrue(RelayRequestPressurePolicy.isLocalAcp("http://127.0.0.1:8765/v1", "gemini-4-hydrogen"))
         assertTrue(RelayRequestPressurePolicy.isLocalAcp("http://localhost:8765/v1", "agy-default"))
