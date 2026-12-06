@@ -1897,11 +1897,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 58
+        "line": 59
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 91
+        "line": 99
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
@@ -2362,6 +2362,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
         "line": 342
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
+        "line": 370
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WorldHomeEditor.kt",
@@ -4437,7 +4441,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 44
+        "line": 45
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseChapterSummaryV5.kt",
@@ -32987,20 +32991,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-      "lines": 435,
-      "sha256": "e8ae9992e76d42a9e936946013d09464471e7ff6b21748cbf772692319647a3f",
+      "lines": 475,
+      "sha256": "9f9fff0f584a8fdf30133def33fce15038c34295710eaa90b76aa90ef267131f",
       "symbols": [
         {
           "name": "load",
-          "line": 44
+          "line": 45
         },
         {
           "name": "save",
-          "line": 58
+          "line": 59
         },
         {
           "name": "save",
-          "line": 91
+          "line": 99
+        },
+        {
+          "name": "commit",
+          "line": 370
         }
       ]
     },

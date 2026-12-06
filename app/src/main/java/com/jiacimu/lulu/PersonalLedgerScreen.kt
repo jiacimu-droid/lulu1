@@ -40,9 +40,10 @@ import java.time.DayOfWeek
 import java.time.temporal.TemporalAdjusters
 import java.util.UUID
 
-private class LedgerStore(context: Context) {
+internal class LedgerStore(context: Context) {
     private val prefs = context.getSharedPreferences("personal_ledger_v1", Context.MODE_PRIVATE)
-    fun load(): LedgerData {
+    fun load(): LedgerData = synchronized(lock) { read() }
+    private fun read(): LedgerData {
         val raw = prefs.getString("snapshot", null) ?: return LedgerData()
         val root = JSONObject(raw)
         val entries = root.getJSONArray("entries")
@@ -56,7 +57,7 @@ private class LedgerStore(context: Context) {
             LedgerPlan(YearMonth.parse(o.getString("month")), o.getString("name"), o.getLong("cents"), o.getBoolean("allocation"))
         })
     }
-    fun save(data: LedgerData) {
+    private fun write(data: LedgerData, receipts: JSONArray? = null) {
         val entries = JSONArray()
         data.entries.forEach { entries.put(JSONObject().put("id", it.id).put("date", it.date.toString())
             .put("kind", it.kind.name).put("cents", it.cents).put("category", it.category)
@@ -64,7 +65,57 @@ private class LedgerStore(context: Context) {
         val plans = JSONArray()
         data.plans.forEach { plans.put(JSONObject().put("month", it.month.toString()).put("name", it.name)
             .put("cents", it.cents).put("allocation", it.allocation)) }
-        check(prefs.edit().putString("snapshot", JSONObject().put("entries", entries).put("plans", plans).toString()).commit())
+        val edit = prefs.edit().putString("snapshot", JSONObject().put("entries", entries).put("plans", plans).toString())
+        if (receipts != null) edit.putString("auto_receipts", receipts.toString())
+        check(edit.commit())
+        revision.value += 1
+    }
+    // Merge only the changes made by the UI against the freshest persisted snapshot.
+    fun save(base: LedgerData, next: LedgerData): LedgerData = synchronized(lock) {
+        val latest = read()
+        val removed = base.entries.filter { old -> next.entries.none { it.id == old.id } }.map { it.id }.toSet()
+        val changed = next.entries.filter { it !in base.entries }
+        val changedIds = changed.map { it.id }.toSet()
+        val removedPlans = base.plans.filter { it !in next.plans }.toSet()
+        val addedPlans = next.plans.filter { it !in base.plans }
+        val merged = latest.copy(
+            entries = latest.entries.filterNot { it.id in removed || it.id in changedIds } + changed,
+            plans = latest.plans.filterNot { it in removedPlans || addedPlans.any { p -> p.month == it.month && p.name == it.name && p.allocation == it.allocation } } + addedPlans
+        )
+        write(merged)
+        merged
+    }
+    fun autoEnabled(): Boolean = prefs.getBoolean("auto_enabled", false)
+    fun setAutoEnabled(enabled: Boolean) { prefs.edit().putBoolean("auto_enabled", enabled).apply() }
+    fun recordAuto(receipt: AutoLedgerReceipt, source: String, key: String, at: Long) = synchronized(lock) {
+        if (!autoEnabled()) return@synchronized
+        val data = read()
+        val old = JSONArray(prefs.getString("auto_receipts", "[]") ?: "[]")
+        val records = (0 until old.length()).map { old.getJSONObject(it) }.toMutableList()
+        if (records.any { it.optString("key") == key }) return@synchronized
+        // Pair at most one screen receipt with one notification, never merge
+        // two distinct same-source transactions solely because amounts match.
+        val match = records.asReversed().firstOrNull {
+            it.optString("source") != source && !it.optBoolean("paired") &&
+                it.optString("app") == receipt.app && it.optString("kind") == receipt.kind.name &&
+                it.optLong("cents") == receipt.cents &&
+                kotlin.math.abs(at - it.optLong("at")) <= 90_000L
+        }
+        match?.put("paired", true)
+        records.add(JSONObject().put("key", key).put("source", source).put("app", receipt.app)
+            .put("kind", receipt.kind.name).put("cents", receipt.cents).put("at", at).put("paired", match != null))
+        val bounded = JSONArray()
+        records.takeLast(256).forEach { bounded.put(it) }
+        val entry = LedgerEntry("auto-" + UUID.randomUUID(), java.time.Instant.ofEpochMilli(at)
+            .atZone(java.time.ZoneId.systemDefault()).toLocalDate(), receipt.kind, receipt.cents, receipt.category, "总余额",
+            note = "自动记账 · " + receipt.app + (if (receipt.merchant.isBlank()) "" else " · " + receipt.merchant) +
+                " · " + java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault()).toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")))
+        write(if (match == null) data.upsert(entry) else data, bounded)
+    }
+    companion object {
+        private val lock = Any()
+        val revision = kotlinx.coroutines.flow.MutableStateFlow(0L)
+    }
     }
 }
 private val ledgerExpenseCategories = listOf("餐饮", "购物", "交通", "学习", "AI", "娱乐", "医疗", "住房", "订阅", "其他")
@@ -92,20 +143,40 @@ internal fun PersonalLedgerScreen(onBack: () -> Unit) {
     var plan by remember { mutableStateOf<LedgerPlan?>(null) }
     var deleting by remember { mutableStateOf<LedgerEntry?>(null) }
     var deletingPlan by remember { mutableStateOf<LedgerPlan?>(null) }
-    LaunchedEffect(store) {
+    val revision by LedgerStore.revision.collectAsState()
+    var autoEnabled by remember(store) { mutableStateOf(store.autoEnabled()) }
+    var autoSettings by remember { mutableStateOf(false) }
+    val accessibility by com.jiacimu.lulu.system.LuluAccessibilityService.state.collectAsState()
+    val notificationConnected by com.jiacimu.lulu.system.LuluNotificationListenerService.isConnected.collectAsState()
+    LaunchedEffect(store, revision) {
         runCatching { withContext(Dispatchers.IO) { store.load() } }
             .onSuccess { data = it }.onFailure { message = "账本读取失败，原数据未覆盖。" }
     }
     fun save(next: LedgerData) {
-        if (busy || data == null) return
+        val base = data ?: return
+        if (busy) return
         busy = true
         scope.launch {
-            runCatching { withContext(Dispatchers.IO) { store.save(next) } }
-                .onSuccess { data = next; message = ""; editing = null; plan = null; deleting = null; deletingPlan = null; adjusting = false }
+            runCatching { withContext(Dispatchers.IO) { store.save(base, next) } }
+                .onSuccess { data = it; message = ""; editing = null; plan = null; deleting = null; deletingPlan = null; adjusting = false }
                 .onFailure { message = "保存失败，请重试。" }
             busy = false
         }
     }
+    if (autoSettings) LuluAlertDialog(
+        onDismissRequest = { autoSettings = false }, title = { Text("自动记账") },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("自动识别支付与收款", Modifier.weight(1f))
+                Switch(checked = autoEnabled, onCheckedChange = { store.setAutoEnabled(it); autoEnabled = it })
+            }
+            Text("仅在本机解析支付宝和微信的明确成功凭证。直接记入总余额；不需要 AI。转账、退款和不确定金额暂不自动入账。")
+            Text("无障碍：" + if (accessibility.connected) "已连接" else "未连接")
+            TextButton(onClick = { runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) } }) { Text("无障碍授权") }
+            Text("通知读取：" + if (notificationConnected) "已连接" else "未连接")
+            TextButton(onClick = { runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } }) { Text("通知读取授权") }
+            Text("识别可能漏记；请核对明细。关闭后停止自动入账，不删除已有记录。", style = MaterialTheme.typography.bodySmall)
+        } }, confirmButton = { TextButton(onClick = { autoSettings = false }) { Text("完成") } })
     val current = data
     val entry = editing
     if (current != null && entry != null) {
@@ -154,6 +225,14 @@ internal fun PersonalLedgerScreen(onBack: () -> Unit) {
                 listOf("概览", "明细", "预算", "余额").forEachIndexed { i, name ->
                     Tab(selected = tab == i, onClick = { tab = i }, text = { Text(name) })
                 }
+            }
+            if (tab == 0) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("自动记账", fontWeight = FontWeight.Medium)
+                    Text(if (!autoEnabled) "未开启" else if (accessibility.connected || notificationConnected) "已开启 · 支付宝 / 微信" else "已开启 · 等待系统授权",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                TextButton(onClick = { autoSettings = true }) { Text("设置") }
             }
             if (message.isNotBlank()) Text(message, Modifier.padding(12.dp))
             val snapshot = data
