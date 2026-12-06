@@ -1,5 +1,7 @@
 package com.jiacimu.lulu.data
 
+import android.view.Display
+import java.time.Instant
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -35,45 +37,74 @@ class UserDevicePerceptionTest {
         assertTrue(interaction.contains("确有应用交互活动"))
         assertFalse(interaction.contains("主人已经入睡"))
         val report = UserDevicePerception.commitmentReviewEvidenceCue(
-            "2026-11-04T01:30:00+08:00", true, interaction,
+            "2026-11-04T01:30:00+08:00", UserDevicePerception.ScreenReading(Display.STATE_ON, true, false), interaction,
             "正在显示露露机（近期真实应用来源）",
             "露露机确有触摸事件；距今1分钟",
-            "未连接健康 App",
+            "未连接健康 App", "手机姿态=近竖直，手机纵向",
         )
-        assertTrue(report.contains("当前屏幕=设备报告可交互/亮屏"))
-        assertTrue(report.contains("真实使用事件="))
+        assertTrue(report.contains("主屏=亮屏；设备交互=可交互；系统锁屏=未锁屏"))
+        assertTrue(report.contains("亮屏指手机此刻自己亮着，不是角色发消息点亮屏幕"))
+        assertTrue(report.contains("主屏亮屏且未锁屏或近期确有交互时，与“已经睡着/放下手机”相矛盾"))
+        assertTrue(report.contains("应用交互="))
         assertTrue(report.contains("约0 分钟前有应用交互事件"))
         assertTrue(report.contains("露露机确有触摸事件；距今1分钟"))
+        assertTrue(report.contains("手机姿态=近竖直，手机纵向"))
         assertTrue(report.contains("最近前台应用="))
         assertTrue(report.contains("健康/穿戴来源="))
         assertTrue(report.contains("正向线索"))
         assertTrue(report.contains("已睡") || report.contains("入睡"))
         assertFalse(report.contains("主人已经睡着"))
         assertTrue("Review should not discard prioritized usage events behind a long preamble",
-            report.indexOf("真实使用事件=") < report.indexOf("健康/穿戴来源="))
+            report.indexOf("应用交互=") < report.indexOf("健康/穿戴来源="))
         assertTrue("Review callback must be able to forward the whole bounded evidence",
             report.length < 2_500)
         val screenOff = UserDevicePerception.commitmentReviewEvidenceCue(
-            "2026-11-04T01:30:00+08:00", false,
+            "2026-11-04T01:30:00+08:00", UserDevicePerception.ScreenReading(Display.STATE_OFF, false, true),
             "近30分钟没有可用的应用交互/切换事件记录",
-            "未授权", "无可核实的露露机触摸", "未连接健康 App")
-        assertTrue(screenOff.contains("不能证明已经睡着"))
+            "未授权", "无可核实的露露机触摸", "未连接健康 App", "手机传感器＝本轮没有可用样本")
+        assertTrue(screenOff.contains("主屏=熄屏；设备交互=不可交互；系统锁屏=锁屏中"))
+        assertTrue(screenOff.contains("把应用拦回桌面或调低复查频率，只反映限制和复查状态"))
+        assertTrue(screenOff.contains("用户是否睡着留作未知"))
         assertFalse(screenOff.contains("用户已入睡"))
     }
 
     @Test fun reviewEvidenceCapsLengthyHealthTextWithoutCuttingLatestAndroidEvents() {
         val report = UserDevicePerception.commitmentReviewEvidenceCue(
-            "2026-11-04T01:30:00+08:00", true,
+            "2026-11-04T01:30:00+08:00", UserDevicePerception.ScreenReading(Display.STATE_ON, true, false),
             "Android 记录刚刚有应用交互事件",
-            "真实前台应用", "真实触摸", "健康说明".repeat(600))
+            "真实前台应用", "真实触摸", "健康说明".repeat(600), "")
         assertTrue(report.contains("Android 记录刚刚有应用交互事件"))
         assertTrue(report.contains("真实触摸"))
         assertTrue(report.contains("健康说明"))
         assertTrue(report.length < 2_500)
         val recent = "近期心率样本；" + "睡眠事实".repeat(150) + "近60分钟心率趋势"
         val trendReport = UserDevicePerception.commitmentReviewEvidenceCue(
-            "2026-11-04T01:30:00+08:00", true, "有交互", "前台", "触摸", recent)
+            "2026-11-04T01:30:00+08:00", UserDevicePerception.ScreenReading(Display.STATE_ON, true, false),
+            "有交互", "前台", "触摸", recent, "")
         assertTrue(trendReport.contains("近60分钟心率趋势"))
+    }
+
+    @Test fun ordinaryPerceptionRecordKeepsLockAndActivityIndependentOfSceneCount() {
+        val screen = UserDevicePerception.ScreenReading(Display.STATE_ON, true, true)
+        val phone = UserDevicePerception.phoneEvidence(screen, "无可用记录", "刚刚上报应用交互",
+            "露露机确有触摸事件", "手机姿态=倾斜（屏幕平面与水平面约45°）")
+        val reading = UserDevicePerception.Reading("本轮输入\n$phone", phone, Instant.EPOCH)
+        val record = reading.timelineEvidence("在线感知", false, 0)
+        assertTrue(reading.prompt.contains(phone))
+        assertTrue(record.contains(phone))
+        assertTrue(record.contains("主屏=亮屏；设备交互=可交互；系统锁屏=锁屏中"))
+        assertTrue(record.contains("最近前台应用=无可用记录"))
+        assertTrue(record.contains("应用交互=刚刚上报应用交互"))
+        assertTrue(record.contains("手机姿态=倾斜"))
+        assertTrue(record.contains("新增场景观察：0 条"))
+        assertFalse(record.contains("本轮输入"))
+    }
+
+    @Test fun screenDozeAndUnavailableKeyguardDoNotBecomeLockClaims() {
+        assertEquals("主屏=低功耗显示；设备交互=不可交互；系统锁屏=未知",
+            UserDevicePerception.ScreenReading(Display.STATE_DOZE, false, null).render())
+        assertEquals("主屏=未知；设备交互=未知；系统锁屏=未知",
+            UserDevicePerception.ScreenReading(null, null, null).render())
     }
 
     @Test fun combinedEvidenceKeepsWindowCountsAndUncertainty() {

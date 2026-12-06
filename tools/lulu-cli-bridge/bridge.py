@@ -476,13 +476,19 @@ def _extract_live_deltas(messages):
         clock = _extract_section(_message_text(messages[0]), "【权威现实时钟】", 400)
         if clock:
             notes.append(clock)
-    # Check non-final messages for the latest device perception block.
+    # Check non-final messages for the latest device perception & actual phone evidence blocks.
     for msg in reversed(messages[1:-1]):
         txt = _message_text(msg)
-        if "【用户现实设备与用户状态感知层】" in txt:
-            dev = _extract_section(txt, "【用户现实设备与用户状态感知层】", 2200)
+        if "【本轮用户手机实测】" in txt or "【用户现实设备与用户状态感知层】" in txt:
+            dev = _extract_section(txt, "【用户现实设备与用户状态感知层】", 800)
             if dev:
                 notes.append(dev)
+            phone = _extract_section(txt, "【本轮用户手机实测】", 2200)
+            if phone:
+                notes.append(phone)
+            continuous = _extract_section(txt, "【连续现实观察", 1000)
+            if continuous:
+                notes.append(continuous)
             break
     return "\n\n".join(notes).strip()
 
@@ -1374,7 +1380,7 @@ def self_test():
     chat_state = {"stable_prefix": stable_system_prefix_digest(chat_t1), "msg_count": len(chat_t1)}
     chat_t2 = [
         {"role": "system", "content": stable_sys + "\n【权威现实时钟】\n2026-12-07 02:35"},
-        {"role": "user", "content": "【用户现实设备与用户状态感知层】\n亮屏 · 前台=露露机"},
+        {"role": "user", "content": "【用户现实设备与用户状态感知层】\n用户现实时间：2026-12-07T02:35:00+08:00\n【本轮用户手机实测】\n主屏=亮屏；设备交互=可交互；系统锁屏=未锁屏\n最近前台应用=露露机"},
         {"role": "user", "content": "还没睡呢"},
         {"role": "assistant", "content": "快去睡"},
         {"role": "user", "content": "再聊一句嘛"},
@@ -1382,7 +1388,7 @@ def self_test():
     chat_delta = chat_continuation_blocks(chat_t2, chat_state)
     assert chat_delta is not None
     joined_delta = "".join(b["text"] for b in chat_delta if b["type"] == "text")
-    assert "02:35" in joined_delta and "再聊一句嘛" in joined_delta and "统一人物协议" not in joined_delta
+    assert "02:35" in joined_delta and "主屏=亮屏；设备交互=可交互；系统锁屏=未锁屏" in joined_delta and "再聊一句嘛" in joined_delta and "统一人物协议" not in joined_delta
     changed_persona = [{"role": "system", "content": "改了人设" * 60}, {"role": "user", "content": "hi"}]
     assert chat_continuation_blocks(changed_persona, chat_state) is None
     print("V" + VERSION + " SELF TEST: PASS (disconnect, UTF-8 blocks, quota classification, truncation, cache, chat-reuse, image)")
