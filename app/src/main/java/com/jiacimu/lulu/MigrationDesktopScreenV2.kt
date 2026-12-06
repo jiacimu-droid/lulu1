@@ -73,7 +73,7 @@ private val DesktopV2Launchers = listOf(
     DesktopV2Launcher("ledger", "小账本", Icons.Outlined.AccountBalanceWallet, MigrationRoute.PersonalLedger),
     DesktopV2Launcher("scroll", "画卷", Icons.Outlined.Collections, MigrationRoute.Scroll),
     DesktopV2Launcher("theater", "阅读", Icons.Outlined.AutoStories, MigrationRoute.Theater),
-    DesktopV2Launcher("meeting", "家园", Icons.Outlined.Cloud, MigrationRoute.Meeting),
+    DesktopV2Launcher("meeting", "与你漫游", Icons.Outlined.Map, MigrationRoute.Meeting),
     DesktopV2Launcher("games", "游戏", Icons.Outlined.SportsEsports, MigrationRoute.Games),
     DesktopV2Launcher("apocalypse", "末世求生", Icons.Outlined.Map, MigrationRoute.ApocalypseSurvival),
     DesktopV2Launcher("settings", "设置", Icons.Outlined.Settings, MigrationRoute.Settings),
