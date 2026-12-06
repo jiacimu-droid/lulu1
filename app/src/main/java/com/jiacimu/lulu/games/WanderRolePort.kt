@@ -28,6 +28,21 @@ import org.json.JSONObject
 
 /** Uses the character's existing game model and context, not a new provider/configuration. */
 class WanderRolePort(context: Context) {
+    private var meetingInviteRole = ""
+    private var meetingInviteId = ""
+
+    fun setMeetingInvitation(role: String?, id: String?) {
+        meetingInviteRole = role.orEmpty().take(128)
+        meetingInviteId = id.orEmpty().take(128)
+    }
+
+    private fun liveMeetingInvitation(): com.jiacimu.lulu.data.MeetingInvitationRecord? {
+        if (meetingInviteRole.isBlank() || meetingInviteId.isBlank()) return null
+        return com.jiacimu.lulu.data.MeetingExperienceStore.invitation(meetingInviteId)?.takeIf {
+            it.characterId == meetingInviteRole && it.status == com.jiacimu.lulu.data.MeetingInvitationStatus.PENDING
+        }
+    }
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var busy = false
     private var generation: Job? = null
@@ -149,6 +164,7 @@ class WanderRolePort(context: Context) {
         val localResident = resident && role.isEmpty()
         val arrival = data.optString("arrival")
         val isArrival = arrival.isNotEmpty()
+        val invitationId = data.optString("meetingInvitationId")
         val validInput = if (isArrival) speaker == "companion" && arrival in MEETUP_SITES &&
             message.isEmpty() && data.optBoolean("voiceForeground") &&
             (data.optJSONArray("options")?.length() ?: 0) == 0
@@ -160,6 +176,15 @@ class WanderRolePort(context: Context) {
             return
         }
         if (busy) { fail("有一轮游戏回复还在进行。"); return }
+        val invitation = if (invitationId.isNotEmpty()) {
+            val live = liveMeetingInvitation()
+            if (!isArrival || invitationId != meetingInviteId || live?.characterId != role ||
+                MEETUP_ALIASES[live.location.trim()] != arrival) {
+                fail("这次邀请已失效，或者不是原来约好的角色或地点。")
+                return
+            }
+            live
+        } else null
         val history = data.optJSONArray("recent") ?: JSONArray()
         if (history.length() > 8) { fail("对话太长，请重新打开对话。"); return }
         val previous = (0 until history.length()).mapNotNull { i ->
@@ -175,6 +200,7 @@ class WanderRolePort(context: Context) {
         if (previous.size != history.length()) { fail("对话内容格式不完整。"); return }
         val facts = JSONObject().put("场景", data.optString("scene").take(420))
         if (isArrival) facts.put("程序事件（不是玩家发言）", "刚刚两人都实际到达了同一个会合点：${MEETUP_SITES.getValue(arrival)}。")
+        if (invitation != null) facts.put("角色昔日邀请原话（背景材料，不是新消息）", invitation.message.take(500))
         if (localResident) {
             facts.put("街坊本人资料", persona).put("已说过的话", history).put("玩家当前原话", message)
         }
@@ -200,6 +226,11 @@ class WanderRolePort(context: Context) {
             "先回应玩家当前原话和意愿。若要出发，在 speech 中用你自己的话先说提议，" +
             "再把对应选项的 ID 放进 actionId。若决定留在原地，只写台词并把 actionId 设为 null。" +
             """只输出 JSON 对象 {"speech":"你的台词","actionId":null}。行走由游戏执行，不要宣称已到。"""
+        if (invitation != null &&
+            com.jiacimu.lulu.data.MeetingExperienceStore.acceptInvitation(invitation.id) == null) {
+            fail("这份邀请已经处理过了。")
+            return
+        }
         busy = true
         cancelVoice(clear = true)
         val epoch = voiceEpoch
@@ -255,9 +286,17 @@ class WanderRolePort(context: Context) {
         fun error(message: String) = answer(JSONObject().put("error", message))
         val roster = MigratedDomainStores.characters.settings.value
         if (data.optString("type") == "roster") {
-            answer(JSONObject().put("roles", JSONArray(roster.entries.take(80).map {
+            val invite = liveMeetingInvitation()?.takeIf { it.characterId in roster }
+            val listed = (listOfNotNull(invite?.let { roster.entries.find { entry -> entry.key == it.characterId } }) +
+                roster.entries).distinctBy { it.key }.take(80)
+            val result = JSONObject().put("roles", JSONArray(listed.map {
                 JSONObject().put("id", it.key).put("name", it.value.displayName)
-            })))
+            }))
+            if (invite != null) result.put("meetingInvitation", JSONObject()
+                .put("id", invite.id).put("role", invite.characterId).put("location", invite.location.take(100))
+                .put("message", invite.message.take(500)).put("site", MEETUP_ALIASES[invite.location.trim()].orEmpty()))
+            else if (meetingInviteRole.isNotEmpty()) result.put("meetingInvitationUnavailable", true)
+            answer(result)
             return
         }
         val kind = data.optString("type")
@@ -623,7 +662,12 @@ class WanderRolePort(context: Context) {
         val SESSION = Regex("[0-9]{10,16}-[a-z0-9]{1,8}")
         val TEA_NODE = Regex("[A-Za-z0-9_-]{1,96}")
         val MEETUP_SITES=mapOf("river" to "河畔步道", "street" to "老街暖灯下",
-            "newstreet" to "长街灯下", "metro" to "地铁西口外")
+            "newstreet" to "长街灯下", "metro" to "地铁西口外", "entry" to "旧鸟居前")
+        val MEETUP_ALIASES=mapOf(
+            "世界入口" to "entry", "旧鸟居" to "entry", "旧鸟居前" to "entry",
+            "河畔步道" to "river", "老街暖灯下" to "street", "老街的暖灯下" to "street",
+            "长街灯下" to "newstreet", "地铁西口" to "metro", "地铁西口外" to "metro",
+        )
         val WANDER_RESIDENTS=setOf("xiaohua","xiaoyan","ximen","yeyan")
         val ROAM_ACTIONS=setOf("wait","follow","roam0","roam1","roam2")
         val ACTIONS=setOf("wait","follow","west","east","gate","street","end")

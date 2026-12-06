@@ -169,6 +169,10 @@ public final class PrivateWanderActivity extends Activity {
         });
         if(androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.WEB_MESSAGE_LISTENER)){
             rolePort=new WanderRolePort(this);
+            rolePort.setMeetingInvitation(
+                getIntent().getStringExtra("wander_invite_role"),
+                getIntent().getStringExtra("wander_invite_id")
+            );
             final WanderRolePort port=rolePort;
             androidx.webkit.WebViewCompat.addWebMessageListener(web,"WanderRoleNative",Collections.singleton(ORIGIN),
                 (view,msg,origin,main,reply)->{

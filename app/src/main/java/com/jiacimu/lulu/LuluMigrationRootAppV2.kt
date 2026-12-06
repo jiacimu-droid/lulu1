@@ -511,8 +511,19 @@ fun LuluMigrationRootAppV2(
                                 MigrationRoute.Meeting -> {
                                     // Retire the duplicate meeting map. Legacy chat entry points
                                     // open the existing 3D world, not a second location database.
-                                    LaunchedEffect(Unit) {
-                                        context.startActivity(Intent(context, com.jiacimu.lulu.games.PrivateWanderActivity::class.java))
+                                    LaunchedEffect(meetingInviteCharacterId, meetingInvitationId) {
+                                        val intent = Intent(context, com.jiacimu.lulu.games.PrivateWanderActivity::class.java)
+                                        if (!meetingInviteCharacterId.isNullOrBlank()) {
+                                            intent.putExtra("wander_invite_role", meetingInviteCharacterId)
+                                            intent.putExtra("wander_invite_id", meetingInvitationId.orEmpty())
+                                        }
+                                        context.startActivity(intent)
+                                        // Clear only what was pending for this navigation. The actual
+                                        // invitation stays pending until a verified 3D arrival.
+                                        meetingInviteCharacterId = null
+                                        meetingInvitationText = null
+                                        meetingInviteLocation = null
+                                        meetingInvitationId = null
                                         popRoute()
                                     }
                                 }
