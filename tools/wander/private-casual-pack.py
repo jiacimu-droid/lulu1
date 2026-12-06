@@ -83,6 +83,101 @@ def optimize_stock(stock):
         v['byteLength'],v['byteOffset']=len(data),len(out)
         out.extend(data)
     return d,out
+def optimize_embedded_png(raw):
+    """Lossless-only, generic GLB optimization. Preserve geometry, animation and rig bytes.
+    Unsupported layouts stay byte-for-byte unchanged rather than risking the model."""
+    try:
+        doc, blob = read_glb(raw)
+        buffers = doc.get('buffers', [])
+        if (len(buffers) != 1 or 'uri' in buffers[0]
+                or set(doc.get('extensionsUsed', [])) - {'KHR_materials_unlit', 'KHR_texture_transform'}):
+            return raw
+        views = doc.get('bufferViews', [])
+        image_ids = {im['bufferView'] for im in doc.get('images', [])
+                     if im.get('mimeType') == 'image/png' and 'bufferView' in im}
+        if not image_ids or any(i not in range(len(views)) for i in image_ids):
+            return raw
+
+        def referenced_views(value):
+            if isinstance(value, dict):
+                if 'bufferView' in value:
+                    yield value['bufferView']
+                for child in value.values():
+                    yield from referenced_views(child)
+            elif isinstance(value, list):
+                for child in value:
+                    yield from referenced_views(child)
+
+        # No image buffer may also be used by vertex, animation or other data.
+        non_images = {k: v for k, v in doc.items() if k != 'images'}
+        if image_ids.intersection(referenced_views(non_images)):
+            return raw
+        if any(im.get('bufferView') in image_ids and im.get('mimeType') != 'image/png'
+               for im in doc.get('images', [])):
+            return raw
+        ordered = sorted(enumerate(views), key=lambda row: row[1].get('byteOffset', 0))
+        cursor = 0
+        for _, view in ordered:
+            start, size = view.get('byteOffset', 0), view['byteLength']
+            if (view.get('buffer') != 0 or start < cursor or size < 0
+                    or start + size > len(blob) or start % 4):
+                return raw
+            cursor = start + size
+
+        # Preserve gaps and unused bytes, and move later views by multiples of
+        # four only. No mesh, accessor, material, joint or animation changes.
+        out = bytearray()
+        cursor = 0
+        original = {}
+        changed = False
+        for i, view in ordered:
+            start, size = view.get('byteOffset', 0), view['byteLength']
+            data = blob[start:start + size]
+            original[i] = data
+            out.extend(blob[cursor:start])
+            view['byteOffset'] = len(out)
+            if i in image_ids:
+                try:
+                    compressed = reduce_png(data)
+                except (ValueError, struct.error, zlib.error, IndexError):
+                    compressed = data
+                # Keep downstream alignment unchanged; don't replace without a saving.
+                pad = (size - len(compressed)) % 4
+                if len(compressed) + pad < size:
+                    view['byteLength'] = len(compressed)
+                    out.extend(compressed)
+                    out.extend(b'\0' * pad)
+                    changed = True
+                else:
+                    out.extend(data)
+            else:
+                out.extend(data)
+            cursor = start + size
+        if not changed:
+            return raw
+        out.extend(blob[cursor:])
+        result = serialize(doc, out)
+        if len(result) >= len(raw):
+            return raw
+        checked, payload = read_glb(result)
+        for i, view in enumerate(checked['bufferViews']):
+            start, size = view.get('byteOffset', 0), view['byteLength']
+            after = payload[start:start + size]
+            if i not in image_ids and after != original[i]:
+                raise ValueError('Non-image GLB data changed')
+            if i in image_ids:
+                before_chunks = list(png_chunks(original[i]))
+                after_chunks = list(png_chunks(after))
+                def pixels(chunks):
+                    return zlib.decompress(b''.join(d for t, d, _ in chunks if t == b'IDAT'))
+                if (pixels(before_chunks) != pixels(after_chunks)
+                        or [(t, d) for t, d, _ in before_chunks if t != b'IDAT']
+                        != [(t, d) for t, d, _ in after_chunks if t != b'IDAT']):
+                    raise ValueError('GLB texture changed')
+        return result
+    except (ValueError, KeyError, TypeError, IndexError, struct.error, zlib.error):
+        return raw
+
 def graft(stock, extra):
     import io
     check(io.BytesIO(stock), BASE_ACTOR_SHA256)
@@ -150,19 +245,25 @@ def prepare(base, fitted, out):
         outfit=stream.read(limit+1)
     if len(outfit)>limit:raise ValueError('Outfit exceeds its verified preview budget')
     if hashlib.sha256(outfit).hexdigest()!=CASUAL_SHA256:raise ValueError('Private outfit input digest mismatch')
-    with zipfile.ZipFile(base) as old, zipfile.ZipFile(out, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as new:
+    with zipfile.ZipFile(base) as old, zipfile.ZipFile(out, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as new:
         names=old.namelist()
         if len(names)!=len(set(names)) or names.count('models/player.glb')!=1:raise ValueError('Invalid base pack')
         total=0
+        texture_saved=0
         for row in old.infolist():
             src=old.read(row)
             result=graft(src,outfit) if row.filename=='models/player.glb' else src
+            if row.filename.endswith('.glb'):
+                optimized = optimize_embedded_png(result)
+                texture_saved += len(result) - len(optimized)
+                result = optimized
             total+=len(result)
             # Use the pinned source's timestamps so stage and APK verification
             # can independently reproduce exactly the same archive bytes.
             new.writestr(zipfile.ZipInfo(row.filename, row.date_time), result,
-                         compress_type=zipfile.ZIP_DEFLATED, compresslevel=6)
+                         compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
         if total>100*1024*1024:raise ValueError('Private outfit exceeds Android pack limit')
-    print('Private outfit embedded in stock player; unpacked bytes:',total)
+    print('Private outfit embedded; lossless GLB bytes saved:', texture_saved,
+          '; unpacked bytes:', total, '; output ZIP bytes:', out.stat().st_size)
 if __name__=='__main__':
     prepare(*map(pathlib.Path,sys.argv[1:4]))
