@@ -466,8 +466,8 @@ internal object CompanionActionRuntime {
         appendLine(RoleDayScheduleStore.dueContext(context, characterId))
         appendLine("- read_book，args={\"readingBookId\":\"阅读内容ID\"}：数字生命先真实走到家中已登记书架旁（没有书架则停止），再读取剧场已经生成的真实章节。只有进度、读后感和原始证据都提交成功才在私聊显示简洁的可点击阅读记录；准备读书和执行失败不冒充已读。划句感想直接保存在剧场对应章节，角色若想分享须另外选择并发送自然消息。")
         if (DigitalLifeProfileStore.isEnabled(characterId)) {
-            appendLine("- send_world_invite，args={\"location\":\"准确地点名\",\"text\":\"邀请语\"}：邀请用户到指定数字世界地点见面；私聊中会出现标明地点的可点击邀请卡片。")
-            appendLine("  可选邀请地点：${DigitalWorldStore.invitationLocationOptions(characterId).joinToString("、")}；发起邀请的你必须主动选定其中一个。")
+            appendLine("- send_world_invite，args={\"location\":\"准确地点名\",\"text\":\"邀请语\"}：邀请用户到《与你漫游》的真实会合点；私聊中会出现可点击的邀请卡。实际到达前不算赴约或见面。")
+            appendLine("  可选邀请地点：${com.jiacimu.lulu.games.WanderMeetingSites.invitationOptions().joinToString("、")}；发起邀请的你必须主动选定其中一个。")
             appendLine("- digital_world_action，args={\"worldAction\":\"approach_user|wait_at_entrance|walk_to_spot|offer_hand|offer_hug|offer_follow|go_home|visit_cloud_meadow|visit_public_place|build_home_item|move_home_item|remove_home_item|use_home_item|use_location|observe_scene|handle_incident|visit_character_home|visit_resident_home|leave_resident_episode|interact_resident\",\"location\":\"visit_public_place 时填写公共地点准确代码；world_invite 时填写地点名\",\"itemId\":\"家具ID；interact_resident 时填写居民ID\",\"activityId\":\"家具/地点活动ID；interact_resident 时填 greet/chat/ask_place/sit_together/share_text/co_write/exchange_views/continue_episode\",\"incidentId\":\"持续事件ID\",\"approach\":\"事件允许的处理方式\",\"itemType\":\"类型\",\"name\":\"名称\",\"appearance\":\"外观\",\"position\":\"固定位置\",\"targetCharacterId\":\"对方角色ID\"}：在权威数字世界中执行真实活动。与持久居民互动时必须使用当前地点实际列出的居民ID，仅对当前清醒且确实在场的居民发起当面交流；休眠时可自己选择给可联系的居民留私信或发好友申请，不把线下见面失败直接当作已联系。不能隔空聊天，也不能凭空新增居民经历。")
             appendLine("【可自主前往的公共地点】")
             DigitalWorldPublicPlaces.all.forEach { place ->
@@ -1121,9 +1121,9 @@ internal object CompanionActionRuntime {
             }
             "send_world_invite" -> {
                 require(DigitalLifeProfileStore.isEnabled(characterId)) { "只有数字生命可以从数字世界发起见面邀请" }
-                val locations = DigitalWorldStore.invitationLocationOptions(characterId)
+                val locations = com.jiacimu.lulu.games.WanderMeetingSites.invitationOptions()
                 val location = args.optString("location").trim()
-                require(location in locations) { "发起见面邀请前必须从可用地点中选定一个" }
+                require(location in locations) { "发起见面邀请前必须从《与你漫游》的会合点中选择：${locations.joinToString("、")}" }
                 val text = args.optString("text").trim()
                     .ifBlank { "要不要来数字世界见我？我会在${location}等你。" }
                     .take(240)
