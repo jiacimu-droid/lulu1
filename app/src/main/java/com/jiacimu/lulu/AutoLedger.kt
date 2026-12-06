@@ -1,0 +1,103 @@
+package com.jiacimu.lulu
+
+import android.content.Context
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
+import java.security.MessageDigest
+import java.util.UUID
+
+internal data class AutoLedgerReceipt(val app: String, val kind: LedgerKind, val cents: Long,
+    val merchant: String = "", val category: String = "其他")
+
+/** Deliberately conservative: no OCR, no network, no editable or inferred amounts. */
+internal object AutoLedgerParser {
+    fun app(pkg: String): String? = when (pkg) {
+        "com.eg.android.AlipayGphone" -> "支付宝"
+        "com.tencent.mm" -> "微信支付"
+        else -> null
+    }
+    private val paid = listOf("支付成功", "付款成功", "交易成功", "已成功付款")
+    private val received = listOf("收款成功", "收款到账", "收钱到账", "收款已到账")
+    private val excluded = listOf("退款", "退回", "转账", "提现", "充值", "待支付", "支付失败",
+        "付款失败", "支付密码", "支付中", "账单详情", "交易记录", "账单记录", "支付取消")
+    private val money = Regex("""[¥￥]\s*([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)(?![\d.,])|(?<![\d.,])([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)\s*元""")
+    private val amountOnly = Regex("""[¥￥]\s*[0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?|[0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?\s*元""")
+    private val merchantLine = Regex("""^(?:商户名称|收款方|付款方|商家)[：:\s]+(.{1,48})$""")
+    fun parse(pkg: String, title: String, body: String, notification: Boolean): AutoLedgerReceipt? {
+        val app = app(pkg) ?: return null
+        val lines = body.lineSequence().map { it.trim() }.filter { it.isNotBlank() }.take(80).toList()
+        val text = (title + "\n" + lines.joinToString("\n")).take(3000)
+        if (excluded.any { text.contains(it) }) return null
+        if (notification) {
+            val titles = if (pkg == "com.tencent.mm") setOf("微信支付", "微信收款助手", "微信支付收款助手")
+                else setOf("支付宝", "支付宝支付", "支付成功", "付款成功", "收钱到账", "收款到账", "收款成功", "支付宝收款")
+            if (title.trim() !in titles) return null
+        } else {
+            // A live receipt heading and its own amount, not arbitrary chat
+            // messages, product prices or a scrollable history of payments.
+            val headings = paid + received
+            if (lines.take(4).none { it in headings }) return null
+            if (lines.none { amountOnly.matches(it) }) return null
+            if (lines.any { it == "发送" || it == "聊天详情" || it == "聊天记录" }) return null
+        }
+        val out = paid.any { text.contains(it) }
+        val income = received.any { text.contains(it) }
+        if (out == income) return null
+        val amounts = money.findAll(text).mapNotNull {
+            ledgerCents(it.groupValues[1].ifBlank { it.groupValues[2] }.replace(",", ""))
+        }.distinct().toList()
+        val cents = amounts.singleOrNull() ?: return null
+        val merchant = lines.firstNotNullOfOrNull { merchantLine.matchEntire(it)?.groupValues?.get(1) }.orEmpty()
+            .takeIf { it.none(Char::isISOControl) && it.length <= 48 }.orEmpty()
+        val category = if (income) "其他收入" else when {
+            listOf("餐厅", "奶茶", "咖啡", "蜜雪冰城", "麦当劳", "肯德基", "外卖", "饭店").any { merchant.contains(it) } -> "餐饮"
+            listOf("地铁", "公交", "滴滴", "出租车", "铁路").any { merchant.contains(it) } -> "交通"
+            else -> "其他"
+        }
+        return AutoLedgerReceipt(app, if (income) LedgerKind.Income else LedgerKind.Expense, cents, merchant, category)
+    }
+}
+
+internal object AutoLedger {
+    private data class Pending(val context: Context, val receipt: AutoLedgerReceipt, val source: String,
+        val key: String, val at: Long)
+    private val queue = Channel<Pending>(64)
+    private val worker = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var screenSignature: String? = null
+    private var screenKey: String? = null
+    private var screenAt = 0L
+
+    init {
+        worker.launch {
+            for (p in queue) runCatching { LedgerStore(p.context).recordAuto(p.receipt, p.source, p.key, p.at) }
+        }
+    }
+    fun enabled(context: Context) = LedgerStore(context).autoEnabled()
+    @Synchronized fun leavePaymentScreen() {
+        screenSignature = null
+        screenKey = null
+    }
+    @Synchronized fun screen(context: Context, pkg: String, text: String, at: Long) {
+        if (!enabled(context)) { leavePaymentScreen(); return }
+        val receipt = AutoLedgerParser.parse(pkg, "", text, false)
+        if (receipt == null) { leavePaymentScreen(); return }
+        val signature = "$pkg|${receipt.kind}|${receipt.cents}|${receipt.merchant}"
+        if (screenSignature != signature) {
+            screenSignature = signature
+            screenKey = "s:" + UUID.randomUUID().toString()
+            screenAt = at
+        }
+        val key = screenKey ?: return
+        queue.trySend(Pending(context.applicationContext, receipt, "screen", key, screenAt))
+    }
+    fun notification(context: Context, pkg: String, title: String, text: String, key: String, at: Long) {
+        if (!enabled(context)) return
+        val receipt = AutoLedgerParser.parse(pkg, title, text, true) ?: return
+        val bytes = MessageDigest.getInstance("SHA-256").digest(("$key|$at").toByteArray(Charsets.UTF_8))
+        val id = bytes.joinToString("") { "%02x".format(it) }
+        queue.trySend(Pending(context.applicationContext, receipt, "notification", "n:" + id, at))
+    }
+}
