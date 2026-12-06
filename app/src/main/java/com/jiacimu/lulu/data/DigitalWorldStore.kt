@@ -313,6 +313,15 @@ object DigitalWorldStore {
             "；商店有$prices，咖啡角有免费温水和饼干。结合已有愿望、口味、储蓄和礼物计划取舍；不把游戏下注当收入。"
     }
 
+    /** Always-visible first-person snapshot. The full catalogue and inventory remain on demand. */
+    internal fun briefEconomyContext(characterId: String, now: Instant = Instant.now()): String {
+        if (!DigitalLifeProfileStore.isEnabled(characterId) || !::economy.isInitialized) return ""
+        val wallet = "role:$characterId"
+        val balance = economy.wallet(wallet, MigratedDomainStores.characters.get(characterId).displayName)
+        val wearing = economy.appearance(wallet, now.toEpochMilli()).clothes.values
+        return "【本人实时钱包与穿搭】余额=$balance 数字币；当前穿戴=${wearing.joinToString("、").ifBlank { "基础衣装" }}。背包、购物目录、家具和工作细节可按需展开 digital_world_action。"
+    }
+
     internal fun personalEconomyContext(characterId: String, now: Instant = Instant.now()): String {
         if (!DigitalLifeProfileStore.isEnabled(characterId) || !::economy.isInitialized) return ""
         // Settle an already elapsed, valid shift before reading the balance.

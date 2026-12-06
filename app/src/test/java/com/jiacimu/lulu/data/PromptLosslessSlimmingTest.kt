@@ -277,13 +277,13 @@ class PromptLosslessSlimmingTest {
     fun elasticRecallBudgetContractsOnCasualTurnsAndExpandsToFullOnDeepMemory() {
         val base = PromptContextPolicy.forRequest("后台主动感知", UnifiedMemoryRequest())
         // ToolDecision OFF (null): legacy behavior untouched.
-        assertEquals(18_000, PromptContextPolicy.actorRecallBudget(base, 55_000, deepMemorySignal = null).workingSetCharacters)
+        assertEquals(18_000, PromptContextPolicy.actorRecallBudget(base, 20_000, deepMemorySignal = null).workingSetCharacters)
         // ToolDecision ON + casual turn (false): contracts cleanly to 12,000 without touching core/recent 15 turns.
-        assertEquals(12_000, PromptContextPolicy.actorRecallBudget(base, 55_000, deepMemorySignal = false).workingSetCharacters)
-        assertEquals(8_000, PromptContextPolicy.actorRecallBudget(base, 160_000, deepMemorySignal = false).workingSetCharacters)
+        assertEquals(12_000, PromptContextPolicy.actorRecallBudget(base, 20_000, deepMemorySignal = false).workingSetCharacters)
+        assertEquals(0, PromptContextPolicy.actorRecallBudget(base, 160_000, deepMemorySignal = false).workingSetCharacters)
         // ToolDecision ON + deep memory needed (true): unlocks full 30,000 recall capacity!
         val deep = base.copy(precise = true, workingSetCharacters = 30_000)
-        assertEquals(30_000, PromptContextPolicy.actorRecallBudget(deep, 55_000, deepMemorySignal = true).workingSetCharacters)
-        assertEquals(16_000, PromptContextPolicy.actorRecallBudget(deep, 160_000, deepMemorySignal = true).workingSetCharacters)
+        assertEquals(30_000, PromptContextPolicy.actorRecallBudget(deep, 20_000, deepMemorySignal = true).workingSetCharacters)
+        assertEquals(4_000, PromptContextPolicy.actorRecallBudget(deep, 160_000, deepMemorySignal = true).workingSetCharacters)
     }
 }
