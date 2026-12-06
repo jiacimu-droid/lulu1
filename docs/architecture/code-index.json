@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T13:52:48.550486+00:00",
-  "commit": "0f29fa827b3b4e6edee988d4f25782233a949b83",
+  "generatedAt": "2026-12-06T13:58:02.483812+00:00",
+  "commit": "1fe23c6ecc7917883306b40d950ab576f3f9ef45",
   "branch": "main",
-  "sourceFingerprint": "d2a6ef4816903e7ebc50d111e3b83e49722082964564cd733a63138149deaf05",
+  "sourceFingerprint": "a6fb4828dae29212103e2368d764a193881a0fb7407cfc2c8d5dbb2d26a99879",
   "summary": {
     "files": 1558,
-    "lines": 349684,
+    "lines": 349754,
     "symbols": 5312
   },
   "symbolIndex": {
@@ -19,7 +19,7 @@
     "parse": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-        "line": 29
+        "line": 33
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerFlexibleTextImport.kt",
@@ -89,7 +89,7 @@
     "enabled": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-        "line": 80
+        "line": 103
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRoleSongPipeline.kt",
@@ -135,7 +135,7 @@
     "notification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-        "line": 104
+        "line": 127
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ImportantEventBridge.kt",
@@ -2033,7 +2033,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 154
+        "line": 155
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
@@ -2497,7 +2497,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 448
+        "line": 449
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WorldHomeEditor.kt",
@@ -9433,7 +9433,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 639
+        "line": 666
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellDisplayMain.kt",
@@ -20589,7 +20589,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 955
+        "line": 982
       }
     ],
     "disconnect": [
@@ -21549,7 +21549,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 1251
+        "line": 1278
       }
     ],
     "safeVirtualTapTarget": [
@@ -22131,7 +22131,7 @@
     "fingerprint": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 413
+        "line": 414
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualUiPolicy.kt",
@@ -22141,29 +22141,29 @@
     "authorized": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 636
+        "line": 663
       }
     ],
     "stopped": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 879
+        "line": 906
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 1380
+        "line": 1407
       }
     ],
     "stillAuthorized": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 1940
+        "line": 1967
       }
     ],
     "ownedFrame": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 2035
+        "line": 2062
       }
     ],
     "LuluDeviceToolBridge": [
@@ -29426,8 +29426,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-      "lines": 112,
-      "sha256": "a0c3d0220dc163bdc1cb071309bca4f112d7ce1ba887a98f63a683c04c03fbf4",
+      "lines": 135,
+      "sha256": "6687bdc4a10f19453d3365000fa04070ce5a89ca204cb6cae145600c63841229",
       "symbols": [
         {
           "name": "app",
@@ -29435,15 +29435,15 @@
         },
         {
           "name": "parse",
-          "line": 29
+          "line": 33
         },
         {
           "name": "enabled",
-          "line": 80
+          "line": 103
         },
         {
           "name": "notification",
-          "line": 104
+          "line": 127
         }
       ]
     },
@@ -33142,8 +33142,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-      "lines": 553,
-      "sha256": "cf21a0310914d90ee5c9b51cd2fffc7476dee559a4468a83bc57aab7bb0c5d1a",
+      "lines": 554,
+      "sha256": "40100b0cf3287c8781fb1164cb495aca6664daa8ff2fd54f66cfaa9748929bfe",
       "symbols": [
         {
           "name": "load",
@@ -33167,11 +33167,11 @@
         },
         {
           "name": "save",
-          "line": 154
+          "line": 155
         },
         {
           "name": "commit",
-          "line": 448
+          "line": 449
         }
       ]
     },
@@ -50460,8 +50460,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt",
-      "lines": 1042,
-      "sha256": "e6db2226e171455de6a6c0a583e7e9fb7af76dfcc1475ad1a16a74d80714ce2a",
+      "lines": 1043,
+      "sha256": "da526e1c85db39e441d1fb9afb6d0d8fd60862f4512b7f3718251955ba758a10",
       "symbols": [
         {
           "name": "Outcome",
@@ -50529,8 +50529,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-      "lines": 3253,
-      "sha256": "fe559843a914f72509a1d19dccb3292e47839f846be1c3400a160ef21cea8a33",
+      "lines": 3285,
+      "sha256": "2d182bd159e18c92006cc933d6a2a9bfdc47baeb2ed67e9db67f0b7337db82f7",
       "symbols": [
         {
           "name": "resumeByOwner",
@@ -50566,39 +50566,39 @@
         },
         {
           "name": "fingerprint",
-          "line": 413
+          "line": 414
         },
         {
           "name": "authorized",
-          "line": 636
+          "line": 663
         },
         {
           "name": "receipt",
-          "line": 639
+          "line": 666
         },
         {
           "name": "stopped",
-          "line": 879
+          "line": 906
         },
         {
           "name": "JSONObject",
-          "line": 955
+          "line": 982
         },
         {
           "name": "denied",
-          "line": 1251
+          "line": 1278
         },
         {
           "name": "stopped",
-          "line": 1380
+          "line": 1407
         },
         {
           "name": "stillAuthorized",
-          "line": 1940
+          "line": 1967
         },
         {
           "name": "ownedFrame",
-          "line": 2035
+          "line": 2062
         }
       ]
     },
@@ -53066,8 +53066,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/AutoLedgerParserTest.kt",
-      "lines": 35,
-      "sha256": "10296f4e8e40cc052f74078b55e3588dda0b0270f3490e1b644b899ee6a6cf97",
+      "lines": 48,
+      "sha256": "ac9fa16e54d33589e2e2396da2acb4f940e6d02c3e434f5c6e4ebb997898e016",
       "symbols": [
         {
           "name": "AutoLedgerParserTest",
