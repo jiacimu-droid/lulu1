@@ -75,7 +75,7 @@ class PromptContextPolicyTest {
         assertTrue(background.evidenceCharacters >= 5_000)
         assertTrue(background.workingSetCharacters >= 26_500)
         assertTrue(meeting.memoryCharacters >= 7_800)
-        assertTrue(background.recallLimit >= 40)
+        assertEquals(10, background.recallLimit)
     }
     @Test fun privateAndSoloLivesShareOneRichMemoryTierAndPrioritizeOwnerDialogue() {
         val input = UnifiedMemoryRequest(
@@ -215,7 +215,7 @@ class PromptContextPolicyTest {
         listOf("游戏", "游戏 · 海龟汤同伴推理", "游戏 · 快艇骰子本人决策",
             "游戏 · 迷雾摸金自主同行").forEach { scene ->
             val budget = PromptContextPolicy.forRequest(scene, request, fullCharacterDecision = true)
-            assertEquals(40, budget.recallLimit)
+            assertEquals(10, budget.recallLimit)
             assertEquals(11_000, budget.memoryCharacters)
             assertEquals(6_500, budget.evidenceCharacters)
             assertEquals(4_000, budget.lexiconCharacters)
@@ -232,7 +232,7 @@ class PromptContextPolicyTest {
             fullCharacterDecision = true)
         assertTrue(exact.precise)
         assertEquals(30_000, exact.workingSetCharacters)
-        assertEquals(40, exact.recallLimit)
+        assertEquals(16, exact.recallLimit)
         assertEquals(0, exact.recentCharacters)
     }
 
@@ -266,7 +266,7 @@ class PromptContextPolicyTest {
             assertEquals(6_500, budget.evidenceCharacters)
             assertEquals(4_000, budget.lexiconCharacters)
             assertEquals(0, budget.recentCharacters)
-            assertEquals(40, budget.recallLimit)
+            assertEquals(10, budget.recallLimit)
         }
     }
 
@@ -278,7 +278,7 @@ class PromptContextPolicyTest {
                 fullCharacterDecision = true)
         }
         budgets.forEach { budget ->
-            assertEquals(40, budget.recallLimit)
+            assertEquals(10, budget.recallLimit)
             assertEquals(30_000, budget.workingSetCharacters)
             assertEquals(11_000, budget.memoryCharacters)
             assertEquals(6_500, budget.evidenceCharacters)
