@@ -16,6 +16,18 @@ internal data class CharacterPerceptionInput(
  * Adapters emit facts; this is the single evidence/novelty intake for all LLM paths.
  */
 internal object CharacterPerceptionContext {
+    // Bounded per-process cache of immutable (id, revision) keys already confirmed
+    // permanently non-perceptible (e.g. routine tool-router rows with personalOutcome==null).
+    // Time-windowed sources and edited revisions are never cached here.
+    private val permanentNonPerceptible = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.ConcurrentHashMap<Pair<String, Long>, Boolean>>()
+    private const val MAX_SKIP_CACHE_PER_ROLE = 4_096
+
+    private fun skipCacheFor(characterId: String): java.util.concurrent.ConcurrentHashMap<Pair<String, Long>, Boolean> =
+        permanentNonPerceptible.computeIfAbsent(characterId) { java.util.concurrent.ConcurrentHashMap() }
+
+    private fun isCacheableNonPerceptible(event: SharedTimelineEvent): Boolean =
+        event.source !in setOf(HomeLocationAwareness.SOURCE, "study-watch", com.jiacimu.lulu.LuluCameraLook.SOURCE)
+
     fun integrate(
         context: Context,
         characterId: String,
@@ -240,30 +252,43 @@ internal object CharacterPerceptionContext {
         // the indexed timeline in small keyset pages, but offer only 12 real
         // unhandled events to this model turn. No page scan marks an event seen.
         val unhandled = mutableListOf<SharedTimelineEvent>()
+        val skipCache = skipCacheFor(characterId)
         var after: SharedExperienceTimeline.PerceptionKey? = null
         val pageSize = 192
         // Private chat prioritizes recent evidence and never scans the entire
         // lifetime to fill a dozen optional slots. Background wakes still
-        // walk oldest-first and can process every pending exact revision.
+        // walk oldest-first and can process every pending exact revision, with
+        // SQLite pre-filtering non-perceptible routine sources and an immutable
+        // (id, revision) skip cache avoiding repeated JSON body loads.
         var pages = 0
         while (unhandled.size < 12 && stillCurrent() && (!interactive || pages < 2)) {
             pages++
             val page = SharedExperienceTimeline.perceptionKeyPage(characterId, now, after, pageSize,
-                newestFirst = interactive)
+                newestFirst = interactive, perceptibleOnly = true)
             if (page.isEmpty()) break
             if (!stillCurrent()) return emptyList()
-            val unseenKeys = PerceptionStimulusLedger.pendingPerceptionKeys(context, characterId, page)
+            val candidateKeys = page.filterNot { skipCache.containsKey(it.id to it.revision) }
+            val unseenKeys = if (candidateKeys.isEmpty()) emptyList()
+                else PerceptionStimulusLedger.pendingPerceptionKeys(context, characterId, candidateKeys)
             if (!stillCurrent()) return emptyList()
-            val bodies = SharedExperienceTimeline.eventsByIds(characterId, unseenKeys.map { it.id })
-                .associateBy { it.id }
-            // Preserve chronological keyset order and ignore edits after the current observation time.
-            val candidates = unseenKeys.mapNotNull { key -> bodies[key.id] }
-                .filter { !it.occurredAt.isAfter(now) }
-            val unread = PerceptionStimulusLedger.notYetSeen(context, characterId, candidates) { event ->
-                isPerceptible(event, now) &&
-                    (event.source != HomeLocationAwareness.SOURCE || HomeLocationAwareness.latestEventAllowed(context, characterId, event.id))
+            if (unseenKeys.isNotEmpty()) {
+                val bodies = SharedExperienceTimeline.eventsByIds(characterId, unseenKeys.map { it.id })
+                    .associateBy { it.id }
+                // Preserve chronological keyset order and ignore edits after the current observation time.
+                val candidates = unseenKeys.mapNotNull { key -> bodies[key.id] }
+                    .filter { !it.occurredAt.isAfter(now) }
+                val unread = PerceptionStimulusLedger.filterLegacyUnseen(context, characterId, candidates) { event ->
+                    val ok = isPerceptible(event, now) &&
+                        (event.source != HomeLocationAwareness.SOURCE || HomeLocationAwareness.latestEventAllowed(context, characterId, event.id))
+                    if (!ok && isCacheableNonPerceptible(event) && skipCache.size < MAX_SKIP_CACHE_PER_ROLE) {
+                        skipCache[event.id to event.revision] = true
+                    }
+                    ok
+                }
+                if (unread.isNotEmpty()) {
+                    unhandled += withLiveOutcomeEvidence(characterId, unread).take(12 - unhandled.size)
+                }
             }
-            unhandled += withLiveOutcomeEvidence(characterId, unread).take(12 - unhandled.size)
             after = page.last()
             if (page.size < pageSize) break
         }

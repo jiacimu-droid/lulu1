@@ -371,6 +371,7 @@ object SharedExperienceTimeline {
     internal fun perceptionKeyPage(
         characterId: String, now: Instant, after: PerceptionKey? = null, limit: Int = 192,
         sources: Set<String> = emptySet(), newestFirst: Boolean = false,
+        perceptibleOnly: Boolean = false,
     ): List<PerceptionKey> {
         if (characterId.isBlank()) return emptyList()
         val db = helper?.readableDatabase ?: return emptyList()
@@ -378,8 +379,20 @@ object SharedExperienceTimeline {
         val selection = buildList {
             add("character_id = ?")
             add("occurred_at <= ?")
-            add("evidence_kind IN (?, ?)")
-            if (sources.isNotEmpty()) add("source IN (${sources.joinToString(",") { "?" }})")
+            if (perceptibleOnly && sources.isEmpty()) {
+                add(
+                    "((evidence_kind = ? AND (" +
+                        "source IN (${PERCEPTIBLE_OBSERVATION_SOURCES.joinToString(",") { "?" }}) " +
+                        "OR (source = ? AND occurred_at >= ?) " +
+                        "OR (source IN (?, ?) AND occurred_at >= ?) " +
+                        "OR source LIKE 'reading:%' " +
+                        "OR channel LIKE '数字世界事件%')) " +
+                        "OR (evidence_kind = ? AND source IN (?, ?, ?)))",
+                )
+            } else {
+                add("evidence_kind IN (?, ?)")
+                if (sources.isNotEmpty()) add("source IN (${sources.joinToString(",") { "?" }})")
+            }
             if (birth != null) add("occurred_at >= ?")
             // Make the lower bound explicit so each page seeks into the time index.
             // The ID still breaks ties between events with the same millisecond.
@@ -391,9 +404,23 @@ object SharedExperienceTimeline {
         val args = buildList {
             add(characterId)
             add(now.toEpochMilli().toString())
-            add(EventEvidenceKind.Observation.name)
-            add(EventEvidenceKind.ToolResult.name)
-            addAll(sources)
+            if (perceptibleOnly && sources.isEmpty()) {
+                add(EventEvidenceKind.Observation.name)
+                addAll(PERCEPTIBLE_OBSERVATION_SOURCES)
+                add(HomeLocationAwareness.SOURCE)
+                add(now.minusSeconds(2 * 3600L).toEpochMilli().toString())
+                add("study-watch")
+                add(com.jiacimu.lulu.LuluCameraLook.SOURCE)
+                add(now.minusSeconds(90L).toEpochMilli().toString())
+                add(EventEvidenceKind.ToolResult.name)
+                add("tool-router")
+                add("meeting")
+                add("solo-game")
+            } else {
+                add(EventEvidenceKind.Observation.name)
+                add(EventEvidenceKind.ToolResult.name)
+                addAll(sources)
+            }
             if (birth != null) add(birth.toEpochMilli().toString())
             if (after != null) {
                 add(after.occurredAt.toEpochMilli().toString())
@@ -412,6 +439,16 @@ object SharedExperienceTimeline {
             }
         }
     }
+
+    private val PERCEPTIBLE_OBSERVATION_SOURCES = listOf(
+        "digital-world", "digital-environment", "meeting",
+        InteractionSignalBridge.SOURCE, "xiaohongshu-webview", "xiaohongshu-mcp",
+        "group-membership", "phone:friend",
+        "game-invitation-accepted", "game-party-joined",
+        "game-party-started", "game-party-left",
+        "game-match-result", "duel-game", "duel-invite",
+        "character-message", "owner-on-behalf",
+    )
 
     internal fun recentRoleLife(characterId: String, limit: Int = 5): List<SharedTimelineEvent> =
         query(characterId, limit, channelPrefixes = listOf("数字世界", "独自阅读", "独自游戏", "现实世界窗口"))
@@ -1233,7 +1270,7 @@ object SharedExperienceTimeline {
     private val EVENT_COLUMNS = arrayOf("id", "character_id", "channel", "speaker", "content", "occurred_at",
         "session_id", "source", "evidence_kind", "task_id", "revision")
 
-    private class TimelineDatabase(context: Context) : SQLiteOpenHelper(context, "shared_experience_timeline.db", null, 5) {
+    private class TimelineDatabase(context: Context) : SQLiteOpenHelper(context, "shared_experience_timeline.db", null, 6) {
         override fun onCreate(db: SQLiteDatabase) {
             db.execSQL(
                 """CREATE TABLE timeline_events (
@@ -1253,6 +1290,7 @@ object SharedExperienceTimeline {
             db.execSQL("CREATE INDEX timeline_character_time ON timeline_events(character_id, occurred_at)")
             db.execSQL("CREATE INDEX timeline_source_time ON timeline_events(source, occurred_at DESC)")
             createToolReceiptIndex(db)
+            createPerceptionScanIndex(db)
             createDeletionTable(db)
         }
 
@@ -1269,11 +1307,17 @@ object SharedExperienceTimeline {
                 db.execSQL("CREATE INDEX IF NOT EXISTS timeline_source_time ON timeline_events(source, occurred_at DESC)")
             }
             if (oldVersion < 5) createToolReceiptIndex(db)
+            if (oldVersion < 6) createPerceptionScanIndex(db)
         }
 
         private fun createToolReceiptIndex(db: SQLiteDatabase) {
             db.execSQL("CREATE INDEX IF NOT EXISTS timeline_role_receipt_time ON " +
                 "timeline_events(character_id, source, evidence_kind, occurred_at, id, revision)")
+        }
+
+        private fun createPerceptionScanIndex(db: SQLiteDatabase) {
+            db.execSQL("CREATE INDEX IF NOT EXISTS timeline_role_kind_time ON " +
+                "timeline_events(character_id, evidence_kind, occurred_at, id, revision, source)")
         }
 
         private fun createDeletionTable(db: SQLiteDatabase) {

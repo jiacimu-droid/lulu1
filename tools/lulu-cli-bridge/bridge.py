@@ -506,17 +506,21 @@ def _extract_live_deltas(messages):
     return "\n\n".join(notes).strip()
 
 
-def chat_continuation_blocks(messages, state, explicit_prefix_hash=None):
-    """Reuse a live ACP chat session when persona/rules prefix is unchanged and a new user turn arrived."""
-    if not state or not messages or messages[-1].get("role") != "user":
-        return None
+def chat_continuation_decision(messages, state, explicit_prefix_hash=None):
+    """Return (blocks, miss_reason). Reuses a live ACP chat session when persona/rules prefix is unchanged."""
+    if not state:
+        return None, "no_state"
+    if not messages or messages[-1].get("role") != "user":
+        return None, "not_user_turn"
     prev_prefix = state.get("stable_prefix")
     curr_prefix = stable_system_prefix_digest(messages, explicit_prefix_hash)
-    if not prev_prefix or curr_prefix != prev_prefix:
-        return None
+    if not prev_prefix or not curr_prefix:
+        return None, "no_stable_prefix"
+    if curr_prefix != prev_prefix:
+        return None, "prefix_changed"
     prev_count = state.get("msg_count", 0)
     if len(messages) < prev_count:
-        return None
+        return None, "msg_count_reset"
     delta_notes = _extract_live_deltas(messages)
     delta_msgs = []
     if delta_notes:
@@ -528,7 +532,12 @@ def chat_continuation_blocks(messages, state, explicit_prefix_hash=None):
     elif new_tail[-1] is not messages[-1]:
         new_tail.append(messages[-1])
     delta_msgs.extend(new_tail)
-    return blocks_for({"messages": delta_msgs})
+    return blocks_for({"messages": delta_msgs}), None
+
+
+def chat_continuation_blocks(messages, state, explicit_prefix_hash=None):
+    blocks, _ = chat_continuation_decision(messages, state, explicit_prefix_hash)
+    return blocks
 
 
 
@@ -762,7 +771,7 @@ class ACP:
             raise ACPOptionUnconfirmed()
         return session
 
-    def configure(self, session, model, effort):
+    def configure(self, session, model, effort, effort_optional=False):
         option = self.option(session, {"model"})
         if model != MODEL:
             if model not in self.model_ids(session):
@@ -780,12 +789,29 @@ class ACP:
         if effort:
             option = self.option(session, THINKING_OPTIONS)
             if not option:
+                if effort_optional:
+                    self.timing["effort_optional_skipped"] = 1
+                    return session
                 raise Failure(400, "Separate thinking selector not advertised; use a listed model ID or default effort")
             values = self.values(option)
             matches = [v for v in values if v.lower() == str(effort).lower()]
+            if not matches and effort_optional:
+                for fallback in ("medium", "balanced", "low"):
+                    matches = [v for v in values if v.lower() == fallback]
+                    if matches:
+                        break
             if not matches:
+                if effort_optional:
+                    self.timing["effort_optional_skipped"] = 1
+                    return session
                 raise Failure(400, "Requested thinking level is not advertised")
-            session = self.set_option(session, option, matches[0])
+            try:
+                session = self.set_option(session, option, matches[0])
+            except (ACPOptionRejected, ACPOptionUnconfirmed):
+                if effort_optional:
+                    self.timing["effort_optional_skipped"] = 1
+                else:
+                    raise
         return session
 
     def quick_preparation(self, session):
@@ -838,7 +864,7 @@ class ACP:
         return answer, "length" if reason == "max_tokens" else "stop", usage
 
     def run(self, blocks, cwd, model=MODEL, effort=None, disconnected=None, reuse=False, deadline=None,
-            preparation=None, fast_preload=False):
+            preparation=None, fast_preload=False, effort_optional=False):
         self.chunks = []
         self.disconnected = disconnected
         self.prompt_started = None
@@ -863,7 +889,7 @@ class ACP:
         configure_started = time.monotonic()
         restore_effort = None
         if not reuse:
-            session = self.configure(session, model, effort)
+            session = self.configure(session, model, effort, effort_optional=effort_optional)
             if preparation and fast_preload:
                 restore_effort = self.quick_preparation(session)
         self.timing["configure_ms"] = round((time.monotonic() - configure_started) * 1000)
@@ -936,7 +962,7 @@ class Server(ThreadingHTTPServer):
 
     def invoke(self, blocks, model=MODEL, effort=None, disconnected=None,
                conversation_id=None, messages=None, request_kind="unspecified", body_bytes=None,
-               allow_delta_reuse=False, stable_prefix_hash=None):
+               allow_delta_reuse=False, stable_prefix_hash=None, effort_optional=False):
         config = (model, str(effort).lower() if effort else None)
         key = (request_kind, conversation_id, config)
         curr_text = blocks[0]["text"] if blocks and blocks[0].get("type") == "text" else ""
@@ -947,10 +973,27 @@ class Server(ThreadingHTTPServer):
             a = self._ready_agent(start=False)
             state = self.continuations.get(key)
             delta = None
-            if a and conversation_id and messages and state and state["turns"] < MAX_REUSED_TURNS:
+            reuse_miss_reason = None
+            if not a:
+                reuse_miss_reason = "no_agent"
+            elif not conversation_id:
+                reuse_miss_reason = "no_conv_id"
+            elif not state:
+                reuse_miss_reason = "no_state"
+            elif state["turns"] >= MAX_REUSED_TURNS:
+                reuse_miss_reason = "max_turns"
+            elif messages:
                 delta = continuation_blocks(messages, state["expected"])
-                if delta is None and allow_delta_reuse and request_kind == "chat":
-                    delta = chat_continuation_blocks(messages, state, explicit_prefix_hash=stable_prefix_hash)
+                if delta is None:
+                    if request_kind != "chat":
+                        reuse_miss_reason = "not_chat_kind"
+                    elif not allow_delta_reuse:
+                        reuse_miss_reason = "no_header"
+                    else:
+                        delta, reuse_miss_reason = chat_continuation_decision(
+                            messages, state, explicit_prefix_hash=stable_prefix_hash)
+            else:
+                reuse_miss_reason = "no_messages"
             reused = delta is not None
             selected = delta if reused else blocks
             try:
@@ -974,7 +1017,10 @@ class Server(ThreadingHTTPServer):
             retry = False
             try:
                 result = a.run(prompt, self.cwd, model, effort, disconnected, reuse=reused, deadline=deadline,
-                               preparation=preparation, fast_preload=self.fast_preload)
+                               preparation=preparation, fast_preload=self.fast_preload,
+                               effort_optional=effort_optional)
+                if not reused and reuse_miss_reason:
+                    a.timing["reuse_miss_reason"] = reuse_miss_reason
                 self.last_prompts.pop(key, None)
                 self.last_prompts[key] = curr_text
                 while (len(self.last_prompts) > MAX_SESSIONS_PER_PROCESS
@@ -1206,10 +1252,11 @@ class Handler(BaseHTTPRequestHandler):
                     started = time.monotonic()
                     allow_delta_reuse = self.headers.get("X-Lulu-Session-Reuse") == "1"
                     stable_prefix_hash = (self.headers.get("X-Lulu-Stable-Prefix-Hash") or "").strip() or None
+                    effort_optional = self.headers.get("X-Lulu-Effort-Optional") == "1"
                     answer, reason, actual_model, usage, timing = self.server.invoke(
                         blocks, model, effort, disconnected, conversation_id, body["messages"],
                         request_kind=request_kind, body_bytes=n, allow_delta_reuse=allow_delta_reuse,
-                        stable_prefix_hash=stable_prefix_hash,
+                        stable_prefix_hash=stable_prefix_hash, effort_optional=effort_optional,
                     )
                 finally:
                     self.server.busy.release()
@@ -1235,17 +1282,20 @@ class Handler(BaseHTTPRequestHandler):
             timing_header = ",".join(f"{key}={value}" for key, value in elapsed.items()
                                      if isinstance(value, int) and value >= 0)
             print(
-                "ACP finished in %.2fs; queue=%.2fs; reused_proc=%s; init_ms=%s; "
-                "session_ms=%s; config_ms=%s; first_token_ms=%s; prompt_ms=%s; images=%d; model=%s"
+                "ACP finished in %.2fs; queue=%.2fs; reused_proc=%s; reused_session=%s; reuse_miss=%s; init_ms=%s; "
+                "session_ms=%s; config_ms=%s; first_token_ms=%s; prompt_ms=%s; body_kb=%.1f; images=%d; model=%s"
                 % (
                     time.monotonic() - started,
                     started - queued,
                     timing.get("reused_process", False),
+                    timing.get("reused_session", False),
+                    timing.get("reuse_miss_reason", "none"),
                     timing.get("initialize_ms", 0),
                     timing.get("session_new_ms", "not reported"),
                     timing.get("configure_ms", "not reported"),
                     timing.get("first_token_ms", "not reported"),
                     timing.get("prompt_ms", "not reported"),
+                    n / 1024.0,
                     img_count,
                     actual_model or "not reported",
                 ),
@@ -1413,10 +1463,15 @@ def self_test():
     assert "02:35" in joined_delta and "主屏=亮屏；设备交互=可交互；系统锁屏=未锁屏" in joined_delta and "督睡监督中" in joined_delta and "再聊一句嘛" in joined_delta and "统一人物协议" not in joined_delta
     explicit_hash = "a" * 64
     explicit_state = {"stable_prefix": explicit_hash, "msg_count": len(chat_t1)}
-    assert chat_continuation_blocks(chat_t2, explicit_state, explicit_prefix_hash=explicit_hash) is not None
-    assert chat_continuation_blocks(chat_t2, explicit_state, explicit_prefix_hash="b" * 64) is None
+    ok_blocks, ok_reason = chat_continuation_decision(chat_t2, explicit_state, explicit_prefix_hash=explicit_hash)
+    assert ok_blocks is not None and ok_reason is None
+    bad_blocks, bad_reason = chat_continuation_decision(chat_t2, explicit_state, explicit_prefix_hash="b" * 64)
+    assert bad_blocks is None and bad_reason == "prefix_changed"
+    reset_blocks, reset_reason = chat_continuation_decision(chat_t1[:-1], {"stable_prefix": explicit_hash, "msg_count": 5}, explicit_prefix_hash=explicit_hash)
+    assert reset_blocks is None and reset_reason == "msg_count_reset"
     changed_persona = [{"role": "system", "content": "改了人设" * 60}, {"role": "user", "content": "hi"}]
-    assert chat_continuation_blocks(changed_persona, chat_state) is None
+    changed_blocks, changed_reason = chat_continuation_decision(changed_persona, chat_state)
+    assert changed_blocks is None and changed_reason == "prefix_changed"
     print("V" + VERSION + " SELF TEST: PASS (disconnect, UTF-8 blocks, quota classification, truncation, cache, chat-reuse, image)")
 
 

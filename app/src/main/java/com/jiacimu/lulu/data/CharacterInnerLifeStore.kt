@@ -19,6 +19,46 @@ object CharacterInnerLifeStore {
     // Runtime-only role versions; existing aggregate flow remains for UI observers.
     private val roleRevisions = mutableMapOf<String, Long>()
 
+    private class BatchContext(
+        val characterId: String,
+        var baseRevision: Long,
+        var draft: JSONObject? = null,
+        var dirty: Boolean = false,
+        val retired: MutableMap<String, MutableList<JSONObject>> = linkedMapOf(),
+        val removeArchives: MutableList<(String, JSONObject) -> Boolean> = mutableListOf(),
+    )
+    private val activeBatch = ThreadLocal<BatchContext?>()
+
+    @PublishedApi @Synchronized internal fun beginBatch(characterId: String): Any? {
+        if (characterId.isBlank() || activeBatch.get() != null) return null
+        val ctx = BatchContext(characterId, revisionFor(characterId))
+        activeBatch.set(ctx)
+        return ctx
+    }
+
+    @PublishedApi @Synchronized internal fun endBatch(token: Any?) {
+        val ctx = token as? BatchContext ?: return
+        if (activeBatch.get() === ctx) activeBatch.remove()
+        val draft = ctx.draft
+        if (ctx.dirty && draft != null) {
+            val combinedRemove: ((String, JSONObject) -> Boolean)? = if (ctx.removeArchives.isEmpty()) null else {
+                val predicates = ctx.removeArchives.toList()
+                { field, entry -> predicates.any { it(field, entry) } }
+            }
+            saveWithRetiredDirect(ctx.characterId, draft, combinedRemove, ctx.retired)
+        }
+    }
+
+    /** Coalesce multiple same-thread inner-life mutations in a single turn into one SharedPreferences commit + schedule. */
+    internal inline fun <T> withBatchCommit(characterId: String, block: () -> T): T {
+        val token = beginBatch(characterId)
+        return try {
+            block()
+        } finally {
+            endBatch(token)
+        }
+    }
+
     @Synchronized internal fun revisionFor(characterId: String): Long = roleRevisions[characterId] ?: 0L
 
     private fun bumpRevision(characterId: String) {
@@ -35,10 +75,23 @@ object CharacterInnerLifeStore {
         }
     }
 
-    @Synchronized fun snapshot(characterId: String): JSONObject =
-        runCatching { JSONObject(prefs?.getString(characterId, "{}") ?: "{}") }.getOrDefault(JSONObject())
+    @Synchronized fun snapshot(characterId: String): JSONObject {
+        val batch = activeBatch.get()
+        if (batch != null && batch.characterId == characterId && batch.draft != null &&
+            batch.baseRevision == revisionFor(characterId)) {
+            return runCatching { JSONObject(batch.draft.toString()) }.getOrDefault(JSONObject())
+        }
+        return runCatching { JSONObject(prefs?.getString(characterId, "{}") ?: "{}") }.getOrDefault(JSONObject())
+    }
 
     @Synchronized fun clear(characterId: String) {
+        val batch = activeBatch.get()
+        if (batch != null && batch.characterId == characterId) {
+            batch.draft = null
+            batch.dirty = false
+            batch.retired.clear()
+            batch.removeArchives.clear()
+        }
         val store = prefs ?: return
         val edit = store.edit()
         CharacterInnerHistoryArchive.clear(characterId, snapshot(characterId), edit)
@@ -410,6 +463,22 @@ object CharacterInnerLifeStore {
     }
 
     private fun saveWithRetired(id: String, state: JSONObject,
+        removeArchive: ((String, JSONObject) -> Boolean)?,
+        retiredHistory: Map<String, List<JSONObject>>) {
+        val batch = activeBatch.get()
+        if (batch != null && batch.characterId == id && batch.baseRevision == revisionFor(id)) {
+            batch.draft = state
+            batch.dirty = true
+            removeArchive?.let { batch.removeArchives += it }
+            retiredHistory.forEach { (field, rows) ->
+                if (rows.isNotEmpty()) batch.retired.getOrPut(field) { mutableListOf() }.addAll(rows)
+            }
+            return
+        }
+        saveWithRetiredDirect(id, state, removeArchive, retiredHistory)
+    }
+
+    private fun saveWithRetiredDirect(id: String, state: JSONObject,
         removeArchive: ((String, JSONObject) -> Boolean)?,
         retiredHistory: Map<String, List<JSONObject>>) {
         val store = prefs ?: error("内在生活状态尚未初始化")
