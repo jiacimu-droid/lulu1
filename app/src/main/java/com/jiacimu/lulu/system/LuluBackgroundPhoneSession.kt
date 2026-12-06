@@ -1792,6 +1792,24 @@ internal object LuluBackgroundPhoneSession {
                     val human = humanOnlyPage(id, activeApp)
                     if (human != null) return humanOnlyReceipt(id, activeApp, human)
                 }
+                // Batch prerequisites are checked against the actual current
+                // window under the session mutex, not just the previous receipt.
+                if (args.has("batchRequireText")) {
+                    val required = args.optString("batchRequireText")
+                    if (action !in setOf("navigate", "search", "observe") ||
+                        required.isBlank() || required.length > 160 ||
+                        requestedPackage != activeApp || top.optString("kind") != "target" ||
+                        !before.connected || before.packageName != activeApp ||
+                        !before.visibleText.contains(required)) {
+                        lastObservedUi = null
+                        return JSONObject().put("success", false).put("accepted", false)
+                            .put("status", "unverified").put("errorCode", "batch_precondition_changed")
+                            .put("mode", "independent_virtual_display").put("displayId", id)
+                            .put("packageName", activeApp).put("taskCompleted", false)
+                            .put("sessionPreserved", true)
+                            .put("verification", "批量步骤的当前页面前置文字不符；未执行动作，请重新观察。").toString()
+                    }
+                }
             }
             // Forward only the new link produced by the chosen Copy Link control.
             val genericShare = args.optBoolean("sendLinkToChat")

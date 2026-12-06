@@ -199,7 +199,7 @@ internal object LuluBackgroundPhoneContinuation {
             receipt.optString("status") !in setOf("failed", "denied", "waiting_user", "unverified") &&
             when (args.optString("action")) {
                 "navigate" -> receipt.optBoolean("navigationCompleted")
-                "search" -> receipt.optBoolean("searchSubmitted") && receipt.optBoolean("inputTextReadbackVerified")
+                "search" -> receipt.optBoolean("searchSubmitted") && receipt.optBoolean("searchInputVerifiedBeforeSubmit")
                 "observe" -> receipt.optString("visibleText").contains(args.optString("expectedText"))
                 else -> false
             }
@@ -588,7 +588,11 @@ internal object LuluBackgroundPhoneContinuation {
             val decision: JSONObject
             if (queuedStep != null) {
                 decision = JSONObject().put("decision", "continue")
-                    .put("args", JSONObject(queuedStep.toString()).apply { remove("requireText") })
+                    .put("args", JSONObject(queuedStep.toString()).apply {
+                        put("batchRequireText", optString("requireText"))
+                        remove("requireText")
+                        put("packageName", batchPackage)
+                    })
                     .put("reason", batchReason)
             } else {
             val response = (OnlineChatBatchStore.untilNextUserBubble(characterId, ownerSignalAtStart) {
@@ -951,7 +955,8 @@ internal object LuluBackgroundPhoneContinuation {
             uiReferenceSummary(receipt).takeIf(String::isNotBlank)?.let { history.appendLine(it) }
             if (result?.optString("errorCode") == LuluVirtualTextInputPolicy.WECHAT_IME_DISPLAY_FAILED)
                 return Outcome(history.toString().takeLast(5_000), image, false, count)
-            if (needsSnapshotReinspection(action, result)) {
+            if (needsSnapshotReinspection(action, result) ||
+                (queuedStep != null && result?.optString("errorCode") == "batch_precondition_changed")) {
                 history.appendLine("此动作失败或当前快照不可用；先只读恢复画面，不能把未知派发当作未执行。")
                 // Correct an invalid *transport parameter* by OBSERVING,
                 // not by guessing the missing token or replaying a tap.
