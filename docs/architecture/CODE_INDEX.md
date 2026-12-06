@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`df1bb8997ae68cf53d65c676fa61842d2e778779`
+- 基准提交：`c6700cc37c467f7add2a0c9a7c28fd1db040b764`
 - 分支：`main`
 - 已索引文件：1556
-- 已索引代码/文本行：349343
-- 已发现符号：5302
+- 已索引代码/文本行：349384
+- 已发现符号：5303
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -207,7 +207,7 @@
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreen.kt` | 544 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt` | 715 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/PersonalLedgerModel.kt` | 48 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 435 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 475 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneBargeInPolicy.kt` | 63 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneCallTranscriptFilter.kt` | 57 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneInspectionScreen.kt` | 943 | 2 |
@@ -426,7 +426,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterTurnStateCommit.kt` | 127 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterUnfinishedActionContext.kt` | 172 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterVoicePreferenceStore.kt` | 141 | 17 |
-| `app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt` | 130 | 10 |
+| `app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt` | 131 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/data/ChatLexiconAutomation.kt` | 664 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/ChatMemoryAutomation.kt` | 139 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/ChatRowStorage.kt` | 195 | 7 |

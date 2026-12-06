@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T16:16:26.084990+00:00",
-  "commit": "df1bb8997ae68cf53d65c676fa61842d2e778779",
+  "generatedAt": "2026-12-06T12:50:24.570297+00:00",
+  "commit": "c6700cc37c467f7add2a0c9a7c28fd1db040b764",
   "branch": "main",
-  "sourceFingerprint": "91b757d978d4841f5cc25167eb455a5a0959abfe093055cd0135416f5c3092af",
+  "sourceFingerprint": "f3a5168fffc9b4158acbf83eb9566e456af2fd9b3225d0d1ee0f3a1c30d13cd9",
   "summary": {
     "files": 1556,
-    "lines": 349343,
-    "symbols": 5302
+    "lines": 349384,
+    "symbols": 5303
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -1897,11 +1897,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 58
+        "line": 59
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 91
+        "line": 99
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
@@ -2362,6 +2362,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
         "line": 342
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
+        "line": 370
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WorldHomeEditor.kt",
@@ -4461,7 +4465,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 44
+        "line": 45
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseChapterSummaryV5.kt",
@@ -5907,7 +5911,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 77
+        "line": 78
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
@@ -7129,7 +7133,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 103
+        "line": 104
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicMapCamera.kt",
@@ -9741,7 +9745,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 115
+        "line": 116
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
@@ -11501,43 +11505,43 @@
     "ChatGenerationActivity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 18
+        "line": 19
       }
     ],
     "Activity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 19
+        "line": 20
       }
     ],
     "markPhase": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 45
+        "line": 46
       }
     ],
     "isRunning": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 90
+        "line": 91
       }
     ],
     "isWorking": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 95
+        "line": 96
       }
     ],
     "markModelCompleted": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 97
+        "line": 98
       }
     ],
     "clearConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 112
+        "line": 113
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatUnreadStore.kt",
@@ -33067,20 +33071,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-      "lines": 435,
-      "sha256": "e8ae9992e76d42a9e936946013d09464471e7ff6b21748cbf772692319647a3f",
+      "lines": 475,
+      "sha256": "9f9fff0f584a8fdf30133def33fce15038c34295710eaa90b76aa90ef267131f",
       "symbols": [
         {
           "name": "load",
-          "line": 44
+          "line": 45
         },
         {
           "name": "save",
-          "line": 58
+          "line": 59
         },
         {
           "name": "save",
-          "line": 91
+          "line": 99
+        },
+        {
+          "name": "commit",
+          "line": 370
         }
       ]
     },
@@ -38396,48 +38404,48 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-      "lines": 130,
-      "sha256": "4923a32f7d4ed8ecf5abb6f56345d9cce87a6c7276e65f6ac2aaabbd43668a14",
+      "lines": 131,
+      "sha256": "ec31fe53ac10f975be8999343deb15099cf34d8c8649a3b86dba2e0262f7df65",
       "symbols": [
         {
           "name": "ChatGenerationActivity",
-          "line": 18
-        },
-        {
-          "name": "Activity",
           "line": 19
         },
         {
+          "name": "Activity",
+          "line": 20
+        },
+        {
           "name": "markPhase",
-          "line": 45
+          "line": 46
         },
         {
           "name": "begin",
-          "line": 77
+          "line": 78
         },
         {
           "name": "isRunning",
-          "line": 90
+          "line": 91
         },
         {
           "name": "isWorking",
-          "line": 95
+          "line": 96
         },
         {
           "name": "markModelCompleted",
-          "line": 97
+          "line": 98
         },
         {
           "name": "end",
-          "line": 103
+          "line": 104
         },
         {
           "name": "clearConversation",
-          "line": 112
+          "line": 113
         },
         {
           "name": "clearCharacter",
-          "line": 115
+          "line": 116
         }
       ]
     },
