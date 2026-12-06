@@ -101,17 +101,32 @@ internal class LedgerStore(context: Context) {
                 it.optLong("cents") == receipt.cents &&
                 kotlin.math.abs(at - it.optLong("at")) <= 90_000L
         }
+        val isBank = source.startsWith("bank_")
+        val walletMatch = if (match == null) records.asReversed().firstOrNull { row ->
+            val oldBank = row.optString("source").startsWith("bank_")
+            isBank != oldBank && !row.optBoolean("walletPaired") &&
+                row.optString("kind") == receipt.kind.name && row.optLong("cents") == receipt.cents &&
+                kotlin.math.abs(at - row.optLong("at")) <= 90_000L &&
+                (if (isBank) receipt.walletHint.isNotBlank() && receipt.walletHint == row.optString("app")
+                 else row.optString("walletHint").isNotBlank() && row.optString("walletHint") == receipt.app)
+        } else null
         match?.put("paired", true)
+        walletMatch?.put("walletPaired", true)
+        val entryId = match?.optString("entryId")?.takeIf { it.isNotBlank() }
+            ?: walletMatch?.optString("entryId")?.takeIf { it.isNotBlank() } ?: ("auto-" + UUID.randomUUID())
+        if (walletMatch != null) records.filter { it.optString("entryId") == entryId }.forEach { it.put("walletPaired", true) }
         records.add(JSONObject().put("key", key).put("source", source).put("app", receipt.app)
-            .put("kind", receipt.kind.name).put("cents", receipt.cents).put("at", at).put("paired", match != null))
+            .put("kind", receipt.kind.name).put("cents", receipt.cents).put("at", at).put("paired", match != null)
+            .put("entryId", entryId).put("walletHint", receipt.walletHint)
+            .put("walletPaired", walletMatch != null || match?.optBoolean("walletPaired") == true))
         val bounded = JSONArray()
         records.takeLast(256).forEach { bounded.put(it) }
-        val entry = LedgerEntry("auto-" + UUID.randomUUID(), java.time.Instant.ofEpochMilli(at)
+        val entry = LedgerEntry(entryId, java.time.Instant.ofEpochMilli(at)
             .atZone(java.time.ZoneId.systemDefault()).toLocalDate(), receipt.kind, receipt.cents, receipt.category, "总余额",
             note = "自动记账 · " + receipt.app + (if (receipt.merchant.isBlank()) "" else " · " + receipt.merchant) +
                 " · " + java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault()).toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")))
-        write(if (match == null) data.upsert(entry) else data, bounded)
-        match == null
+        write(if (match == null && walletMatch == null) data.upsert(entry) else data, bounded)
+        match == null && walletMatch == null
     }
     companion object {
         private val lock = Any()
@@ -171,7 +186,7 @@ internal fun PersonalLedgerScreen(onBack: () -> Unit) {
                 Text("自动识别支付与收款", Modifier.weight(1f))
                 Switch(checked = autoEnabled, onCheckedChange = { store.setAutoEnabled(it); autoEnabled = it })
             }
-            Text("本机识别微信和支付宝的消费、收款、收发红包、双向转账及已到账退款/退回。成功入账后提示；未实际支付或到账、自有账户互转和方向不明的凭证不计入。不需要 AI。退款作为资金退回收入单独分类。")
+            Text("本机识别微信、支付宝的消费、收款、红包、转账及退款，以及已适配银行的 App 和短信通知。成功入账后提示；未实际支付或到账、自有账户互转和方向不明的凭证不计入。不需要 AI。退款作为资金退回收入单独分类。")
             Text("无障碍：" + if (accessibility.connected) "已连接" else "未连接")
             TextButton(onClick = { runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) } }) { Text("无障碍授权") }
             Text("通知读取：" + if (notificationConnected) "已连接" else "未连接")
@@ -231,7 +246,7 @@ internal fun PersonalLedgerScreen(onBack: () -> Unit) {
             if (tab == 0) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("自动记账", fontWeight = FontWeight.Medium)
-                    Text(if (!autoEnabled) "未开启" else if (accessibility.connected || notificationConnected) "已开启 · 支付宝 / 微信" else "已开启 · 等待系统授权",
+                    Text(if (!autoEnabled) "未开启" else if (accessibility.connected || notificationConnected) "已开启 · 微信 / 支付宝 / 银行通知" else "已开启 · 等待系统授权",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 TextButton(onClick = { autoSettings = true }) { Text("设置") }
