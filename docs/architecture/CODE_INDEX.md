@@ -17,7 +17,7 @@
 | `app/src/main/assets/wander/wandering.css` | 209 | 0 |
 | `app/src/main/cpp/cubism_native_probe.cpp` | 33 | 0 |
 | `app/src/main/cpp/whisper_jni.cpp` | 94 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/AutoLedger.kt` | 281 | 5 |
+| `app/src/main/java/com/jiacimu/lulu/AutoLedger.kt` | 343 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/AutomaticVoiceForeground.kt` | 67 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/AvatarController.kt` | 37 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/CallAudioInput.kt` | 259 | 3 |
@@ -211,7 +211,7 @@
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreen.kt` | 544 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt` | 715 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/PersonalLedgerModel.kt` | 48 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 556 | 7 |
+| `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 571 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneBargeInPolicy.kt` | 63 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneCallTranscriptFilter.kt` | 57 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneInspectionScreen.kt` | 943 | 2 |
@@ -857,7 +857,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/LuluMikaInterfaceUpdate.kt` | 89 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluMikaScreenDiagnosis.kt` | 119 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluMikaTextAccuracy.kt` | 85 | 6 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluNotificationListenerService.kt` | 62 | 2 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluNotificationListenerService.kt` | 64 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluPhoneInteractionPolicy.kt` | 43 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluPhoneRepeatGuard.kt` | 69 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluPhoneTaskDeferral.kt` | 24 | 1 |
@@ -948,7 +948,7 @@
 | `app/src/main/res/xml/lulu_system_widget_info_square.xml` | 17 | 0 |
 | `app/src/main/res/xml/lulu_system_widget_info_tall.xml` | 17 | 0 |
 | `app/src/main/res/xml/lulu_system_widget_info_wide.xml` | 17 | 0 |
-| `app/src/test/java/com/jiacimu/lulu/AutoLedgerParserTest.kt` | 85 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/AutoLedgerParserTest.kt` | 101 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/AvatarPcmAvailabilityTest.kt` | 25 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/BundledCuteStickerCatalogTest.kt` | 33 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallAudioRecoveryPolicyTest.kt` | 16 | 1 |
