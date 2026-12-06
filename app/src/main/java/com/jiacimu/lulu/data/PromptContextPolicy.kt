@@ -37,9 +37,9 @@ internal object PromptContextPolicy {
             fastTier || deepMemorySignal == false -> 12_000
             else -> 18_000
         }
-        // Ordinary optional recall yields to the measured fixed input. Exact fact/commitment
-        // checks retain a small evidence reserve even if protected text exceeds the target.
-        val minimum = if (budget.precise) 4_000 else 0
+        // Preserve a modest retrieval reserve even if protected text exceeds the target.
+        // Exact fact/commitment checks get more space for original evidence.
+        val minimum = if (budget.precise) 6_000 else 4_000
         val remaining = (ACTOR_INPUT_TARGET_CHARACTERS - fixedCharacters.coerceAtLeast(0L))
             .coerceIn(minimum.toLong(), preferred.toLong()).toInt()
         return budget.copy(workingSetCharacters = minOf(budget.workingSetCharacters, remaining))
