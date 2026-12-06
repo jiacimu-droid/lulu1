@@ -61,6 +61,7 @@ class UserDevicePerceptionTest {
             "近30分钟没有可用的应用交互/切换事件记录",
             "未授权", "无可核实的露露机触摸", "未连接健康 App", "手机传感器＝本轮没有可用样本")
         assertTrue(screenOff.contains("主屏=熄屏；设备交互=不可交互；系统锁屏=锁屏中"))
+        assertTrue(screenOff.contains("把应用拦回桌面或调低复查频率，只反映限制和复查状态"))
         assertTrue(screenOff.contains("用户是否睡着留作未知"))
         assertFalse(screenOff.contains("用户已入睡"))
     }
