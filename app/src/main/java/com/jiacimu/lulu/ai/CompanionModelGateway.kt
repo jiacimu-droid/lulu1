@@ -744,8 +744,14 @@ class CompanionModelGateway(
             val compactBackgroundBridge = RelayRequestPressurePolicy.compactBackgroundBridge(
                 source, localAcp, contextMode == CompanionContextMode.Full,
             )
-            val bridgeRequestKind = if (localAcp && source == "后台主动感知") {
+            val bridgeRequestKind = if (localAcp) {
                 if (dialogueRequest) "chat" else "decision"
+            } else null
+            val bridgeConversationId = if (localAcp) {
+                val safeRole = characterId.ifBlank { "default" }
+                    .replace(Regex("[^A-Za-z0-9_.:-]"), "_").take(96)
+                val channelTag = if (dialogueRequest) "chat" else "bg"
+                "${safeRole}_${channelTag}"
             } else null
             // A scene is NOT a different person: all Full actor calls retain
             // one identity, relationship, live inner life, core responsibilities
@@ -1351,7 +1357,7 @@ class CompanionModelGateway(
                         RelayRequestPressurePolicy.compactPhoneForLocalAcp(systemOnlySections, otherBytes) {
                             "本次任务：${localAcpPhoneInstruction()}$momentProtocol"
                         }
-                    else if (compactBackgroundBridge)
+                    else if (compactBackgroundBridge || (localAcp && contextMode == CompanionContextMode.Full))
                         RelayRequestPressurePolicy.compactForLocalAcp(
                             systemOnlySections, otherBytes, RelayRequestPressurePolicy.LOCAL_ACP_LIVE_TEXT_TARGET_BYTES,
                             preserveActiveLife = true,
@@ -1370,7 +1376,9 @@ class CompanionModelGateway(
             val reducedBytes by lazy(LazyThreadSafetyMode.NONE) {
                 (reducedTextBytes.toLong() + imageBytes).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
             }
-            val precompacted = RelayRequestPressurePolicy.shouldCompactBeforeSend(source, originalTextBytes, compactBackgroundBridge) &&
+            val bridgeSessionReuse = localAcp && dialogueRequest && !receiptContinuation && !repairOrRendering
+            val precompacted = (RelayRequestPressurePolicy.shouldCompactBeforeSend(source, originalTextBytes, compactBackgroundBridge) ||
+                RelayRequestPressurePolicy.shouldCompactLocalAcpRequest(source, originalTextBytes, localAcp, contextMode == CompanionContextMode.Full)) &&
                 reducedTextBytes < originalTextBytes
             var sentReduced = precompacted
             failedRequestShape += ";preflightBytes=$originalBytes;precompact=$precompacted;localAcp=$localAcp;localAcpGuard=$compactBackgroundBridge"
@@ -1427,6 +1435,8 @@ class CompanionModelGateway(
                         imageDataUrls = imagesForThisTurn,
                         conversationHistory = if (sentReduced) reducedHistory else wireHistory,
                         bridgeRequestKind = bridgeRequestKind,
+                        bridgeConversationId = bridgeConversationId,
+                        bridgeSessionReuse = bridgeSessionReuse,
                         onRequestBodyBytes = { sentRequestBodyBytes = it; failedRequestBytes = it },
                         onRequestTiming = { timing -> networkStages.addAll(timing.stages()) },
                         onFirstVisible = { millis -> networkStages.add("响应头到首段模型正文" to millis) },
@@ -1440,14 +1450,46 @@ class CompanionModelGateway(
                     )
                 } catch (error: ModelHttpException) {
                     if (error.status == 413) {
-                        // The upstream refused the HTTP body before generation. The
-                        // actual JSON byte count is available even on failure;
-                        // it must not be confused with an estimated token count.
-                        val measured = sentRequestBodyBytes.takeIf { it > 0L }
-                            ?.let { "；本次实际发送约${it / 1024}KB" }.orEmpty()
-                        throw ModelHttpException(413, error.message.orEmpty() +
-                            measured + "；含${imagesForThisTurn.size}张输入图片", error.providerCode)
-                    }
+                        if (!sentReduced &&
+                            RelayRequestPressurePolicy.canRecoverLocalPromptLimit(localAcp, error.providerCode) &&
+                            RelayRequestPressurePolicy.savesEnough(originalBytes, reducedBytes)) {
+                            failedRequestShape += ";retry413ProjectedBytes=$reducedBytes;retry413TextUtf8Bytes=$reducedTextBytes"
+                            sentReduced = true
+                            LuluRepositories.performance.recordModelHandoff("本地ACP精简重试", connection.model)
+                            openAiCompatible(
+                                connection = connection,
+                                system = reducedSystem,
+                                user = userPrompt,
+                                maxTokens = outputLimit,
+                                streamResponse = streamResponse,
+                                readTimeoutMillis = readTimeoutMillis,
+                                onStreamText = onStreamText,
+                                imageDataUrls = imagesForThisTurn,
+                                conversationHistory = reducedHistory,
+                                bridgeRequestKind = bridgeRequestKind,
+                                bridgeConversationId = bridgeConversationId,
+                                bridgeSessionReuse = false,
+                                onRequestBodyBytes = { sentRequestBodyBytes = it; failedRequestBytes = it },
+                                onRequestTiming = { timing -> networkStages.addAll(timing.stages()) },
+                                onFirstVisible = { millis -> networkStages.add("响应头到首段模型正文" to millis) },
+                                onAdditionalHttpAttempt = {
+                                    if (requestStillAllowed?.invoke() == false)
+                                        throw kotlinx.coroutines.CancellationException("观察授权已结束")
+                                    check(ResidentDailyPolicy.recordModelAttemptIfEnabled(connectionStore.appContext, characterId)) {
+                                        "居民活动已暂停或无法记录请求；本次没有发送回退请求"
+                                    }
+                                },
+                            )
+                        } else {
+                            // The upstream refused the HTTP body before generation. The
+                            // actual JSON byte count is available even on failure;
+                            // it must not be confused with an estimated token count.
+                            val measured = sentRequestBodyBytes.takeIf { it > 0L }
+                                ?.let { "；本次实际发送约${it / 1024}KB" }.orEmpty()
+                            throw ModelHttpException(413, error.message.orEmpty() +
+                                measured + "；含${imagesForThisTurn.size}张输入图片", error.providerCode)
+                        }
+                    } else {
                     if (sentReduced || !RelayRequestPressurePolicy.canRecover(source) ||
                         !RelayRequestPressurePolicy.isMemoryGuard(error.status, error.message.orEmpty()))
                         throw error
@@ -1481,6 +1523,8 @@ class CompanionModelGateway(
                         imageDataUrls = imagesForThisTurn, // never quietly pretend to have seen omitted photos
                         conversationHistory = reducedHistory,
                         bridgeRequestKind = bridgeRequestKind,
+                        bridgeConversationId = bridgeConversationId,
+                        bridgeSessionReuse = false,
                         onRequestBodyBytes = { sentRequestBodyBytes = it; failedRequestBytes = it },
                         onRequestTiming = { timing -> networkStages.addAll(timing.stages()) },
                         onFirstVisible = { millis -> networkStages.add("响应头到首段模型正文" to millis) },
@@ -1492,6 +1536,7 @@ class CompanionModelGateway(
                             }
                         },
                     )
+                    }
                 }
             }
             val modelMillis = elapsedMillis(modelStartedAt)
@@ -1687,6 +1732,8 @@ class CompanionModelGateway(
         imageDataUrls: List<String> = emptyList(),
         conversationHistory: List<ModelConversationMessage> = emptyList(),
         bridgeRequestKind: String? = null,
+        bridgeConversationId: String? = null,
+        bridgeSessionReuse: Boolean = false,
         onRequestBodyBytes: ((Long) -> Unit)? = null,
         onRequestTiming: ((ModelPostTransport.Timing) -> Unit)? = null,
         onFirstVisible: ((Long) -> Unit)? = null,
@@ -1759,6 +1806,8 @@ class CompanionModelGateway(
                 if (localAcpTransport) {
                     put("X-Lulu-Cancel-On-Disconnect", "1")
                     bridgeRequestKind?.let { put("X-Lulu-Request-Kind", it) }
+                    bridgeConversationId?.let { put("X-Lulu-Conversation-Id", it) }
+                    if (bridgeSessionReuse) put("X-Lulu-Session-Reuse", "1")
                 }
             }
             val jsonBody = if (streamResponse) {

@@ -2,7 +2,6 @@ package com.jiacimu.lulu.ai
 
 import com.jiacimu.lulu.data.CharacterLifeSelfReview
 import com.jiacimu.lulu.data.MemoryWorkingSet
-import com.jiacimu.lulu.data.UserDevicePerception
 
 /** Projects optional context for measured local ACP limits or confirmed relay
  * request pressure. The actor and persisted records retain their authority. */
@@ -29,6 +28,16 @@ internal object RelayRequestPressurePolicy {
         source == BACKGROUND && localAcp && fullActor
 
     fun isLocalPromptLimit(providerCode: String): Boolean = providerCode == "local_acp_prompt_too_large"
+
+    fun canRecoverLocalPromptLimit(localAcp: Boolean, providerCode: String): Boolean =
+        localAcp && isLocalPromptLimit(providerCode)
+
+    /** Covers live local ACP chat turns as well as background perception so single-turn
+     * replies stay fast and avoid 413 rejections without touching persona, core memories,
+     * responsibilities, tools, or current user input. */
+    fun shouldCompactLocalAcpRequest(source: String, payloadBytes: Int, localAcp: Boolean,
+                                     fullActor: Boolean): Boolean =
+        localAcp && fullActor && source != "电话回复" && payloadBytes > LOCAL_ACP_LIVE_TEXT_TARGET_BYTES
 
     fun compactLiveReply(baseUrl: String, model: String, hasActualPrivateTurn: Boolean,
                          receiptContinuation: Boolean): Boolean =
@@ -133,7 +142,6 @@ internal object RelayRequestPressurePolicy {
     private val priorityBackgroundTitles = setOf(
         CharacterLifeSelfReview.HEADING,
         "【用户现实设备与用户状态感知层】",
-        UserDevicePerception.PHONE_EVIDENCE_HEADING,
         "【你自己的数字手机 · 不是用户的Android设备】",
         "【在线窗口到期｜现场状态】",
         "【休眠前尚无后续安排的本人责任｜权威任务ID】",

@@ -389,7 +389,7 @@ internal object LuluStrictMode {
             .put("deadlineChanged", previous?.optLong("endsAt") != endsAt)
             .put("summary", if (requestedFrequency == false && fastReview)
                 "新干预先进入高频感知，首分钟后可根据实际反馈降频；安全租约到期不代表目标完成"
-                else "目标监督已启动或调整；安全租约到期不代表目标已完成").toString()
+                else "目标监督已启动或调整；锁机只是手段，不等同于主人已入睡或任务完成，后续请结合屏幕亮灭与交互状态持续核实").toString()
     }
 
     fun status(context: Context, role: String, includeRecent: Boolean = true): String {
@@ -483,11 +483,11 @@ internal object LuluStrictMode {
             val pkg = if (interactive == true && locked == false)
                 LuluAccessibilityService.ownerForegroundPackage().orEmpty() else ""
             when {
-                interactive == false -> "屏幕未唤醒；不能证明已经睡着"
-                locked == true -> "设备锁屏；不能证明已经睡着"
-                pkg.isBlank() -> "当前主屏应用未核实"
-                LuluScreenAwareness.isExcluded(app, pkg) -> "当前是受保护窗口，不读取应用内容"
-                else -> "当前主屏应用=$pkg"
+                interactive == false -> "主人手机当前息屏/未唤醒（不能证明已经睡着）"
+                locked == true -> "主人手机处于锁屏界面（不能证明已经睡着）"
+                pkg.isBlank() -> "主人手机当前亮屏且已解锁（前台应用未核实）"
+                LuluScreenAwareness.isExcluded(app, pkg) -> "主人手机当前亮屏且已解锁（受保护窗口，不读取内容）"
+                else -> "主人手机当前亮屏且已解锁，前台应用=$pkg"
             }
         }.getOrDefault("本次主屏状态采样失败；实际情况未知")
         reviewDiagnostic = id to "高频感知正在排队或执行"
@@ -503,7 +503,7 @@ internal object LuluStrictMode {
                     source = "strict-mode", evidenceKind = EventEvidenceKind.Observation,
                     triggerExtraction = false)
                 val evaluated = ProactivePerceptionRuntime.runDueCycle(app,
-                    "强制监督一分钟复议：根据本人目标、当前真实屏幕状态与拦截回执，自行决定提醒、继续、调整或结束；未收到回复或锁屏不能证明目标完成",
+                    "强制监督一分钟复议：锁机不代表万事大吉。请结合当前屏幕亮灭（亮屏=主人手机客观亮着，非你触发）、前台应用与拦截回执判断是否真去睡了或专注了；若仍在亮屏操作或拿不准，直接提醒、调整锁机或调用已授权工具核实",
                     targetCharacterId = role, force = true, strictReviewSessionId = id)
                 if (reviewAllowed(app, id, role)) {
                     reviewDiagnostic = id to if (evaluated > 0)

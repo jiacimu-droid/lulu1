@@ -68,7 +68,7 @@ internal fun CharacterMomentHistoryCard(characterId: String, row: CharacterState
         if (moment.voice.isBlank() && ideas.isNotEmpty()) MomentFactLine("想法", ideas.joinToString("  ·  "))
         // A standalone action receipt may lack any saved private speech.
         // Show only the factual action label here. Full reasons, proof and
-        // outcomes remain in the expandable evidence details.
+        // outcomes remain behind the existing "关联事件" audit link.
         if (moment.voice.isBlank() && ideas.isEmpty() && row.decisions.isNotEmpty()) {
             row.decisions.map { it.action }.distinct().filterNot { it == heading }.forEach { action ->
                 MomentFactLine("行动", action)
@@ -76,7 +76,7 @@ internal fun CharacterMomentHistoryCard(characterId: String, row: CharacterState
         }
         Row {
             if (row.evidenceIds.isNotEmpty()) TextButton(onClick = { expanded = !expanded }) {
-                Text(if (expanded) "收起依据" else "查看当时的依据")
+                Text(if (expanded) "收起关联事件" else "关联事件")
             }
             Spacer(Modifier.weight(1f))
             TextButton(onClick = { deleting = true }) { Text("删除", color = LuluColors.Muted) }
