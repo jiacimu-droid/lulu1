@@ -217,7 +217,17 @@ class WanderRolePort(context: Context) {
                 if (!foreground || voiceEpoch != epoch) fail("你已离开这段对话。")
                 else if (!localResident && role !in MigratedDomainStores.characters.settings.value) fail("这位角色已被移除。")
                 else if (words.isBlank()) fail("角色这轮没有说话。")
-                else answer(JSONObject().put("speech", words).put("actionId", action))
+                else {
+                    val result = JSONObject().put("speech", words).put("actionId", action)
+                    // Offer only this accepted companion line; listening is a
+                    // separate foreground user action, not a new model turn.
+                    if (speaker == "companion" && data.optBoolean("voiceForeground")) {
+                        val line = VoiceLine(role, data.optString("session"), UUID.randomUUID().toString(), words)
+                        voiceLine = line
+                        result.put("voiceReceipt", line.token)
+                    }
+                    answer(result)
+                }
             } catch (_: kotlinx.coroutines.TimeoutCancellationException) { fail("游戏模型回应超时。") }
             catch (e: CancellationException) {
                 if (!closed) fail("游戏已退到后台，本轮对话已取消。")
