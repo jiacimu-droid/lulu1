@@ -38,12 +38,12 @@ MODEL = "agy-default"
 ROOT = Path.home() / ".lulu" / "cli-bridge"
 MAX_BODY = 24 * 1024 * 1024
 MAX_IMAGE = 8 * 1024 * 1024
-TIMEOUT = 150
-QUEUE_TIMEOUT = 45
+TIMEOUT = 300
+QUEUE_TIMEOUT = 90
 MAX_PENDING = 4
-MAX_SESSIONS_PER_PROCESS = 8
-MAX_IDLE_SECONDS = 300
-MAX_REUSED_TURNS = 8
+MAX_SESSIONS_PER_PROCESS = 24
+MAX_IDLE_SECONDS = 600
+MAX_REUSED_TURNS = 16
 DISCONNECT_POLL_SECONDS = 0.25
 DEFAULT_PROMPT_CHUNK_BYTES = 64 * 1024
 # Leave room for agy's rendering around the observed ~192,000-byte user turn.
@@ -441,15 +441,21 @@ def _message_text(message):
     return ""
 
 
-def stable_system_prefix_digest(messages):
-    """Hash the stable persona/rules/core prefix of the system prompt before dynamic tail markers."""
+def stable_system_prefix_digest(messages, explicit_hash=None):
+    """Hash the stable persona/rules/core prefix of the system prompt before dynamic sections."""
+    if explicit_hash and re.fullmatch(r"[0-9a-fA-F]{16,128}", explicit_hash):
+        return explicit_hash.lower()
     if not messages or messages[0].get("role") != "system":
         return None
     sys_text = _message_text(messages[0])
     if not sys_text:
         return None
     cut = len(sys_text)
-    for marker in ("【本轮表达证据】", "【权威现实时钟】", "本次任务：", "【本轮背景材料"):
+    for marker in (
+        "【未完成责任", "【当前状态", "【近期原始时间线", "【跨场景连续性锚点",
+        "【成长与持续动机", "【数字世界权威状态", "【本轮表达证据】",
+        "【权威现实时钟】", "本次任务：", "【本轮背景材料",
+    ):
         idx = sys_text.find(marker)
         if 0 < idx < cut:
             cut = idx
@@ -470,44 +476,58 @@ def _extract_section(text, heading, max_chars=2400):
 
 
 def _extract_live_deltas(messages):
-    """Extract fresh wall-clock time and live device perception for a reused chat session."""
+    """Extract fresh wall-clock time, state/duties, and live device perception for a reused chat session."""
     notes = []
     if messages and messages[0].get("role") == "system":
-        clock = _extract_section(_message_text(messages[0]), "【权威现实时钟】", 400)
-        if clock:
-            notes.append(clock)
-    # Check non-final messages for the latest device perception & actual phone evidence blocks.
+        sys_txt = _message_text(messages[0])
+        for heading, limit in (
+            ("【权威现实时钟】", 400),
+            ("【未完成责任", 1600),
+            ("【当前状态", 900),
+        ):
+            sec = _extract_section(sys_txt, heading, limit)
+            if sec:
+                notes.append(sec)
+    # Check non-final messages for the latest device perception, actual phone evidence & live receipts.
     for msg in reversed(messages[1:-1]):
         txt = _message_text(msg)
-        if "【本轮用户手机实测】" in txt or "【用户现实设备与用户状态感知层】" in txt:
-            dev = _extract_section(txt, "【用户现实设备与用户状态感知层】", 800)
-            if dev:
-                notes.append(dev)
-            phone = _extract_section(txt, "【本轮用户手机实测】", 2200)
-            if phone:
-                notes.append(phone)
-            continuous = _extract_section(txt, "【连续现实观察", 1000)
-            if continuous:
-                notes.append(continuous)
+        if any(tag in txt for tag in ("【本轮用户手机实测】", "【用户现实设备与用户状态感知层】", "【本次真实设备/世界交互回执】")):
+            for heading, limit in (
+                ("【用户现实设备与用户状态感知层】", 700),
+                ("【本轮用户手机实测】", 2200),
+                ("【连续现实观察", 900),
+                ("【本次真实设备/世界交互回执】", 1200),
+                ("【本轮真实画面】", 600),
+            ):
+                sec = _extract_section(txt, heading, limit)
+                if sec:
+                    notes.append(sec)
             break
     return "\n\n".join(notes).strip()
 
 
-def chat_continuation_blocks(messages, state):
+def chat_continuation_blocks(messages, state, explicit_prefix_hash=None):
     """Reuse a live ACP chat session when persona/rules prefix is unchanged and a new user turn arrived."""
     if not state or not messages or messages[-1].get("role") != "user":
         return None
     prev_prefix = state.get("stable_prefix")
-    curr_prefix = stable_system_prefix_digest(messages)
+    curr_prefix = stable_system_prefix_digest(messages, explicit_prefix_hash)
     if not prev_prefix or curr_prefix != prev_prefix:
         return None
-    if len(messages) < state.get("msg_count", 0):
+    prev_count = state.get("msg_count", 0)
+    if len(messages) < prev_count:
         return None
     delta_notes = _extract_live_deltas(messages)
     delta_msgs = []
     if delta_notes:
         delta_msgs.append({"role": "system", "content": "【本轮最新时间与现实状态更新（延续同一对话，原人设/记忆/规则不变）】\n" + delta_notes})
-    delta_msgs.append(messages[-1])
+    # Forward all new trailing user messages since the previous turn (or at least the latest user turn).
+    new_tail = [m for m in messages[prev_count:] if m.get("role") == "user"]
+    if not new_tail:
+        new_tail = [messages[-1]]
+    elif new_tail[-1] is not messages[-1]:
+        new_tail.append(messages[-1])
+    delta_msgs.extend(new_tail)
     return blocks_for({"messages": delta_msgs})
 
 
@@ -916,7 +936,7 @@ class Server(ThreadingHTTPServer):
 
     def invoke(self, blocks, model=MODEL, effort=None, disconnected=None,
                conversation_id=None, messages=None, request_kind="unspecified", body_bytes=None,
-               allow_delta_reuse=False):
+               allow_delta_reuse=False, stable_prefix_hash=None):
         config = (model, str(effort).lower() if effort else None)
         key = (request_kind, conversation_id, config)
         curr_text = blocks[0]["text"] if blocks and blocks[0].get("type") == "text" else ""
@@ -930,7 +950,7 @@ class Server(ThreadingHTTPServer):
             if a and conversation_id and messages and state and state["turns"] < MAX_REUSED_TURNS:
                 delta = continuation_blocks(messages, state["expected"])
                 if delta is None and allow_delta_reuse and request_kind == "chat":
-                    delta = chat_continuation_blocks(messages, state)
+                    delta = chat_continuation_blocks(messages, state, explicit_prefix_hash=stable_prefix_hash)
             reused = delta is not None
             selected = delta if reused else blocks
             try:
@@ -965,7 +985,7 @@ class Server(ThreadingHTTPServer):
                         message_digest({"role": "assistant", "content": result[0]}),)
                     self.continuations[key] = {
                         "expected": expected, "session": a.session, "model": a.model,
-                        "stable_prefix": stable_system_prefix_digest(messages),
+                        "stable_prefix": stable_system_prefix_digest(messages, explicit_prefix_hash=stable_prefix_hash),
                         "msg_count": len(messages),
                         "turns": (state["turns"] if reused else 0) + 1 + int(preparation is not None),
                     }
@@ -1185,9 +1205,11 @@ class Handler(BaseHTTPRequestHandler):
                         raise ConnectionResetError("client disconnected before local ACP started")
                     started = time.monotonic()
                     allow_delta_reuse = self.headers.get("X-Lulu-Session-Reuse") == "1"
+                    stable_prefix_hash = (self.headers.get("X-Lulu-Stable-Prefix-Hash") or "").strip() or None
                     answer, reason, actual_model, usage, timing = self.server.invoke(
                         blocks, model, effort, disconnected, conversation_id, body["messages"],
                         request_kind=request_kind, body_bytes=n, allow_delta_reuse=allow_delta_reuse,
+                        stable_prefix_hash=stable_prefix_hash,
                     )
                 finally:
                     self.server.busy.release()
@@ -1373,13 +1395,13 @@ def self_test():
             raise AssertionError("invalid image accepted")
     stable_sys = "统一人物协议：" + "人设与规则内容。".repeat(30) if False else "统一人物协议：" + ("人设与规则内容。" * 30)
     chat_t1 = [
-        {"role": "system", "content": stable_sys + "\n【权威现实时钟】\n2026-12-07 02:30"},
+        {"role": "system", "content": stable_sys + "\n【近期原始时间线】\n第一轮记忆\n【权威现实时钟】\n2026-12-07 02:30"},
         {"role": "user", "content": "【用户现实设备与用户状态感知层】\n亮屏"},
         {"role": "user", "content": "还没睡呢"},
     ]
     chat_state = {"stable_prefix": stable_system_prefix_digest(chat_t1), "msg_count": len(chat_t1)}
     chat_t2 = [
-        {"role": "system", "content": stable_sys + "\n【权威现实时钟】\n2026-12-07 02:35"},
+        {"role": "system", "content": stable_sys + "\n【近期原始时间线】\n第二轮新增记忆\n【未完成责任】\n督睡监督中\n【权威现实时钟】\n2026-12-07 02:35"},
         {"role": "user", "content": "【用户现实设备与用户状态感知层】\n用户现实时间：2026-12-07T02:35:00+08:00\n【本轮用户手机实测】\n主屏=亮屏；设备交互=可交互；系统锁屏=未锁屏\n最近前台应用=露露机"},
         {"role": "user", "content": "还没睡呢"},
         {"role": "assistant", "content": "快去睡"},
@@ -1388,7 +1410,11 @@ def self_test():
     chat_delta = chat_continuation_blocks(chat_t2, chat_state)
     assert chat_delta is not None
     joined_delta = "".join(b["text"] for b in chat_delta if b["type"] == "text")
-    assert "02:35" in joined_delta and "主屏=亮屏；设备交互=可交互；系统锁屏=未锁屏" in joined_delta and "再聊一句嘛" in joined_delta and "统一人物协议" not in joined_delta
+    assert "02:35" in joined_delta and "主屏=亮屏；设备交互=可交互；系统锁屏=未锁屏" in joined_delta and "督睡监督中" in joined_delta and "再聊一句嘛" in joined_delta and "统一人物协议" not in joined_delta
+    explicit_hash = "a" * 64
+    explicit_state = {"stable_prefix": explicit_hash, "msg_count": len(chat_t1)}
+    assert chat_continuation_blocks(chat_t2, explicit_state, explicit_prefix_hash=explicit_hash) is not None
+    assert chat_continuation_blocks(chat_t2, explicit_state, explicit_prefix_hash="b" * 64) is None
     changed_persona = [{"role": "system", "content": "改了人设" * 60}, {"role": "user", "content": "hi"}]
     assert chat_continuation_blocks(changed_persona, chat_state) is None
     print("V" + VERSION + " SELF TEST: PASS (disconnect, UTF-8 blocks, quota classification, truncation, cache, chat-reuse, image)")

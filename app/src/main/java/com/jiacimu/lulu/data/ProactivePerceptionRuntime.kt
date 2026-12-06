@@ -129,7 +129,7 @@ internal fun onlineHandoffAfterActionRepair(
 /** Both private replies and background perception share one role lane.
  * Bound a stalled conversation request; do not let an idle bridge hold later bubbles. */
 internal fun perceptionReadTimeoutMillis(hasUserInput: Boolean): Int =
-    if (hasUserInput) 90_000 else 120_000
+    if (hasUserInput) 240_000 else 300_000
 
 /**
  * An accepted READ-ONLY request may finish its existing ToolRouter receipt

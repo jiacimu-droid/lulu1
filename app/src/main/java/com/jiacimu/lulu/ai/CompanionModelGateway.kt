@@ -30,6 +30,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import java.util.UUID
 
 private data class ActorMemoryPreparation(
@@ -1377,6 +1378,19 @@ class CompanionModelGateway(
                 (reducedTextBytes.toLong() + imageBytes).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
             }
             val bridgeSessionReuse = localAcp && dialogueRequest && !receiptContinuation && !repairOrRendering
+            val bridgeStablePrefixHash = if (localAcp) {
+                val stableSections = systemOnlySections.filter { (label, content) ->
+                    content.isNotBlank() && (
+                        label in setOf("统一人物协议", "用户资料", "角色人设", "核心记忆", "当前人物关系") ||
+                            label.contains("世界书")
+                    )
+                }.joinToString("\n\n") { it.second }
+                stableSections.takeIf { it.length >= 120 }?.let { stable ->
+                    MessageDigest.getInstance("SHA-256")
+                        .digest(stable.toByteArray(Charsets.UTF_8))
+                        .joinToString("") { "%02x".format(it) }
+                }
+            } else null
             val precompacted = (RelayRequestPressurePolicy.shouldCompactBeforeSend(source, originalTextBytes, compactBackgroundBridge) ||
                 RelayRequestPressurePolicy.shouldCompactLocalAcpRequest(source, originalTextBytes, localAcp, contextMode == CompanionContextMode.Full)) &&
                 reducedTextBytes < originalTextBytes
@@ -1437,6 +1451,7 @@ class CompanionModelGateway(
                         bridgeRequestKind = bridgeRequestKind,
                         bridgeConversationId = bridgeConversationId,
                         bridgeSessionReuse = bridgeSessionReuse,
+                        bridgeStablePrefixHash = bridgeStablePrefixHash,
                         onRequestBodyBytes = { sentRequestBodyBytes = it; failedRequestBytes = it },
                         onRequestTiming = { timing -> networkStages.addAll(timing.stages()) },
                         onFirstVisible = { millis -> networkStages.add("响应头到首段模型正文" to millis) },
@@ -1469,6 +1484,7 @@ class CompanionModelGateway(
                                 bridgeRequestKind = bridgeRequestKind,
                                 bridgeConversationId = bridgeConversationId,
                                 bridgeSessionReuse = false,
+                                bridgeStablePrefixHash = bridgeStablePrefixHash,
                                 onRequestBodyBytes = { sentRequestBodyBytes = it; failedRequestBytes = it },
                                 onRequestTiming = { timing -> networkStages.addAll(timing.stages()) },
                                 onFirstVisible = { millis -> networkStages.add("响应头到首段模型正文" to millis) },
@@ -1525,6 +1541,7 @@ class CompanionModelGateway(
                         bridgeRequestKind = bridgeRequestKind,
                         bridgeConversationId = bridgeConversationId,
                         bridgeSessionReuse = false,
+                        bridgeStablePrefixHash = bridgeStablePrefixHash,
                         onRequestBodyBytes = { sentRequestBodyBytes = it; failedRequestBytes = it },
                         onRequestTiming = { timing -> networkStages.addAll(timing.stages()) },
                         onFirstVisible = { millis -> networkStages.add("响应头到首段模型正文" to millis) },
@@ -1734,6 +1751,7 @@ class CompanionModelGateway(
         bridgeRequestKind: String? = null,
         bridgeConversationId: String? = null,
         bridgeSessionReuse: Boolean = false,
+        bridgeStablePrefixHash: String? = null,
         onRequestBodyBytes: ((Long) -> Unit)? = null,
         onRequestTiming: ((ModelPostTransport.Timing) -> Unit)? = null,
         onFirstVisible: ((Long) -> Unit)? = null,
@@ -1808,6 +1826,7 @@ class CompanionModelGateway(
                     bridgeRequestKind?.let { put("X-Lulu-Request-Kind", it) }
                     bridgeConversationId?.let { put("X-Lulu-Conversation-Id", it) }
                     if (bridgeSessionReuse) put("X-Lulu-Session-Reuse", "1")
+                    bridgeStablePrefixHash?.let { put("X-Lulu-Stable-Prefix-Hash", it) }
                 }
             }
             val jsonBody = if (streamResponse) {

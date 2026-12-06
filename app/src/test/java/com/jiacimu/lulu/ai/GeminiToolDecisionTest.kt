@@ -31,8 +31,9 @@ class GeminiToolDecisionTest {
     }
 
     @Test fun interactiveRoutingBudgetAndProviderCooldown() {
-        assertEquals(2_500L, ToolDecision.routingBudgetMillis(true))
-        assertEquals(6_000L, ToolDecision.routingBudgetMillis(false))
+        assertEquals(5_000L, ToolDecision.routingBudgetMillis(true))
+        assertEquals(8_000L, ToolDecision.routingBudgetMillis(false))
+        assertEquals(8_000L, ToolDecision.localPrepBudgetMillis())
         val cooldown = ToolDecision.TimeoutCooldown()
         assertTrue(cooldown.allows("a", 100L))
         cooldown.timedOut("a", 100L)

@@ -11,8 +11,8 @@ import org.robolectric.annotation.Config
 @Config(manifest = Config.NONE, sdk = [28])
 class ProactiveQuietDecisionTest {
     @Test fun perceptionRequestsDoNotHoldInteractiveLaneForTenMinutes() {
-        org.junit.Assert.assertEquals(120_000, perceptionReadTimeoutMillis(false))
-        org.junit.Assert.assertEquals(90_000, perceptionReadTimeoutMillis(true))
+        org.junit.Assert.assertEquals(300_000, perceptionReadTimeoutMillis(false))
+        org.junit.Assert.assertEquals(240_000, perceptionReadTimeoutMillis(true))
     }
 
     @Test fun sharedAppraisalConnectsPresentFactsToExistingCoreMemoryBeforeAction() {
