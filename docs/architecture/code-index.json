@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T16:43:01.936086+00:00",
-  "commit": "d3911c90603cfa2c960863136b7da21ec5377a55",
+  "generatedAt": "2026-12-06T16:44:01.827353+00:00",
+  "commit": "d5734a07fccde71f418fd59eb4145d19ab271214",
   "branch": "main",
-  "sourceFingerprint": "f98e3d83e8997c6eafef18919f8fadd91959bde528dc4fe93679076290fd182d",
+  "sourceFingerprint": "8fa2c4c8c9e780526330dd2a023fa1bc0f0de721d33da53da4ba6051fe4ba4db",
   "summary": {
     "files": 1559,
     "lines": 350294,
@@ -43579,7 +43579,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/PromptContextPolicy.kt",
       "lines": 195,
-      "sha256": "b476ce19a7c7ebf63bd485983c26c97389de895f493d26d674a2f87eddb364d6",
+      "sha256": "c0d30bd128e886b38814930ce4c870164833c63c1840785b0ddcca446033534b",
       "symbols": [
         {
           "name": "PromptContextBudget",
@@ -58407,7 +58407,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/PromptContextPolicyTest.kt",
       "lines": 302,
-      "sha256": "3a0c23305a351e8f5cdd7c8b96dae656637d57c3a0df16754e4bddc9e58a39d9",
+      "sha256": "eb995e1be8c5fb7df716d84e4d141c856302590d465d2dceae0c6773b091f998",
       "symbols": [
         {
           "name": "PromptContextPolicyTest",
@@ -58418,7 +58418,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/PromptContextRegressionTest.kt",
       "lines": 162,
-      "sha256": "8ad74f4d14d86695cfe811cab4ade8ea886eedcb27cea85662cce018a5dd6889",
+      "sha256": "8289a62c45b267fd40b47e1444281d6f4184706a8744e52f8da403e230bcea5d",
       "symbols": [
         {
           "name": "PromptContextRegressionTest",
@@ -58429,7 +58429,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt",
       "lines": 290,
-      "sha256": "f621de3dcbb8e8ada5be54b4a2c9d3c05978e332c4153cef0bc9293c814df34a",
+      "sha256": "22b148e69c8ed9e0f774e6be7fcae1a31608b87c870c4b1396963d3419f53502",
       "symbols": [
         {
           "name": "PromptLosslessSlimmingTest",
