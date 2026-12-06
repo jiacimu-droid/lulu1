@@ -22081,13 +22081,13 @@
     "stillAuthorized": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 1967
+        "line": 1985
       }
     ],
     "ownedFrame": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 2062
+        "line": 2080
       }
     ],
     "LuluDeviceToolBridge": [
@@ -28892,6 +28892,12 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/system/LuluMikaTextAccuracyTest.kt",
         "line": 9
+      }
+    ],
+    "LuluPhoneBatchTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/system/LuluPhoneBatchTest.kt",
+        "line": 7
       }
     ],
     "LuluPhoneInteractionPolicyTest": [
@@ -50247,8 +50253,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt",
-      "lines": 1146,
-      "sha256": "76dfebdc8bcfa593a34dd8aedddd4c1937137fa13ec0220343520bbd1ca32ace",
+      "lines": 1151,
+      "sha256": "d185567c4cb6ba5dedf3dbc95c67e2ece0a531a3491487df910a9a290ab251b0",
       "symbols": [
         {
           "name": "Outcome",
@@ -50316,8 +50322,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-      "lines": 3285,
-      "sha256": "2d182bd159e18c92006cc933d6a2a9bfdc47baeb2ed67e9db67f0b7337db82f7",
+      "lines": 3303,
+      "sha256": "a060e9617ed19ca33b992f57e240b7e0b1f54dee195e42cad5f99d04068012a9",
       "symbols": [
         {
           "name": "resumeByOwner",
@@ -50381,11 +50387,11 @@
         },
         {
           "name": "stillAuthorized",
-          "line": 1967
+          "line": 1985
         },
         {
           "name": "ownedFrame",
-          "line": 2062
+          "line": 2080
         }
       ]
     },
@@ -60250,6 +60256,17 @@
         {
           "name": "LuluMikaTextAccuracyTest",
           "line": 9
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/system/LuluPhoneBatchTest.kt",
+      "lines": 68,
+      "sha256": "981989b382077c2579c4cfaab8ae54dade22281a2ec4db75fc6778eef2187d86",
+      "symbols": [
+        {
+          "name": "LuluPhoneBatchTest",
+          "line": 7
         }
       ]
     },
