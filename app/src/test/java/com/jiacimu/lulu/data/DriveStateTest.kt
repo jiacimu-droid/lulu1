@@ -4,10 +4,16 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
 
+// Exercise Android’s real JSONObject implementation, not the JVM Android stub.
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [28])
 class DriveStateTest {
     private fun reading(input: DriveInput, kind: DriveKind) =
         DriveState.snapshot(input).first { it.kind == kind }

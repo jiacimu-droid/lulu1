@@ -3,7 +3,13 @@ package com.jiacimu.lulu.data
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+// Exercise Android’s real JSONObject implementation, not the JVM Android stub.
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [28])
 class CharacterPersonaDocumentTest {
     @Test fun markdownExportAndParsePreservesAllSixModules() {
         val profile = JSONObject()

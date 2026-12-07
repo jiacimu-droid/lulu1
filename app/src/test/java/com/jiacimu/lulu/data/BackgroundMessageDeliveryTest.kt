@@ -59,7 +59,7 @@ class BackgroundMessageDeliveryTest {
             manager.getNotificationChannel(notification.channelId).importance)
         assertEquals(role.displayName, notification.extras.getString(Notification.EXTRA_TITLE))
         assertEquals("刚看完，想听听你的看法。", notification.extras.getString(Notification.EXTRA_TEXT))
-        val restored = InMemoryLuluChatStore().apply { initialize(context) }
+        val restored = reopenProductionChatFromDisk(context)
         assertEquals("刚看完，想听听你的看法。", restored.messages(conversation.id).value.last().content)
         assertEquals(1, restored.conversations.value.first { it.id == conversation.id }.unreadCount)
         ToolRouter.execute(context, role.characterId, "send_private_message",

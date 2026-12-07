@@ -1292,13 +1292,9 @@ class CompanionModelGateway(
                 dynamicTail = listOf(
                     "本轮表达证据" to speechIdentitySection,
                     "尾部人格语感锚点" to if (definition != null) {
-                        // The speech identity above already carries the complete samples
-                        // except in the cross-world mode that uses this tail placement.
-                        val examples = if (effectiveMode == CompanionContextMode.PersonaAndScenario)
-                            com.jiacimu.lulu.data.CharacterLifeStore.state(characterId)
-                                .optJSONObject("profile")?.optString("dialogueExamples").orEmpty()
-                        else ""
-                        PromptCacheSectionOrder.personaReminder(personaSection.isNotBlank(), examples)
+                        // Original-world examples are delivered only by the speech identity
+                        // section, whose mode check keeps them out of cross-world scenes.
+                        PromptCacheSectionOrder.personaReminder(personaSection.isNotBlank(), "")
                     } else "",
                 ) +
                     conversationMaterials +

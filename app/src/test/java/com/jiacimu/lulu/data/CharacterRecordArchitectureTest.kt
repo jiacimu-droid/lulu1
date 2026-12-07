@@ -115,35 +115,35 @@ class CharacterRecordArchitectureTest {
         SharedExperienceTimeline.record(id, role, "私聊", "用户", "我不喜欢你替我定义感受",
             now, triggerExtraction = false, source = "message", evidenceKind = EventEvidenceKind.UserStatement)
         val revisions = SharedExperienceTimeline.eventsByIds(role, listOf(id)).associate { it.id to it.revision }
-        CharacterLifeStore.setProfile(role, "conflict", "旧冲突处理")
-        CharacterLifeStore.setProfile(role, "expression", "原来的表达")
+        CharacterLifeStore.setProfile(role, "contrastTriggers", "旧冲突处理")
+        CharacterLifeStore.setProfile(role, "speechHabits", "原来的表达")
         val seed = CharacterRuntime.personaConstraintSnapshot(role)
         fun propose(before: String, after: String, snapshot: String = seed) =
-            CharacterDevelopmentStore.revisePersonaField(role, "conflict", after, "我决定重新理解分歧",
+            CharacterDevelopmentStore.revisePersonaField(role, "contrastTriggers", after, "我决定重新理解分歧",
                 listOf(id), emptyList(), before, snapshot, revisions)
         assertFalse(propose("旧冲突处理", "先听清对方的感受"))
         CharacterDevelopmentStore.setPersonaEditingAllowed(role, true)
         assertTrue(propose("旧冲突处理", "先听清对方的感受"))
-        assertEquals("先听清对方的感受", CharacterDevelopmentStore.effectiveProfile(role).optString("conflict"))
+        assertEquals("先听清对方的感受", CharacterDevelopmentStore.effectiveProfile(role).optString("contrastTriggers"))
         assertTrue(CharacterRuntime.definition(role).persona.contains("先听清对方的感受"))
         assertFalse(CharacterRuntime.definition(role).persona.contains("旧冲突处理"))
         assertTrue(CharacterRuntime.definition(role, includeOriginalWorld = false).persona.contains("先听清对方的感受"))
         assertFalse(CharacterRuntime.definition(role, unavailableEventIds = setOf(id)).persona.contains("先听清对方的感受"))
         assertFalse(CharacterDevelopmentRecall.select(CharacterDevelopmentStore.active(role), "感受", 10).any { it.personaField.isNotBlank() })
         assertFalse(propose("旧冲突处理", "过时模型返回"))
-        assertFalse(CharacterDevelopmentStore.revisePersonaField(role, "values", "不允许", "原因",
+        assertFalse(CharacterDevelopmentStore.revisePersonaField(role, "conflict", "不允许", "原因",
             listOf(id), emptyList(), "", seed, revisions))
         assertTrue(CharacterDevelopmentStore.applyProposal(role, "user:feeling", DevelopmentKind.UserPreference,
             "不喜欢被定义感受", listOf(id), emptyList(), seed, revisions))
-        CharacterLifeStore.setProfile(role, "expression", "用户的新表达")
+        CharacterLifeStore.setProfile(role, "speechHabits", "用户的新表达")
         assertTrue(CharacterRuntime.definition(role).persona.contains("先听清对方的感受"))
         assertTrue(CharacterDevelopmentStore.active(role).any { it.slot == "user:feeling" })
         CharacterDevelopmentStore.setPersonaEditingAllowed(role, false)
         assertFalse(propose("先听清对方的感受", "又一次变化", CharacterRuntime.personaConstraintSnapshot(role)))
-        assertEquals("先听清对方的感受", CharacterDevelopmentStore.effectiveProfile(role).optString("conflict"))
-        CharacterLifeStore.setProfile(role, "conflict", "旧冲突处理")
-        assertEquals("旧冲突处理", CharacterDevelopmentStore.effectiveProfile(role).optString("conflict"))
-        assertTrue(CharacterDevelopmentStore.history(role).any { it.personaField == "conflict" && !it.active })
+        assertEquals("先听清对方的感受", CharacterDevelopmentStore.effectiveProfile(role).optString("contrastTriggers"))
+        CharacterLifeStore.setProfile(role, "contrastTriggers", "旧冲突处理")
+        assertEquals("旧冲突处理", CharacterDevelopmentStore.effectiveProfile(role).optString("contrastTriggers"))
+        assertTrue(CharacterDevelopmentStore.history(role).any { it.personaField == "contrastTriggers" && !it.active })
         assertTrue(CharacterDevelopmentStore.active(role).any { it.slot == "user:feeling" })
     }
 

@@ -254,7 +254,7 @@ class PromptContextPolicyTest {
     }
 
     @Test fun sharedLifeUsesOneBalancedBudgetAndNeverChargesForRecentTurns() {
-        val request = UnifiedMemoryRequest(currentInput = "今天一起做了什么")
+        val request = UnifiedMemoryRequest(currentInput = "想跟你随便聊聊")
         val channels = listOf("私聊", "后台主动感知", "群聊本人发言",
             "数字世界见面")
         val configured = channels.map {
@@ -267,10 +267,11 @@ class PromptContextPolicyTest {
             assertEquals(4_000, budget.lexiconCharacters)
             assertEquals(0, budget.recentCharacters)
             assertEquals(10, budget.recallLimit)
+            assertFalse(budget.precise)
         }
     }
 
-    @Test fun reducedHistoricalRecallIsStillEqualInEveryFullActorScene() {
+    @Test fun explicitEvidenceRecallUsesTheSameExpandedBudgetInEveryFullActorScene() {
         val sources = listOf("私聊", "后台主动感知", "电话回复", "游戏 · 迷雾摸金")
         val budgets = sources.map { source ->
             PromptContextPolicy.forRequest(source,
@@ -278,7 +279,7 @@ class PromptContextPolicyTest {
                 fullCharacterDecision = true)
         }
         budgets.forEach { budget ->
-            assertEquals(10, budget.recallLimit)
+            assertEquals(16, budget.recallLimit)
             assertEquals(30_000, budget.workingSetCharacters)
             assertEquals(11_000, budget.memoryCharacters)
             assertEquals(6_500, budget.evidenceCharacters)

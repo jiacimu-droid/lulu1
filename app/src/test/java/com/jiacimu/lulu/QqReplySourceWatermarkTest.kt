@@ -1,6 +1,7 @@
 package com.jiacimu.lulu
 
 import com.jiacimu.lulu.data.InMemoryLuluChatStore
+import com.jiacimu.lulu.data.reopenProductionChatFromDisk
 import com.jiacimu.lulu.data.CompanionActionRuntime
 import com.jiacimu.lulu.data.ToolRouter
 import com.jiacimu.lulu.data.OrderedCharacterActions
@@ -36,6 +37,7 @@ class QqReplySourceWatermarkTest {
         MemoryTestEnvironment.release()
         val app = RuntimeEnvironment.getApplication()
         LuluRepositories.initialize(app)
+        MigratedDomainStores.initialize(app)
         SharedExperienceTimeline.initialize(app)
     }
 
@@ -284,18 +286,7 @@ class QqReplySourceWatermarkTest {
 
         // Reconstruct a separate chat Store from the persisted backing state,
         // not from the original in-memory Flow.
-        val prefsField = InMemoryLuluChatStore::class.java
-            .getDeclaredField("prefs").apply { isAccessible = true }
-        val savedPrefs = prefsField.get(MigratedDomainStores.chat)
-            as android.content.SharedPreferences
-        val backingContext = object : android.content.ContextWrapper(app) {
-            override fun getApplicationContext(): android.content.Context = this
-            override fun getSharedPreferences(name: String, mode: Int):
-                android.content.SharedPreferences =
-                if (name == "lulu_chat_store") savedPrefs
-                else app.getSharedPreferences(name, mode)
-        }
-        val reopened = InMemoryLuluChatStore().also { it.initialize(backingContext) }
+        val reopened = reopenProductionChatFromDisk(app)
         val recovered = reopened.messages(conversation.id).value
             .filter { it.authorCharacterId == role }
         assertEquals(after.map { it.id }, recovered.map { it.id })
@@ -369,18 +360,7 @@ class QqReplySourceWatermarkTest {
         // Reopen the actual persisted backing store rather than trusting the live Flow.
         // A cancelled partial batch must not be resurrected or merged into the
         // next turn's delivery after the store is reconstructed.
-        val prefsField = com.jiacimu.lulu.data.InMemoryLuluChatStore::class.java
-            .getDeclaredField("prefs").apply { isAccessible = true }
-        val savedPrefs = prefsField.get(MigratedDomainStores.chat)
-            as android.content.SharedPreferences
-        val backingContext = object : android.content.ContextWrapper(app) {
-            override fun getApplicationContext(): android.content.Context = this
-            override fun getSharedPreferences(name: String, mode: Int):
-                android.content.SharedPreferences =
-                if (name == "lulu_chat_store") savedPrefs
-                else app.getSharedPreferences(name, mode)
-        }
-        val reopened = InMemoryLuluChatStore().also { it.initialize(backingContext) }
+        val reopened = reopenProductionChatFromDisk(app)
         val recovered = reopened.messages(group.id).value
             .filter { it.authorCharacterId == role }
         assertEquals("Reopened store must retain only genuinely delivered bubbles",
@@ -760,18 +740,7 @@ class QqReplySourceWatermarkTest {
         val delivered = original.getJSONArray("deliveredMessageIds")
         assertEquals(1, delivered.length())
 
-        val prefsField = InMemoryLuluChatStore::class.java
-            .getDeclaredField("prefs").apply { isAccessible = true }
-        val savedPrefs = prefsField.get(MigratedDomainStores.chat)
-            as android.content.SharedPreferences
-        val backingContext = object : android.content.ContextWrapper(app) {
-            override fun getApplicationContext(): android.content.Context = this
-            override fun getSharedPreferences(name: String, mode: Int):
-                android.content.SharedPreferences =
-                if (name == "lulu_chat_store") savedPrefs
-                else app.getSharedPreferences(name, mode)
-        }
-        val reopened = InMemoryLuluChatStore().also { it.initialize(backingContext) }
+        val reopened = reopenProductionChatFromDisk(app)
         val beforeReplay = reopened.messages(conversation.id).value
             .filter { it.sender == com.jiacimu.lulu.data.LuluChatMessage.Sender.Character }
         assertEquals(listOf(delivered.getString(0)), beforeReplay.map { it.id })
@@ -815,18 +784,7 @@ class QqReplySourceWatermarkTest {
 
         // Reopen the persisted chat backing store, then replay the same
         // execution request with only a different diagnostic trace.
-        val prefsField = InMemoryLuluChatStore::class.java
-            .getDeclaredField("prefs").apply { isAccessible = true }
-        val savedPrefs = prefsField.get(MigratedDomainStores.chat)
-            as android.content.SharedPreferences
-        val backingContext = object : android.content.ContextWrapper(app) {
-            override fun getApplicationContext(): android.content.Context = this
-            override fun getSharedPreferences(name: String, mode: Int):
-                android.content.SharedPreferences =
-                if (name == "lulu_chat_store") savedPrefs
-                else app.getSharedPreferences(name, mode)
-        }
-        val reopened = InMemoryLuluChatStore().also { it.initialize(backingContext) }
+        val reopened = reopenProductionChatFromDisk(app)
         val beforeReplay = reopened.messages(group.id).value
             .filter { it.authorCharacterId == role }
         assertEquals(listOf(delivered.getString(0)), beforeReplay.map { it.id })
