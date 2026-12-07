@@ -109,6 +109,7 @@ object RelevantMemoryRecall {
         val affect = MemoryAffectCue.from(cleanQuery, range != null)
         val queryTerms = terms(if (range != null || affect != null) temporalQuery else cleanQuery)
         val allMemories = LuluRepositories.memory.snapshot(characterId)
+        MemorySearchTermCache.retainMemories(characterId, allMemories.mapTo(hashSetOf(), MemoryEntry::id))
         val validIds = liveMemoryIds(allMemories, characterId)
         val replacements = if (historical) MemoryValidityStore.supersessionSnapshot() else emptyMap()
         val byId = if (historical && range != null && replacements.isNotEmpty())
@@ -151,15 +152,16 @@ object RelevantMemoryRecall {
         // 超高频词没有区分度：出现在 15% 以上候选记忆里的词会让通用记忆挤掉具体记忆，
         // 所以先把它从关键词集合里拿掉。记忆太少时频率没有意义，直接跳过；如果拿掉后一个词
         // 都不剩，就保留原集合，绝不因为过滤把查询变成无词查询。
-        val lexicalText = memories.associate { it.id to searchableText(it) }
-        val lexicalTerms = lexicalText.mapValues { (_, text) -> terms(text) }
+        val lexicalIndex = memories.associate { it.id to MemorySearchTermCache.memoryTextAndTerms(it) }
+        val lexicalText = lexicalIndex.mapValues { (_, indexed) -> indexed.first }
+        val lexicalTerms = lexicalIndex.mapValues { (_, indexed) -> indexed.second }
         val effectiveTerms = gateCommonTermSets(queryTerms, lexicalTerms.values)
         val lexicalMatches = lexicalTerms.entries.mapNotNullTo(hashSetOf()) { (id, words) ->
             id.takeIf { effectiveTerms.any(words::contains) }
         }
         val affectRanked = if (affect == null) emptyList() else memories.filter(affect::matches)
             .map { memory ->
-                val words = terms(memory.content)
+                val words = MemorySearchTermCache.memoryContentTerms(memory)
                 memory to effectiveTerms.count(words::contains)
             }
             .sortedWith(compareByDescending<Pair<MemoryEntry, Int>> { it.second }
@@ -582,7 +584,7 @@ object RelevantMemoryRecall {
      */
     internal fun gateCommonTerms(queryTerms: Set<String>, memories: List<MemoryEntry>): Set<String> {
         if (queryTerms.isEmpty() || memories.size < 20) return queryTerms
-        return gateCommonTermSets(queryTerms, memories.map { terms(searchableText(it)) })
+        return gateCommonTermSets(queryTerms, memories.map { MemorySearchTermCache.memoryTextAndTerms(it).second })
     }
 
     private fun gateCommonTermSets(queryTerms: Set<String>, memoryTermSets: Collection<Set<String>>): Set<String> {
@@ -594,7 +596,7 @@ object RelevantMemoryRecall {
     }
 
     private fun hasLexicalSignal(memory: MemoryEntry, queryTerms: Set<String>): Boolean =
-        memory.pinned || queryTerms.any(terms(searchableText(memory))::contains)
+        memory.pinned || queryTerms.any(MemorySearchTermCache.memoryTextAndTerms(memory).second::contains)
 
     private fun score(
         memory: MemoryEntry,
@@ -726,9 +728,6 @@ object RelevantMemoryRecall {
             dot / kotlin.math.sqrt(leftNorm * rightNorm)
         }
     }
-
-    private fun searchableText(memory: MemoryEntry): String =
-        listOf(memory.subject, memory.slot, memory.sceneKey, memory.content).joinToString(" ")
 
     private fun terms(text: String): Set<String> = memorySearchTerms(text)
 

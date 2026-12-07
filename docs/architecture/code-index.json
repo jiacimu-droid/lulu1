@@ -4005,7 +4005,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-        "line": 227
+        "line": 379
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingReceipt.kt",
@@ -7255,11 +7255,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-        "line": 191
+        "line": 343
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-        "line": 202
+        "line": 354
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StarWishDomain.kt",
@@ -8971,11 +8971,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-        "line": 286
+        "line": 442
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-        "line": 293
+        "line": 449
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeStore.kt",
@@ -15114,16 +15114,66 @@
         "line": 91
       }
     ],
+    "memoryTextAndTerms": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
+        "line": 68
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
+        "line": 167
+      }
+    ],
+    "memoryContentTerms": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
+        "line": 75
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
+        "line": 170
+      }
+    ],
+    "eventTerms": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
+        "line": 81
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
+        "line": 173
+      }
+    ],
+    "retainMemories": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
+        "line": 89
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
+        "line": 175
+      }
+    ],
+    "retainEvents": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
+        "line": 94
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
+        "line": 178
+      }
+    ],
     "liveEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-        "line": 255
+        "line": 407
       }
     ],
     "ranked": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-        "line": 312
+        "line": 468
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/OriginalEvidenceSpans.kt",
@@ -16663,19 +16713,19 @@
     "sourceEvidenceEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt",
-        "line": 343
+        "line": 345
       }
     ],
     "sourceEvidenceForPrompt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt",
-        "line": 380
+        "line": 382
       }
     ],
     "formatForPrompt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt",
-        "line": 406
+        "line": 408
       }
     ],
     "characterId": [
@@ -27210,6 +27260,36 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/MemoryRecallLifecycleTest.kt",
         "line": 20
+      }
+    ],
+    "MemorySearchTermCacheTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/MemorySearchTermCacheTest.kt",
+        "line": 15
+      }
+    ],
+    "cachedTermsAndRecallOrderingMatchUncached": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/MemorySearchTermCacheTest.kt",
+        "line": 50
+      }
+    ],
+    "revisionAndDeletionNeverReturnStaleTerms": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/MemorySearchTermCacheTest.kt",
+        "line": 80
+      }
+    ],
+    "concurrentVersionedReadsAreSafeAndCacheIsBounded": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/MemorySearchTermCacheTest.kt",
+        "line": 116
+      }
+    ],
+    "repeatedLifetimeTokenizationBenchmark": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/MemorySearchTermCacheTest.kt",
+        "line": 142
       }
     ],
     "MemorySemanticConsolidationTest": [
@@ -42264,36 +42344,76 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-      "lines": 359,
-      "sha256": "9f18535e7170dea05f77c4470f6e256d473a5357cfa10f9fcf1ed1c51659c1f4",
+      "lines": 515,
+      "sha256": "bcc0bdcf6e57c25db68f6628c5c022b0f8fd479131426ab6c22db7812ac7a74e",
       "symbols": [
         {
-          "name": "matches",
-          "line": 191
+          "name": "memoryTextAndTerms",
+          "line": 68
+        },
+        {
+          "name": "memoryContentTerms",
+          "line": 75
+        },
+        {
+          "name": "eventTerms",
+          "line": 81
+        },
+        {
+          "name": "retainMemories",
+          "line": 89
+        },
+        {
+          "name": "retainEvents",
+          "line": 94
+        },
+        {
+          "name": "memoryTextAndTerms",
+          "line": 167
+        },
+        {
+          "name": "memoryContentTerms",
+          "line": 170
+        },
+        {
+          "name": "eventTerms",
+          "line": 173
+        },
+        {
+          "name": "retainMemories",
+          "line": 175
+        },
+        {
+          "name": "retainEvents",
+          "line": 178
         },
         {
           "name": "matches",
-          "line": 202
+          "line": 343
+        },
+        {
+          "name": "matches",
+          "line": 354
         },
         {
           "name": "from",
-          "line": 227
+          "line": 379
         },
         {
           "name": "liveEvents",
-          "line": 255
+          "line": 407
         },
         {
           "name": "find",
-          "line": 286
+          "line": 442
         },
         {
           "name": "find",
-          "line": 293
+          "line": 449
         },
         {
           "name": "ranked",
-          "line": 312
+          "line": 468
         }
       ]
     },
@@ -43852,8 +43972,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt",
-      "lines": 747,
-      "sha256": "b9793adfcb39d993a2372069701c9de750af77ef7ccbde42c642511586f42037",
+      "lines": 746,
+      "sha256": "996762b70c237e2b096b7a50df2e7155d0b03fe9a80f942472ac12937c0ddb09",
       "symbols": [
         {
           "name": "MemoryRecallResult",
@@ -43869,15 +43989,15 @@
         },
         {
           "name": "sourceEvidenceEvents",
-          "line": 343
+          "line": 345
         },
         {
           "name": "sourceEvidenceForPrompt",
-          "line": 380
+          "line": 382
         },
         {
           "name": "formatForPrompt",
-          "line": 406
+          "line": 408
         }
       ]
     },
@@ -57604,6 +57724,33 @@
         {
           "name": "record",
           "line": 53
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/MemorySearchTermCacheTest.kt",
+      "lines": 190,
+      "sha256": "1097b739695b9bde95c17aa75ac14faddd7cbf9ac61b79ce47fc8f9b4019a944",
+      "symbols": [
+        {
+          "name": "MemorySearchTermCacheTest",
+          "line": 15
+        },
+        {
+          "name": "cachedTermsAndRecallOrderingMatchUncached",
+          "line": 50
+        },
+        {
+          "name": "revisionAndDeletionNeverReturnStaleTerms",
+          "line": 80
+        },
+        {
+          "name": "concurrentVersionedReadsAreSafeAndCacheIsBounded",
+          "line": 116
+        },
+        {
+          "name": "repeatedLifetimeTokenizationBenchmark",
+          "line": 142
         }
       ]
     },

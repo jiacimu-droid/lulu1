@@ -31,6 +31,158 @@ internal fun memorySearchTerms(text: String): Set<String> {
     }
 }
 
+/**
+ * Bounded, thread-safe memoization for the expensive Regex + Chinese 2/3-gram
+ * tokenization used by lifetime memory/timeline recall.
+ *
+ * The map key carries the owner, record id and (for timeline events) revision.
+ * A hit is accepted only when every source field is exactly equal to the
+ * cached source, so a revision that forgot to bump a version can never return
+ * stale terms. Deleted records are pruned from the owner's full snapshot by
+ * [retainMemories]/[retainEvents]; even before pruning, a deleted record is
+ * absent from the caller's candidate list and therefore cannot be recalled.
+ * This is process-local derived data only: no persisted format changes.
+ */
+internal class BoundedMemorySearchTermCache(
+    private val maxEntries: Int = DEFAULT_MAX_ENTRIES,
+    private val maxWeight: Int = DEFAULT_MAX_WEIGHT,
+) {
+    private data class Key(
+        val namespace: String,
+        val ownerId: String,
+        val id: String,
+        val revision: Long,
+    )
+
+    private data class Entry(
+        val sourceParts: List<String>,
+        val text: String,
+        val terms: Set<String>,
+        val weight: Int,
+    )
+
+    private val entries = LinkedHashMap<Key, Entry>(256, 0.75f, true)
+    private var totalWeight = 0
+
+    /** Returns the exact searchable text and its terms for [memory]. */
+    fun memoryTextAndTerms(memory: MemoryEntry): Pair<String, Set<String>> {
+        val parts = listOf(memory.subject, memory.slot, memory.sceneKey, memory.content)
+        val entry = getOrPut(Key(MEMORY_NAMESPACE, memory.characterId, memory.id, 0L), parts) {
+            parts.joinToString(" ")
+        }
+        return entry.text to entry.terms
+    }
+
+    fun memoryContentTerms(memory: MemoryEntry): Set<String> =
+        getOrPut(
+            Key(MEMORY_CONTENT_NAMESPACE, memory.characterId, memory.id, 0L),
+            listOf(memory.content),
+        ) { memory.content }.terms
+
+    fun eventTerms(event: SharedTimelineEvent): Set<String> =
+        getOrPut(
+            Key(EVENT_NAMESPACE, event.characterId, event.id, event.revision),
+            listOf(event.content),
+        ) { event.content }.terms
+
+    /** Drops cached terms for memories that no longer exist for [ownerId]. */
+    fun retainMemories(ownerId: String, liveIds: Set<String>) {
+        retain(ownerId, liveIds, setOf(MEMORY_NAMESPACE, MEMORY_CONTENT_NAMESPACE))
+    }
+
+    /** Drops cached terms for timeline events that no longer exist for [ownerId]. */
+    fun retainEvents(ownerId: String, liveIds: Set<String>) {
+        retain(ownerId, liveIds, setOf(EVENT_NAMESPACE))
+    }
+
+    internal fun clear() {
+        synchronized(entries) {
+            entries.clear()
+            totalWeight = 0
+        }
+    }
+
+    internal fun size(): Int = synchronized(entries) { entries.size }
+
+    private fun retain(ownerId: String, liveIds: Set<String>, namespaces: Set<String>) {
+        synchronized(entries) {
+            val iterator = entries.entries.iterator()
+            while (iterator.hasNext()) {
+                val (key, entry) = iterator.next()
+                if (key.ownerId == ownerId && key.namespace in namespaces && key.id !in liveIds) {
+                    iterator.remove()
+                    totalWeight -= entry.weight
+                }
+            }
+        }
+    }
+
+    private fun getOrPut(key: Key, sourceParts: List<String>, buildText: () -> String): Entry {
+        synchronized(entries) {
+            entries[key]?.takeIf { it.sourceParts == sourceParts }?.let { return it }
+        }
+
+        // Tokenize outside the lock so concurrent recalls are not serialized
+        // behind Regex/n-gram work. Duplicate computation under a race is
+        // harmless: the exact-source check below prevents stale publication.
+        val text = buildText()
+        val terms = java.util.Collections.unmodifiableSet(LinkedHashSet(memorySearchTerms(text)))
+        val weight = text.length + sourceParts.sumOf(String::length) +
+            terms.sumOf { it.length + TERM_OVERHEAD }
+        val computed = Entry(sourceParts, text, terms, weight)
+        if (weight > maxWeight || maxEntries <= 0) return computed
+
+        synchronized(entries) {
+            entries[key]?.takeIf { it.sourceParts == sourceParts }?.let { return it }
+            entries.remove(key)?.let { totalWeight -= it.weight }
+            entries[key] = computed
+            totalWeight += weight
+            val iterator = entries.entries.iterator()
+            while ((entries.size > maxEntries || totalWeight > maxWeight) && iterator.hasNext()) {
+                val eldest = iterator.next()
+                // The just-inserted entry is most-recently-used; with a
+                // positive entry bound it is evicted only if it alone is
+                // over the weight bound, which was handled above.
+                iterator.remove()
+                totalWeight -= eldest.value.weight
+            }
+            return entries[key] ?: computed
+        }
+    }
+
+    companion object {
+        // Enough for several thousand lifetime records while keeping the
+        // derived strings/sets to a phone-appropriate, hard-bounded cache.
+        private const val DEFAULT_MAX_ENTRIES = 4_096
+        private const val DEFAULT_MAX_WEIGHT = 8_000_000
+        private const val TERM_OVERHEAD = 16
+        private const val MEMORY_NAMESPACE = "memory"
+        private const val MEMORY_CONTENT_NAMESPACE = "memory-content"
+        private const val EVENT_NAMESPACE = "event"
+    }
+}
+
+internal object MemorySearchTermCache {
+    private val shared = BoundedMemorySearchTermCache()
+
+    fun memoryTextAndTerms(memory: MemoryEntry): Pair<String, Set<String>> =
+        shared.memoryTextAndTerms(memory)
+
+    fun memoryContentTerms(memory: MemoryEntry): Set<String> =
+        shared.memoryContentTerms(memory)
+
+    fun eventTerms(event: SharedTimelineEvent): Set<String> = shared.eventTerms(event)
+
+    fun retainMemories(ownerId: String, liveIds: Set<String>) =
+        shared.retainMemories(ownerId, liveIds)
+
+    fun retainEvents(ownerId: String, liveIds: Set<String>) =
+        shared.retainEvents(ownerId, liveIds)
+
+    internal fun clear() = shared.clear()
+    internal fun size(): Int = shared.size()
+}
+
 internal fun memoryTemporalQuery(query: String): String = query.lineSequence().lastOrNull {
     Regex("^(当前输入|用户本轮|本轮用户|这一刻用户|用户刚刚)[：:]").containsMatchIn(it)
 }?.replaceFirst(Regex("^[^：:]+[：:]"), "") ?: query
@@ -258,7 +410,11 @@ internal object RawTimelineMemoryRecall {
         range: Pair<Instant, Instant>? = null,
     ): List<SharedTimelineEvent> {
         val candidates = if (range != null) SharedExperienceTimeline.eventsInRange(characterId, range.first, range.second)
-            else SharedExperienceTimeline.all(characterId)
+            else SharedExperienceTimeline.all(characterId).also { all ->
+                // A full snapshot is authoritative for deletion pruning. A
+                // ranged snapshot must not evict valid out-of-range events.
+                MemorySearchTermCache.retainEvents(characterId, all.mapTo(hashSetOf(), SharedTimelineEvent::id))
+            }
         val live = LuluRepositories.memory.filterRawRecall(
             SharedExperienceTimeline.withoutRecalledGroupSpeech(candidates).filter {
                 it.id !in excluded && DigitalLifeProfileStore.allowsTimestamp(characterId, it.occurredAt) &&
@@ -313,7 +469,7 @@ internal object RawTimelineMemoryRecall {
             eligible.filter { window == null || window.includes(it.occurredAt) }
             .mapNotNull { event ->
                 val exactTopic = timeTopic != null && event.content.contains(timeTopic, ignoreCase = true)
-                val eventTerms = if (terms.isEmpty()) emptySet() else memorySearchTerms(event.content)
+                val eventTerms = if (terms.isEmpty()) emptySet() else MemorySearchTermCache.eventTerms(event)
                 val overlap = terms.count(eventTerms::contains)
                 val distinctiveOverlap = distinctiveTerms.count(eventTerms::contains)
                 val emotion = affect?.matches(event) == true
