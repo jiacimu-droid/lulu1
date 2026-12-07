@@ -153,11 +153,9 @@ object RelevantMemoryRecall {
         // 所以先把它从关键词集合里拿掉。记忆太少时频率没有意义，直接跳过；如果拿掉后一个词
         // 都不剩，就保留原集合，绝不因为过滤把查询变成无词查询。
         val lexicalIndex = memories.associate { it.id to MemorySearchTermCache.memoryTextAndTerms(it) }
-        val lexicalText = lexicalIndex.mapValues { (_, indexed) -> indexed.first }
-        val lexicalTerms = lexicalIndex.mapValues { (_, indexed) -> indexed.second }
-        val effectiveTerms = gateCommonTermSets(queryTerms, lexicalTerms.values)
-        val lexicalMatches = lexicalTerms.entries.mapNotNullTo(hashSetOf()) { (id, words) ->
-            id.takeIf { effectiveTerms.any(words::contains) }
+        val effectiveTerms = gateCommonTermSets(queryTerms, lexicalIndex.values.map { it.second })
+        val lexicalMatches = lexicalIndex.entries.mapNotNullTo(hashSetOf()) { (id, indexed) ->
+            id.takeIf { effectiveTerms.any(indexed.second::contains) }
         }
         val affectRanked = if (affect == null) emptyList() else memories.filter(affect::matches)
             .map { memory ->
@@ -169,22 +167,33 @@ object RelevantMemoryRecall {
             .map { it.first }
         val affectIds = affectRanked.mapTo(mutableSetOf(), MemoryEntry::id)
         val usage = MemoryRecallUsageStore.snapshot(characterId)
-        val lexicalScores = memories.associate { memory ->
-            memory.id to score(memory, lexicalText.getValue(memory.id), lexicalTerms.getValue(memory.id),
-                effectiveTerms, recentCue, now,
+        val threeDays = Duration.ofDays(3)
+        val recentCutoff = now.minus(threeDays)
+        // Scores of ordinary non-matches are never read by lexical ranking.
+        // Temporal ranking does consume them, even when the term set is empty.
+        val lexicalScores = memories.asSequence().filter { memory ->
+            range != null || memory.pinned || memory.id in lexicalMatches ||
+                (recentCue && (memory.occurredAt ?: memory.createdAt) >= recentCutoff)
+        }.associate { memory ->
+            val (text, words) = lexicalIndex.getValue(memory.id)
+            memory.id to score(memory, text, words, effectiveTerms, recentCue, now,
                 usage[memory.id]?.successfulInjections ?: 0)
         }
         // Soft aging changes only ordinary lexical priority, never the relevance gate,
         // date/affect lookup, vector eligibility, or the protected core channel.
         val observedSince = MemoryRecallUsageStore.observedSince(characterId) ?: now
-        val priority = if (range != null || affect != null) lexicalScores else memories.associate { memory ->
-            val penalty = when {
-                memory.isStaleRoutineSummary(now.minus(Duration.ofDays(60)), observedSince, usage[memory.id]) -> 0.35
-                memory.isStaleRoutineSummary(now.minus(Duration.ofDays(30)), observedSince, usage[memory.id]) -> 0.15
-                else -> 0.0
+        val olderCutoff = now.minus(Duration.ofDays(60))
+        val oldCutoff = now.minus(Duration.ofDays(30))
+        val priority = if (range != null || affect != null) lexicalScores else memories.asSequence()
+            .filter { it.id in lexicalScores }
+            .associate { memory ->
+                val penalty = when {
+                    memory.isStaleRoutineSummary(olderCutoff, observedSince, usage[memory.id]) -> 0.35
+                    memory.isStaleRoutineSummary(oldCutoff, observedSince, usage[memory.id]) -> 0.15
+                    else -> 0.0
+                }
+                memory.id to (lexicalScores.getValue(memory.id) - penalty)
             }
-            memory.id to ((lexicalScores[memory.id] ?: 0.0) - penalty)
-        }
         val lexicalRanked = memories
             .asSequence()
             .filter { memory ->
@@ -236,7 +245,7 @@ object RelevantMemoryRecall {
         val recentLimit = if (range != null) DATE_RECENT_CANDIDATES else RECENT_CANDIDATES
         val recentRanked = if (range != null || recentCue) {
             val relevantPeriod = memories
-                .filter { range != null || Duration.between(it.occurredAt ?: it.createdAt, now) <= Duration.ofDays(3) }
+                .filter { range != null || (it.occurredAt ?: it.createdAt) >= recentCutoff }
                 .sortedWith(compareByDescending<MemoryEntry> { lexicalScores[it.id] ?: 0.0 }
                     .thenByDescending { it.occurredAt ?: it.createdAt })
             if (range != null && isMemoryPeriodOverview(cleanQuery)) memoryTemporalCoverage(
@@ -362,10 +371,10 @@ object RelevantMemoryRecall {
             val rows = sourceIds[memoryRank].mapNotNull(sourceOrder::get).sortedBy { it.index }
             if (rows.isEmpty()) return@forEachIndexed
             val precise = memory.source.startsWith("timeline-events:")
-            val semanticTerms = queryTerms + terms(memory.content)
+            val semanticTerms = queryTerms + MemorySearchTermCache.memoryContentTerms(memory)
             rows.forEach { (_, event) ->
                 val eventTerms = sourceTerms.getOrPut(event.id) {
-                    terms("${event.channel} ${event.speaker} ${event.evidenceContent}")
+                    MemorySearchTermCache.eventEvidenceTerms(event)
                 }
                 val overlap = if (semanticTerms.isEmpty() || eventTerms.isEmpty()) 0.0 else
                     semanticTerms.count(eventTerms::contains).toDouble() / semanticTerms.size

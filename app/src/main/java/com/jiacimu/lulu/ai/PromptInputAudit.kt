@@ -264,7 +264,8 @@ internal object PromptInputAudit {
             parts += splitHeadings("本轮背景依据（后台事实输入，非用户发言）", user)
         }
         val rendered = parts.filter { it.second.isNotEmpty() }.map { (label, value) ->
-            TokenBreakdownItem(label, value.length, estimateTokens(value.length))
+            TokenBreakdownItem(label, value.length, estimateTokens(value.length),
+                utf8Bytes = value.toByteArray(Charsets.UTF_8).size)
         }
         val allText = system.length.toLong() + user.length + history.sumOf { it.content.length.toLong() }
         val utf8Bytes = system.toByteArray(Charsets.UTF_8).size.toLong() +

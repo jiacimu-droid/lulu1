@@ -64,6 +64,8 @@ data class TokenBreakdownItem(
     val label: String,
     val chars: Int,
     val estimatedTokens: Int,
+    /** Exact text bytes on new audits; old measurements remain unknown. */
+    val utf8Bytes: Int? = null,
 )
 
 data class TokenConsoleRecord(
@@ -612,7 +614,8 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
                         JSONObject()
                             .put("label", part.label)
                             .put("chars", part.chars)
-                            .put("estimatedTokens", part.estimatedTokens),
+                            .put("estimatedTokens", part.estimatedTokens)
+                            .put("utf8Bytes", part.utf8Bytes as Any?),
                     )
                 }
             },
@@ -653,6 +656,7 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
                 label = part.optString("label"),
                 chars = part.optInt("chars").coerceAtLeast(0),
                 estimatedTokens = part.optInt("estimatedTokens").coerceAtLeast(0),
+                utf8Bytes = part.optInt("utf8Bytes", -1).takeIf { it >= 0 },
             )
         },
     )

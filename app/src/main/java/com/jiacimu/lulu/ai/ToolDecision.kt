@@ -82,7 +82,17 @@ internal object ToolDecision {
             blockedUntil[key] = now + cooldownMillis
         }
     }
+    internal enum class ProviderBackoff { NONE, TEMPORARY, STANDARD }
+
+    internal fun providerBackoff(status: Int?, networkTimeout: Boolean, transportFailed: Boolean): ProviderBackoff =
+        when {
+            networkTimeout || status in setOf(401, 403, 429) -> ProviderBackoff.STANDARD
+            transportFailed || (status != null && status in 500..599) -> ProviderBackoff.TEMPORARY
+            else -> ProviderBackoff.NONE
+        }
+
     private val timeoutCooldown = TimeoutCooldown()
+    private val transientProviderCooldown = TimeoutCooldown(15_000L)
     // Local contention is distinct from provider outage. Skip speculative routing
     // briefly when it cannot even prepare input within the local budget.
     private val localCooldown = TimeoutCooldown(15_000L)
@@ -628,7 +638,8 @@ internal object ToolDecision {
         if (!enabled(context) || characterId.startsWith("resident:") && sceneAllowedTools == null) return null
         val routeKey = configurationId(context) ?: return null
         val routeNow = android.os.SystemClock.elapsedRealtime()
-        if (!timeoutCooldown.allows(routeKey, routeNow) || !localCooldown.allows(routeKey, routeNow)) return null
+        if (!timeoutCooldown.allows(routeKey, routeNow) || !transientProviderCooldown.allows(routeKey, routeNow) ||
+            !localCooldown.allows(routeKey, routeNow)) return null
         val configuration = availableConfigurations(LuluAiServices.connectionStore.library.value)
             .firstOrNull { it.id == routeKey } ?: return null
         val started = System.nanoTime()
@@ -655,20 +666,28 @@ internal object ToolDecision {
         fun recordFailure(error: Exception? = null): Route? {
             val transportError = error as? ModelPostTransportException
             val timeout = timedOut || transportError?.cause is SocketTimeoutException
-            // Quota/authentication failures are not worth another optional paid-route attempt
-            // on every following message. The main actor still gets the full directory.
-            val providerUnavailable = error is DecisionHttpError && error.status in setOf(401, 403, 429)
-            if (providerUnavailable || timeout && phase == "Decision·网络等待" && networkStarted.get()) {
-                timeoutCooldown.timedOut(routeKey, android.os.SystemClock.elapsedRealtime())
+            val status = (error as? DecisionHttpError)?.status
+            val providerPhase = phase == "Decision·网络等待" && networkStarted.get()
+            val now = android.os.SystemClock.elapsedRealtime()
+            // No sleep, re-try or failure propagation to the role. Only skip the
+            // optional router briefly on the same configuration in later turns.
+            if (providerPhase) when (providerBackoff(status, timeout, transportError != null)) {
+                ProviderBackoff.STANDARD -> timeoutCooldown.timedOut(routeKey, now)
+                ProviderBackoff.TEMPORARY -> transientProviderCooldown.timedOut(routeKey, now)
+                ProviderBackoff.NONE -> Unit
             }
-            if (timeout && !networkStarted.get()) {
-                localCooldown.timedOut(routeKey, android.os.SystemClock.elapsedRealtime())
-            }
+            if (timeout && !networkStarted.get()) localCooldown.timedOut(routeKey, now)
             val reason = when {
                 timeout && !networkStarted.get() -> "Decision 本地准备或排队超时，尚未发起 Google 请求（${preparationStep.get()}）"
-                phase == "Decision·网络等待" && timeout -> "Decision Google 请求等待超时"
+                providerPhase && timeout -> "Decision Google 请求等待超时"
                 phase == "Decision·结果整理" && timeout -> "Decision 本地结果整理超时"
-                error is DecisionHttpError -> "Decision Google 返回 HTTP ${error.status}"
+                status != null -> "Decision Google 返回 HTTP $status"
+                transportError != null -> "Decision Google 传输失败（${transportError.phase.name}）"
+                error is org.json.JSONException && providerPhase -> "Decision Google 返回的正文不是有效 JSON"
+                phase == "Decision·结果整理" && error is IllegalArgumentException ->
+                    "Decision Google 返回的工具结果不符合协议"
+                phase == "Decision·结果整理" && error is org.json.JSONException ->
+                    "Decision Google 返回的工具结果不完整"
                 else -> "${phase}失败"
             }
             val fallback = if (compactActorFallback) "角色继续判断并精简可选背景" else "角色继续判断"

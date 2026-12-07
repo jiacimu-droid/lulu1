@@ -31,6 +31,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ModelPostTransportTest {
+    @Test fun bridgeHeadersKeepLegacyPreloadAndNeverLabelBytesOrTokensAsMillis() {
+        val legacy = "queue=0,preparation_ms=2120,first_text=49000," + "unrecognized_legacy_field=34567,".repeat(11)
+        val timings = ModelPostTransport.bridgeTimings(legacy,
+            "prep_first_text_ms=2000,reply_write_ms=1,reply_wait_after_write_ms=48999,reply_cached_tokens=123,body_bytes=225300")
+        assertEquals(setOf(0L, 2120L, 49000L, 2000L, 1L, 48999L), timings.map { it.second }.toSet())
+        assertTrue(ModelPostTransport.bridgeTimings("first_text=-1", "reply_write_ms=oops").isEmpty())
+        assertTrue(ModelPostTransport.bridgeTimings("x".repeat(1025), null).isEmpty())
+    }
+
     @Test fun shortRequestBudgetIncludesEntireResponseWaitWithoutReplayingBody() {
         val server = MockWebServer()
         server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))

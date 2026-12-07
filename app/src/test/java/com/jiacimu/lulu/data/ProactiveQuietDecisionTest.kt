@@ -398,7 +398,7 @@ class ProactiveQuietDecisionTest {
         val independent = proactiveDecisionInstruction("uncertainty-test-role")
         val privateChat = proactiveDecisionInstruction("uncertainty-test-role", directPrivateChat = true)
         for (prompt in listOf(independent, privateChat)) {
-            assertTrue(prompt.contains("待办没勾、切换应用、亮屏或未回复，各自只说明该条记录里的事实"))
+            assertTrue(prompt.contains("待办没勾、切换应用、亮屏或未回复，各自只说明该条记录里的客观事实"))
             assertTrue(prompt.contains("设备观察需实际授权，已授权的自主单帧可直接调用 capture_screen"))
             assertTrue(prompt.contains("想查证、联系、落实约定或安排复查，由本人选择对应行动"))
         }

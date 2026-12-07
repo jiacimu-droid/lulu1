@@ -76,7 +76,7 @@ internal object RelayRequestPressurePolicy {
      * role identity, established relationships, commitments, or the tool rules.
      */
     private val protected = setOf(
-        "统一人物协议", "权威现实时钟", "任务规则/工具协议", "本轮任务指令", "本轮头像观察说明",
+        "统一人物协议", "不随现场变化的证据规则", "权威现实时钟", "任务规则/工具协议", "本轮任务指令", "本轮头像观察说明",
         "本轮表达证据", "尾部人格语感锚点", "角色身份", "角色人设", "当前人物关系",
         "用户资料",
         "核心记忆", "未完成责任", MemoryWorkingSet.RECENT, "全局世界书",
@@ -333,7 +333,7 @@ internal object RelayRequestPressurePolicy {
      * real tool/action capabilities. These are preserved during local ACP recovery.
      */
     private val localAcpLocked = setOf(
-        "统一人物协议", "权威现实时钟", "任务规则/工具协议", "本轮任务指令",
+        "统一人物协议", "不随现场变化的证据规则", "权威现实时钟", "任务规则/工具协议", "本轮任务指令",
         "本轮头像观察说明", "本轮本人头像观察说明", "本轮表达证据", "尾部人格语感锚点",
         "角色身份", "角色人设", "当前人物关系", "用户资料",
         "核心记忆", "未完成责任", "全局世界书", "角色世界书/设计书",

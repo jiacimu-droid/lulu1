@@ -15,7 +15,7 @@ internal object ChatTimingTrace {
         val latestAt: Long get() = records.maxOfOrNull { it.recordedAtMillis } ?: 0L
         val firstBubbleMillis: Long? get() =
             records.filter { it.stage == "消息到首条回复入库" }
-                .maxByOrNull { it.recordedAtMillis }?.durationMillis
+                .minByOrNull { it.recordedAtMillis }?.durationMillis
     }
 
     fun keyOf(row: PerformanceTimingRecord): String = row.traceId.ifBlank {

@@ -85,6 +85,29 @@ internal class BoundedMemorySearchTermCache(
             listOf(event.content),
         ) { event.content }.terms
 
+    fun eventEvidenceTerms(event: SharedTimelineEvent): Set<String> {
+        val label = event.evidenceLabel
+        return getOrPut(
+            Key(EVENT_EVIDENCE_NAMESPACE, event.characterId, event.id, event.revision),
+            listOf(event.channel, event.speaker, label, event.content),
+        ) { "${event.channel} ${event.speaker} [$label] ${event.content}" }.terms
+    }
+
+    /** Overlap cannot contain a term absent from lowercase raw text:
+     * normalization only removes field prefixes/splits on punctuation and
+     * tokenization takes contiguous substrings. A failed preflight is not an
+     * index hit and cannot reject affect, exact-topic or date-only matches. */
+    fun eventTermsForOverlap(event: SharedTimelineEvent, queryTerms: Set<String>): Set<String> {
+        val key = Key(EVENT_NAMESPACE, event.characterId, event.id, event.revision)
+        val parts = listOf(event.content)
+        synchronized(entries) {
+            entries[key]?.takeIf { it.sourceParts == parts }?.let { return it.terms }
+        }
+        val lowercase = event.content.lowercase()
+        if (queryTerms.none(lowercase::contains)) return emptySet()
+        return getOrPut(key, parts) { event.content }.terms
+    }
+
     /** Drops cached terms for memories that no longer exist for [ownerId]. */
     fun retainMemories(ownerId: String, liveIds: Set<String>) {
         retain(ownerId, liveIds, setOf(MEMORY_NAMESPACE, MEMORY_CONTENT_NAMESPACE))
@@ -92,7 +115,7 @@ internal class BoundedMemorySearchTermCache(
 
     /** Drops cached terms for timeline events that no longer exist for [ownerId]. */
     fun retainEvents(ownerId: String, liveIds: Set<String>) {
-        retain(ownerId, liveIds, setOf(EVENT_NAMESPACE))
+        retain(ownerId, liveIds, setOf(EVENT_NAMESPACE, EVENT_EVIDENCE_NAMESPACE))
     }
 
     internal fun clear() {
@@ -159,6 +182,7 @@ internal class BoundedMemorySearchTermCache(
         private const val MEMORY_NAMESPACE = "memory"
         private const val MEMORY_CONTENT_NAMESPACE = "memory-content"
         private const val EVENT_NAMESPACE = "event"
+        private const val EVENT_EVIDENCE_NAMESPACE = "event-evidence"
     }
 }
 
@@ -172,6 +196,11 @@ internal object MemorySearchTermCache {
         shared.memoryContentTerms(memory)
 
     fun eventTerms(event: SharedTimelineEvent): Set<String> = shared.eventTerms(event)
+
+    fun eventEvidenceTerms(event: SharedTimelineEvent): Set<String> = shared.eventEvidenceTerms(event)
+
+    fun eventTermsForOverlap(event: SharedTimelineEvent, queryTerms: Set<String>): Set<String> =
+        shared.eventTermsForOverlap(event, queryTerms)
 
     fun retainMemories(ownerId: String, liveIds: Set<String>) =
         shared.retainMemories(ownerId, liveIds)
@@ -409,16 +438,14 @@ internal object RawTimelineMemoryRecall {
         characterId: String, excluded: Set<String> = emptySet(),
         range: Pair<Instant, Instant>? = null,
     ): List<SharedTimelineEvent> {
-        val candidates = if (range != null) SharedExperienceTimeline.eventsInRange(characterId, range.first, range.second)
-            else SharedExperienceTimeline.all(characterId).also { all ->
-                // A full snapshot is authoritative for deletion pruning. A
-                // ranged snapshot must not evict valid out-of-range events.
-                MemorySearchTermCache.retainEvents(characterId, all.mapTo(hashSetOf(), SharedTimelineEvent::id))
-            }
+        val candidates = SharedExperienceTimeline.rawRecallEvents(characterId, range)
+        // A full candidate snapshot is authoritative for deletion pruning.
+        // A ranged lookup must not evict valid out-of-range terms.
+        if (range == null) MemorySearchTermCache.retainEvents(characterId,
+            candidates.mapTo(hashSetOf(), SharedTimelineEvent::id))
         val live = LuluRepositories.memory.filterRawRecall(
             SharedExperienceTimeline.withoutRecalledGroupSpeech(candidates).filter {
-                it.id !in excluded && DigitalLifeProfileStore.allowsTimestamp(characterId, it.occurredAt) &&
-                    !MemoryEvidenceSelection.isRoutinePerceptionReceipt(it)
+                it.id !in excluded && DigitalLifeProfileStore.allowsTimestamp(characterId, it.occurredAt)
             })
         val liveIds = live.mapTo(mutableSetOf(), SharedTimelineEvent::id)
         return live.filter { event -> event.presenceParentEventId()?.let(liveIds::contains) != false }
@@ -469,7 +496,8 @@ internal object RawTimelineMemoryRecall {
             eligible.filter { window == null || window.includes(it.occurredAt) }
             .mapNotNull { event ->
                 val exactTopic = timeTopic != null && event.content.contains(timeTopic, ignoreCase = true)
-                val eventTerms = if (terms.isEmpty()) emptySet() else MemorySearchTermCache.eventTerms(event)
+                val eventTerms = if (terms.isEmpty()) emptySet()
+                    else MemorySearchTermCache.eventTermsForOverlap(event, terms)
                 val overlap = terms.count(eventTerms::contains)
                 val distinctiveOverlap = distinctiveTerms.count(eventTerms::contains)
                 val emotion = affect?.matches(event) == true

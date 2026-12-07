@@ -17,6 +17,15 @@ internal object PromptCacheSectionOrder {
         }
     }
 
+    private val stableOrder = listOf("统一人物协议", "不随现场变化的证据规则", "用户资料", "角色人设")
+
+    // This is the actual contiguous prefix of SYSTEM on the wire, not a hash
+    // of a selection stitched across varying sections. It is advisory only.
+    fun contiguousStablePrefix(sections: List<Pair<String, String>>): String = sections.asSequence()
+        .filter { it.second.isNotBlank() }
+        .takeWhile { it.first in stableOrder || it.first == "核心记忆" }
+        .joinToString("\n\n") { it.second }
+
     fun arrange(
         topWorldBooks: List<Pair<String, String>>,
         fixedSections: List<Pair<String, String>>,
@@ -31,7 +40,6 @@ internal object PromptCacheSectionOrder {
         // The device-ownership rules are constant. Persona contains the current
         // approved profile, so put constant rules before it. Keep core before
         // the identity projection (live rhythms/location) and changing relations.
-        val stableOrder = listOf("统一人物协议", "用户资料", "角色人设")
         val stable = stableOrder.flatMap { label -> fixedSections.filter { it.first == label } }
         val (toolRules, remainingFixed) = fixedSections
             .filterNot { it.first in stableOrder }
