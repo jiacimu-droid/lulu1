@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`bb30a273c878767acc0c78d0fb0fe9e4c3bd7310`
+- 基准提交：`bc885f3149ba1ba2e874f1e539443c98f1316158`
 - 分支：`main`
 - 已索引文件：1561
-- 已索引代码/文本行：351724
-- 已发现符号：5343
+- 已索引代码/文本行：351829
+- 已发现符号：5344
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -839,7 +839,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/CommitmentAlarmService.kt` | 106 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/system/Live2DPhoneMotionRepair.kt` | 78 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityEventBudget.kt` | 32 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt` | 2987 | 89 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt` | 3076 | 89 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt` | 318 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt` | 518 | 15 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockAttempt.kt` | 39 | 4 |
@@ -880,7 +880,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/LuluShoppingLinkShare.kt` | 225 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt` | 792 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt` | 558 | 13 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt` | 340 | 19 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt` | 356 | 20 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluVirtualA11yTraversal.kt` | 66 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluVirtualChatSendPolicy.kt` | 362 | 32 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluVirtualChatTitleOcr.kt` | 396 | 6 |
