@@ -22,6 +22,33 @@ internal fun ledgerPayment(text: String): String = when {
     else -> ""
 }
 
+/** Minimal, persisted receipt evidence. Legacy records may have empty optional fields. */
+internal data class LedgerReceiptEvidence(val source: String, val app: String, val kind: String,
+    val cents: Long, val at: Long, val walletHint: String = "", val merchant: String = "",
+    val payment: String = "", val cardLast4: String = "") {
+    val isBank: Boolean get() = source.startsWith("bank_")
+}
+
+internal object AutoLedgerMergePolicy {
+    private val nonCard = setOf("零钱", "零钱通", "余额", "余额宝")
+    fun compatible(rows: List<LedgerReceiptEvidence>, next: LedgerReceiptEvidence): Boolean {
+        if (rows.isEmpty() || rows.any { it.source == next.source || it.kind != next.kind ||
+                it.cents != next.cents || kotlin.math.abs(it.at - next.at) > 120_000L }) return false
+        val all = rows + next
+        if (all.map { it.cardLast4 }.filter { it.isNotBlank() }.distinct().size > 1) return false
+        val bank = all.filter { it.isBank }
+        val wallet = all.filterNot { it.isBank }
+        if (wallet.map { it.app }.distinct().size > 1 ||
+            wallet.map { it.merchant }.filter { it.isNotBlank() }.distinct().size > 1) return false
+        if (bank.map { it.app }.distinct().size > 1) return false
+        if (bank.isEmpty() || wallet.isEmpty()) return true
+        val platform = wallet.first().app
+        if (wallet.any { it.payment in nonCard }) return false
+        if (bank.any { it.walletHint.isNotBlank() && it.walletHint != platform }) return false
+        return bank.any { it.walletHint == platform } || wallet.any { it.payment == "银行卡" }
+    }
+}
+
 /** Local bank-app and SMS notification parser. No access to SMS history. */
 internal object BankLedgerParser {
     private val apps = mapOf("com.icbc" to "工商银行", "com.chinamworld.bocmbci" to "中国银行",
