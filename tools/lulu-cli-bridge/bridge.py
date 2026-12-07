@@ -201,6 +201,9 @@ def reported_usage(result, reused_session=False):
         value = source.get(key) if isinstance(source, dict) else None
         return value if type(value) is int and 0 <= value <= 2147483647 else None
     meta = result.get("usageMetadata")
+    if not isinstance(meta, dict):
+        extension = result.get("_meta")
+        meta = extension.get("usageMetadata") if isinstance(extension, dict) else None
     acp = result.get("usage") if not reused_session else None
     # Reused ACP session counters may be cumulative; only use explicit provider turn metadata.
     usage = {}
@@ -673,9 +676,17 @@ class ACP:
             # Dispatch timestamp includes RPC serialization and pipe writes.
             # Distinguish it from time spent waiting for the first ACP text.
             self.timing["dispatch_ms"] = round((time.monotonic() - self.prompt_started) * 1000)
+        client_gone = False
         while True:
             if self.disconnected and self.disconnected():
-                raise ConnectionResetError("client disconnected during ACP request")
+                if method != "session/prompt":
+                    raise ConnectionResetError("client disconnected during ACP request")
+                # Fully written prompt: cancel and drain the matching response.
+                # Partial writes never reach here and require process retirement.
+                client_gone = True
+                self.disconnected = None
+                self.deadline = min(self.deadline, time.monotonic() + 2.0)
+                self.send(dict(method="session/cancel", params={"sessionId": self.session}))
             remaining = self.deadline - time.monotonic()
             if remaining <= 0:
                 raise Failure(504, "ACP timed out; no retry")
@@ -715,6 +726,11 @@ class ACP:
                             self.timing["first_token_ms"] = round((time.monotonic() - self.prompt_started) * 1000)
                 continue
             if packet.get("id") == request_id:
+                if client_gone:
+                    terminal = packet.get("result")
+                    if isinstance(terminal, dict) and terminal.get("stopReason") in ("cancelled", "end_turn", "max_tokens"):
+                        self.timing["disconnect_drained"] = 1
+                    raise ConnectionResetError("client disconnected during ACP prompt")
                 if "error" in packet:
                     error = packet["error"]
                     known = classify_acp_error(error)
@@ -867,6 +883,15 @@ class ACP:
         if not isinstance(result, dict):
             raise Failure(502, "Invalid ACP prompt result")
         usage = reported_usage(result, reuse)
+        # Unscoped counters are diagnostics, never billable per-turn values.
+        raw_usage = result.get("usage")
+        if reuse and isinstance(raw_usage, dict):
+            self.timing["reply_unscoped_acp_usage"] = {
+                key: raw_usage[key] for key in (
+                    "inputTokens", "outputTokens", "cachedReadTokens",
+                    "cachedWriteTokens", "thoughtTokens", "totalTokens")
+                if type(raw_usage.get(key)) is int and 0 <= raw_usage[key] <= 2147483647
+            }
         if usage:
             self.timing["prompt_tokens"] = usage.get("prompt_tokens")
             self.timing["cached_tokens"] = usage.get("prompt_tokens_details", {}).get("cached_tokens")
@@ -1132,7 +1157,10 @@ class Server(ThreadingHTTPServer):
                     raise
             except ConnectionResetError:
                 status = "client_disconnected"
-                self.discard_agent()
+                # The affected key was invalidated before dispatch. Other
+                # sessions survive only after the matching terminal response.
+                if not a.timing.get("disconnect_drained"):
+                    self.discard_agent()
                 raise
             except BaseException:
                 self.discard_agent()
@@ -1169,7 +1197,8 @@ class Server(ThreadingHTTPServer):
                     f"actor_session_bytes={stats.get('actor_session_bytes', '-')}; "
 
                     f"closed_pipe={stats.get('closed_pipe', '-')}; "
-                    f"any_prompt_bytes_sent={stats.get('any_prompt_bytes_sent', '-')}",
+                    f"any_prompt_bytes_sent={stats.get('any_prompt_bytes_sent', '-')}; "
+                    f"disconnect_drained={bool(stats.get('disconnect_drained'))}",
                     flush=True,
                 )
                 a.last_used = time.monotonic()
@@ -1420,6 +1449,9 @@ class Handler(BaseHTTPRequestHandler):
                       + usage_text(timing["preparation_usage"]), flush=True)
             reply_usage = timing.get("reply_usage")
             print("ACP reply usage: " + usage_text(reply_usage), flush=True)
+            if timing.get("reply_unscoped_acp_usage"):
+                print("ACP reply raw counters (scope unverified, not per-turn): "
+                      + json.dumps(timing["reply_unscoped_acp_usage"], sort_keys=True), flush=True)
             if body.get("stream"):
                 send_chunk({"role": "assistant"})
                 send_chunk({"content": answer})
@@ -1526,6 +1558,34 @@ def self_test():
     assert continuation_blocks([dict(prior[0], content="updated")] + prior[1:] + [next_msg], expected) is None
     assert continuation_blocks(prior[1:] + [next_msg], expected) is None
     assert reported_usage({"usage": {"cachedReadTokens": 100}}, reused_session=True) is None
+    assert reported_usage({"_meta": {"usageMetadata": {
+        "promptTokenCount": 900, "cachedContentTokenCount": 700,
+        "candidatesTokenCount": 20}}}, reused_session=True) == {
+            "prompt_tokens": 900, "prompt_tokens_details": {"cached_tokens": 700},
+            "completion_tokens": 20}
+    class DrainProbe(ACP):
+        def __init__(self, terminal):
+            self.inbox = queue.Queue()
+            self.inbox.put(json.dumps({"id": 1, "result": {"stopReason": terminal}}))
+            self.seq = 0
+            self.session = "test-session"
+            self.timing = {}
+            self.prompt_started = time.monotonic()
+            self.deadline = time.monotonic() + 10
+            self.sent = []
+            checks = iter((False, True))
+            self.disconnected = lambda: next(checks, True)
+        def send(self, payload):
+            self.sent.append(payload)
+    for terminal in ("cancelled", "unexpected"):
+        probe = DrainProbe(terminal)
+        try:
+            probe.call("session/prompt", {"sessionId": probe.session})
+            raise AssertionError("disconnected request must not return an answer")
+        except ConnectionResetError:
+            assert bool(probe.timing.get("disconnect_drained")) == (terminal == "cancelled")
+            assert probe.sent[-1] == {"method": "session/cancel", "params": {"sessionId": "test-session"}}
+
     assert reported_usage({"usageMetadata": {"cachedContentTokenCount": 0}}, reused_session=True) == {"prompt_tokens_details": {"cached_tokens": 0}}
     assert classify_acp_error("RESOURCE_EXHAUSTED").status == 429
     assert classify_acp_error("insufficient_quota").code == "insufficient_quota"

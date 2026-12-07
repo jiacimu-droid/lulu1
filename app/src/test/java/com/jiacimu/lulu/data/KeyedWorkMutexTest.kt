@@ -10,6 +10,33 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class KeyedWorkMutexTest {
+    @Test fun oomAndThrowableReleaseLeaseForQueuedForeground() = runBlocking {
+        val mutex = KeyedWorkMutex()
+        val release = CompletableDeferred<Unit>()
+        val entered = CompletableDeferred<Unit>()
+        val active = launch(start = CoroutineStart.UNDISPATCHED) {
+            val result = runCatching {
+                mutex.withLock("full-actor-generation") {
+                    entered.complete(Unit)
+                    release.await()
+                    throw OutOfMemoryError("synthetic regression")
+                }
+            }
+            assertTrue(result.exceptionOrNull() is OutOfMemoryError)
+        }
+        entered.await()
+        val next = async(start = CoroutineStart.UNDISPATCHED) {
+            mutex.withLock("full-actor-generation", true) { "foreground" }
+        }
+        assertFalse(next.isCompleted)
+        release.complete(Unit)
+        withTimeout(1_000) { active.join(); assertEquals("foreground", next.await()) }
+        assertTrue(runCatching {
+            mutex.withLock("full-actor-generation") { throw AssertionError("synthetic error") }
+        }.exceptionOrNull() is AssertionError)
+        assertEquals(1, withTimeout(1_000) { mutex.withLock("full-actor-generation") { 1 } })
+    }
+
     @Test fun slowPersonCannotBlockAnotherPersonAndSameOwnerRemainsSerial() = runBlocking {
         val locks = KeyedWorkMutex()
         val entered = CompletableDeferred<Unit>()
