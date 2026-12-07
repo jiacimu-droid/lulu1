@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`0f278fb990dce666e2f3560b4fb6795e828d1317`
+- 基准提交：`aa2be42d4853990b45d670adca9fc421b92efca8`
 - 分支：`main`
 - 已索引文件：1566
-- 已索引代码/文本行：352320
-- 已发现符号：5365
+- 已索引代码/文本行：352362
+- 已发现符号：5366
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -14,7 +14,7 @@
 | `app/src/main/assets/live2d/stage.html` | 17 | 0 |
 | `app/src/main/cpp/cubism_native_probe.cpp` | 33 | 0 |
 | `app/src/main/cpp/whisper_jni.cpp` | 94 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/AutoLedger.kt` | 343 | 8 |
+| `app/src/main/java/com/jiacimu/lulu/AutoLedger.kt` | 346 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/AutomaticVoiceForeground.kt` | 67 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/AvatarController.kt` | 37 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/CallAudioInput.kt` | 259 | 3 |
@@ -208,7 +208,7 @@
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreen.kt` | 544 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt` | 730 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/PersonalLedgerModel.kt` | 48 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 571 | 7 |
+| `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 610 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneBargeInPolicy.kt` | 63 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneCallTranscriptFilter.kt` | 57 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneInspectionScreen.kt` | 943 | 2 |
