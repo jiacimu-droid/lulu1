@@ -80,9 +80,9 @@ class LuluAccessibilityService : AccessibilityService() {
 
     private fun scheduleSupervisionPulse(immediate: Boolean = false) {
         if (instance !== this) return
-        val strict = LuluStrictMode.active(applicationContext) != null
-        val usage = usagePulseNeeded()
-        if (!strict && !usage) {
+        val interval = LuluUsageReviewPolicy.pulseInterval(
+            LuluStrictMode.active(applicationContext) != null, usagePulseNeeded())
+        if (interval == null) {
             strictPulseHandler.removeCallbacks(strictPulse)
             pulseScheduled = false
             return
@@ -90,12 +90,14 @@ class LuluAccessibilityService : AccessibilityService() {
         if (pulseScheduled && !immediate) return
         strictPulseHandler.removeCallbacks(strictPulse)
         pulseScheduled = true
-        strictPulseHandler.postDelayed(strictPulse, if (immediate) 0L else
-            if (strict) LuluStrictMode.LOCAL_SAMPLE_GAP else 30_000L)
+        strictPulseHandler.postDelayed(strictPulse, if (immediate) 0L else interval)
     }
 
     private val refreshSupervision = Runnable {
-        if (instance === this) scheduleSupervisionPulse(immediate = true)
+        if (instance === this) {
+            if (!usagePulseNeeded()) LuluUsageLock.onScreenUnavailable(applicationContext)
+            scheduleSupervisionPulse(immediate = true)
+        }
     }
     private fun refreshSupervisionSoon() {
         strictPulseHandler.removeCallbacks(refreshSupervision)
