@@ -6,6 +6,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class LuluUsageLockPolicyTest {
+    @Test fun idleSupervisionHasNoPollingAndActiveStrictKeepsItsCadence() {
+        assertEquals(null, LuluUsageReviewPolicy.pulseInterval(false, false))
+        assertEquals(30_000L, LuluUsageReviewPolicy.pulseInterval(false, true))
+        assertEquals(10_000L, LuluUsageReviewPolicy.pulseInterval(true, false))
+        assertEquals(10_000L, LuluUsageReviewPolicy.pulseInterval(true, true))
+    }
+
     @Test fun checkpointsAreOnlyObservationSignals() {
         assertEquals(0, LuluUsageReviewPolicy.stage(19 * 60_000L))
         assertEquals(1, LuluUsageReviewPolicy.stage(20 * 60_000L))
