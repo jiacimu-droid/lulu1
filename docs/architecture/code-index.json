@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T14:27:07.845192+00:00",
-  "commit": "31699549f727b6c97b6f061157ab32aa8e59387b",
+  "generatedAt": "2026-12-07T15:12:39.327198+00:00",
+  "commit": "eb7fbb951137f4c1579731e21256294d675989ea",
   "branch": "main",
-  "sourceFingerprint": "4bb7b59ed10ec98545e42b9c6b8379a848f2e77f5fd9bb827c85386d95bae46f",
+  "sourceFingerprint": "12d7c3e0c6e203f9386eab5ad2bdaa8b9bba9e1e7a26b5b39eec5b93a5a8a24e",
   "summary": {
     "files": 1569,
-    "lines": 353069,
+    "lines": 353084,
     "symbols": 5382
   },
   "symbolIndex": {
@@ -973,7 +973,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 1473
+        "line": 1486
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluMikaTextAccuracy.kt",
@@ -3601,7 +3601,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 1418
+        "line": 1431
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandHouseProjects.kt",
@@ -4123,7 +4123,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 1716
+        "line": 1731
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluLocationProvider.kt",
@@ -8235,7 +8235,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 573
+        "line": 586
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryInspectionStore.kt",
@@ -9783,7 +9783,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 1687
+        "line": 1702
       }
     ],
     "DevelopmentKind": [
@@ -14127,85 +14127,85 @@
     "lastSuccessfulExtraction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 492
+        "line": 494
       }
     ],
     "invalidateDerivedFromEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 810
+        "line": 823
       }
     ],
     "allowsRawRecall": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 852
+        "line": 865
       }
     ],
     "shouldFlushPendingTail": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 880
+        "line": 893
       }
     ],
     "hasUnprocessedEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 922
+        "line": 935
       }
     ],
     "pendingMessageCount": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 935
+        "line": 948
       }
     ],
     "pendingTimelineEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 941
+        "line": 954
       }
     ],
     "contextTimelineEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 990
+        "line": 1003
       }
     ],
     "refreshInspection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 1119
+        "line": 1132
       }
     ],
     "readRoot": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 1458
+        "line": 1471
       }
     ],
     "legacyExport": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 1462
+        "line": 1475
       }
     ],
     "writeRoot": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 1466
+        "line": 1479
       }
     ],
     "MemoryDebugState": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 1553
+        "line": 1566
       }
     ],
     "grams": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 1656
+        "line": 1671
       }
     ],
     "ApiUsageSource": [
@@ -41565,8 +41565,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-      "lines": 1776,
-      "sha256": "510b79d020d960d8f586a1254a3daed53cd1cca1c6e708524751a5a65d2d33c9",
+      "lines": 1791,
+      "sha256": "e1fe91c258e3f5d2c82f712056d54774622172b64d10a4cf604ac0ca5f24efca",
       "symbols": [
         {
           "name": "LocalMemoryRepository",
@@ -41582,79 +41582,79 @@
         },
         {
           "name": "lastSuccessfulExtraction",
-          "line": 492
+          "line": 494
         },
         {
           "name": "snapshot",
-          "line": 573
+          "line": 586
         },
         {
           "name": "invalidateDerivedFromEvent",
-          "line": 810
+          "line": 823
         },
         {
           "name": "allowsRawRecall",
-          "line": 852
+          "line": 865
         },
         {
           "name": "shouldFlushPendingTail",
-          "line": 880
+          "line": 893
         },
         {
           "name": "hasUnprocessedEvents",
-          "line": 922
-        },
-        {
-          "name": "pendingMessageCount",
           "line": 935
         },
         {
+          "name": "pendingMessageCount",
+          "line": 948
+        },
+        {
           "name": "pendingTimelineEvents",
-          "line": 941
+          "line": 954
         },
         {
           "name": "contextTimelineEvents",
-          "line": 990
+          "line": 1003
         },
         {
           "name": "refreshInspection",
-          "line": 1119
+          "line": 1132
         },
         {
           "name": "read",
-          "line": 1418
+          "line": 1431
         },
         {
           "name": "readRoot",
-          "line": 1458
+          "line": 1471
         },
         {
           "name": "legacyExport",
-          "line": 1462
+          "line": 1475
         },
         {
           "name": "writeRoot",
-          "line": 1466
+          "line": 1479
         },
         {
           "name": "write",
-          "line": 1473
+          "line": 1486
         },
         {
           "name": "MemoryDebugState",
-          "line": 1553
+          "line": 1566
         },
         {
           "name": "grams",
-          "line": 1656
+          "line": 1671
         },
         {
           "name": "ids",
-          "line": 1687
+          "line": 1702
         },
         {
           "name": "valid",
-          "line": 1716
+          "line": 1731
         }
       ]
     },

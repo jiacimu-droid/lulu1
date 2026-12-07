@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`31699549f727b6c97b6f061157ab32aa8e59387b`
+- 基准提交：`eb7fbb951137f4c1579731e21256294d675989ea`
 - 分支：`main`
 - 已索引文件：1569
-- 已索引代码/文本行：353069
+- 已索引代码/文本行：353084
 - 已发现符号：5382
 
 | 文件 | 行数 | 符号数 |
@@ -518,7 +518,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/LegacyConversationMigration.kt` | 180 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/LegacyLuluBackupImporter.kt` | 551 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/LexiconMemoryContext.kt` | 77 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt` | 1776 | 22 |
+| `app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt` | 1791 | 22 |
 | `app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt` | 739 | 15 |
 | `app/src/main/java/com/jiacimu/lulu/data/LocationAddressCache.kt` | 41 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/LuluAppPreferences.kt` | 103 | 5 |
