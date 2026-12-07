@@ -55,7 +55,7 @@ class ProactiveIncomingCallHistoryTest {
         assertEquals(1, receipts().size)
 
         // The same durable receipt exists in the shared chat source after restart.
-        val reopened = InMemoryLuluChatStore().apply { initialize(context) }
+        val reopened = reopenProductionChatFromDisk(context)
         assertEquals(missed.id, reopened.messages(conversationId).value
             .single { it.id == missed.id }.id)
     }

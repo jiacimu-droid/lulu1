@@ -44,7 +44,7 @@ class CharacterAccountabilityContextTest {
 
     @Test fun languageQuirksHaveTheirOwnPerRolePersonaSlotNotGlobalWorldbook() {
         val field = CharacterProfileSchema.fields.single { it.key == "speechHabits" }
-        assertTrue(field.label.contains("说话的味道"))
+        assertTrue(field.label.contains("说话") && field.label.contains("反 OOC"))
         assertEquals("核心人格", field.group)
         assertTrue(CharacterProfileSchema.groupedFields()
             .flatMap { it.second }.any { it.key == "speechHabits" })

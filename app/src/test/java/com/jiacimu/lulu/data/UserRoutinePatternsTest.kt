@@ -101,13 +101,14 @@ class UserRoutinePatternsTest {
         assertEquals(1, CharacterDevelopmentStore.active(role).count { it.kind == DevelopmentKind.UserHabit })
         assertTrue(CharacterDevelopmentStore.active("someone-else").isEmpty())
 
-        val pattern = UserRoutinePatterns.detect(SharedExperienceTimeline.recentUserActivities(role),
-            Instant.parse("2026-10-26T00:00:00Z"), ZoneId.of("UTC"))
+        val asOf = Instant.parse("2026-10-26T00:00:00Z")
+        val pattern = UserRoutinePatterns.detect(SharedExperienceTimeline.recentUserActivities(role, asOf),
+            asOf, ZoneId.of("UTC"))
         assertTrue(pattern.any { it.days == 3 && it.sourceIds.size == 3 })
         SharedExperienceTimeline.deleteEvent(ids.first())
         assertFalse(CharacterDevelopmentStore.active(role).any { it.slot == "user:noon-sleep" })
-        assertTrue(UserRoutinePatterns.detect(SharedExperienceTimeline.recentUserActivities(role),
-            Instant.parse("2026-10-26T00:00:00Z"), ZoneId.of("UTC"))
+        assertTrue(UserRoutinePatterns.detect(SharedExperienceTimeline.recentUserActivities(role, asOf),
+            asOf, ZoneId.of("UTC"))
             .all { it.days < 3 })
     }
 

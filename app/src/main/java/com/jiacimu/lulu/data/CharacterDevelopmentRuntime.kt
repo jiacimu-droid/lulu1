@@ -418,7 +418,7 @@ object CharacterDevelopmentRuntime {
         val memoryCandidates = GrowthReflectionInput.memoryIndexForAssociation(characterId)
         val offeredMemoryIds = memoryCandidates.mapTo(hashSetOf()) { it.id }
         val currentProfile = CharacterDevelopmentStore.effectiveProfile(characterId)
-        val editableFields = CharacterDevelopmentStore.revisableFields.filterValues {
+        val editableFields = CharacterDevelopmentStore.writablePersonaFields.filterValues {
             CharacterDevelopmentStore.personaEditingAllowed(characterId) &&
                 CharacterDevelopmentStore.evolutionAllowed(characterId, it)
         }.keys

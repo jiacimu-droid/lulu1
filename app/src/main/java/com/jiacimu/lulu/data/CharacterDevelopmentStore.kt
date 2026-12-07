@@ -146,11 +146,18 @@ object CharacterDevelopmentStore {
     internal val revisableFields = linkedMapOf(
         "interests" to DevelopmentKind.Interest, "speechHabits" to DevelopmentKind.ExpressionHabit,
         "expression" to DevelopmentKind.Preference, "perception" to DevelopmentKind.Judgment,
-        "conflict" to DevelopmentKind.SituationalPattern, "care" to DevelopmentKind.RelationshipRoutine,
+        "conflict" to DevelopmentKind.SituationalPattern,
+        "contrastTriggers" to DevelopmentKind.SituationalPattern, "care" to DevelopmentKind.RelationshipRoutine,
         "respect" to DevelopmentKind.RelationshipRoutine, "social" to DevelopmentKind.RelationshipRoutine,
         "attachment" to DevelopmentKind.RelationshipRoutine, "traits" to DevelopmentKind.Judgment,
         "motives" to DevelopmentKind.Judgment, "cognitiveStyle" to DevelopmentKind.Judgment,
     )
+
+    // Keep old revisions readable for audit; models may only revise fields
+    // that the current profile editor and prompt actually consume.
+    internal val writablePersonaFields = revisableFields.filterKeys { key ->
+        CharacterProfileSchema.fields.any { it.key == key }
+    }
 
     internal fun currentFieldRevisions(
         characterId: String,
@@ -204,7 +211,7 @@ object CharacterDevelopmentStore {
     internal fun revisePersonaField(characterId: String, field: String, replacement: String,
         reason: String, evidenceIds: List<String>, counterIds: List<String>, expectedBefore: String,
         expectedPersona: String, expectedRevisions: Map<String, Long>): Boolean {
-        val kind = revisableFields[field] ?: return false
+        val kind = writablePersonaFields[field] ?: return false
         if (!personaEditingAllowed(characterId) || !evolutionAllowed(characterId, kind) ||
             replacement.isBlank() || replacement.length > 1500 || reason.isBlank() || reason.length > 500 ||
             evidenceIds.isEmpty() || CharacterRuntime.personaConstraintSnapshot(characterId) != expectedPersona) return false

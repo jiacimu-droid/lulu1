@@ -1,8 +1,5 @@
 package com.jiacimu.lulu
 
-import android.content.Context
-import android.content.ContextWrapper
-import android.content.SharedPreferences
 import com.jiacimu.lulu.data.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -67,28 +64,8 @@ class PhoneOnBehalfSourceTest {
         assertTrue(original.speaker.contains("主人"))
         assertEquals(1, SharedExperienceTimeline.eventsByIds(role.characterId, listOf(id)).size)
 
-        // Robolectric may give separate application sandboxes to individual
-        // tests, while the global MigratedDomainStores singleton can remain
-        // bound to the previous test's SharedPreferences. Explicitly reload
-        // from the SAME real backing store used by the writer, as would happen
-        // when Android restarts the process and reads its persisted preferences.
-        val prefsField = InMemoryLuluChatStore::class.java.getDeclaredField("prefs").apply {
-            isAccessible = true
-        }
-        val savedPrefs = prefsField.get(MigratedDomainStores.chat) as SharedPreferences
-        val savedJson = org.json.JSONObject(
-            requireNotNull(savedPrefs.getString("state_v1", null))
-        ).getJSONObject("messages").getJSONArray(chat.id)
-        assertTrue("Persisted chat must contain the sent message",
-            (0 until savedJson.length()).any { savedJson.getJSONObject(it).optString("id") == id })
-        val backingContext = object : ContextWrapper(ctx) {
-            override fun getApplicationContext(): Context = this
-            override fun getSharedPreferences(name: String, mode: Int): SharedPreferences =
-                if (name == "lulu_chat_store") savedPrefs
-                else ctx.getSharedPreferences(name, mode)
-        }
-        val restored = InMemoryLuluChatStore()
-        restored.initialize(backingContext)
+        // Reconstruct an independent reader of the production SQLite store.
+        val restored = reopenProductionChatFromDisk(ctx)
         val recovered = restored.messages(chat.id).value.singleOrNull { it.id == id }
         assertNotNull("A new store must decode the same persisted original", recovered)
         assertTrue(recovered!!.onBehalfByOwner)
