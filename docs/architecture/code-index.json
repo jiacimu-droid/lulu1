@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T04:29:19.698858+00:00",
-  "commit": "a940db0afd653adcdbfa5bd0633c8a9305b91c70",
+  "generatedAt": "2026-12-07T04:35:15.287202+00:00",
+  "commit": "9a060e73c6c341c476a559385b9527a600be3150",
   "branch": "main",
-  "sourceFingerprint": "395536319a4c6ddbea69bf0defec74cd90c117f7f12051e774815828f9f3d005",
+  "sourceFingerprint": "8e6879dbc9a00b61703fb3dc79aab05804b2fee9d063b4a4cfa044ab14a7f037",
   "summary": {
     "files": 1561,
-    "lines": 351663,
+    "lines": 351678,
     "symbols": 5343
   },
   "symbolIndex": {
@@ -2795,7 +2795,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
-        "line": 262
+        "line": 264
       }
     ],
     "split": [
@@ -3043,7 +3043,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockNotice.kt",
-        "line": 121
+        "line": 132
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenRequestPopup.kt",
@@ -4205,7 +4205,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockNotice.kt",
-        "line": 35
+        "line": 39
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneNotice.kt",
@@ -22085,13 +22085,13 @@
     "showCover": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockNotice.kt",
-        "line": 127
+        "line": 138
       }
     ],
     "removeCover": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockNotice.kt",
-        "line": 144
+        "line": 157
       }
     ],
     "remainingMs": [
@@ -50618,8 +50618,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
-      "lines": 277,
-      "sha256": "8004b4a3c98554081ea4f4796590085e02c1beb024cb6d035dc7f97b6daee95d",
+      "lines": 279,
+      "sha256": "6a77ced2fbe346e6eb7811f91b758682c4f36fc7269ed82c6472ccb01ebade9b",
       "symbols": [
         {
           "name": "refresh",
@@ -50631,30 +50631,30 @@
         },
         {
           "name": "close",
-          "line": 262
+          "line": 264
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockNotice.kt",
-      "lines": 160,
-      "sha256": "6223c41fadfe47e46737160fe7ccfc520ecab4b7ec2870964208c78988cad2ce",
+      "lines": 173,
+      "sha256": "b73108e785b51d239ab05dc9d1bbe556b4a7fd3beb93e30fbfeb2723d2c41108",
       "symbols": [
         {
           "name": "show",
-          "line": 35
+          "line": 39
         },
         {
           "name": "dismiss",
-          "line": 121
+          "line": 132
         },
         {
           "name": "showCover",
-          "line": 127
+          "line": 138
         },
         {
           "name": "removeCover",
-          "line": 144
+          "line": 157
         }
       ]
     },
