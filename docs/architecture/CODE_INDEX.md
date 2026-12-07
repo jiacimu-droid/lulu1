@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`c287f972a71cab2aa23adb902249f6af815100ed`
+- 基准提交：`fcb4df28b56f060ddeba4d62bc2ae87aa2e15ede`
 - 分支：`main`
 - 已索引文件：1566
-- 已索引代码/文本行：352477
-- 已发现符号：5368
+- 已索引代码/文本行：352504
+- 已发现符号：5369
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -14,7 +14,7 @@
 | `app/src/main/assets/live2d/stage.html` | 17 | 0 |
 | `app/src/main/cpp/cubism_native_probe.cpp` | 33 | 0 |
 | `app/src/main/cpp/whisper_jni.cpp` | 94 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/AutoLedger.kt` | 389 | 10 |
+| `app/src/main/java/com/jiacimu/lulu/AutoLedger.kt` | 416 | 11 |
 | `app/src/main/java/com/jiacimu/lulu/AutomaticVoiceForeground.kt` | 67 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/AvatarController.kt` | 37 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/CallAudioInput.kt` | 259 | 3 |
