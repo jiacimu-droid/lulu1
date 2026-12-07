@@ -1,5 +1,6 @@
 package com.jiacimu.lulu.data
 
+import com.jiacimu.lulu.data.parentConversationId
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.DateTimeException
@@ -80,7 +81,7 @@ internal object WorkshopHtmlWorks {
         return """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src about:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><style>html,body,iframe{margin:0;width:100%;height:100%;border:0}iframe{display:block}</style></head><body><iframe title="作品" sandbox="allow-scripts" srcdoc="$artwork"></iframe></body></html>"""
     }
 
-    const val guide = "创造工坊创作、打磨与发送小惊喜：self_workshop(op=work_create,title,html或text,publish=false|true)。【草稿和交付是两步】未完成或留给自己：用 JSON 布尔值 \"publish\":false 存草稿，这不会发给用户。若用户要你做好发给她，或你决定把完成品送给她，要实际提交发布，别停在草稿或只在嘴上说做好了。新作品/修订完成时填 JSON 布尔值 \"publish\":true（不要带引号）；已存的作品先用 work_list 或 work_read 取得真实 id 和 version，再执行 self_workshop(op=work_publish,id=作品ID,expectedVersion=该version)。修订已存作品也要带当前 expectedVersion。发布会由执行器尝试把可点击卡片发进本人私聊，不用再手写卡片标记或另发一遍。只在 deliveryStatus=delivered 时说已送达；若未送达，按回执说明原因，条件恢复后用新的 work_publish 行动重试同一版本。【视觉与交互质感】作品会以独立全屏（100vw×100vh）离线 HTML5 打开（最多48000字，严禁外链和网络请求）。拒绝简陋白底与原生丑按钮：请在 html/body 或贯穿全屏的根节点使用 width:100%;min-height:100vh;min-height:100dvh 铺满统一主题背景，不要只给中间卡片上色或写死根容器高度；正文可滚动，保持背景连续；（如深空极光渐变、暖纸手账、磨砂玻璃 backdrop-filter 或霓虹暗夜），善用 CSS @keyframes 呼吸光晕/3D 翻转卡片（perspective+rotateY）、精细内联 SVG 插画或 <canvas> 粒子/烟花/星空动效，以及 Web Audio API 合成轻音效；做成有手感、多阶段惊喜彩蛋的可玩互动（如可点开拆封的3D盲盒/火漆信封、带粒子爆发的扭蛋抽签、迷你小游戏或隐藏寄语）。目录用 work_list，撤下用 work_unpublish。"
+    const val guide = "创造工坊创作、打磨与发送小惊喜：self_workshop(op=work_create,title,html或text,publish=false|true)。【草稿和交付是两步】未完成或留给自己：用 JSON 布尔值 \"publish\":false 存草稿，这不会发给用户。若用户要你做好发给她，或你决定把完成品送给她，要实际提交发布，别停在草稿或只在嘴上说做好了。新作品/修订完成时填 JSON 布尔值 \"publish\":true（不要带引号）；已存的作品先用 work_list 或 work_read 取得真实 id 和 version，再执行 self_workshop(op=work_publish,id=作品ID,expectedVersion=该version)。修订已存作品也要带当前 expectedVersion。发布会由执行器尝试把可点击卡片发进本人私聊，不用再手写卡片标记或另发一遍。作品目录及 work_list/work_read 的 deliveryStatus/deliveryFact 是当前真实私聊卡片核查结果，优先于旧记忆、自己曾经说过的话和 publishedVersion；发布不等于发送，发送不等于拆封。用户说没收到时，按当前版本核查，未送达的用 work_publish 实际发送，不要只争辩或口头许诺。只在 deliveryStatus=delivered 时说已送达；若未送达，按回执说明原因，条件恢复后用新的 work_publish 行动重试同一版本。【视觉与交互质感】作品会以独立全屏（100vw×100vh）离线 HTML5 打开（最多48000字，严禁外链和网络请求）。拒绝简陋白底与原生丑按钮：请在 html/body 或贯穿全屏的根节点使用 width:100%;min-height:100vh;min-height:100dvh 铺满统一主题背景，不要只给中间卡片上色或写死根容器高度；正文可滚动，保持背景连续；（如深空极光渐变、暖纸手账、磨砂玻璃 backdrop-filter 或霓虹暗夜），善用 CSS @keyframes 呼吸光晕/3D 翻转卡片（perspective+rotateY）、精细内联 SVG 插画或 <canvas> 粒子/烟花/星空动效，以及 Web Audio API 合成轻音效；做成有手感、多阶段惊喜彩蛋的可玩互动（如可点开拆封的3D盲盒/火漆信封、带粒子爆发的扭蛋抽签、迷你小游戏或隐藏寄语）。目录用 work_list，撤下用 work_unpublish。"
 
     private fun rows(root: JSONObject): List<JSONObject> {
         val items = root.optJSONArray(KEY) ?: return emptyList()
@@ -113,11 +114,46 @@ internal object WorkshopHtmlWorks {
         ?.optJSONObject("published")?.takeIf { it.optInt("version") == ref.version }
         ?.let { JSONObject(it.toString()).put("id",ref.id) }
 
-    fun context(root: JSONObject): String = rows(root).filterNot { it.optBoolean("retired") }
+    /** Same private-chat evidence as the owner's workshop screen; never infer delivery from publication. */
+    fun deliveredForRole(roleId: String): Set<GiftRef> =
+        MigratedDomainStores.chat.conversations.value.asSequence()
+            .filter { it.characterId == roleId && it.groupChat == null &&
+                it.parentConversationId == null && !it.id.endsWith("-study-focus") }
+            .flatMap { deliveredCards(roleId, MigratedDomainStores.chat.messages(it.id).value).asSequence() }
+            .toSet()
+
+    fun deliveryLabel(id: String, draftVersion: Int, publishedVersion: Int, delivered: Set<GiftRef>): String = when {
+        publishedVersion <= 0 -> "草稿，当前未发布"
+        publishedVersion < draftVersion -> "新版未发送；旧版v$publishedVersion" +
+            if (GiftRef(id, publishedVersion) in delivered) "已送达" else "已发布但未送达"
+        GiftRef(id, draftVersion) in delivered -> "已送达私聊（是否打开未知）"
+        else -> "已发布但未送达私聊"
+    }
+
+    fun addDeliveryFacts(result: JSONObject, delivered: Set<GiftRef>): JSONObject {
+        fun annotate(work: JSONObject) {
+            val id = work.optString("id")
+            val version = work.optInt("version")
+            val published = work.optInt("publishedVersion")
+            if (id.isBlank() || version <= 0) return
+            work.put("deliveryStatus", if (published == version && GiftRef(id, version) in delivered) "delivered" else "not_delivered")
+                .put("deliveryFact", deliveryLabel(id, version, published, delivered))
+        }
+        annotate(result)
+        result.optJSONArray("works")?.let { list ->
+            for (i in 0 until list.length()) list.optJSONObject(i)?.let(::annotate)
+        }
+        return result
+    }
+
+    fun context(root: JSONObject, delivered: Set<GiftRef> = emptySet(), limit: Int = MAX_WORKS): String = rows(root).filterNot { it.optBoolean("retired") }
         .sortedByDescending { it.optJSONObject("draft")?.optString("updatedAt").orEmpty() }
-        .take(5).mapNotNull { item -> item.optJSONObject("draft")?.let { draft ->
-            "id=${item.optString("id")} ${draft.optString("title").take(40)} v${draft.optInt("version")} 已发布版本=${item.optJSONObject("published")?.optInt("version") ?: 0}"
-        } }.joinToString("；").take(900)
+        .take(limit).mapNotNull { item -> item.optJSONObject("draft")?.let { draft ->
+            val id = item.optString("id")
+            val version = draft.optInt("version")
+            val published = item.optJSONObject("published")?.optInt("version") ?: 0
+            "id=$id ${draft.optString("title").take(80)} v$version ${deliveryLabel(id, version, published, delivered)}"
+        } }.joinToString("\n")
 
     fun readFeedback(root: JSONObject, result: JSONObject): String {
         val version = rows(root).firstOrNull { it.optString("id") == result.optString("id") && !it.optBoolean("retired") }
@@ -204,7 +240,7 @@ internal object WorkshopHtmlWorks {
             "work_publish" -> {
                 val draft = target.getJSONObject("draft")
                 if (target.optJSONObject("published")?.optInt("version") == draft.optInt("version"))
-                    return meta(target).put("summary","当前版本已发布，可直接发送卡片，不重复发布") to false
+                    return meta(target).put("summary","当前版本已发布；是否已送达仍需核查真实私聊卡片") to false
                 target.put("published",JSONObject(draft.toString()).put("updatedAt",now))
             }
             "work_unpublish" -> target.remove("published")
