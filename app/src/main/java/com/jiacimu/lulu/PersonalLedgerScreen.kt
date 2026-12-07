@@ -98,33 +98,12 @@ internal class LedgerStore(context: Context) {
         // Group by persisted entry identity, not pairwise flags: each channel
         // can contribute once, including a third or fourth arriving later.
         val groups = records.groupBy { it.optString("entryId").ifBlank { it.optString("key") } }
-        val candidates = groups.values.filter { rows ->
-            rows.none { it.optString("source") == source } &&
-                rows.all { it.optString("kind") == receipt.kind.name && it.optLong("cents") == receipt.cents &&
-                    kotlin.math.abs(at - it.optLong("at")) <= 120_000L } &&
-                rows.none { row ->
-                    val card = row.optString("cardLast4")
-                    card.isNotBlank() && receipt.cardLast4.isNotBlank() && card != receipt.cardLast4
-                } &&
-                rows.all { row ->
-                    val oldApp = row.optString("app")
-                    val oldBank = row.optString("source").startsWith("bank_")
-                    val newBank = source.startsWith("bank_")
-                    val oldHint = row.optString("walletHint")
-                    val oldPay = row.optString("payment")
-                    when {
-                        oldBank && newBank -> oldApp == receipt.app ||
-                            (oldHint.isNotBlank() && oldHint == receipt.walletHint)
-                        !oldBank && !newBank -> oldApp == receipt.app &&
-                            (row.optString("merchant").isBlank() || receipt.merchant.isBlank() ||
-                                row.optString("merchant") == receipt.merchant)
-                        oldBank -> (oldHint == receipt.app && receipt.payment !in setOf("零钱", "零钱通", "余额", "余额宝")) ||
-                            (oldHint.isBlank() && receipt.payment == "银行卡")
-                        else -> (receipt.walletHint == oldApp && oldPay !in setOf("零钱", "零钱通", "余额", "余额宝")) ||
-                            (receipt.walletHint.isBlank() && oldPay == "银行卡")
-                    }
-                }
-        }
+        fun readEvidence(row: JSONObject) = LedgerReceiptEvidence(row.optString("source"), row.optString("app"),
+            row.optString("kind"), row.optLong("cents"), row.optLong("at"), row.optString("walletHint"),
+            row.optString("merchant"), row.optString("payment"), row.optString("cardLast4"))
+        val next = LedgerReceiptEvidence(source, receipt.app, receipt.kind.name, receipt.cents, at,
+            receipt.walletHint, receipt.merchant, receipt.payment, receipt.cardLast4)
+        val candidates = groups.values.filter { rows -> AutoLedgerMergePolicy.compatible(rows.map(::readEvidence), next) }
         // Prefer an unambiguous group. Equal-value independent payments stay separate.
         val match = candidates.singleOrNull()
         val entryId = match?.first()?.optString("entryId")?.takeIf { it.isNotBlank() }
