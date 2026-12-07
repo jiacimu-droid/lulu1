@@ -82,7 +82,29 @@ class BackgroundCompanionService : Service() {
         } else startForeground(NOTIFICATION_ID, notice)
         locationForeground = location
     }
-    private var wakeLock: PowerManager.WakeLock? = null
+    // Independent roles may execute concurrently. Each admitted transaction
+    // owns its own bounded lease, never the entire sweep/queue wait.
+    private val wakeLocks = mutableSetOf<PowerManager.WakeLock>()
+
+    private fun acquirePerceptionWakeLease(): () -> Unit {
+        val started = android.os.SystemClock.elapsedRealtime()
+        val lock = synchronized(wakeLocks) {
+            if (!scope.isActive) throw CancellationException("Background companion stopped")
+            getSystemService(PowerManager::class.java)
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Lulu:BackgroundPerception")
+                .apply { setReferenceCounted(false); acquire(9 * 60_000L) }
+                .also { wakeLocks.add(it) }
+        }
+        return {
+            synchronized(wakeLocks) {
+                if (wakeLocks.remove(lock)) {
+                    runCatching { if (lock.isHeld) lock.release() }
+                    android.util.Log.d("LuluBackgroundPower",
+                        "Perception lease durationMs=" + (android.os.SystemClock.elapsedRealtime() - started))
+                }
+            }
+        }
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
@@ -159,15 +181,13 @@ class BackgroundCompanionService : Service() {
     }
 
     private suspend fun perceiveDue() {
-        wakeLock = getSystemService(PowerManager::class.java)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Lulu:BackgroundPerception")
-            .apply { setReferenceCounted(false); acquire(9 * 60_000L) }
         try {
             BackgroundCompanionControl.report(true, "正在感知")
             // The existing runtime mutex/due anchor arbitrate this service and queued workers.
             // No forced pulse, no extra model call on every thirty-second local check.
             withTimeout(8 * 60_000L) {
-                ProactivePerceptionRuntime.runDueCycle(applicationContext, "角色时间间隔")
+                ProactivePerceptionRuntime.runDueCycle(applicationContext, "角色时间间隔",
+                    backgroundWakeLease = ::acquirePerceptionWakeLease)
             }
             BackgroundCompanionControl.report(true, "常驻运行中")
         } catch (error: CancellationException) {
@@ -177,7 +197,7 @@ class BackgroundCompanionService : Service() {
         } catch (error: Exception) {
             BackgroundCompanionControl.report(true, "感知未完成：${error.message.orEmpty().take(95)}")
         } finally {
-            releaseWakeLock()
+            releaseWakeLocks()
             ProactivePerceptionScheduler.scheduleNextDue(applicationContext)
         }
     }
@@ -190,15 +210,15 @@ class BackgroundCompanionService : Service() {
 
     override fun onDestroy() {
         scope.cancel()
-        releaseWakeLock()
+        releaseWakeLocks()
         val previous = BackgroundCompanionControl.status.value
         if (previous.running) BackgroundCompanionControl.report(false, "常驻已停止，保留系统后台任务")
         super.onDestroy()
     }
 
-    @Synchronized private fun releaseWakeLock() {
-        wakeLock?.let { if (it.isHeld) it.release() }
-        wakeLock = null
+    private fun releaseWakeLocks() = synchronized(wakeLocks) {
+        wakeLocks.forEach { lock -> runCatching { if (lock.isHeld) lock.release() } }
+        wakeLocks.clear()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

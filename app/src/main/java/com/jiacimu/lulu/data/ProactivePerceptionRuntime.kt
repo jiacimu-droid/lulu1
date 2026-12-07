@@ -471,6 +471,7 @@ object ProactivePerceptionRuntime {
         failedPerceptionAtMillis: Long = 0L,
         strictReviewSessionId: String = "",
         chatDispatchSource: String = "",
+        backgroundWakeLease: (() -> (() -> Unit))? = null,
     ): Int {
         // The targeted resumption must never fall through to the global sweep.
         if ((immediateCommitmentId.isNotBlank() || strictReviewSessionId.isNotBlank()) && targetCharacterId == null) return 0
@@ -496,12 +497,13 @@ object ProactivePerceptionRuntime {
                             "目标计划复查：依据当前目标、时限、阻碍、实际反馈和回执自主调整下一步及复查时间",
                             targetCharacterId = id, force = true, now = now,
                             preserveOffline = attention.attention || attention.sleepRecovery,
-                            motiveReviewId = attention.id, motiveReviewToken = attention.token)
+                            motiveReviewId = attention.id, motiveReviewToken = attention.token,
+                            backgroundWakeLease = backgroundWakeLease)
                     }
                 }
                 runDueCycle(context, trigger, id, force, now, onlineRevision,
                     requiresUnread, preserveOffline, requiredInteractionEvidenceId, onlineExpiryAtMillis,
-                    motiveReviewId, motiveReviewToken)
+                    motiveReviewId, motiveReviewToken, backgroundWakeLease = backgroundWakeLease)
             }
         }
         val queuedAtNanos = System.nanoTime()
@@ -597,6 +599,7 @@ object ProactivePerceptionRuntime {
             if (onlineRevision != null && targetCharacterId != null &&
                 !OnlineChatBatchStore.claim(context, targetCharacterId, onlineRevision)) return@withLock 0
             var chatBatchError: Throwable? = null
+            var releaseBackgroundWake: (() -> Unit)? = null
             try {
                 val timingTraceId = ChatTimingTrace.newPerceptionAttempt()
                 val dueAtMillis = onlineRevision?.let {
@@ -847,6 +850,10 @@ object ProactivePerceptionRuntime {
                                     appContext, characterId, wallNow, 10_000L)) continue
                         }
                     }
+                    // The service holds no CPU lease while queued behind another
+                    // role decision or while this pulse is rejected by due gates.
+                    // Once admitted, keep the actual model/tool transaction alive.
+                    if (releaseBackgroundWake == null) releaseBackgroundWake = backgroundWakeLease?.invoke()
                     check(prefs.edit().putLong("last_evaluation_$characterId", now.toEpochMilli()).commit()) {
                         "感知时间未保存"
                     }
@@ -945,6 +952,7 @@ object ProactivePerceptionRuntime {
                 chatBatchError = error
                 throw error
             } finally {
+                releaseBackgroundWake?.invoke()
                 if (onlineExpiryAtMillis > 0L)
                     CompanionOnlineStore.finishOnlineExpiryReview(
                         targetCharacterId, onlineExpiryAtMillis)
