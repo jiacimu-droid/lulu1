@@ -835,14 +835,14 @@
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt` | 318 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt` | 518 | 15 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockAttempt.kt` | 39 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt` | 236 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt` | 277 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockNotice.kt` | 160 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAudibleWakeRinger.kt` | 91 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneArgumentPolicy.kt` | 178 | 8 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt` | 1151 | 7 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt` | 1158 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneNotice.kt` | 108 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhonePreviewGate.kt` | 39 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt` | 3303 | 17 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt` | 3322 | 17 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt` | 2357 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluForegroundPhoneSession.kt` | 433 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluInstalledAppResolver.kt` | 64 | 5 |

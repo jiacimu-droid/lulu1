@@ -2,6 +2,11 @@ package com.jiacimu.lulu.system
 
 import android.accessibilityservice.AccessibilityService
 import android.app.KeyguardManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -22,6 +27,38 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
     private var receipt: Receipt? = null
     private var lastContentScanAt = -1L
     private var windowHint: LuluLockWindowHint? = null
+    private var screenReceiverRegistered = false
+    private val power = service.getSystemService(PowerManager::class.java)
+    private val keyguard = service.getSystemService(KeyguardManager::class.java)
+    private fun interactive(): Boolean =
+        power?.isInteractive == true && keyguard?.isKeyguardLocked == false
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.action) {
+                Intent.ACTION_SCREEN_OFF -> suspendScanning()
+                Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> scan()
+            }
+        }
+    }
+
+    private fun registerScreenReceiver() {
+        if (screenReceiverRegistered) return
+        ContextCompat.registerReceiver(service, screenReceiver, IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_USER_PRESENT)
+        }, ContextCompat.RECEIVER_NOT_EXPORTED)
+        screenReceiverRegistered = true
+    }
+
+    private fun suspendScanning() {
+        handler.removeCallbacks(watchdog)
+        windowHint = null
+        lastContentScanAt = -1L
+        resetVisit()
+        notice.dismiss()
+        setFastEvents(false)
+    }
 
     private data class Foreground(val pkg: String, val windowId: Int)
     private data class Receipt(val session: String, val role: String, val pkg: String, val mode: String,
@@ -40,7 +77,7 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
     }
 
     fun onWindow(event: AccessibilityEvent) {
-        if (lease == null) return
+        if (lease == null || !interactive()) return
         if (Build.VERSION.SDK_INT >= 30 && event.displayId != Display.DEFAULT_DISPLAY) return
         val now = SystemClock.uptimeMillis()
         when (event.eventType) {
@@ -49,7 +86,7 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED,
             AccessibilityEvent.TYPE_VIEW_CLICKED,
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
-                if (lastContentScanAt >= 0 && now - lastContentScanAt < 100L) return
+                if (lastContentScanAt >= 0 && now - lastContentScanAt < 750L) return
                 lastContentScanAt = now
             }
             else -> return
@@ -97,15 +134,15 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
             resetVisit()
             notice.dismiss()
         }
-        setFastEvents(true)
-        val interactive = service.getSystemService(PowerManager::class.java)?.isInteractive == true &&
-            service.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == false
-        handler.postDelayed(watchdog, minOf(remaining, if (interactive) 180L else 1000L))
-        if (!interactive) {
-            resetVisit()
-            notice.dismiss()
+        registerScreenReceiver()
+        if (!interactive()) {
+            suspendScanning()
             return
         }
+        setFastEvents(true)
+        // Window switches still enforce immediately. The watchdog is only a
+        // recovery probe, not the normal trigger for a new blocked visit.
+        handler.postDelayed(watchdog, minOf(remaining, 1_000L))
         if (LuluAccessibilityService.ownerAppVisible(service, event)) {
             resetVisit()
             LuluStrictMode.reportEnforcement(id, "露露机自身始终放行")
@@ -225,6 +262,10 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
 
     fun close() {
         handler.removeCallbacksAndMessages(null)
+        if (screenReceiverRegistered) {
+            screenReceiverRegistered = false
+            runCatching { service.unregisterReceiver(screenReceiver) }
+        }
         lease = null
         windowHint = null
         lastContentScanAt = -1L
