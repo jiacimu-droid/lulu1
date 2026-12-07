@@ -370,6 +370,9 @@ object ToolRouter {
                     } else if (name == "self_workshop") {
                         CharacterLifeStore.initialize(context)
                         val work = CharacterLifeStore.executeWorkshop(characterId, args)
+                        if (args.optString("op") in setOf("work_list", "work_read")) {
+                            WorkshopHtmlWorks.addDeliveryFacts(work, WorkshopHtmlWorks.deliveredForRole(characterId))
+                        }
                         val publishing = args.optString("op") == "work_publish" ||
                             (args.optString("op") in setOf("work_create", "work_revise") && args.opt("publish") == true)
                         if (publishing && work.optBoolean("success")) {
@@ -390,7 +393,7 @@ object ToolRouter {
                                 .any { room -> ref in WorkshopHtmlWorks.deliveredCards(characterId,
                                     MigratedDomainStores.chat.messages(room.id).value) }
                             if (previouslyDelivered) {
-                                work.put("deliveryStatus", "delivered").put("summary", "作品已发布；同版本卡片此前已真实送达")
+                                work.put("deliveryStatus", "delivered").put("summary", "作品已发布；同版本卡片此前已真实送达，是否打开未知")
                             } else if (blocked != null) {
                                 work.put("deliveryStatus", "not_delivered").put("deliveryReason", blocked)
                                     .put("summary", "作品已发布但卡片尚未送达：$blocked")
@@ -409,6 +412,9 @@ object ToolRouter {
                                         .put("deliveredMessageIds", org.json.JSONArray(delivery.deliveredMessageIds))
                                 }
                             }
+                        }
+                        if (!publishing && args.optString("op") in setOf("work_create", "work_revise")) {
+                            WorkshopHtmlWorks.addDeliveryFacts(work, WorkshopHtmlWorks.deliveredForRole(characterId))
                         }
                         work.toString()
                     } else if (name == "recall_memory") {

@@ -559,7 +559,7 @@ internal object ToolDecision {
         val workshopDeferred = async(Dispatchers.IO) {
             if ("self_workshop" in offered) {
                 com.jiacimu.lulu.data.SelfWorkshop.decisionContext(
-                    com.jiacimu.lulu.data.CharacterLifeStore.state(characterId))
+                    com.jiacimu.lulu.data.CharacterLifeStore.state(characterId), characterId)
             } else ""
         }
 
