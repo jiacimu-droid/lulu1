@@ -454,6 +454,14 @@ object SharedExperienceTimeline {
         query(characterId, limit, channelPrefixes = listOf("数字世界", "独自阅读", "独自游戏", "现实世界窗口"))
             .asReversed()
 
+    /** Same visible raw recall candidate order as all()/eventsInRange(), but
+     * don't decode routine perception receipt bodies just to discard them.
+     * The canonical ledger and all its other consumers stay unchanged. */
+    internal fun rawRecallEvents(characterId: String, range: Pair<Instant, Instant>?): List<SharedTimelineEvent> =
+        if (characterId.isBlank() || (range != null && !range.first.isBefore(range.second))) emptyList()
+        else query(characterId, null, after = range?.first, until = range?.second?.minusMillis(1),
+            excludeRoutineRecall = true).sortedBy(SharedTimelineEvent::occurredAt)
+
     /** Indexed day/week lookup without loading the character's entire life. */
     fun eventsInRange(characterId: String, from: Instant, untilExclusive: Instant): List<SharedTimelineEvent> =
         if (characterId.isBlank() || !from.isBefore(untilExclusive)) emptyList()
@@ -1101,7 +1109,8 @@ object SharedExperienceTimeline {
         until: Instant? = null, statementOnly: Boolean = false,
         sources: Set<String> = emptySet(), before: SharedTimelineEvent? = null,
         contentContains: String? = null, contentContainsAlso: String? = null,
-        channelLike: String? = null, channelPrefixes: List<String> = emptyList()): List<SharedTimelineEvent> {
+        channelLike: String? = null, channelPrefixes: List<String> = emptyList(),
+        excludeRoutineRecall: Boolean = false): List<SharedTimelineEvent> {
         val database = helper?.readableDatabase ?: return emptyList()
         // Session conversations must preserve the observed INSERT sequence
         // for events sharing one millisecond. IDs are opaque and are NOT a
@@ -1124,6 +1133,10 @@ object SharedExperienceTimeline {
             if (after != null) add("occurred_at >= ?")
             if (until != null) add("occurred_at <= ?")
             if (statementOnly) add("evidence_kind IN (?, ?)")
+            if (excludeRoutineRecall) {
+                val placeholders = MemoryEvidenceSelection.routinePerceptionSources.joinToString(",") { "?" }
+                add("NOT (evidence_kind = ? AND source IN ($placeholders))")
+            }
             if (contentContains != null) add("instr(content, ?) > 0")
             if (contentContainsAlso != null) add("instr(content, ?) > 0")
             if (before != null) add("(occurred_at < ? OR (occurred_at = ? AND id < ?))")
@@ -1141,6 +1154,10 @@ object SharedExperienceTimeline {
             if (statementOnly) {
                 add(EventEvidenceKind.UserStatement.name)
                 add(EventEvidenceKind.CharacterStatement.name)
+            }
+            if (excludeRoutineRecall) {
+                add(EventEvidenceKind.Observation.name)
+                addAll(MemoryEvidenceSelection.routinePerceptionSources)
             }
             if (contentContains != null) add(contentContains)
             if (contentContainsAlso != null) add(contentContainsAlso)

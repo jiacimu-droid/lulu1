@@ -42,6 +42,8 @@ data class CompanionOnlineState(
             CompanionOnlineStore.isExpiryReviewRunning(characterId)
 }
 
+data class CompanionUnreadLine(val sourceId: String, val rendered: String)
+
 data class CompanionUnreadSnapshot(
     val text: String,
     val newestAt: Instant?,
@@ -53,7 +55,16 @@ data class CompanionUnreadSnapshot(
     val messageIds: Set<String> = emptySet(),
     /** Original private user bubbles whose prior turn failed or never settled. */
     val unresolvedReplyIds: Set<String> = emptySet(),
-)
+    /** This turn's actual frozen source and rendering; never a second chat store. */
+    val renderedLines: List<CompanionUnreadLine> = emptyList(),
+) {
+    /** The ordinary chat wire already includes delivered private text. Keep every
+     * distinct, still-needed source (even if another sender used identical words). */
+    internal fun outsideWireText(wireSourceIds: Set<String>): String =
+        if (renderedLines.isEmpty()) text else renderedLines.asSequence()
+            .filterNot { it.sourceId in wireSourceIds }
+            .joinToString("\n") { it.rendered }
+}
 
 /**
  * One shared, durable definition of character online presence.
@@ -679,20 +690,22 @@ object CompanionOnlineStore {
                 (ordered.filter { it.second.id in unresolved } + recent)
                     .distinctBy { it.second.id }.sortedBy { it.second.createdAt }
             }
-        val text = events.joinToString("\n") { (conversation, message) ->
+        val ownerLabel by lazy(LazyThreadSafetyMode.NONE) { UserProfileContext.displayLabel() }
+        val renderedLines = events.map { (conversation, message) ->
             val scene = conversation.groupChat?.name?.let { "群聊《$it》 groupId=${conversation.id}" } ?: "私聊"
             val speaker = when (message.sender) {
-                LuluChatMessage.Sender.User -> UserProfileContext.displayLabel()
+                LuluChatMessage.Sender.User -> ownerLabel
                 LuluChatMessage.Sender.Character -> message.authorCharacterId
                     ?.let { MigratedDomainStores.characters.get(it).displayName }
                     .orEmpty().ifBlank { "角色" }
                 LuluChatMessage.Sender.System -> "系统"
             }
-            "- ${message.createdAt}｜$scene｜$speaker：${qqForwardContextText(message.content).take(600)}"
+            CompanionUnreadLine(message.id,
+                "- ${message.createdAt}｜$scene｜$speaker：${qqForwardContextText(message.content).take(600)}")
         }
         val newest = events.maxOfOrNull { (_, message) -> message.createdAt }
         return CompanionUnreadSnapshot(
-            text, newest, events.mapTo(mutableSetOf()) { it.first.id },
+            renderedLines.joinToString("\n") { it.rendered }, newest, events.mapTo(mutableSetOf()) { it.first.id },
             events.filter { it.second.createdAt == newest }.mapTo(mutableSetOf()) { it.second.id },
             events.filter { (_, message) ->
                 message.sender == LuluChatMessage.Sender.User &&
@@ -700,6 +713,7 @@ object CompanionOnlineStore {
             }.mapTo(mutableSetOf()) { it.second.id },
             events.mapTo(mutableSetOf()) { it.second.id },
             events.map { it.second.id }.filter { it in unresolved }.toSet(),
+            renderedLines = renderedLines,
         )
     }
 

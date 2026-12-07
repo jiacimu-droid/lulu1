@@ -42,6 +42,21 @@ class GeminiToolDecisionTest {
         assertTrue(cooldown.allows("a", 60_100L))
     }
 
+    @Test fun optionalProviderFailureBacksOffOnlyThatDecisionConfiguration() {
+        fun policy(status: Int? = null, timeout: Boolean = false, transport: Boolean = false) =
+            ToolDecision.providerBackoff(status, timeout, transport)
+        assertEquals(ToolDecision.ProviderBackoff.STANDARD, policy(status = 429))
+        assertEquals(ToolDecision.ProviderBackoff.STANDARD, policy(timeout = true))
+        assertEquals(ToolDecision.ProviderBackoff.TEMPORARY, policy(status = 503))
+        assertEquals(ToolDecision.ProviderBackoff.TEMPORARY, policy(transport = true))
+        assertEquals(ToolDecision.ProviderBackoff.NONE, policy(status = 400))
+        val cooldown = ToolDecision.TimeoutCooldown(15_000L)
+        cooldown.timedOut("failed", 100L)
+        assertFalse(cooldown.allows("failed", 15_099L))
+        assertTrue(cooldown.allows("other", 101L))
+        assertTrue(cooldown.allows("failed", 15_100L))
+    }
+
     @Test fun routingBudgetIncludesLocalPreparationAndCancelsSlowWork() = runBlocking {
         val stopped = CompletableDeferred<Unit>()
         var timedOut = false

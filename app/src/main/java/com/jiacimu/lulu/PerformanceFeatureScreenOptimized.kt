@@ -265,7 +265,7 @@ private fun FastConsoleTab(onClear: () -> Unit) {
                 Text("输入组成 · " + groups.size + " 大类", fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(top = 9.dp))
                 groups.forEachIndexed { index, group ->
-                    FastTokenSourceGroup(record.id, group, allocations?.get(index))
+                    FastTokenSourceGroup(record.id, group, allocations?.get(index), record.requestBodyBytes)
                 }
                 var diagnosticsExpanded by rememberSaveable(record.id, "token-diagnostics") { mutableStateOf(false) }
                 TextButton(onClick = { diagnosticsExpanded = !diagnosticsExpanded }) {
@@ -331,6 +331,7 @@ private fun FastConsoleTab(onClear: () -> Unit) {
 @Composable
 private fun FastTokenSourceGroup(
     recordId: String, group: com.jiacimu.lulu.data.TokenSourceGroup, allocated: Long?,
+    bodyBytes: Long,
 ) {
     var details by rememberSaveable(recordId, group.title) { mutableStateOf(false) }
     Column(
@@ -355,7 +356,7 @@ private fun FastTokenSourceGroup(
         if (details) {
             val subgroups = com.jiacimu.lulu.data.TokenConsolePresentation.memorySubgroups(group)
             if (subgroups.isEmpty()) {
-                group.items.forEach { part -> FastTokenPartLine(part, null) }
+                group.items.forEach { part -> FastTokenPartLine(part, null, bodyBytes) }
             } else {
                 val split = com.jiacimu.lulu.data.TokenConsolePresentation.allocateSubgroups(allocated, subgroups)
                 Text("以下按实际发送的来源细分；同一文字只统计一次。Token 为粗估或比例分摊，不是接口逐段实测。",
@@ -363,7 +364,7 @@ private fun FastTokenSourceGroup(
                 subgroups.forEachIndexed { index, subgroup ->
                     val share = if (group.chars > 0) 100.0 * subgroup.chars / group.chars else 0.0
                     Text("占本组字符 %.1f%%".format(share), fontSize = 11.sp, color = FastPerformanceMuted)
-                    FastTokenSourceGroup(recordId, subgroup, split?.get(index))
+                    FastTokenSourceGroup(recordId, subgroup, split?.get(index), bodyBytes)
                 }
             }
         }
@@ -372,12 +373,16 @@ private fun FastTokenSourceGroup(
 }
 
 @Composable
-private fun FastTokenPartLine(part: com.jiacimu.lulu.data.TokenBreakdownItem, allocated: Long?) {
+private fun FastTokenPartLine(part: com.jiacimu.lulu.data.TokenBreakdownItem, allocated: Long?, bodyBytes: Long) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
         Text(part.label, color = FastPerformanceMuted, fontSize = 12.sp, modifier = Modifier.weight(1f))
         Column(horizontalAlignment = Alignment.End) {
             Text(part.estimatedTokens.toString() + " tok（粗估）", fontSize = 12.sp, fontWeight = FontWeight.Medium)
             Text(part.chars.toString() + " 字符", color = FastPerformanceMuted, fontSize = 11.sp)
+            part.utf8Bytes?.let { bytes ->
+                val share = if (bodyBytes > 0) " · 占请求 %.1f%%".format(bytes * 100.0 / bodyBytes) else ""
+                Text("$bytes 字节$share", color = FastPerformanceMuted, fontSize = 11.sp)
+            }
             if (allocated != null) Text("等比分摊约 " + allocated.toString() + " tok",
                 color = FastPerformanceMuted, fontSize = 11.sp)
         }
@@ -513,8 +518,12 @@ private fun FastDurationTab(onClear: () -> Unit) {
                         "感知·学习现场观察" to "其中，学习现场观察",
                         "感知·视觉素材准备" to "其中，视觉素材准备",
                         "首轮大脑调用（含Prompt）" to "感知决策阶段（含资料组装与调用）",
-                        "决策返回到动作交接" to "决策返回到动作交接（可能含补正）",
-                        "动作与工具交付（含气泡）" to "动作与工具交付（可能含首条回复）",
+                        "决策返回到动作交接" to "决策返回到动作交接",
+                        "交接·格式与能力补正" to "其中，校验与可能的模型补正",
+                        "交接·心理证据持久化" to "其中，心理与证据持久化",
+                        "交接·行动登记" to "其中，行动登记及因果批量落库",
+                        "交接·执行前承诺与快照" to "执行前承诺与快照",
+                        "动作与工具交付（含气泡）" to "动作与工具交付总耗时（可含后续气泡）",
                     )
                     for ((key, label) in stages) {
                         turn?.records?.lastOrNull { it.stage == key }?.let {
@@ -572,6 +581,12 @@ private fun FastDurationTab(onClear: () -> Unit) {
                     "中转·模型会话配置" to "中转会话配置",
                     "中转·生成请求至结束" to "中转发起生成到结束",
                     "中转·生成开始到首段正文" to "其中，开始到首段正文",
+                    "中转·长上下文预载（额外模型调用）" to "中转长文本预载（额外调用）",
+                    "中转·预载写入 CLI" to "其中，预载写入 CLI",
+                    "中转·预载至首段正文" to "其中，预载开始到首段正文",
+                    "中转·恢复正式推理模式" to "预载后恢复正式推理模式",
+                    "中转·正式请求写入 CLI" to "正式请求写入 CLI",
+                    "中转·写入后到首段正文" to "正式请求写入后到首段正文",
                 )
                 sections.forEach { (key, label) ->
                     call.records.filter { it.stage == key }.forEach { part ->

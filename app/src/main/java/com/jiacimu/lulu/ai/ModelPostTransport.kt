@@ -72,14 +72,29 @@ internal object ModelPostTransport {
         "generate" to "中转·生成请求至结束",
     )
 
+    private val bridgePhaseLabels = mapOf(
+        "prep_first_text_ms" to "中转·预载至首段正文",
+        "prep_write_ms" to "中转·预载写入 CLI",
+        "prep_effort_restore_ms" to "中转·恢复正式推理模式",
+        "reply_write_ms" to "中转·正式请求写入 CLI",
+        "reply_wait_after_write_ms" to "中转·写入后到首段正文",
+    )
+
+    internal fun bridgeTimings(legacy: String?, phases: String?): List<Pair<String, Long>> {
+        fun parse(header: String?, labels: Map<String, String>): List<Pair<String, Long>> {
+            if (header == null || header.length > 1_024) return emptyList()
+            val millisByName = header.split(',').associate { it.substringBefore('=') to it.substringAfter('=', "") }
+            return labels.mapNotNull { (key, label) ->
+                millisByName[key]?.toLongOrNull()?.takeIf { it >= 0L }?.let { label to it }
+            }
+        }
+        return parse(legacy, bridgeTimingLabels) + parse(phases, bridgePhaseLabels)
+    }
+
     private fun readBridgeStages(response: Response): List<Pair<String, Long>> {
         if (LocalModelRequestScheduler.laneKey(response.request.url.toString()) == null) return emptyList()
-        val header = response.header("X-Lulu-Bridge-Timing") ?: return emptyList()
-        if (header.length > 256) return emptyList()
-        val millisByName = header.split(',').associate { it.substringBefore('=') to it.substringAfter('=', "") }
-        return bridgeTimingLabels.mapNotNull { (key, label) ->
-            millisByName[key]?.toLongOrNull()?.takeIf { it >= 0L }?.let { label to it }
-        }
+        // Input bytes and provider token counters are not duration measurements.
+        return bridgeTimings(response.header("X-Lulu-Bridge-Timing"), response.header("X-Lulu-Bridge-Phases"))
     }
 
     /** OkHttp event times are boundaries, not inferred from a model's token rate. */

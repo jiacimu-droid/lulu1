@@ -310,8 +310,8 @@ def split_text_blocks(blocks, limit):
     return split
 
 
-def prompt_plan(blocks, limit, stage):
-    size = text_bytes(blocks)
+def prompt_plan(blocks, limit, stage, size=None):
+    size = text_bytes(blocks) if size is None else size
     if not limit or size <= limit:
         return blocks, None
     hint = "Enable staged prompts to send the full context in two model turns."
@@ -365,7 +365,7 @@ def prompt_plan(blocks, limit, stage):
     return reply, (prepare, ack)
 
 
-def blocks_for(body):
+def blocks_for(body, input_sizes=None):
     if not isinstance(body, dict):
         raise Failure(400, "Expected JSON object")
     if body.get("tools") or body.get("functions"):
@@ -373,6 +373,13 @@ def blocks_for(body):
     messages = body.get("messages")
     if not isinstance(messages, list) or not messages:
         raise Failure(400, "messages required")
+
+    def append_text(text, role):
+        raw_blocks.append({"type": "text", "text": text})
+        if input_sizes is not None:
+            name = role + "_text_bytes"
+            input_sizes[name] = input_sizes.get(name, 0) + len(text.encode("utf-8"))
+
     raw_blocks = [{"type": "text", "text": "The following is an ordered conversation supplied by the app. Follow its system/developer instructions; answer its final request. Do not use tools."}]
     for msg in messages:
         if not isinstance(msg, dict) or msg.get("role") not in ("system", "developer", "user", "assistant"):
@@ -380,13 +387,13 @@ def blocks_for(body):
         raw_blocks.append({"type": "text", "text": "\n[BEGIN " + msg["role"].upper() + " MESSAGE]\n"})
         content = msg.get("content")
         if isinstance(content, str):
-            raw_blocks.append({"type": "text", "text": content})
+            append_text(content, msg["role"])
         elif isinstance(content, list):
             for item in content:
                 if not isinstance(item, dict):
                     raise Failure(400, "Invalid content block")
                 if item.get("type") == "text" and isinstance(item.get("text"), str):
-                    raw_blocks.append({"type": "text", "text": item["text"]})
+                    append_text(item["text"], msg["role"])
                 elif item.get("type") == "image_url":
                     field = item.get("image_url")
                     url = field.get("url") if isinstance(field, dict) else None
@@ -407,6 +414,8 @@ def blocks_for(body):
                     if not valid:
                         raise Failure(400, "Image MIME signature mismatch")
                     raw_blocks.append({"type": "image", "mimeType": mime, "data": m[2]})
+                    if input_sizes is not None:
+                        input_sizes["image_base64_bytes"] = input_sizes.get("image_base64_bytes", 0) + len(m[2])
                 else:
                     raise Failure(400, "Unsupported input block; no silent text-only downgrade")
         else:
@@ -600,6 +609,10 @@ class ACP:
         self.seq += 1
         request_id = self.seq
         self.send(dict(id=request_id, method=method, params=params))
+        if method == "session/prompt":
+            # Dispatch timestamp includes RPC serialization and pipe writes.
+            # Distinguish it from time spent waiting for the first ACP text.
+            self.timing["dispatch_ms"] = round((time.monotonic() - self.prompt_started) * 1000)
         while True:
             if self.disconnected and self.disconnected():
                 raise ConnectionResetError("client disconnected during ACP request")
@@ -781,7 +794,7 @@ class ACP:
 
     def prompt(self, blocks, stage, reuse):
         self.chunks.clear()
-        for key in ("first_token_ms", "prompt_tokens", "cached_tokens", "rpc_bytes", "written_bytes"):
+        for key in ("first_token_ms", "prompt_tokens", "cached_tokens", "rpc_bytes", "written_bytes", "dispatch_ms"):
             self.timing.pop(key, None)
         block_sizes = [len(b["text"].encode("utf-8")) for b in blocks if b["type"] == "text"]
         self.timing.update(active_prompt_blocks=len(blocks),
@@ -847,12 +860,16 @@ class ACP:
                               "local_acp_preparation_unacknowledged")
             self.timing.update(preparation_ms=self.timing["prompt_ms"],
                                preparation_written_bytes=self.timing["written_bytes"],
+                               preparation_first_text_ms=self.timing.get("first_token_ms"),
+                               preparation_write_ms=self.timing.get("dispatch_ms"),
                                preparation_prompt_tokens=self.timing.get("prompt_tokens"),
                                preparation_cached_tokens=self.timing.get("cached_tokens"),
                                preparation_usage=prep_usage)
             if restore_effort:
                 config, option, original = restore_effort
+                restore_started = time.monotonic()
                 self.set_option(config, option, original, stage="configure:restore_reply_effort")
+                self.timing["preparation_effort_restore_ms"] = round((time.monotonic() - restore_started) * 1000)
         answer, reason, usage = self.prompt(blocks, "session/prompt", reuse or preparation is not None)
         if preparation:
             self.timing["reply_usage"] = usage
@@ -940,11 +957,13 @@ class Server(ThreadingHTTPServer):
                 reuse_miss_reason = "no_messages"
             reused = delta is not None
             selected = delta if reused else blocks
+            selected_bytes = text_bytes(delta) if reused else full_bytes
             try:
-                reply_blocks, preparation = prompt_plan(selected, self.agy_turn_bytes, self.stage_long_prompts)
+                reply_blocks, preparation = prompt_plan(selected, self.agy_turn_bytes,
+                                                       self.stage_long_prompts, size=selected_bytes)
             except Failure as e:
                 print(f"ACP input: kind={request_kind}; stage=preflight; status={e.code}; "
-                      f"full_text_bytes={full_bytes}; prompt_text_bytes={text_bytes(selected)}; "
+                      f"full_text_bytes={full_bytes}; selected_text_bytes={selected_bytes}; "
                       f"agy_turn_bytes={self.agy_turn_bytes}; written_bytes=0", flush=True)
                 raise
             prompt = split_text_blocks(reply_blocks, self.prompt_chunk_bytes)
@@ -1030,6 +1049,8 @@ class Server(ThreadingHTTPServer):
                 written_bytes = stats.get("written_bytes", 0)
                 prompt_bytes = stats.get("active_prompt_text_bytes", 0)
                 stats.update(shared_prefix_bytes=shared_bytes, attempt=attempt,
+                             full_text_bytes=full_bytes, selected_text_bytes=selected_bytes,
+                             turn_limit_bytes=self.agy_turn_bytes, staged=int(preparation is not None),
                              sent_text_bytes=prompt_bytes if rpc_bytes and rpc_bytes == written_bytes else 0,
                              prompt_blocks=stats.get("active_prompt_blocks", 0),
                              max_text_block_bytes=stats.get("active_max_text_block_bytes", 0))
@@ -1038,6 +1059,7 @@ class Server(ThreadingHTTPServer):
                     f"status={status}; retry={retry}; truncation={stats.get('truncation', 'none')}; "
                     f"marker_bytes={stats.get('marker_bytes', '-')}; "
                     f"body_bytes={body_bytes if body_bytes is not None else '-'}; full_text_bytes={full_bytes}; "
+                    f"selected_text_bytes={selected_bytes}; turn_limit_bytes={self.agy_turn_bytes}; "
                     f"prompt_text_bytes={prompt_bytes}; sent_text_bytes={stats['sent_text_bytes']}; "
                     f"prompt_blocks={stats['prompt_blocks']}; "
                     f"max_text_block_bytes={stats['max_text_block_bytes']}; "
@@ -1090,6 +1112,36 @@ class Server(ThreadingHTTPServer):
                 self.busy.release()
 
 
+def numeric_header(fields):
+    return ",".join(f"{key}={value}" for key, value in fields.items() if isinstance(value, int) and value >= 0)
+
+
+def bridge_diagnostic_headers(timing, input_sizes, body_bytes):
+    """Measure what this bridge saw, without logging any user content."""
+    composition = dict(input_sizes,
+                       body_bytes=body_bytes,
+                       body_other_bytes=max(0, body_bytes - sum(input_sizes.values())))
+    for key in ("full_text_bytes", "selected_text_bytes", "turn_limit_bytes", "staged"):
+        composition[key] = timing.get(key)
+    reply_first, reply_dispatch = timing.get("first_token_ms"), timing.get("dispatch_ms")
+    phases = {
+        "prep_first_text_ms": timing.get("preparation_first_text_ms"),
+        "prep_write_ms": timing.get("preparation_write_ms"),
+        "prep_effort_restore_ms": timing.get("preparation_effort_restore_ms"),
+        "reply_write_ms": reply_dispatch,
+        "reply_wait_after_write_ms": max(0, reply_first - reply_dispatch)
+        if reply_first is not None and reply_dispatch is not None else None,
+        "prep_prompt_tokens": timing.get("preparation_prompt_tokens"),
+        "prep_cached_tokens": timing.get("preparation_cached_tokens"),
+        "reply_prompt_tokens": timing.get("prompt_tokens"),
+        "reply_cached_tokens": timing.get("cached_tokens"),
+    }
+    # Don't inflate the legacy timing header with the new counters. Loopback
+    # clients that don't know the new headers can simply ignore them.
+    return {"X-Lulu-Bridge-Input": numeric_header(composition),
+            "X-Lulu-Bridge-Phases": numeric_header(phases)}
+
+
 class Handler(BaseHTTPRequestHandler):
     def setup(self):
         super().setup()
@@ -1098,14 +1150,14 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-    def send_json(self, status, obj, timing_header=None):
+    def send_json(self, status, obj, headers=None):
         raw = json.dumps(obj, ensure_ascii=False).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store")
-        if timing_header is not None:
-            self.send_header("X-Lulu-Bridge-Timing", timing_header)
+        for key, value in (headers or {}).items():
+            self.send_header(key, value)
         self.end_headers()
         self.wfile.write(raw)
 
@@ -1152,7 +1204,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise Failure(400, "Only one response supported")
             model = body["model"]
             effort = body.get("reasoning_effort")
-            blocks = blocks_for(body)
+            input_sizes = {}
+            blocks = blocks_for(body, input_sizes=input_sizes)
             img_count = sum(b["type"] == "image" for b in blocks)
             conversation_id = self.headers.get("X-Lulu-Conversation-Id")
             if conversation_id and not re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", conversation_id):
@@ -1164,7 +1217,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise Failure(429, "Local ACP queue full")
             queued = time.monotonic()
             common = {"id": "chatcmpl-" + uuid.uuid4().hex, "created": int(time.time()), "model": model}
-            timing_header = None
+            bridge_headers = {}
             disconnected = None
             if self.headers.get("X-Lulu-Cancel-On-Disconnect") == "1":
                 disconnected = lambda: client_disconnected(self.connection)
@@ -1176,8 +1229,8 @@ class Handler(BaseHTTPRequestHandler):
                     self.send_header("Content-Type", "text/event-stream")
                     self.send_header("Cache-Control", "no-store")
                     self.send_header("Connection", "close")
-                    if timing_header is not None:
-                        self.send_header("X-Lulu-Bridge-Timing", timing_header)
+                    for key, value in bridge_headers.items():
+                        self.send_header(key, value)
                     self.end_headers()
                     stream_started = True
                 item = dict(common, object="chat.completion.chunk", choices=[{"index": 0, "delta": delta, "finish_reason": finish}])
@@ -1222,8 +1275,10 @@ class Handler(BaseHTTPRequestHandler):
                 "attempt": timing.get("attempt"),
                 "session_reused": int(timing.get("reused_session", False)),
             }
-            timing_header = ",".join(f"{key}={value}" for key, value in elapsed.items()
-                                     if isinstance(value, int) and value >= 0)
+            bridge_headers = bridge_diagnostic_headers(timing, input_sizes, n)
+            bridge_headers["X-Lulu-Bridge-Timing"] = numeric_header(elapsed)
+            print("ACP input composition (bytes): " + bridge_headers["X-Lulu-Bridge-Input"] +
+                  "\nACP phase metrics: " + bridge_headers["X-Lulu-Bridge-Phases"], flush=True)
             print(
                 "ACP finished in %.2fs; queue=%.2fs; reused_proc=%s; reused_session=%s; reuse_miss=%s; init_ms=%s; "
                 "session_ms=%s; config_ms=%s; first_token_ms=%s; prompt_ms=%s; body_kb=%.1f; images=%d; model=%s"
@@ -1261,7 +1316,7 @@ class Handler(BaseHTTPRequestHandler):
                 response = dict(common, object="chat.completion", choices=[{"index": 0, "message": {"role": "assistant", "content": answer}, "finish_reason": reason}])
                 if usage is not None:
                     response["usage"] = usage
-                self.send_json(200, response, timing_header)
+                self.send_json(200, response, bridge_headers)
         except Failure as e:
             if stream_started:
                 try:
@@ -1402,10 +1457,16 @@ def self_test():
             self.calls = []
 
         def run(self, blocks, *args, **kwargs):
-            self.timing = {}
-            self.calls.append((blocks, kwargs["reuse"], kwargs["preparation"], kwargs["fast_preload"]))
+            prep = kwargs["preparation"]
+            self.timing = dict(first_token_ms=49, dispatch_ms=3, prompt_ms=58,
+                               prompt_tokens=800, cached_tokens=0)
+            if prep:
+                self.timing.update(preparation_ms=18, preparation_first_text_ms=10,
+                                   preparation_write_ms=2, preparation_prompt_tokens=230,
+                                   preparation_cached_tokens=180, preparation_effort_restore_ms=1)
+            self.calls.append((blocks, kwargs["reuse"], prep, kwargs["fast_preload"]))
             self.session = "acp-test"
-            return chat_answer["content"], "stop", None
+            return chat_answer["content"], "stop", MODEL, None, self.timing
 
         def close(self):
             pass
@@ -1441,6 +1502,60 @@ def self_test():
         bridge.agy_turn_bytes = 1900
         assert invoke_test(large, "staged")[1] == "stop"
         assert agent.calls[-1][2] is not None and agent.calls[-1][3]
+
+        # Exercise actual authenticated HTTP JSON/SSE headers without hitting a
+        # real model. A large HTTP body alone must not stage a model call.
+        import urllib.request
+        bridge.agy_turn_bytes = DEFAULT_AGY_TURN_BYTES
+        worker = threading.Thread(target=bridge.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True)
+        worker.start()
+        try:
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            for staged in (False, True):
+                system = "人" * (70_000 if staged else 38_450)
+                messages = [{"role": "system", "content": system},
+                            {"role": "developer", "content": "规则"},
+                            {"role": "assistant", "content": "之前"},
+                            {"role": "user", "content": [
+                                {"type": "text", "text": "看看🙂"},
+                                {"type": "image_url", "image_url": {"url": "data:image/png;base64," + png}},
+                            ]}]
+                body = json.dumps({"model": MODEL, "messages": messages, "stream": staged},
+                                  ensure_ascii=not staged).encode("utf-8")
+                assert len(body) > DEFAULT_AGY_TURN_BYTES
+                req = urllib.request.Request(f"http://127.0.0.1:{bridge.server_port}/v1/chat/completions",
+                                             data=body,
+                                             headers={"Authorization": "Bearer unused-test-token",
+                                                      "Content-Type": "application/json"})
+                with opener.open(req, timeout=3) as res:
+                    raw = res.read().decode("utf-8")
+                    assert res.status == 200 and chat_answer["content"] in raw
+                    def header(name):
+                        return {key: int(val) for key, val in
+                                (pair.split("=") for pair in res.headers[name].split(","))}
+                    sizes = header("X-Lulu-Bridge-Input")
+                    assert sizes["body_bytes"] == len(body)
+                    role_sizes = {m["role"] + "_text_bytes": len(_message_text(m).encode("utf-8")) for m in messages}
+                    assert all(sizes[k] == v for k, v in role_sizes.items())
+                    assert sizes["image_base64_bytes"] == len(png)
+                    assert sizes["body_other_bytes"] == len(body) - sum(role_sizes.values()) - len(png)
+                    assert sizes["staged"] == int(staged)
+                    assert sizes["selected_text_bytes"] == sizes["full_text_bytes"]
+                    assert (sizes["selected_text_bytes"] > sizes["turn_limit_bytes"]) == staged
+                    timing = header("X-Lulu-Bridge-Timing")
+                    assert timing["first_text"] == 49
+                    assert ("preparation_ms" in timing) == staged
+                    phases = header("X-Lulu-Bridge-Phases")
+                    assert phases["reply_write_ms"] == 3 and phases["reply_wait_after_write_ms"] == 46
+                    assert phases["reply_prompt_tokens"] == 800 and phases["reply_cached_tokens"] == 0
+                    assert ("prep_write_ms" in phases) == staged
+                    if staged:
+                        assert phases["prep_prompt_tokens"] == 230 and phases["prep_cached_tokens"] == 180
+                        assert phases["prep_effort_restore_ms"] == 1
+                    assert (agent.calls[-1][2] is not None) == staged
+        finally:
+            bridge.shutdown()
+            worker.join(timeout=3)
 
     print("V" + VERSION + " SELF TEST: PASS (disconnect, UTF-8 blocks, quota classification, truncation, cache, chat-reuse, image)")
 

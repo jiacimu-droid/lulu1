@@ -20,10 +20,10 @@ class PromptInputAuditTest {
         )
         val image = "data:image/png;base64,AAAA"
         val audit = PromptInputAudit.inspect(
-            components, system, "嗯，那继续吧", history, listOf(image), instruction,
+            components, system, "嗯，那继续吧！🫶", history, listOf(image), instruction,
         )
         assertTrue(audit.coverageMatches)
-        assertEquals((system + "嗯，那继续吧").length + history.sumOf { it.content.length },
+        assertEquals((system + "嗯，那继续吧！🫶").length + history.sumOf { it.content.length },
             audit.textCharacters)
         assertEquals(1, audit.imageCount)
         assertEquals(image.toByteArray(Charsets.UTF_8).size.toLong(), audit.imageDataUrlBytes)
@@ -32,6 +32,7 @@ class PromptInputAuditTest {
         assertTrue(audit.breakdown.any { it.label.contains("历史对话 #2") })
         assertEquals(audit.breakdown.sumOf { it.chars.toLong() }, audit.coveredCharacters)
         assertTrue(audit.textUtf8Bytes > audit.textCharacters.toLong())
+        assertEquals(audit.textUtf8Bytes, audit.breakdown.sumOf { it.utf8Bytes!!.toLong() })
     }
 
     @Test fun separatedTaskInstructionKeepsDetailedAuditAndEveryCharacter() {

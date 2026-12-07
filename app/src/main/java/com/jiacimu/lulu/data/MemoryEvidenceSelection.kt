@@ -6,7 +6,7 @@ internal data class RenderedMemorySection(val text: String = "", val ids: List<S
 /** Ranked hits first, then exact adjacent evidence, finally chronological display. */
 internal object MemoryEvidenceSelection {
     private val receiptSources = setOf("tool-router", "screen-consent")
-    private val routinePerceptionSources = setOf("online-awareness", "background-awareness")
+    internal val routinePerceptionSources = setOf("online-awareness", "background-awareness")
 
     internal fun isRoutinePerceptionReceipt(event: SharedTimelineEvent): Boolean =
         event.evidenceKind == EventEvidenceKind.Observation && event.source in routinePerceptionSources

@@ -139,6 +139,39 @@ class MemorySearchTermCacheTest {
     }
 
     @Test
+    fun coldTimelinePrefilterOnlySkipsProvenNonMatchesAndSourceTermsStayExact() {
+        val queryCases = listOf("橘猫奶茶", "İSTANBUL", "café", "SHELTER", "中文完整词", "狗狗")
+        val events = listOf(
+            event("chinese", "当前输入：我和橘猫喝奶茶"),
+            event("unicode", "İSTANBUL CAFÉ Shelter"),
+            event("overlap", "中文完整词\n用户本轮：狗狗"),
+            event("punctuation", "橘、猫/奶—茶"),
+            event("irrelevant", "晨练后步行回家"),
+        )
+        for (query in queryCases) {
+            MemorySearchTermCache.clear()
+            val queryTerms = memorySearchTerms(query)
+            for (entry in events) {
+                val raw = memorySearchTerms(entry.content)
+                assertEquals(raw.intersect(queryTerms),
+                    MemorySearchTermCache.eventTermsForOverlap(entry, queryTerms).intersect(queryTerms))
+                val expected = memorySearchTerms("${entry.channel} ${entry.speaker} ${entry.evidenceContent}")
+                assertEquals(expected, MemorySearchTermCache.eventEvidenceTerms(entry))
+                // Keep the revision unchanged: content/metadata equality, not
+                // just the database revision, must guard all derived terms.
+                val edited = entry.copy(channel = "电话", speaker = "夏夏", content = "现在换个话题")
+                assertEquals(memorySearchTerms("${edited.channel} ${edited.speaker} ${edited.evidenceContent}"),
+                    MemorySearchTermCache.eventEvidenceTerms(edited))
+            }
+        }
+        MemorySearchTermCache.clear()
+        val recent = events.first()
+        assertTrue(MemorySearchTermCache.eventTermsForOverlap(recent, memorySearchTerms("字典字体")).isEmpty())
+        assertEquals(0, MemorySearchTermCache.size())
+        assertTrue("橘猫" in MemorySearchTermCache.eventTermsForOverlap(recent, memorySearchTerms("橘猫奶茶")))
+    }
+
+    @Test
     fun repeatedLifetimeTokenizationBenchmark() {
         val memories = (1..1_200).map { index ->
             memory(

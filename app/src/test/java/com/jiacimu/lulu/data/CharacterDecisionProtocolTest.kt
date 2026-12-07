@@ -36,7 +36,10 @@ class CharacterDecisionProtocolTest {
             assertTrue(guidance.contains("我自己还想做或学什么"))
         }
         assertTrue(direct.contains("appraisal.uncertainty / possibleReadings"))
-        assertTrue(direct.contains("改变阻碍"))
+        // Assert both the obstacle evidence and an option to change conditions;
+        // the compact production contract calls these “阻碍” and “改条件”.
+        assertTrue(direct.contains("阻碍及其原话、观察或回执"))
+        assertTrue(direct.contains("比较交流、观察、改条件、动手或等待"))
         assertTrue(direct.contains("action/steps"))
         assertTrue(direct.contains("strategyIfStalled"))
         assertTrue(direct.contains("commitmentChanges"))
@@ -69,7 +72,8 @@ class CharacterDecisionProtocolTest {
         val privateTurn = proactiveDecisionInstruction("wellbeing-private", directPrivateChat = true)
         val soloTurn = proactiveDecisionInstruction("wellbeing-solo", directPrivateChat = false)
         for (instruction in listOf(privateTurn, soloTurn)) {
-            assertTrue(instruction.contains("劝对方休息只说明自己提过建议，实际睡眠状态仍要核实"))
+            // Advice and locking are both actions, not sleep evidence.
+            assertTrue(instruction.contains("劝对方休息或锁机只说明你采取过手段，实际睡眠状态仍要核实"))
             assertTrue(instruction.contains("此前心声与猜测属于当时自己的判断"))
             assertTrue(instruction.contains("设备观察需实际授权，已授权的自主单帧可直接调用 capture_screen"))
             assertTrue(instruction.contains("是否在学习、是否睡着、是否想交谈，各看相应的当前证据"))
@@ -99,6 +103,16 @@ class CharacterDecisionProtocolTest {
             assertTrue(guidance.contains("念头或口头约定不算排期"))
             assertTrue(guidance.contains("已有 planId 沿用、改期或取消"))
         }
+    }
+
+    @Test fun privateChatSeparatesReadySpeechFromActionsThatStillNeedReceipts() {
+        val privateTurn = proactiveDecisionInstruction("ready-speech",
+            directPrivateChat = true, selectedTools = setOf("control_volume", "web_search"))
+        assertTrue(privateTurn.contains("用 action=message 加 text/bubbles，独立工具放在 steps"))
+        assertTrue(privateTurn.contains("若要等执行结果才能说，先执行并等真实回执"))
+        val independentTurn = proactiveDecisionInstruction("ready-speech",
+            directPrivateChat = false, selectedTools = setOf("control_volume", "web_search"))
+        assertFalse(independentTurn.contains("先交付回复"))
     }
 
     @Test fun privateChatContractCanChooseVoiceReplyThenARealIncomingCall() {

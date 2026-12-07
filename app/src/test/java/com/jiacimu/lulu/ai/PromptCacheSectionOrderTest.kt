@@ -27,6 +27,15 @@ class PromptCacheSectionOrderTest {
             bottomWorldBooks = listOf("角色世界书/BOTTOM" to "用户明确放在末尾的设定"),
         )
 
+    @Test fun reportedPrefixStopsBeforeTheFirstLiveFieldOnTheActualWire() {
+        val fixed = listOf("统一人物协议" to "固定协议", "不随现场变化的证据规则" to "固定证据规则",
+            "角色人设" to "长期人格", "核心记忆" to "主人保留的核心")
+        val changing = listOf("当前人物关系" to "当前关系", "角色人设" to "不可跨越动态边界")
+        val stable = PromptCacheSectionOrder.contiguousStablePrefix(fixed + changing)
+        assertEquals("固定协议\n\n固定证据规则\n\n长期人格\n\n主人保留的核心", stable)
+        assertFalse(stable.contains("当前关系"))
+    }
+
     @Test fun clockAndTaskChangesLeaveTheCompletePrefixStable() {
         val first = render("2026-11-13T09:16", "本人决定下一步")
         val second = render("2026-11-13T09:21", "这轮新的真实动作")

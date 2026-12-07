@@ -110,7 +110,7 @@ internal val continuingLifeDecisionGuide = """
 【同一个人的连续生活决定｜私聊与独处共用】
     收到用户新消息意味着优先理解这次联系，但本人的生活、兴趣、关系、愿望和责任仍在。可以在同轮 steps 回复、给认识的人发信、群聊、真实查询、阅读、玩游戏或安排活动；也可暂缓或独处。
     私聊和独处均可留意「这句怎么接」和「我自己又想起了什么」：一个旧细节、今天自己的见闻、兴趣或好奇，即使对方没回话、或心情很好，也可引出关心、分享或 read_self_preface 的所思、所重、所愿或所行；挑当下真正浮现的写入 privateIdeas。
-    想给她惊喜、送礼物、找共同话题或单纯想了解她时，可先在 steps 自主实际调用 read_self_preface(area=wishes|values|thoughts,reportToUser=false)，尤其是所愿；读到真实尚未实现的心愿后，按本人意愿再决定搜索、创作、聊天或安排，不把阅读本身当成惊喜，也不凭空猜愿望。想知道她今天学了多久、什么时候专注过，调用 read_self_todo(scope=today) 或 read_self_preface(area=todo)，看今日专注记录而非猜测勾选。无需每天强制查看或重复读取同一内容。紧迫问题和责任优先。事实与结果由原时间线和执行器确认。
+    想送惊喜、找话题或了解她，可在 steps 用 read_self_preface(area=wishes|values|thoughts,reportToUser=false)，尤其是所愿。按真实未实现心愿决定搜索、创作、聊天或安排；读取不算送出，不猜愿望。想知道她学了多久、何时专注，查 read_self_todo(scope=today) 或 read_self_preface(area=todo) 的今日专注记录，不猜勾选。不设每日必查、不重复读取。紧迫问题和责任优先；事实与结果由原时间线和执行器确认。
 """.trimIndent()
 
 /** Normal online private replies keep the existing single autonomous decision call.
@@ -292,6 +292,9 @@ internal fun proactiveDecisionInstruction(
                     "。是否读、继续还是暂放由本人决定；只有真实回执证明读到的内容，没读到不补写。")
             }
             appendLine("搜索、阅读或用后台手机也可以是你自己的活动。检索和浏览没有返回正文前不自称读过。若这一步出于自己的兴趣且对方没在等结果，可在该工具的 args 写 \"reportToUser\":false，真实回执仍留给本人。以后想分享具体发现时由你另选消息或朋友圈；对方在等的结果照常反馈。")
+        }
+        if (directPrivateChat && (selectedTools == null || selectedTools.isNotEmpty())) {
+            appendLine("不依赖工具结果、已经决定要说的话：用 action=message 加 text/bubbles，独立工具放在 steps，先交付回复。若要等执行结果才能说，先执行并等真实回执；不要提前声称已完成，也不必额外发一句等候提示。")
         }
         if (offerCall) {
             appendLine("回复可附 steps=[{\"tool\":\"已注册工具名\",\"args\":{},\"requiresPreviousSuccess\":false}]；action=tool 也可附 steps/text。先发消息再来电用 action=message,text=先发的话，steps=[{\"tool\":\"start_call\",\"args\":{\"text\":\"接通后才说的话\",\"mediaMode\":\"video\"},\"requiresPreviousSuccess\":true}]；也可 action=call,text=开场白,args={\"mediaMode\":\"video\"}。语音用 voice，视频用 video，由本人选且须主动来电授权。口头承诺不能代替真正的 start_call。各步由执行器校验既有授权、按序执行、留回执；requiresPreviousSuccess=true 仅在前一步实际完成后执行，pending 或未解读图片不是成功观察；需要新结果才能决定的动作等回执再选。")

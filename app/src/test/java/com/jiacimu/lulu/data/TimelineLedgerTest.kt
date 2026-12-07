@@ -17,6 +17,39 @@ import java.time.Instant
 class TimelineLedgerTest {
     @Before fun before() { MemoryTestEnvironment.release() }
     @After fun after() { MemoryTestEnvironment.release() }
+    @Test fun rawRecallSqlSkipsOnlyRoutineObservationBodiesWithoutChangingLedger() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        LuluRepositories.initialize(context)
+        SharedExperienceTimeline.initialize(context)
+        val role = "raw-recall-project-test"
+        val start = Instant.parse("2026-11-08T12:00:00Z")
+        fun record(suffix: String, source: String, kind: EventEvidenceKind, seconds: Long, owner: String = role) {
+            SharedExperienceTimeline.record("raw-recall-$suffix", owner, "监督", "执行器",
+                "保留在原始台账里的正文 " + "字".repeat(1024), occurredAt = start.plusSeconds(seconds),
+                triggerExtraction = false, source = source, evidenceKind = kind)
+        }
+        record("before", "message", EventEvidenceKind.UserStatement, -1)
+        record("background", "background-awareness", EventEvidenceKind.Observation, 0)
+        record("online", "online-awareness", EventEvidenceKind.Observation, 1)
+        record("legacy", "background-awareness", EventEvidenceKind.Legacy, 1)
+        record("real-result", "online-awareness", EventEvidenceKind.ToolResult, 2)
+        record("real-observation", "screen-consent", EventEvidenceKind.Observation, 3)
+        record("boundary", "message", EventEvidenceKind.UserStatement, 4)
+        record("foreign", "message", EventEvidenceKind.UserStatement, 2, owner = "$role-other")
+
+        val all = SharedExperienceTimeline.all(role)
+        val range = start to start.plusSeconds(4)
+        val ranged = SharedExperienceTimeline.eventsInRange(role, range.first, range.second)
+        assertEquals(all.filterNot(MemoryEvidenceSelection::isRoutinePerceptionReceipt),
+            SharedExperienceTimeline.rawRecallEvents(role, null))
+        assertEquals(ranged.filterNot(MemoryEvidenceSelection::isRoutinePerceptionReceipt),
+            SharedExperienceTimeline.rawRecallEvents(role, range))
+        assertEquals(listOf("raw-recall-legacy", "raw-recall-real-result", "raw-recall-real-observation"),
+            RawTimelineMemoryRecall.liveEvents(role, range = range).map { it.id })
+        assertEquals(all, SharedExperienceTimeline.all(role))
+        assertEquals(7, all.size)
+    }
+
     @Test fun exactScreenResultWakeSurvivesAgeAndAcknowledgesOnlyItsOwnReceipt() {
         val context = RuntimeEnvironment.getApplication() as Context
         LuluRepositories.initialize(context)

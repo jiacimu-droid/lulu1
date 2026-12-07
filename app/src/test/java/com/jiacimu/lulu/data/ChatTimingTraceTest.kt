@@ -27,6 +27,13 @@ class ChatTimingTraceTest {
         assertTrue(ChatTimingTrace.isLegacyOnlineBatch("chat-legacy-batch"))
     }
 
+    @Test fun anotherSendWithinTheSameAttemptDoesNotReplaceTheFirstBubble() {
+        val trace = ChatTimingTrace.newPerceptionAttempt()
+        val first = timing("消息到首条回复入库", 1_500, trace).copy(recordedAtMillis = 10_000)
+        val followUp = timing("消息到首条回复入库", 5_500, trace).copy(recordedAtMillis = 14_000)
+        assertEquals(1_500L, ChatTimingTrace.group(listOf(followUp, first)).single().firstBubbleMillis)
+    }
+
     @Test fun oldUnlinkedRecordsCannotBeInferredByTimestamp() {
         val old = timing("消息到首条回复入库", 214779)
         val traced = timing("P08a在线决定", 0, note = "trace=recorded-trace;batch=7")
