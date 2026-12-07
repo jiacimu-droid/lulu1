@@ -62,6 +62,7 @@ object LuluUsageLock {
     private const val STAGE = "last_stage"
     private const val PAUSE_UNTIL = "pause_until"
     private const val REVIEW_COOLDOWN = 60 * 60_000L
+    private const val USAGE_SAMPLE_GAP = 30_000L
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -99,9 +100,16 @@ object LuluUsageLock {
             LuluScreenAwareness.directReturnAllowed(context)
 
     private fun clearObservation(context: Context) {
-        prefs(context).edit().remove(OBSERVED).remove(SESSION_ID)
+        val p = prefs(context)
+        // The ten-second supervisory pulse can run for hours while the screen
+        // is off. Do not synchronously rewrite an already empty observation.
+        if (!p.contains(OBSERVED) && !p.contains(SESSION_ID) &&
+            !p.contains(STARTED) && !p.contains(LAST_WALL) &&
+            !p.contains(LAST_ELAPSED) && !p.contains(STAGE) &&
+            !p.contains("accumulated_ms")) return
+        p.edit().remove(OBSERVED).remove(SESSION_ID)
             .remove(STARTED).remove(LAST_WALL).remove(LAST_ELAPSED)
-            .remove(STAGE).commit()
+            .remove(STAGE).remove("accumulated_ms").commit()
     }
 
     @Synchronized
@@ -202,12 +210,15 @@ object LuluUsageLock {
                 .putLong(LAST_ELAPSED, uptime).putInt(STAGE, 0).commit()
             return
         }
+        // Same-app window churn is not a new usage episode. Persist at most
+        // every 30 seconds unless a 20/40 minute review threshold is crossed.
         val prevAccumulated = p.getLong("accumulated_ms", (lastWall - p.getLong(STARTED, lastWall)).coerceAtLeast(0L))
         val deltaMs = if (withinContinuous) elapsedWall.coerceAtLeast(0L) else 0L
         val nextAccumulated = prevAccumulated + deltaMs
-        p.edit().putLong("accumulated_ms", nextAccumulated).putLong(LAST_WALL, now).putLong(LAST_ELAPSED, uptime).apply()
         val stage = LuluUsageReviewPolicy.stage(nextAccumulated)
         val previous = p.getInt(STAGE, 0)
+        if (withinContinuous && elapsedWall < USAGE_SAMPLE_GAP && stage <= previous) return
+        p.edit().putLong("accumulated_ms", nextAccumulated).putLong(LAST_WALL, now).putLong(LAST_ELAPSED, uptime).apply()
         if (stage == 0 || stage <= previous) return
         // Distinct stages are not hard-coded lock rules. They are limited
         // evidence checkpoints for the actual companion to review.
