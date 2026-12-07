@@ -43,20 +43,22 @@ class LuluAccessibilityService : AccessibilityService() {
     private var ledgerSampleScheduled = false
     private var ledgerSamplePackage = ""
     private var ledgerSampleFollowup = false
-    private val ledgerSample = Runnable {
-        ledgerSampleScheduled = false
-        if (instance !== this || !com.jiacimu.lulu.AutoLedger.enabled(applicationContext)) return@Runnable
-        val root = rootInActiveWindow ?: return@Runnable
-        val pkg = root.packageName?.toString().orEmpty()
-        if (pkg != ledgerSamplePackage || com.jiacimu.lulu.AutoLedgerParser.app(pkg) == null) return@Runnable
-        if (Build.VERSION.SDK_INT < 30 || root.window?.displayId == Display.DEFAULT_DISPLAY) {
-            com.jiacimu.lulu.AutoLedger.screen(applicationContext, pkg,
-                root.collectVisibleText(maxNodes = 220, maxChars = 3_000), System.currentTimeMillis())
-            // One bounded follow-up for late web-view settlement text; no polling.
-            if (!ledgerSampleFollowup) {
-                ledgerSampleFollowup = true
-                ledgerSampleScheduled = true
-                strictPulseHandler.postDelayed(ledgerSample, 750L)
+    private val ledgerSample: Runnable = object : Runnable {
+        override fun run() {
+            ledgerSampleScheduled = false
+            if (instance !== this@LuluAccessibilityService || !com.jiacimu.lulu.AutoLedger.enabled(applicationContext)) return
+            val root = rootInActiveWindow ?: return
+            val pkg = root.packageName?.toString().orEmpty()
+            if (pkg != ledgerSamplePackage || com.jiacimu.lulu.AutoLedgerParser.app(pkg) == null) return
+            if (Build.VERSION.SDK_INT < 30 || root.window?.displayId == Display.DEFAULT_DISPLAY) {
+                com.jiacimu.lulu.AutoLedger.screen(applicationContext, pkg,
+                    root.collectVisibleText(maxNodes = 220, maxChars = 3_000), System.currentTimeMillis())
+                // One bounded follow-up for late web-view settlement text; no polling.
+                if (!ledgerSampleFollowup) {
+                    ledgerSampleFollowup = true
+                    ledgerSampleScheduled = true
+                    strictPulseHandler.postDelayed(this, 750L)
+                }
             }
         }
     }
