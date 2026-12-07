@@ -537,6 +537,7 @@ object LuluDeviceToolBridge {
             com.jiacimu.lulu.ai.ToolDecision.route(
                 appContext, characterId, if (groupTextDecision) "本人群聊" else if (ordinaryPhone) "电话" else "前台私聊", decisionInput,
                 turnTraceId, allowInCall = ordinaryPhone && !isGroupChat,
+                unavailableEventIds = plannerMemoryRequest.unavailableEventIds,
                 opportunityHints = if (groupTextDecision) "群聊共享现场（并非用户私聊指令）：${userText.takeLast(850)}"
                     else "当前交互媒介=${if (ordinaryPhone) "电话" else "前台私聊"}；是否有真实世界事件=${inWorldMoment != null}",
             )
@@ -551,6 +552,7 @@ object LuluDeviceToolBridge {
             CompanionActionRuntime.actorDecisionContext(
                 appContext, characterId, selectedTools, decisionInput.isNotBlank(),
                 allowInCall = ordinaryPhone && !isGroupChat,
+                unavailableEventIds = plannerMemoryRequest.unavailableEventIds,
             )
         val phonePlanner = sceneContext.contains("电话")
         val currentTurnFacts = buildString {
@@ -619,8 +621,10 @@ object LuluDeviceToolBridge {
                 runCatching { com.jiacimu.lulu.games.LuluGames.store.activeGameContext(characterId) }
                     .getOrDefault("").takeIf(String::isNotBlank)?.let(::appendLine)
                 appendLine(com.jiacimu.lulu.data.CharacterLifeFollowThroughStore.briefContext(characterId, now))
-                if (attention == null) appendLine(com.jiacimu.lulu.data.CharacterUnfinishedActionContext.context(appContext, characterId, now))
-                else {
+                if (attention == null) {
+                    appendLine(com.jiacimu.lulu.data.CharacterUnfinishedActionContext.context(
+                        appContext, characterId, now, unavailableEventIds = plannerMemoryRequest.unavailableEventIds))
+                } else {
                     appendLine(com.jiacimu.lulu.data.CharacterUnfinishedActionContext.renderWithBody(
                         decisionRoute?.focusedCues.orEmpty(), characterId, now, routed = true))
                     appendLine("只回应眼前真实需要和自己此刻自然想到的事情，不逐项检查或解释未展开的私人念头；承诺和真实结果不受筛选影响。")
@@ -1277,7 +1281,8 @@ object LuluDeviceToolBridge {
                         motiveId = effect.optString("motiveId"),
                         concernId = effect.optString("concernId"),
                         experienceId = effect.optString("experienceId"),
-                        curiosity = effect.optJSONObject("curiosity")))
+                        curiosity = effect.optJSONObject("curiosity"),
+                        unavailableEventIds = plannerMemoryRequest.unavailableEventIds))
                 }
                 val cancellation = attempt.exceptionOrNull() as? CancellationException
                 if (cancellation != null) {
@@ -1631,7 +1636,8 @@ object LuluDeviceToolBridge {
             learningApplication = plan.learningApplication,
             causeEvidenceId = groundingEvidenceId, reason = plan.reason, curiosity = plan.curiosity,
             motiveId = plan.motiveId, concernId = plan.concernId,
-            experienceId = plan.experienceId)
+            experienceId = plan.experienceId,
+            unavailableEventIds = plannerMemoryRequest.unavailableEventIds)
         val actual = runCatching { JSONObject(toolResult) }.getOrNull()
         val actionReceipt = "tool-$characterId-$requestId"
         val recoveredHistoricalReceipt = actual?.optBoolean("replayedHistoricalReceipt") == true
@@ -1753,10 +1759,16 @@ object LuluDeviceToolBridge {
             ),
             onStreamText = onReplyStream,
             connectionOverride = connection,
-            memoryRequest = recalledGroupEventIds.takeIf { it.isNotEmpty() }?.let {
-                UnifiedMemoryRequest(currentInput = userText, sceneContext = sceneContext,
-                    recentContext = history, actionContext = toolResult, hiddenEventIds = it)
-            },
+            // Expose real post-tool topics on the recall path even in private chats.
+            // Legacy facts are often dominated by the original user line; the
+            // structured action cue survives that query focusing without
+            // attributing external observations to the user.
+            memoryRequest = plannerMemoryRequest.copy(
+                taskIntent = "根据本轮已执行动作的真实回执继续回应",
+                actionContext = sequenceOf(executedSummary.take(160), phoneContinuation?.notes.orEmpty(), toolResult)
+                    .filter(String::isNotBlank).joinToString(" ")
+                    .lineSequence().joinToString(" ").take(320),
+            ),
         )
         currentCoroutineContext().ensureActive()
         if (phoneDecisionInvalidated()) return stalePhoneTurn(toolResultAvailable = true)

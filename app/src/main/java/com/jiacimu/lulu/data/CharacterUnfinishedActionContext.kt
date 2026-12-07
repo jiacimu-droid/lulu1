@@ -12,7 +12,8 @@ internal object CharacterUnfinishedActionContext {
             .put("topic", title).put("existingState", detail).toString()
     }
 
-    fun candidates(context: Context, role: String, now: Instant = Instant.now(), limit: Int = 6): List<Cue> {
+    fun candidates(context: Context, role: String, now: Instant = Instant.now(), limit: Int = 6,
+                   unavailableEventIds: Set<String> = emptySet()): List<Cue> {
         CharacterLearningAgenda.initialize(context)
         CharacterCuriosityRuntime.initialize(context)
         CharacterLifeFollowThroughStore.initialize(context)
@@ -45,7 +46,7 @@ internal object CharacterUnfinishedActionContext {
                 at(c, "updatedAt", "createdAt"),
                 attentionPriority = (c.optInt("priority", 2) - 2).coerceAtLeast(0))
         }
-        CharacterLearningAgenda.goals(role, now)
+        CharacterLearningAgenda.goals(role, now, unavailableEventIds)
             .filter { it.optString("status") !in setOf("paused", "dropped", "running") }.forEach { g ->
                 val retry = runCatching { Instant.parse(g.optString("retryAt")) }.getOrNull()
                 val available = LearningCyclePolicy.available(g.optString("status"), retry, now) &&
@@ -153,8 +154,9 @@ internal object CharacterUnfinishedActionContext {
         append("挂心是尚未解决的在意，记忆是所依据的事实；安排日程不代表挂心已解决，也不自动把每件挂心升级为核心记忆。探索沿原goalId继续；到点重新核实参数、时机与权限，可执行、改期或取消。无需为排日程单独增加模型调用，也不必强行把每个念头变成待办。")
     }
 
-    fun context(context: Context, role: String, now: Instant = Instant.now()): String =
-        renderWithBody(candidates(context, role, now), role, now)
+    fun context(context: Context, role: String, now: Instant = Instant.now(),
+                unavailableEventIds: Set<String> = emptySet()): String =
+        renderWithBody(candidates(context, role, now, unavailableEventIds = unavailableEventIds), role, now)
 
     fun renderWithBody(cues: List<Cue>, role: String, now: Instant, routed: Boolean = false): String {
         val unfinished = render(cues, routed)

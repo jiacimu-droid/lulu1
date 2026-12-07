@@ -189,16 +189,18 @@ internal object CompanionActionRuntime {
     internal fun actorDecisionContext(
         context: Context, characterId: String, selected: Set<String>?,
         userRequested: Boolean, allowInCall: Boolean = false,
+        unavailableEventIds: Set<String> = emptySet(),
     ): String {
         val eligible = CapabilityRegistry.decisionCapabilities(context, characterId, userRequested)
             .filter { it.name != "ring_in_call_wake" || allowInCall }
             .map { it.name }.toSet()
         val offered = ActorTurnProtocol.offeredCapabilities(eligible, selected)
-        return routedDecisionContext(context, characterId, offered, userRequested)
+        return routedDecisionContext(context, characterId, offered, userRequested, unavailableEventIds)
     }
 
     internal fun routedDecisionContext(
         context: Context, characterId: String, suggested: Set<String>, userRequested: Boolean,
+        unavailableEventIds: Set<String> = emptySet(),
     ): String {
         val selected = CapabilityRegistry.decisionCapabilities(context, characterId, userRequested)
             .mapNotNull { it.name.takeIf(suggested::contains) }.toSet()
@@ -239,7 +241,7 @@ internal object CompanionActionRuntime {
             if (selected.any { it in setOf("capture_screen", "look_camera", "start_study_watch", "stop_study_watch", "strict_supervision", "summon_lulu", "bring_lulu_front") })
                 appendLine(CapabilityRegistry.screenVisionContext(context, characterId))
             if ("learn_topic" in selected)
-                appendLine(AutonomousLearningRuntime.capabilityContext(context, characterId))
+                appendLine(AutonomousLearningRuntime.capabilityContext(context, characterId, unavailableEventIds))
         }.trim()
     }
 
@@ -613,6 +615,7 @@ internal object CompanionActionRuntime {
         now: Instant = Instant.now(),
         selfInitiatedLifeTurn: Boolean = false,
         requestPeerReview: Boolean = true,
+        unavailableEventIds: Set<String> = emptySet(),
     ): CompanionActionResult = runCatching {
         val character = MigratedDomainStores.characters.get(characterId)
         val normalizedAction = action.trim().lowercase()
@@ -669,7 +672,8 @@ internal object CompanionActionRuntime {
                 CompanionActionResult(success, if (success) "角色自主休眠成功，在线状态已关闭$wakeNote$studyNote"
                     else "休眠未执行：仍有责任缺少实际后续安排，或当前正在通话；可用 nextChecks 为未交接任务安排下一次核查")
             }
-            "learn_topic" -> AutonomousLearningRuntime.execute(context, characterId, args)
+            "learn_topic" -> AutonomousLearningRuntime.execute(context, characterId, args,
+                unavailableEventIds = unavailableEventIds)
             "web_search" -> {
                 val op = args.optString("op", "search").trim().ifBlank { "search" }
                 require(WebSearchProvider.isConfigured(context)) { "尚未配置联网搜索；请到『联网与阅读 → 网络搜索』设置" }

@@ -41,21 +41,38 @@ internal object CharacterLearningAgenda {
     }
     private fun instant(item: JSONObject, key: String): Instant? =
         runCatching { Instant.parse(item.optString(key)) }.getOrNull()
-    private fun valid(role: String, goal: JSONObject): Boolean {
-        val origin = SharedExperienceTimeline.eventsByIds(role,
-            listOf(goal.optString("originId"))).firstOrNull() ?: return false
-        return origin.revision == goal.optLong("originRevision", -1)
+    private fun evidenceIds(goal: JSONObject): Set<String> = buildSet {
+        for (field in listOf("originId", "materialId", "lastSearchId", "lastReceiptId")) {
+            goal.optString(field).takeIf(String::isNotBlank)?.let(::add)
+        }
+        goal.optJSONArray("sourceIds")?.let { ids ->
+            for (index in 0 until ids.length()) ids.optString(index).takeIf(String::isNotBlank)?.let(::add)
+        }
     }
-    @Synchronized fun start(role: String, args: JSONObject, now: Instant): JSONObject {
+    internal fun visibleEvidence(role: String, id: String, unavailableEventIds: Set<String>): SharedTimelineEvent? {
+        if (id.isBlank() || id in unavailableEventIds) return null
+        val events = SharedExperienceTimeline.eventsByIds(role, listOf(id))
+        return events.firstOrNull()?.takeIf { RawTimelineMemoryRecall.matchesLiveSnapshot(role, events, unavailableEventIds) }
+    }
+    private fun valid(role: String, goal: JSONObject, unavailableEventIds: Set<String> = emptySet()): Boolean {
+        val ids = evidenceIds(goal)
+        if (ids.any(unavailableEventIds::contains)) return false
+        val evidence = SharedExperienceTimeline.eventsByIds(role, ids)
+        val origin = evidence.firstOrNull { it.id == goal.optString("originId") } ?: return false
+        return origin.revision == goal.optLong("originRevision", -1) &&
+            RawTimelineMemoryRecall.matchesLiveSnapshot(role, evidence, unavailableEventIds)
+    }
+    @Synchronized fun start(role: String, args: JSONObject, now: Instant,
+                            unavailableEventIds: Set<String> = emptySet()): JSONObject {
         val topic = args.optString("topic").trim().take(90)
         val question = args.optString("question").trim().take(220)
         require(topic.length >= 2 && question.length >= 5) { "需要具体学习主题和问题" }
-        val origin = SharedExperienceTimeline.eventsByIds(role,
-            listOf(args.optString("sourceEvidenceId"))).firstOrNull()
-            ?: error("学习起因必须来自真实仍存在的观察或对话")
+        val origin = visibleEvidence(role, args.optString("sourceEvidenceId"), unavailableEventIds)
+            ?: error("学习起因必须来自本轮可见的真实观察或对话")
         require(origin.evidenceKind in setOf(EventEvidenceKind.UserStatement,
             EventEvidenceKind.Observation, EventEvidenceKind.ToolResult)) { "自称已经学会不能作为学习起因" }
-        val current = items(role).filter { valid(role, it) }
+        val all = items(role)
+        val current = all.filter { valid(role, it, unavailableEventIds) }
         current.firstOrNull { it.optString("topic").equals(topic, true) &&
             it.optString("status") != "dropped" }?.let { return JSONObject(it.toString()) }
         require(current.count { it.optString("status") !in setOf("dropped", "paused") } < 6) {
@@ -67,12 +84,14 @@ internal object CharacterLearningAgenda {
             .put("originId", origin.id).put("originRevision", origin.revision)
             .put("status", "planned").put("createdAt", now.toString())
             .put("reviews", 0).put("failures", 0)
-        save(role, current + goal)
+        // Evidence visibility must not prune stored goals.
+        save(role, all + goal)
         return JSONObject(goal.toString())
     }
-    @Synchronized fun get(role: String, id: String, now: Instant = Instant.now()): JSONObject? {
+    @Synchronized fun get(role: String, id: String, now: Instant = Instant.now(),
+                          unavailableEventIds: Set<String> = emptySet()): JSONObject? {
         val all = items(role)
-        val goal = all.firstOrNull { it.optString("id") == id && valid(role, it) } ?: return null
+        val goal = all.firstOrNull { it.optString("id") == id && valid(role, it, unavailableEventIds) } ?: return null
         if (goal.optString("status") == "running" && LearningCyclePolicy.stale(instant(goal, "startedAt"), now)) {
             goal.put("status", "failed").put("error", "上次学习中断，尚无完成回执")
                 .put("failedAt", now.toString())
@@ -134,8 +153,8 @@ internal object CharacterLearningAgenda {
         return JSONObject(goal.toString())
     }
     @Synchronized fun begin(context: Context, role: String, id: String, now: Instant,
-                            args: JSONObject? = null) {
-        val goal = get(role, id, now) ?: error("找不到有效学习目标")
+                            args: JSONObject? = null, unavailableEventIds: Set<String> = emptySet()) {
+        val goal = get(role, id, now, unavailableEventIds) ?: error("找不到有效学习目标")
         require(LearningCyclePolicy.available(goal.optString("status"), instant(goal, "retryAt"), now)) {
             "目标已暂停、放下、正在执行或尚在失败重试间隔中"
         }
@@ -211,9 +230,10 @@ internal object CharacterLearningAgenda {
         update(role, id) { it.remove("retryAt") }
         return args
     }
-    fun prompt(role: String, now: Instant = Instant.now(), query: String = ""): String {
+    fun prompt(role: String, now: Instant = Instant.now(), query: String = "",
+               unavailableEventIds: Set<String> = emptySet()): String {
         val terms = memorySearchTerms(query.take(3_000))
-        val goals = goals(role, now).filter { it.optString("status") != "dropped" }
+        val goals = goals(role, now, unavailableEventIds).filter { it.optString("status") != "dropped" }
             .sortedWith(compareByDescending<JSONObject> {
                 LearningCyclePolicy.available(it.optString("status"), instant(it, "retryAt"), now)
             }.thenByDescending { g ->
@@ -239,8 +259,8 @@ internal object CharacterLearningAgenda {
                     JSONObject().put("op", next).put("goalId", g.optString("id")) +
                     "；也可重新研究、暂缓、放下或自然应用/分享；候选不是必须执行的命令。")
                 else appendLine("  当前暂不执行学习步骤；重试时间=${g.optString("retryAt")}；复习时间=${g.optString("reviewAt")}")
-                val search = SharedExperienceTimeline.eventsByIds(role, listOf(g.optString("lastSearchId")))
-                    .firstOrNull { it.source == "learning-search:${g.optString("id")}" &&
+                val search = visibleEvidence(role, g.optString("lastSearchId"), unavailableEventIds)
+                    ?.takeIf { it.source == "learning-search:${g.optString("id")}" &&
                         it.evidenceKind == EventEvidenceKind.Observation }
                 val hits = search?.let { runCatching { JSONObject(it.content).optJSONArray("results") }.getOrNull() }
                 if (hits != null && hits.length() > 0) {
@@ -255,8 +275,9 @@ internal object CharacterLearningAgenda {
             }
         }.trim()
     }
-    fun goals(role: String, now: Instant = Instant.now()): List<JSONObject> =
-        items(role).mapNotNull { get(role, it.optString("id"), now) }
+    fun goals(role: String, now: Instant = Instant.now(),
+              unavailableEventIds: Set<String> = emptySet()): List<JSONObject> =
+        items(role).mapNotNull { get(role, it.optString("id"), now, unavailableEventIds) }
     @Synchronized fun invalidateEvidence(id: String) {
         val store = prefs ?: return
         store.all.keys.filterNot { it.startsWith("budget:") }.forEach { role ->

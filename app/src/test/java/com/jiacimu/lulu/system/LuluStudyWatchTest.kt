@@ -329,6 +329,24 @@ class LuluStudyWatchTest {
         assertTrue(LuluStudyWatch.mayCheckAt(session, start + 12 * 60_000L))
     }
 
+    @Test fun queuedPerceptionUsesTheActualClaimTimeForTheNextDefaultCheck() {
+        val start = 1_800_000_000_000L
+        val queuedAt = start + 5 * 60_000L
+        val claimedAt = queuedAt + 4 * 60_000L
+        val session = JSONObject().put("startedAt", start).put("endsAt", start + 45 * 60_000L)
+            .put("nextCheckAt", queuedAt).put("ordinal", 2)
+        assertTrue(LuluStudyWatch.mayCheckAt(session, claimedAt))
+
+        LuluStudyWatch.markCheckClaimed(session, claimedAt)
+
+        assertEquals(3, session.optInt("ordinal"))
+        assertFalse(session.has("nextCheckAt"))
+        assertFalse(LuluStudyWatch.mayCheckAt(session, queuedAt + 5 * 60_000L))
+        assertFalse(LuluStudyWatch.mayCheckAt(session, claimedAt + 299_999L))
+        assertEquals(claimedAt + 300_000L, LuluStudyWatch.nextCheckMillis(session))
+        assertTrue(LuluStudyWatch.mayCheckAt(session, claimedAt + 300_000L))
+    }
+
     @Test fun visionEvidenceIsStrictAndNeverAssumesUnknownAppIsDistraction() {
         assertEquals("focused", LuluStudyWatch.classifyVision(
             "学习状态：focused\\n正在看学习资料与考研习题"))

@@ -465,80 +465,26 @@ def stable_system_prefix_digest(messages, explicit_hash=None):
     return hashlib.sha256(prefix.encode("utf-8")).hexdigest()
 
 
-def _extract_section(text, heading, max_chars=2400):
-    idx = text.find(heading)
-    if idx < 0:
-        return ""
-    tail = text[idx:]
-    m = re.search(r"\n【[^\n】]{2,80}】", tail[len(heading):])
-    section = tail[:len(heading) + m.start()] if m else tail
-    return section.strip()[:max_chars]
-
-
-def _extract_live_deltas(messages):
-    """Extract fresh wall-clock time, state/duties, and live device perception for a reused chat session."""
-    notes = []
-    if messages and messages[0].get("role") == "system":
-        sys_txt = _message_text(messages[0])
-        for heading, limit in (
-            ("【权威现实时钟】", 400),
-            ("【未完成责任", 1600),
-            ("【当前状态", 900),
-        ):
-            sec = _extract_section(sys_txt, heading, limit)
-            if sec:
-                notes.append(sec)
-    # Check non-final messages for the latest device perception, actual phone evidence & live receipts.
-    for msg in reversed(messages[1:-1]):
-        txt = _message_text(msg)
-        if any(tag in txt for tag in ("【本轮用户手机实测】", "【用户现实设备与用户状态感知层】", "【本次真实设备/世界交互回执】")):
-            for heading, limit in (
-                ("【用户现实设备与用户状态感知层】", 700),
-                ("【本轮用户手机实测】", 2200),
-                ("【连续现实观察", 900),
-                ("【本次真实设备/世界交互回执】", 1200),
-                ("【本轮真实画面】", 600),
-            ):
-                sec = _extract_section(txt, heading, limit)
-                if sec:
-                    notes.append(sec)
-            break
-    return "\n\n".join(notes).strip()
-
-
 def chat_continuation_decision(messages, state, explicit_prefix_hash=None):
-    """Return (blocks, miss_reason). Reuses a live ACP chat session when persona/rules prefix is unchanged."""
+    """A prefix hint can explain a miss; it cannot prove transcript equality."""
     if not state:
         return None, "no_state"
     if not messages or messages[-1].get("role") != "user":
         return None, "not_user_turn"
-    prev_prefix = state.get("stable_prefix")
-    curr_prefix = stable_system_prefix_digest(messages, explicit_prefix_hash)
-    if not prev_prefix or not curr_prefix:
-        return None, "no_stable_prefix"
-    if curr_prefix != prev_prefix:
-        return None, "prefix_changed"
-    prev_count = state.get("msg_count", 0)
-    if len(messages) < prev_count:
+    previous = state.get("expected")
+    if previous is None:
+        return None, "no_verified_transcript"
+    blocks = continuation_blocks(messages, previous)
+    if blocks is not None:
+        return blocks, None
+    if len(messages) <= len(previous):
         return None, "msg_count_reset"
-    delta_notes = _extract_live_deltas(messages)
-    delta_msgs = []
-    if delta_notes:
-        delta_msgs.append({"role": "system", "content": "【本轮最新时间与现实状态更新（延续同一对话，原人设/记忆/规则不变）】\n" + delta_notes})
-    # Forward all new trailing user messages since the previous turn (or at least the latest user turn).
-    new_tail = [m for m in messages[prev_count:] if m.get("role") == "user"]
-    if not new_tail:
-        new_tail = [messages[-1]]
-    elif new_tail[-1] is not messages[-1]:
-        new_tail.append(messages[-1])
-    delta_msgs.extend(new_tail)
-    return blocks_for({"messages": delta_msgs}), None
-
-
-def chat_continuation_blocks(messages, state, explicit_prefix_hash=None):
-    blocks, _ = chat_continuation_decision(messages, state, explicit_prefix_hash)
-    return blocks
-
+    current = stable_system_prefix_digest(messages, explicit_hash=explicit_prefix_hash)
+    if current and state.get("stable_prefix") and current != state["stable_prefix"]:
+        return None, "prefix_changed"
+    # A stable persona prefix/header does not distinguish edited history,
+    # replaced memory snippets, multi-message suffixes or rewound turns.
+    return None, "context_changed"
 
 
 def client_disconnected(connection):
@@ -983,15 +929,13 @@ class Server(ThreadingHTTPServer):
             elif state["turns"] >= MAX_REUSED_TURNS:
                 reuse_miss_reason = "max_turns"
             elif messages:
-                delta = continuation_blocks(messages, state["expected"])
-                if delta is None:
-                    if request_kind != "chat":
-                        reuse_miss_reason = "not_chat_kind"
-                    elif not allow_delta_reuse:
-                        reuse_miss_reason = "no_header"
-                    else:
-                        delta, reuse_miss_reason = chat_continuation_decision(
-                            messages, state, explicit_prefix_hash=stable_prefix_hash)
+                if request_kind == "chat" and allow_delta_reuse:
+                    delta, reuse_miss_reason = chat_continuation_decision(
+                        messages, state, explicit_prefix_hash=stable_prefix_hash)
+                else:
+                    delta = continuation_blocks(messages, state["expected"])
+                    if delta is None:
+                        reuse_miss_reason = "context_changed"
             else:
                 reuse_miss_reason = "no_messages"
             reused = delta is not None
@@ -1031,8 +975,7 @@ class Server(ThreadingHTTPServer):
                         message_digest({"role": "assistant", "content": result[0]}),)
                     self.continuations[key] = {
                         "expected": expected, "session": a.session, "model": a.model,
-                        "stable_prefix": stable_system_prefix_digest(messages, explicit_prefix_hash=stable_prefix_hash),
-                        "msg_count": len(messages),
+                        "stable_prefix": stable_system_prefix_digest(messages, explicit_hash=stable_prefix_hash),
                         "turns": (state["turns"] if reused else 0) + 1 + int(preparation is not None),
                     }
                 status = "ok"
@@ -1443,35 +1386,62 @@ def self_test():
             pass
         else:
             raise AssertionError("invalid image accepted")
-    stable_sys = "统一人物协议：" + "人设与规则内容。".repeat(30) if False else "统一人物协议：" + ("人设与规则内容。" * 30)
-    chat_t1 = [
-        {"role": "system", "content": stable_sys + "\n【近期原始时间线】\n第一轮记忆\n【权威现实时钟】\n2026-12-07 02:30"},
-        {"role": "user", "content": "【用户现实设备与用户状态感知层】\n亮屏"},
-        {"role": "user", "content": "还没睡呢"},
-    ]
-    chat_state = {"stable_prefix": stable_system_prefix_digest(chat_t1), "msg_count": len(chat_t1)}
-    chat_t2 = [
-        {"role": "system", "content": stable_sys + "\n【近期原始时间线】\n第二轮新增记忆\n【未完成责任】\n督睡监督中\n【权威现实时钟】\n2026-12-07 02:35"},
-        {"role": "user", "content": "【用户现实设备与用户状态感知层】\n用户现实时间：2026-12-07T02:35:00+08:00\n【本轮用户手机实测】\n主屏=亮屏；设备交互=可交互；系统锁屏=未锁屏\n最近前台应用=露露机"},
-        {"role": "user", "content": "还没睡呢"},
-        {"role": "assistant", "content": "快去睡"},
-        {"role": "user", "content": "再聊一句嘛"},
-    ]
-    chat_delta = chat_continuation_blocks(chat_t2, chat_state)
-    assert chat_delta is not None
-    joined_delta = "".join(b["text"] for b in chat_delta if b["type"] == "text")
-    assert "02:35" in joined_delta and "主屏=亮屏；设备交互=可交互；系统锁屏=未锁屏" in joined_delta and "督睡监督中" in joined_delta and "再聊一句嘛" in joined_delta and "统一人物协议" not in joined_delta
     explicit_hash = "a" * 64
-    explicit_state = {"stable_prefix": explicit_hash, "msg_count": len(chat_t1)}
-    ok_blocks, ok_reason = chat_continuation_decision(chat_t2, explicit_state, explicit_prefix_hash=explicit_hash)
-    assert ok_blocks is not None and ok_reason is None
-    bad_blocks, bad_reason = chat_continuation_decision(chat_t2, explicit_state, explicit_prefix_hash="b" * 64)
-    assert bad_blocks is None and bad_reason == "prefix_changed"
-    reset_blocks, reset_reason = chat_continuation_decision(chat_t1[:-1], {"stable_prefix": explicit_hash, "msg_count": 5}, explicit_prefix_hash=explicit_hash)
-    assert reset_blocks is None and reset_reason == "msg_count_reset"
-    changed_persona = [{"role": "system", "content": "改了人设" * 60}, {"role": "user", "content": "hi"}]
-    changed_blocks, changed_reason = chat_continuation_decision(changed_persona, chat_state)
-    assert changed_blocks is None and changed_reason == "prefix_changed"
+    chat_t1 = [
+        {"role": "system", "content": ("人设与规则内容。" * 30) + "\n【近期原始时间线】\n旧召回"},
+        {"role": "user", "content": "第一句"},
+    ]
+    chat_answer = {"role": "assistant", "content": "答完了"}
+    next_turn = {"role": "user", "content": "下一句"}
+
+    class FakeAgent:
+        model = MODEL
+        session = None
+
+        def __init__(self):
+            self.calls = []
+
+        def run(self, blocks, *args, **kwargs):
+            self.timing = {}
+            self.calls.append((blocks, kwargs["reuse"], kwargs["preparation"], kwargs["fast_preload"]))
+            self.session = "acp-test"
+            return chat_answer["content"], "stop", None
+
+        def close(self):
+            pass
+
+    with Server("unused-test-cli", ".", "unused-test-token", 0) as bridge:
+        agent = FakeAgent()
+        bridge.agent = agent
+        bridge._ready_agent = lambda **kwargs: agent
+        def invoke_test(messages, key):
+            return bridge.invoke(blocks_for({"messages": messages}), conversation_id=key,
+                                 request_kind="chat", messages=messages, allow_delta_reuse=True,
+                                 stable_prefix_hash=explicit_hash)
+        assert bridge.stage_long_prompts and bridge.fast_preload
+        assert invoke_test(chat_t1, "append")[1] == "stop"
+        assert invoke_test(chat_t1 + [chat_answer, next_turn], "append")[1] == "stop"
+        prompt, reused, _, fast = agent.calls[-1]
+        assert reused and fast and "旧召回" not in str(prompt) and "下一句" in str(prompt)
+
+        for key, changed, required in (
+            ("new-memory", [dict(chat_t1[0], content=chat_t1[0]["content"].replace("旧召回", "新召回")), chat_t1[1], chat_answer, next_turn], "新召回"),
+            ("edit", [chat_t1[0], dict(chat_t1[1], content="修改后的历史"), chat_answer, next_turn], "修改后的历史"),
+            ("recall", [chat_t1[0], chat_answer, next_turn], "下一句"),
+            ("unverified-suffix", chat_t1 + [chat_answer, {"role": "user", "content": "补充消息"}, next_turn], "补充消息"),
+        ):
+            assert invoke_test(chat_t1, key)[1] == "stop"
+            assert invoke_test(changed, key)[1] == "stop"
+            prompt, reused, _, _ = agent.calls[-1]
+            assert not reused and required in str(prompt)
+            if key == "recall":
+                assert "第一句" not in str(prompt)
+
+        large = [dict(chat_t1[0], content="我。\n" * 380), next_turn]
+        bridge.agy_turn_bytes = 1900
+        assert invoke_test(large, "staged")[1] == "stop"
+        assert agent.calls[-1][2] is not None and agent.calls[-1][3]
+
     print("V" + VERSION + " SELF TEST: PASS (disconnect, UTF-8 blocks, quota classification, truncation, cache, chat-reuse, image)")
 
 
