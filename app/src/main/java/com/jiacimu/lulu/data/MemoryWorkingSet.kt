@@ -16,7 +16,8 @@ internal object MemoryWorkingSet {
                  coreSection: String,
                  ownerKnowledge: List<DevelopmentRecord> = emptyList(),
                  growth: List<DevelopmentRecord> = emptyList(),
-                 dialogueEvidenceIds: Set<String> = emptySet()): MemoryWorkingSelection {
+                 dialogueEvidenceIds: Set<String> = emptySet(),
+                 chronologicalOutput: Boolean = false): MemoryWorkingSelection {
         // Old callers may supply only a single-role lexicon with an empty
         // UnifiedMemoryContext. Preserve that path, but never merge diary
         // entries from two characters when no owner was selected.
@@ -87,7 +88,7 @@ internal object MemoryWorkingSet {
                         basePriority + span.relevance.coerceAtMost(12) * 8 +
                             if (span.start == 0) 4 else 0,
                         payload = span.text, sources = setOf(event.id),
-                        originalEvidence = complete,
+                        originalEvidence = complete, occurredAt = event.occurredAt,
                     ))
                 }
             }
@@ -105,7 +106,7 @@ internal object MemoryWorkingSet {
                         if (memory.perspective == com.jiacimu.lulu.core.MemoryPerspective.Subjective || memory.kind == com.jiacimu.lulu.core.MemoryKind.Emotion) "（历史主观/情绪）" else "",
                     650, payload = excerpt, sources = memory.sourceIds().toSet(),
                     derivedSummary = memory.kind != com.jiacimu.lulu.core.MemoryKind.Emotion &&
-                        !memory.slot.startsWith("周期归纳:")))
+                        !memory.slot.startsWith("周期归纳:"), occurredAt = memory.occurredAt ?: memory.createdAt))
             }
             // Owner facts, likes and habits are MEMORY recall, not the character\'s
             // self-development or an always-on personality appendix. The gateway
@@ -122,13 +123,13 @@ internal object MemoryWorkingSet {
                 add(MemoryPromptCandidate("owner:${record.id}", OWNER,
                     "- [${record.kind.label}；$scope；${record.createdAt}] ${record.content}",
                     690, payload = record.content, sources = record.evidence.keys,
-                    derivedSummary = true))
+                    derivedSummary = true, occurredAt = record.createdAt))
             }
             growth.filter { owner.isNotBlank() && it.characterId == owner && !it.kind.isOwnerKnowledge && it.personaField.isBlank() }
                 .forEachIndexed { index, record ->
                     add(MemoryPromptCandidate("growth:${record.id}", "由往事形成的个人理解",
                         "- [${record.createdAt}；${record.kind.label}；${record.maturity}] ${record.content}",
-                        680 - index, payload = record.content, sources = record.evidence.keys))
+                        680 - index, payload = record.content, sources = record.evidence.keys, occurredAt = record.createdAt))
                 }
             lexicon.filter { owner.isNotBlank() && it.characterId == owner }
                 .forEachIndexed { index, entry ->
@@ -170,7 +171,7 @@ internal object MemoryWorkingSet {
             // Targets reserve variety first; spare room then accommodates the
             // most relevant remaining original evidence or lived memories.
             borrowUnusedSectionBudget = true,
-            nonBorrowableSections = emptySet())
+            nonBorrowableSections = emptySet(), chronologicalOutput = chronologicalOutput)
         // This separate protected transcript is on top of the bounded memory
         // family. Do not mark any excerpt as delivered unless the final HTTP
         // system sections actually contained the complete turn.

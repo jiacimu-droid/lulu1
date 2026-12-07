@@ -91,6 +91,33 @@ internal object ModelPostTransport {
         return parse(legacy, bridgeTimingLabels) + parse(phases, bridgePhaseLabels)
     }
 
+    internal fun acpReplyDiagnostics(phases: String?, input: String?, timing: String?):
+        com.jiacimu.lulu.data.AcpReplyDiagnostics? {
+        if (phases.isNullOrBlank() || phases.length > 1_024) return null
+        fun fields(header: String?) = header.orEmpty().takeIf { it.length <= 1_024 }.orEmpty()
+            .split(',').mapNotNull {
+                val name = it.substringBefore('=')
+                val number = it.substringAfter('=', "").toLongOrNull()?.takeIf { n -> n >= 0L }
+                number?.let { n -> name to n }
+            }.toMap()
+        val actual = fields(phases)
+        return com.jiacimu.lulu.data.AcpReplyDiagnostics(
+            input = actual["reply_prompt_tokens"], output = actual["reply_completion_tokens"],
+            cached = actual["reply_cached_tokens"], reasoning = actual["reply_reasoning_tokens"],
+            total = actual["reply_total_tokens"], submittedBytes = fields(input)["selected_text_bytes"],
+            reused = when (fields(timing)["session_reused"]) { 0L -> false; 1L -> true; else -> null },
+            sessionReplies = actual["actor_session_replies"], sessionBytes = actual["actor_session_bytes"],
+        )
+    }
+
+    internal fun acpReplyDiagnostics(response: Response): com.jiacimu.lulu.data.AcpReplyDiagnostics? {
+        if (LocalModelRequestScheduler.laneKey(response.request.url.toString()) != "loopback:8765") return null
+        return acpReplyDiagnostics(
+            response.header("X-Lulu-Bridge-Phases"), response.header("X-Lulu-Bridge-Input"),
+            response.header("X-Lulu-Bridge-Timing"),
+        )
+    }
+
     private fun readBridgeStages(response: Response): List<Pair<String, Long>> {
         if (LocalModelRequestScheduler.laneKey(response.request.url.toString()) == null) return emptyList()
         // Input bytes and provider token counters are not duration measurements.

@@ -101,6 +101,8 @@ data class TokenConsoleRecord(
     /** Opaque per-turn link to planner/expression/delivery. No private message content. */
     val turnTraceId: String = "",
     val cacheReported: Boolean = cachedTokens > 0L,
+    val outputReported: Boolean = reportedOutputTokens > 0L,
+    val acpReply: AcpReplyDiagnostics? = null,
 )
 
 data class PerformanceTimingRecord(
@@ -358,10 +360,12 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
         requestId: String = UUID.randomUUID().toString(),
         cacheReported: Boolean = cachedTokens > 0,
         networkStages: List<Pair<String, Long>> = emptyList(),
+        outputReported: Boolean = reportedOutputTokens > 0,
+        acpReply: AcpReplyDiagnostics? = null,
     ) {
         val effectiveInput = reportedInputTokens.takeIf { value -> value > 0 }
             ?: estimatedInputTokens.coerceAtLeast(0)
-        val effectiveOutput = reportedOutputTokens.takeIf { value -> value > 0 }
+        val effectiveOutput = reportedOutputTokens.takeIf { outputReported && it >= 0 }
             ?: estimatedOutputTokens.coerceAtLeast(0)
         val usageSource = ApiUsageSource.fromLabel(source)
         val now = System.currentTimeMillis()
@@ -376,7 +380,7 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
             completionTokens = effectiveOutput.toLong(),
             cachedTokens = cachedTokens.coerceAtLeast(0).toLong(),
             cacheReported = cacheReported,
-            estimated = reportedInputTokens <= 0 || reportedOutputTokens <= 0,
+            estimated = reportedInputTokens <= 0 || !outputReported,
         )
         val console = TokenConsoleRecord(
             id = requestId,
@@ -392,6 +396,8 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
             effectiveOutputTokens = effectiveOutput.toLong(),
             cachedTokens = cachedTokens.coerceAtLeast(0).toLong(),
             cacheReported = cacheReported,
+            outputReported = outputReported,
+            acpReply = acpReply,
             breakdown = breakdown,
             auditVersion = auditVersion,
             textCharacters = textCharacters,
@@ -592,6 +598,8 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
         .put("effectiveOutputTokens", value.effectiveOutputTokens)
         .put("cachedTokens", value.cachedTokens)
         .put("cacheReported", value.cacheReported)
+        .put("outputReported", value.outputReported)
+        .put("acpReply", value.acpReply?.encode())
         .put("auditVersion", value.auditVersion)
         .put("textCharacters", value.textCharacters)
         .put("coveredTextCharacters", value.coveredTextCharacters)
@@ -637,6 +645,8 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
         effectiveOutputTokens = item.optLong("effectiveOutputTokens").coerceAtLeast(0L),
         cachedTokens = item.optLong("cachedTokens").coerceAtLeast(0L),
         cacheReported = item.optBoolean("cacheReported", item.optLong("cachedTokens") > 0L),
+        outputReported = item.optBoolean("outputReported", item.optLong("reportedOutputTokens") > 0L),
+        acpReply = item.optJSONObject("acpReply")?.let(AcpReplyDiagnostics::decode),
         auditVersion = item.optInt("auditVersion"),
         textCharacters = item.optInt("textCharacters").coerceAtLeast(0),
         coveredTextCharacters = item.optLong("coveredTextCharacters").coerceAtLeast(0L),

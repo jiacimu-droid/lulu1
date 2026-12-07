@@ -54,7 +54,13 @@ internal object UserDevicePerception {
         }
     }
 
-    internal data class Reading(val prompt: String, val phoneEvidence: String, val observedAt: Instant) {
+    internal data class Reading(
+        val prompt: String,
+        val phoneEvidence: String,
+        val observedAt: Instant,
+        val factsWithoutSamplingTime: String = prompt,
+        val samplingTime: String = "",
+    ) {
         fun timelineEvidence(channel: String, hasNewChat: Boolean, sceneCount: Int): String =
             "本次${channel}的手机观察\n采样开始=$observedAt\n$phoneEvidence\n" +
                 "有新聊天：${if (hasNewChat) "有" else "无"}；新增场景观察：$sceneCount 条"
@@ -103,10 +109,9 @@ internal object UserDevicePerception {
         val foreground = appObservation?.render() ?: if (appAllowed) "无可用记录" else appDisabled
         val interaction = sampledInteraction?.takeIf { appAllowed } ?: appDisabled
         val phoneEvidence = phoneEvidence(screen, foreground, interaction, touch, environment.sensors)
-        val prompt = buildString {
-            appendLine("用户现实时间：${now.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)}")
-            appendLine(PHONE_EVIDENCE_HEADING)
-            appendLine("采样开始=$observedAt")
+        val clock = "用户现实时间：${now.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)}"
+        val sampleTime = "采样开始=$observedAt"
+        val body = buildString {
             appendLine(phoneEvidence)
             if (appObservation?.ownerDisplay == true) appendLine("已有主屏前台应用观察，无需重复调用 get_current_app。")
             appendLine(sleepEvidenceBoundary)
@@ -140,7 +145,10 @@ internal object UserDevicePerception {
             appendLine("用户健康/手环数据：${HealthRolePerception.context(now).ifBlank { "未连接健康 App" }}")
             appendLine(fusionGuidance)
         }.trim()
-        Reading(prompt, phoneEvidence, observedAt)
+        Reading(
+            "$clock\n$PHONE_EVIDENCE_HEADING\n$sampleTime\n$body", phoneEvidence, observedAt,
+            "$PHONE_EVIDENCE_HEADING\n$body", "$clock\n$sampleTime",
+        )
     }
 
     internal fun phoneEvidence(screen: ScreenReading, foreground: String, interaction: String, touch: String,

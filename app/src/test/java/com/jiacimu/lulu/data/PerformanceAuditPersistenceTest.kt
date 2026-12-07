@@ -67,6 +67,31 @@ class PerformanceAuditPersistenceTest {
         assertEquals(1, saved.breakdown.size)
     }
 
+    @Test fun formalAcpCountersSurviveReloadSeparatelyFromAggregateOrEstimates() = runBlocking {
+        val app = RuntimeEnvironment.getApplication()
+        val repository = LocalPerformanceRepository(app)
+        repository.recordGeneration(
+            source = "后台主动感知", title = "测试正式回复", model = "test",
+            provider = "127.0.0.1", reportedInputTokens = 0, reportedOutputTokens = 0,
+            reportedReasoningTokens = null, cachedTokens = 0, estimatedInputTokens = 58_500,
+            estimatedOutputTokens = 12, breakdown = emptyList(), promptMillis = 0L,
+            modelMillis = 0L, totalMillis = 0L, requestId = "test-acp-reply",
+            cacheReported = false, outputReported = true,
+            acpReply = AcpReplyDiagnostics(input = 100, cached = 0, submittedBytes = 840, reused = true),
+        )
+        val saved = LocalPerformanceRepository(app).consoleRecords.first().first { it.id == "test-acp-reply" }
+        assertFalse(saved.cacheReported)
+        assertTrue(saved.outputReported)
+        assertEquals(58_500L, saved.effectiveInputTokens)
+        assertEquals(0L, saved.effectiveOutputTokens)
+        val reply = checkNotNull(saved.acpReply)
+        assertEquals(100L, reply.input)
+        assertEquals(0L, reply.cached)
+        assertNull(reply.output)
+        assertEquals(true, reply.reused)
+        assertEquals(840L, reply.submittedBytes)
+    }
+
     @Test fun oneApiCallKeepsModelTimeProviderAndMeasuredStagesAcrossReload() = runBlocking {
         val app = RuntimeEnvironment.getApplication()
         val pref = app.getSharedPreferences("lulu_performance_monitor", android.content.Context.MODE_PRIVATE)

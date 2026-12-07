@@ -217,7 +217,21 @@ private fun FastConsoleTab(onClear: () -> Unit) {
             if (expanded) {
                 HorizontalDivider(color = FastPerformanceBorder)
                 FastMetric("接口输入（实测）", record.reportedInputTokens.takeIf { it > 0 }?.toString() ?: "未返回")
-                FastMetric("接口输出（实测）", record.reportedOutputTokens.takeIf { it > 0 }?.toString() ?: "未返回")
+                FastMetric("接口输出（实测）", record.reportedOutputTokens.takeIf { record.outputReported }?.toString() ?: "未返回")
+                record.acpReply?.let { acp ->
+                    Text("反重力 · 正式回复（不含预加载）", fontWeight = FontWeight.SemiBold)
+                    fun tokenCount(value: Long?) = value?.fastTokens() ?: "未上报"
+                    FastMetric("正式输入", tokenCount(acp.input))
+                    FastMetric("正式输出", tokenCount(acp.output))
+                    FastMetric("正式缓存读取", tokenCount(acp.cached))
+                    acp.reasoning?.let { FastMetric("正式推理", tokenCount(it)) }
+                    acp.total?.let { FastMetric("正式总量", tokenCount(it)) }
+                    if (acp.input != null && acp.input > 0L && acp.cached != null)
+                        FastMetric("正式缓存命中占比", "%.1f%%".format(100.0 * acp.cached / acp.input))
+                    acp.reused?.let { FastMetric("反重力会话", if (it) "已续接" else "新会话") }
+                    acp.submittedBytes?.let { FastMetric("桥接选中的提交文本", "$it B") }
+                    acp.sessionReplies?.let { FastMetric("本地会话已完成轮次", it.toString()) }
+                }
                 if (record.modelOutputCharacters > 0) {
                     FastMetric("模型返回正文（含结构化 JSON）", "${record.modelOutputCharacters} 字符")
                     Text("这里计入 action、工具参数、心声和其他未发送的 JSON 字段，并非仅聊天气泡文字。",
