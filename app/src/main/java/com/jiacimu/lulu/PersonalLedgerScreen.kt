@@ -93,40 +93,79 @@ internal class LedgerStore(context: Context) {
         val old = JSONArray(prefs.getString("auto_receipts", "[]") ?: "[]")
         val records = (0 until old.length()).map { old.getJSONObject(it) }.toMutableList()
         if (records.any { it.optString("key") == key }) return@synchronized false
-        // Pair at most one screen receipt with one notification, never merge
-        // two distinct same-source transactions solely because amounts match.
-        val match = records.asReversed().firstOrNull {
-            it.optString("source") != source && !it.optBoolean("paired") &&
-                it.optString("app") == receipt.app && it.optString("kind") == receipt.kind.name &&
-                it.optLong("cents") == receipt.cents &&
-                kotlin.math.abs(at - it.optLong("at")) <= 90_000L
+        // Group by persisted entry identity, not pairwise flags: each channel
+        // can contribute once, including a third or fourth arriving later.
+        val groups = records.groupBy { it.optString("entryId").ifBlank { it.optString("key") } }
+        val candidates = groups.values.filter { rows ->
+            rows.none { it.optString("source") == source } &&
+                rows.all { it.optString("kind") == receipt.kind.name && it.optLong("cents") == receipt.cents &&
+                    kotlin.math.abs(at - it.optLong("at")) <= 120_000L } &&
+                rows.none { row ->
+                    val card = row.optString("cardLast4")
+                    card.isNotBlank() && receipt.cardLast4.isNotBlank() && card != receipt.cardLast4
+                } &&
+                rows.all { row ->
+                    val oldApp = row.optString("app")
+                    val oldBank = row.optString("source").startsWith("bank_")
+                    val newBank = source.startsWith("bank_")
+                    val oldHint = row.optString("walletHint")
+                    val oldPay = row.optString("payment")
+                    when {
+                        oldBank && newBank -> oldApp == receipt.app ||
+                            (oldHint.isNotBlank() && oldHint == receipt.walletHint)
+                        !oldBank && !newBank -> oldApp == receipt.app &&
+                            (row.optString("merchant").isBlank() || receipt.merchant.isBlank() ||
+                                row.optString("merchant") == receipt.merchant)
+                        oldBank -> oldHint == receipt.app ||
+                            (oldHint.isBlank() && receipt.payment == "银行卡")
+                        else -> receipt.walletHint == oldApp ||
+                            (receipt.walletHint.isBlank() && oldPay == "银行卡")
+                    }
+                }
         }
-        val isBank = source.startsWith("bank_")
-        val walletMatch = if (match == null) records.asReversed().firstOrNull { row ->
-            val oldBank = row.optString("source").startsWith("bank_")
-            isBank != oldBank && !row.optBoolean("walletPaired") &&
-                row.optString("kind") == receipt.kind.name && row.optLong("cents") == receipt.cents &&
-                kotlin.math.abs(at - row.optLong("at")) <= 90_000L &&
-                (if (isBank) receipt.walletHint.isNotBlank() && receipt.walletHint == row.optString("app")
-                 else row.optString("walletHint").isNotBlank() && row.optString("walletHint") == receipt.app)
-        } else null
-        match?.put("paired", true)
-        walletMatch?.put("walletPaired", true)
-        val entryId = match?.optString("entryId")?.takeIf { it.isNotBlank() }
-            ?: walletMatch?.optString("entryId")?.takeIf { it.isNotBlank() } ?: ("auto-" + UUID.randomUUID())
-        if (walletMatch != null) records.filter { it.optString("entryId") == entryId }.forEach { it.put("walletPaired", true) }
-        records.add(JSONObject().put("key", key).put("source", source).put("app", receipt.app)
-            .put("kind", receipt.kind.name).put("cents", receipt.cents).put("at", at).put("paired", match != null)
+        // Prefer an unambiguous group. Equal-value independent payments stay separate.
+        val match = candidates.singleOrNull()
+        val entryId = match?.first()?.optString("entryId")?.takeIf { it.isNotBlank() }
+            ?: ("auto-" + UUID.randomUUID())
+        val row = JSONObject().put("key", key).put("source", source).put("app", receipt.app)
+            .put("kind", receipt.kind.name).put("cents", receipt.cents).put("at", at)
             .put("entryId", entryId).put("walletHint", receipt.walletHint)
-            .put("walletPaired", walletMatch != null || match?.optBoolean("walletPaired") == true))
+            .put("merchant", receipt.merchant).put("category", receipt.category)
+            .put("payment", receipt.payment).put("cardLast4", receipt.cardLast4)
+        records.add(row)
         val bounded = JSONArray()
         records.takeLast(256).forEach { bounded.put(it) }
-        val entry = LedgerEntry(entryId, java.time.Instant.ofEpochMilli(at)
-            .atZone(java.time.ZoneId.systemDefault()).toLocalDate(), receipt.kind, receipt.cents, receipt.category, "总余额",
-            note = "自动记账 · " + receipt.app + (if (receipt.merchant.isBlank()) "" else " · " + receipt.merchant) +
-                " · " + java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault()).toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")))
-        write(if (match == null && walletMatch == null) data.upsert(entry) else data, bounded)
-        match == null && walletMatch == null
+        val evidence = (match.orEmpty() + row).sortedBy { it.optString("source").startsWith("bank_") }
+        fun field(name: String) = evidence.firstNotNullOfOrNull { it.optString(name).takeIf(String::isNotBlank) }.orEmpty()
+        val previous = data.entries.firstOrNull { it.id == entryId }
+        val category = evidence.map { it.optString("category") }.firstOrNull {
+            it.isNotBlank() && it !in setOf("其他", "其他收入", "银行卡支出", "银行卡收入")
+        } ?: previous?.category ?: receipt.category
+        val timestamp = match?.minOfOrNull { it.optLong("at") }?.let { minOf(it, at) } ?: at
+        val local = java.time.Instant.ofEpochMilli(timestamp).atZone(java.time.ZoneId.systemDefault())
+        val app = field("app")
+        val merchant = field("merchant")
+        val card = field("cardLast4")
+        val payment = field("payment")
+        val note = listOf("自动记账", app, merchant, payment, if (card.isNotBlank()) "尾号" + card else "",
+            local.toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")))
+            .filter { it.isNotBlank() }.joinToString(" · ")
+        val entry = LedgerEntry(entryId, local.toLocalDate(), receipt.kind, receipt.cents, category, "总余额", note = note)
+        // Never recreate a deleted entry or overwrite user-edited amount/account.
+        val updated = when {
+            match == null -> data.upsert(entry)
+            previous != null && previous.note.startsWith("自动记账 · ") &&
+                previous.kind == receipt.kind && previous.cents == receipt.cents -> {
+                val extra = listOf(app, merchant, payment, if (card.isNotBlank()) "尾号" + card else "")
+                    .filter { it.isNotBlank() && it !in previous.note }
+                data.upsert(previous.copy(
+                    category = if (previous.category in setOf("其他", "其他收入", "银行卡支出", "银行卡收入")) category else previous.category,
+                    note = if (extra.isEmpty()) previous.note else previous.note + " · " + extra.joinToString(" · ")))
+            }
+            else -> data
+        }
+        write(updated, bounded)
+        match == null
     }
     companion object {
         private val lock = Any()
@@ -186,7 +225,7 @@ internal fun PersonalLedgerScreen(onBack: () -> Unit) {
                 Text("自动识别支付与收款", Modifier.weight(1f))
                 Switch(checked = autoEnabled, onCheckedChange = { store.setAutoEnabled(it); autoEnabled = it })
             }
-            Text("本机识别微信、支付宝的消费、收款、红包、转账及退款，以及已适配银行的 App 和短信通知。成功入账后提示；未实际支付或到账、自有账户互转和方向不明的凭证不计入。不需要 AI。退款作为资金退回收入单独分类。")
+            Text("本机识别微信、支付宝、美团的消费、收款、红包、转账及退款，以及已适配银行的 App 和短信通知。成功后静默入账；未实际支付或到账、自有账户互转和方向不明的凭证不计入。不需要 AI。退款作为资金退回收入单独分类。")
             Text("无障碍：" + if (accessibility.connected) "已连接" else "未连接")
             TextButton(onClick = { runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) } }) { Text("无障碍授权") }
             Text("通知读取：" + if (notificationConnected) "已连接" else "未连接")

@@ -13,23 +13,23 @@
     "mayRead": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-        "line": 37
+        "line": 50
       }
     ],
     "source": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-        "line": 38
+        "line": 51
       }
     ],
     "parse": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-        "line": 39
+        "line": 52
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-        "line": 119
+        "line": 137
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerFlexibleTextImport.kt",
@@ -99,19 +99,19 @@
     "app": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-        "line": 77
+        "line": 93
       }
     ],
     "pendingNotice": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-        "line": 83
+        "line": 100
       }
     ],
     "has": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-        "line": 123
+        "line": 148
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingIndex.kt",
@@ -129,7 +129,7 @@
     "enabled": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-        "line": 285
+        "line": 288
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRoleSongPipeline.kt",
@@ -2059,7 +2059,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 171
+        "line": 210
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
@@ -2523,7 +2523,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 466
+        "line": 505
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WorldHomeEditor.kt",
@@ -5624,6 +5624,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerModel.kt",
         "line": 39
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
+        "line": 139
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt",
@@ -29662,40 +29666,40 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/AutoLedger.kt",
-      "lines": 343,
-      "sha256": "ae07f63b60029ec02574c43ba653b4e99f977ebdc0c9a8259e7cb3e8cc1f6731",
+      "lines": 346,
+      "sha256": "5112f140bac85b95933dd382d6bb94e73a46dbef0407f7556addc7f66bb45385",
       "symbols": [
         {
           "name": "mayRead",
-          "line": 37
+          "line": 50
         },
         {
           "name": "source",
-          "line": 38
+          "line": 51
         },
         {
           "name": "parse",
-          "line": 39
+          "line": 52
         },
         {
           "name": "app",
-          "line": 77
+          "line": 93
         },
         {
           "name": "pendingNotice",
-          "line": 83
+          "line": 100
         },
         {
           "name": "parse",
-          "line": 119
+          "line": 137
         },
         {
           "name": "has",
-          "line": 123
+          "line": 148
         },
         {
           "name": "enabled",
-          "line": 285
+          "line": 288
         }
       ]
     },
@@ -33394,8 +33398,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-      "lines": 571,
-      "sha256": "a6f5392bb2525624e3291a8c88b1aad40575bdb6623d59bbf0a99be3e9522661",
+      "lines": 610,
+      "sha256": "4d7430a6962c5022cc1b3d5201851196434d7d68059335f4b1bdbd0db1931476",
       "symbols": [
         {
           "name": "load",
@@ -33418,12 +33422,16 @@
           "line": 90
         },
         {
+          "name": "field",
+          "line": 139
+        },
+        {
           "name": "save",
-          "line": 171
+          "line": 210
         },
         {
           "name": "commit",
-          "line": 466
+          "line": 505
         }
       ]
     },
