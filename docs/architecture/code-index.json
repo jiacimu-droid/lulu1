@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T10:32:57.408620+00:00",
-  "commit": "0df640d7125b1a7e667ea117b89dd36e29314d1c",
+  "generatedAt": "2026-12-07T10:41:11.018242+00:00",
+  "commit": "9279f28480880841d154ff3488dd7a423441a5aa",
   "branch": "main",
-  "sourceFingerprint": "7601662bf57b7fe4ff21e29db9196ad3d55e6160d3cee64b543364f6dd8a90aa",
+  "sourceFingerprint": "528ddcd28ffcfd852786ff44479e3750fe7c60b3599d28a319d08af43ed36f7c",
   "summary": {
     "files": 1566,
-    "lines": 352507,
-    "symbols": 5370
+    "lines": 352514,
+    "symbols": 5371
   },
   "symbolIndex": {
     "compatible": [
@@ -1283,7 +1283,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2391
+        "line": 2398
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -8025,31 +8025,37 @@
     "worldBookSection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1099
+        "line": 1101
       }
     ],
     "positionedBooks": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1105
+        "line": 1107
+      }
+    ],
+    "bridgeStablePrefixHash": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
+        "line": 1416
       }
     ],
     "publishVisibleProgress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2054
+        "line": 2061
       }
     ],
     "consumeEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2071
+        "line": 2078
       }
     ],
     "LuluAiServices": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2381
+        "line": 2388
       }
     ],
     "cachedInput": [
@@ -35437,8 +35443,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-      "lines": 2399,
-      "sha256": "f5ac6cd3ede7b0a5156d14e35109cc55dad830e5d4240451ee1fb92d31b88026",
+      "lines": 2406,
+      "sha256": "aa1a2e6241de09a27f0d10274832f9f2358edbc699d0ceb5fb3ffdee1aa873f6",
       "symbols": [
         {
           "name": "ApiConfiguration",
@@ -35546,27 +35552,31 @@
         },
         {
           "name": "worldBookSection",
-          "line": 1099
+          "line": 1101
         },
         {
           "name": "positionedBooks",
-          "line": 1105
+          "line": 1107
+        },
+        {
+          "name": "bridgeStablePrefixHash",
+          "line": 1416
         },
         {
           "name": "publishVisibleProgress",
-          "line": 2054
+          "line": 2061
         },
         {
           "name": "consumeEvent",
-          "line": 2071
+          "line": 2078
         },
         {
           "name": "LuluAiServices",
-          "line": 2381
+          "line": 2388
         },
         {
           "name": "initialize",
-          "line": 2391
+          "line": 2398
         }
       ]
     },
