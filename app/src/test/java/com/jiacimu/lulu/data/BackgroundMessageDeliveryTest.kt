@@ -68,6 +68,26 @@ class BackgroundMessageDeliveryTest {
         assertEquals(1, MigratedDomainStores.chat.messages(conversation.id).value.size)
     }
 
+    @Test fun workshopDraftDoesNotSendButPublishingDeliversOneDurableCard() = runBlocking {
+        suspend fun workshop(id: String, args: JSONObject) =
+            JSONObject(ToolRouter.execute(context, role.characterId, "self_workshop", args, requestId = id))
+        val draft = workshop("work-draft", JSONObject().put("op", "work_create")
+            .put("title", "给你的信").put("text", "一份测试作品。").put("publish", false))
+        assertTrue(draft.toString(), draft.optBoolean("success"))
+        assertTrue(MigratedDomainStores.chat.messages(conversation.id).value.isEmpty())
+        val publish = JSONObject().put("op", "work_publish").put("id", draft.getString("id"))
+            .put("expectedVersion", draft.getInt("version"))
+        val sent = workshop("work-publish", publish)
+        assertEquals(sent.toString(), "delivered", sent.optString("deliveryStatus"))
+        val ref = requireNotNull(WorkshopHtmlWorks.giftRef(sent.getString("chatCard")))
+        val restored = reopenProductionChatFromDisk(context)
+        val card = restored.messages(conversation.id).value.single()
+        assertEquals(setOf(ref), WorkshopHtmlWorks.deliveredCards(role.characterId, listOf(card)))
+        assertEquals(card.id, sent.getJSONArray("deliveredMessageIds").getString(0))
+        assertEquals("delivered", workshop("work-publish-again", publish).optString("deliveryStatus"))
+        assertEquals(listOf(card.id), MigratedDomainStores.chat.messages(conversation.id).value.map { it.id })
+    }
+
     @Test fun manuallyRequestedHeadsUpTestUsesRealMessageChannelWithoutForgingChat() {
         assertTrue(CharacterMessageNotifications.sendHeadsUpTest(context))
         val notification = notifications().single()

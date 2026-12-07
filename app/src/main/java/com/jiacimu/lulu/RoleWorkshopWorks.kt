@@ -203,10 +203,17 @@ internal fun RoleWorkshopWorks(roleId: String, publishedOnly: Boolean, modifier:
                     Text("互动作品  ·  v${work.optInt("version")}", fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(work.optString("title"), fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                    if (!publishedOnly) {
+                        val modified = WorkshopHtmlWorks.formatDraftModificationTime(work.optString("updatedAt"))
+                        Text("最后修改：${modified ?: "未记录"}", fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     val publishedVersion = work.optInt("published")
                     val sent = WorkshopHtmlWorks.GiftRef(work.optString("id"), publishedVersion) in delivered
                     Text(when {
-                        publishedVersion <= 0 -> "工坊打磨中（草稿）· 点开全屏预览"
+                        publishedVersion <= 0 -> "草稿 · 未发送"
+                        publishedVersion < work.optInt("version") ->
+                            "当前版本是草稿 · ${if (sent) "已送出旧版 v$publishedVersion" else "旧版 v$publishedVersion 已发布但未送达"}"
                         sent -> "已送出 v$publishedVersion · 点开全屏体验"
                         else -> "已发布 v$publishedVersion · 私聊尚未送达"
                     },
