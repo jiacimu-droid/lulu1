@@ -134,6 +134,7 @@ internal object AutoLedgerParser {
     private val money = Regex("""[¥￥]\s*([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)(?![\d.,])|(?<![\d.,])([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)\s*元""")
     private val amountOnly = Regex("""[¥￥]\s*[0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?|[0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?\s*元""")
     private val bareAmount = Regex("""[0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})""")
+    private val bareDecimal = Regex("""[0-9]+(?:,[0-9]{3})*\.[0-9]{2}""")
     private val labeledAmount = Regex("""^(领取金额|实收金额|到账金额|收款金额|退款金额|退回金额|转账金额|红包金额|付款金额|支付金额|扣款金额|实付金额)[：:\s]+[¥￥]?\s*([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)\s*元?$""")
     private val merchantLine = Regex("""^(?:商户名称|收款方|付款方|商家|收款人|付款人|订单名称|商户|转账对象)[：:\s]+(.{1,48})$""")
     fun parse(pkg: String, title: String, body: String, notification: Boolean): AutoLedgerReceipt? {
@@ -231,8 +232,8 @@ internal object AutoLedgerParser {
             val m = labeledAmount.matchEntire(line) ?: return@mapNotNull null
             if (m.groupValues[1] !in labels) null else ledgerCents(m.groupValues[2].replace(",", ""))
         }.distinct()
-        if (!notification && labeled.isEmpty() && lines.none { amountOnly.matches(it) || ((special || pkg == "com.sankuai.meituan") && bareAmount.matches(it)) }) return null
-        val candidates = (amounts + if ((special || pkg == "com.sankuai.meituan") && !notification) lines.filter { bareAmount.matches(it) }
+        if (!notification && labeled.isEmpty() && lines.none { amountOnly.matches(it) || bareDecimal.matches(it) || (special && bareAmount.matches(it)) }) return null
+        val candidates = (amounts + if (!notification) lines.filter { bareDecimal.matches(it) || (special && bareAmount.matches(it)) }
             .mapNotNull { ledgerCents(it.replace(",", "")) } else emptyList()).distinct()
         // A personal claim amount can differ from the group's total; an explicit
         // refund amount can differ from the original purchase. Never guess otherwise.
@@ -264,6 +265,9 @@ internal object AutoLedger {
     private var screenSignature: String? = null
     private var screenKey: String? = null
     private var screenAt = 0L
+    private var screenLastSeen = 0L
+    private var screenMerchant = ""
+    private var screenCard = ""
     private var screenQueued = false
     val lastStatus = kotlinx.coroutines.flow.MutableStateFlow("尚未收到支付凭证")
     private var lastPendingKey: String? = null
@@ -303,10 +307,12 @@ internal object AutoLedger {
     @Synchronized fun leavePaymentScreen() {
         // Preserve the last fingerprint briefly across transient window changes.
         // A later equal-amount payment receives a new key.
-        if (System.currentTimeMillis() - screenAt > 20_000L) {
+        if (System.currentTimeMillis() - screenLastSeen > 2_000L) {
             screenSignature = null
             screenKey = null
             screenQueued = false
+            screenMerchant = ""
+            screenCard = ""
         }
     }
     @Synchronized fun screen(context: Context, pkg: String, text: String, at: Long) {
@@ -320,12 +326,19 @@ internal object AutoLedger {
             leavePaymentScreen(); return
         }
         val signature = "$pkg|${receipt.kind}|${receipt.cents}|${receipt.category}"
-        if (screenSignature != signature || screenKey == null) {
+        if (screenSignature != signature || screenKey == null ||
+            (screenMerchant.isNotBlank() && receipt.merchant.isNotBlank() && screenMerchant != receipt.merchant) ||
+            (screenCard.isNotBlank() && receipt.cardLast4.isNotBlank() && screenCard != receipt.cardLast4)) {
             screenSignature = signature
             screenKey = "s:" + UUID.randomUUID().toString()
             screenAt = at
             screenQueued = false
+            screenMerchant = ""
+            screenCard = ""
         }
+        screenLastSeen = at
+        if (receipt.merchant.isNotBlank()) screenMerchant = receipt.merchant
+        if (receipt.cardLast4.isNotBlank()) screenCard = receipt.cardLast4
         val key = screenKey ?: return
         if (!screenQueued) {
             screenQueued = queue.trySend(Pending(context.applicationContext, receipt, "screen", key, screenAt)).isSuccess
@@ -368,7 +381,7 @@ class AutoLedgerSmsReceiver : android.content.BroadcastReceiver() {
         val sender = messages.first().originatingAddress ?: return
         if (messages.any { it.originatingAddress != sender }) return
         val body = messages.joinToString("") { it.messageBody.orEmpty() }.take(3000)
-        val at = System.currentTimeMillis()
+        val at = messages.first().timestampMillis.takeIf { it > 0L } ?: System.currentTimeMillis()
         val pending = goAsync()
         AutoLedger.sms(context.applicationContext, sender, body, at) { pending.finish() }
     }
