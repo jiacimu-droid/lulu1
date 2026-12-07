@@ -2,7 +2,11 @@ package com.jiacimu.lulu.data
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.DateTimeException
 import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.UUID
 
 /** Role-owned offline HTML artwork, rendered with a restricted WebView or export frame. */
@@ -10,6 +14,17 @@ internal object WorkshopHtmlWorks {
     private const val KEY = "workshopHtmlWorks"
     private const val MAX_HTML = 48000
     private const val MAX_WORKS = 40
+
+    private val modificationClock = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm", Locale.ROOT)
+
+    /** Only the workshop draft's content timestamp belongs under “最后修改”. */
+    fun formatDraftModificationTime(updatedAt: String, zone: ZoneId = ZoneId.systemDefault()): String? =
+        try {
+            modificationClock.format(Instant.parse(updatedAt).atZone(zone))
+        } catch (_: DateTimeException) {
+            null
+        }
+
     private fun escape(s: String) = s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")
         .replace("\"","&quot;").replace("'","&#39;")
 
@@ -65,7 +80,7 @@ internal object WorkshopHtmlWorks {
         return """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src about:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><style>html,body,iframe{margin:0;width:100%;height:100%;border:0}iframe{display:block}</style></head><body><iframe title="作品" sandbox="allow-scripts" srcdoc="$artwork"></iframe></body></html>"""
     }
 
-    const val guide = "创造工坊创作、打磨与发送小惊喜：self_workshop(op=work_create,title,html或text,publish=false|true)。【流程】已无单独的作品集页面，作品统一存在你自己的创造工坊里；新想法可以先 publish=false 存草稿，跨轮用 work_read/work_revise 慢慢打磨精致，不必刚写完初稿就急着发。当你确认打磨满意要送给用户时，先发布（publish=true 或 op=work_publish），发布即明确选择赠送，执行器会尝试把可点击卡片写入私聊；只有真实聊天入库才算送达。若回执未送达，可重新 work_publish 或用真实卡片标记补发，不要口头冒充。【视觉与交互质感】作品会以独立全屏（100vw×100vh）离线 HTML5 打开（最多48000字，严禁外链和网络请求）。拒绝简陋白底与原生丑按钮：请在 html/body 或贯穿全屏的根节点使用 width:100%;min-height:100vh;min-height:100dvh 铺满统一主题背景，不要只给中间卡片上色或写死根容器高度；正文可滚动，保持背景连续；（如深空极光渐变、暖纸手账、磨砂玻璃 backdrop-filter 或霓虹暗夜），善用 CSS @keyframes 呼吸光晕/3D 翻转卡片（perspective+rotateY）、精细内联 SVG 插画或 <canvas> 粒子/烟花/星空动效，以及 Web Audio API 合成轻音效；做成有手感、多阶段惊喜彩蛋的可玩互动（如可点开拆封的3D盲盒/火漆信封、带粒子爆发的扭蛋抽签、迷你小游戏或隐藏寄语）。目录用 work_list，撤下用 work_unpublish。"
+    const val guide = "创造工坊创作、打磨与发送小惊喜：self_workshop(op=work_create,title,html或text,publish=false|true)。【草稿和交付是两步】未完成或留给自己：用 JSON 布尔值 \"publish\":false 存草稿，这不会发给用户。若用户要你做好发给她，或你决定把完成品送给她，要实际提交发布，别停在草稿或只在嘴上说做好了。新作品/修订完成时填 JSON 布尔值 \"publish\":true（不要带引号）；已存的作品先用 work_list 或 work_read 取得真实 id 和 version，再执行 self_workshop(op=work_publish,id=作品ID,expectedVersion=该version)。修订已存作品也要带当前 expectedVersion。发布会由执行器尝试把可点击卡片发进本人私聊，不用再手写卡片标记或另发一遍。只在 deliveryStatus=delivered 时说已送达；若未送达，按回执说明原因，条件恢复后用新的 work_publish 行动重试同一版本。【视觉与交互质感】作品会以独立全屏（100vw×100vh）离线 HTML5 打开（最多48000字，严禁外链和网络请求）。拒绝简陋白底与原生丑按钮：请在 html/body 或贯穿全屏的根节点使用 width:100%;min-height:100vh;min-height:100dvh 铺满统一主题背景，不要只给中间卡片上色或写死根容器高度；正文可滚动，保持背景连续；（如深空极光渐变、暖纸手账、磨砂玻璃 backdrop-filter 或霓虹暗夜），善用 CSS @keyframes 呼吸光晕/3D 翻转卡片（perspective+rotateY）、精细内联 SVG 插画或 <canvas> 粒子/烟花/星空动效，以及 Web Audio API 合成轻音效；做成有手感、多阶段惊喜彩蛋的可玩互动（如可点开拆封的3D盲盒/火漆信封、带粒子爆发的扭蛋抽签、迷你小游戏或隐藏寄语）。目录用 work_list，撤下用 work_unpublish。"
 
     private fun rows(root: JSONObject): List<JSONObject> {
         val items = root.optJSONArray(KEY) ?: return emptyList()
@@ -116,6 +131,9 @@ internal object WorkshopHtmlWorks {
 
     fun execute(root: JSONObject, args: JSONObject): Pair<JSONObject, Boolean> {
         val op = args.getString("op")
+        if (op in setOf("work_create", "work_revise") && args.has("publish")) {
+            require(args.opt("publish") is Boolean) { "publish 必须是 JSON 布尔值 true 或 false；不能用字符串" }
+        }
         val items = rows(root).toMutableList()
         val id = args.optString("id")
         val item = items.firstOrNull { it.optString("id") == id && !it.optBoolean("retired") }

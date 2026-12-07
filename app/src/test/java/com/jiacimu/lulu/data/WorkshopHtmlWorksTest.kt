@@ -7,6 +7,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.time.ZoneId
+import java.time.ZoneOffset
 import java.util.UUID
 
 @RunWith(RobolectricTestRunner::class)
@@ -16,6 +18,48 @@ class WorkshopHtmlWorksTest {
         JSONObject().put("op","work_create").put("title",title).put("html",html).put("publish",publish)
     private fun op(name: String, id: String, version: Int = 1) =
         JSONObject().put("op",name).put("id",id).put("expectedVersion",version)
+    @Test fun draftModificationShowsLocalDateAndMinuteWithoutInventingLegacyTimes() {
+        val modified = "2026-12-07T18:05:56.123Z"
+        assertEquals("2026-12-08 02:05",
+            WorkshopHtmlWorks.formatDraftModificationTime(modified, ZoneId.of("Asia/Shanghai")))
+        assertEquals("2026-12-07 18:05",
+            WorkshopHtmlWorks.formatDraftModificationTime(modified, ZoneOffset.UTC))
+        assertNull(WorkshopHtmlWorks.formatDraftModificationTime("", ZoneOffset.UTC))
+        assertNull(WorkshopHtmlWorks.formatDraftModificationTime("无效日期", ZoneOffset.UTC))
+    }
+
+    @Test fun workshopUsesDraftTimeAfterPublishingAndNoOpEdits() {
+        val draftTime = "2026-12-07T10:40:00Z"
+        val root = JSONObject()
+        val draft = WorkshopHtmlWorks.execute(root, create()).first
+        val id = draft.getString("id")
+        root.getJSONArray("workshopHtmlWorks").getJSONObject(0).getJSONObject("draft")
+            .put("updatedAt", draftTime)
+        WorkshopHtmlWorks.execute(root, op("work_publish", id))
+        val noOp = op("work_revise", id)
+            .put("title", create().getString("title")).put("html", create().getString("html"))
+        assertFalse(WorkshopHtmlWorks.execute(root, noOp).second)
+        val shownDraft = WorkshopHtmlWorks.visible(JSONObject(root.toString()), publishedOnly = false).single()
+        assertEquals(draftTime, shownDraft.getString("updatedAt"))
+        assertNotEquals(draftTime, WorkshopHtmlWorks.visible(root, publishedOnly = true)
+            .single().getString("updatedAt"))
+
+        WorkshopHtmlWorks.execute(root, noOp.put("title", "改好标题"))
+        val revised = WorkshopHtmlWorks.visible(root, publishedOnly = false).single()
+        assertEquals(2, revised.getInt("version"))
+        assertNotEquals(draftTime, revised.getString("updatedAt"))
+        assertNotNull(WorkshopHtmlWorks.formatDraftModificationTime(revised.getString("updatedAt"), ZoneOffset.UTC))
+    }
+
+    @Test fun stringsCannotSilentlyTurnAPublishRequestIntoADraft() {
+        val root = JSONObject()
+        assertTrue(runCatching { WorkshopHtmlWorks.execute(root, create().put("publish", "true")) }.isFailure)
+        assertTrue(WorkshopHtmlWorks.visible(root, false).isEmpty())
+        WorkshopHtmlWorks.execute(root, create())
+        assertEquals(1, WorkshopHtmlWorks.visible(root, false).size)
+        assertTrue(WorkshopHtmlWorks.visible(root, true).isEmpty())
+    }
+
     @Test fun fullscreenBodyStyleSurvivesOuterHtmlNormalization() {
         val raw = """<html><body style="background:#234567;min-height:100vh"><main>作品</main></body></html>"""
         val clean = WorkshopHtmlWorks.sanitize(raw)

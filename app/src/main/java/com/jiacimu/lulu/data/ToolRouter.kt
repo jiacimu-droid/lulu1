@@ -376,11 +376,14 @@ object ToolRouter {
                             val card = work.optString("chatCard")
                             val ref = WorkshopHtmlWorks.giftRef(card)
                             val sendCap = CapabilityRegistry.find("send_private_message")
-                            val blocked = sendCap == null ||
-                                !CapabilityRegistry.allows(context, characterId, sendCap, userRequested) ||
-                                GoalFollowUpPolicy.contactBlockReason(
+                            val blocked = when {
+                                ref == null -> "缺少有效作品卡片"
+                                sendCap == null || !CapabilityRegistry.allows(context, characterId, sendCap, userRequested) ->
+                                    "本角色暂不能发送私聊"
+                                else -> GoalFollowUpPolicy.contactBlockReason(
                                     CharacterLifeStore.state(characterId).optJSONObject("intention"),
-                                    "send_private_message", autonomousLifeTurn, intentionId, goalReviewMode) != null
+                                    "send_private_message", autonomousLifeTurn, intentionId, goalReviewMode)
+                            }
                             val previouslyDelivered = ref != null && MigratedDomainStores.chat.conversations.value
                                 .filter { it.characterId == characterId && it.groupChat == null &&
                                     it.parentConversationId == null && !it.id.endsWith("-study-focus") }
@@ -388,15 +391,19 @@ object ToolRouter {
                                     MigratedDomainStores.chat.messages(room.id).value) }
                             if (previouslyDelivered) {
                                 work.put("deliveryStatus", "delivered").put("summary", "作品已发布；同版本卡片此前已真实送达")
-                            } else if (ref == null || blocked) {
-                                work.put("deliveryStatus", "not_delivered").put("summary", "作品已发布，但私聊发送尚未获准或缺少有效卡片")
+                            } else if (blocked != null) {
+                                work.put("deliveryStatus", "not_delivered").put("deliveryReason", blocked)
+                                    .put("summary", "作品已发布但卡片尚未送达：$blocked")
                             } else {
                                 val delivery = CompanionActionRuntime.execute(context, characterId,
                                     "send_private_message", JSONObject().put("text", card),
                                     selfInitiatedLifeTurn = autonomousLifeTurn && !userRequested)
-                                work.put("deliveryStatus", if (delivery.success) "delivered" else "not_delivered")
-                                    .put("summary", if (delivery.success) "作品已发布，卡片已真实送达私聊；用户是否打开未知"
-                                        else "作品已发布但卡片尚未送达：${delivery.summary}")
+                                val actualCard = ref != null && !delivery.conversationId.isNullOrBlank() &&
+                                    ref in WorkshopHtmlWorks.deliveredCards(characterId,
+                                        MigratedDomainStores.chat.messages(delivery.conversationId).value)
+                                work.put("deliveryStatus", if (actualCard) "delivered" else "not_delivered")
+                                    .put("summary", if (actualCard) "作品已发布，卡片已真实送达私聊；用户是否打开未知"
+                                        else "作品已发布但卡片尚未送达：${if (delivery.success) "没找到真实入库卡片" else delivery.summary}")
                                 if (delivery.deliveredMessageIds.isNotEmpty()) {
                                     work.put("conversationId", delivery.conversationId.orEmpty())
                                         .put("deliveredMessageIds", org.json.JSONArray(delivery.deliveredMessageIds))
