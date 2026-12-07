@@ -4,6 +4,23 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PromptCacheSectionOrderTest {
+    @Test fun fixedTaskRulesRemainAheadOfChangingChatContext() {
+        fun sections(live: String, rule: String) = PromptCacheSectionOrder.arrange(
+            emptyList(), listOf("统一人物协议" to "固定协议", "角色人设" to "人设",
+                "固定任务规则" to "静态任务规则", "任务规则/工具协议" to rule,
+                "角色身份" to live), emptyList(),
+            listOf("核心记忆" to "核心", "召回依据" to live), emptyList(),
+            listOf("权威现实时钟" to live), emptyList(),
+        )
+        val a = sections("今天", "工具A")
+        val b = sections("明天", "工具B")
+        val expected = "固定协议\n\n人设\n\n静态任务规则\n\n核心"
+        assertEquals(expected, PromptCacheSectionOrder.contiguousStablePrefix(a))
+        assertEquals(expected, PromptCacheSectionOrder.contiguousStablePrefix(b))
+        assertEquals("工具B", b.single { it.first == "任务规则/工具协议" }.second)
+        assertEquals("明天", b.single { it.first == "召回依据" }.second)
+    }
+
     @Test fun personaReminderReferencesTheFullPersonaAndKeepsExamples() {
         val example = "这是角色用户自己写的对话样本。"
         val reminder = PromptCacheSectionOrder.personaReminder(true, example)

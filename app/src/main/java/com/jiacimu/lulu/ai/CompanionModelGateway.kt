@@ -54,6 +54,8 @@ private data class ActorLiveContextProjection(
 )
 
 private val postResponseIoScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+// Do not queue multiple assembled full actor prompts in the Android heap.
+private val actorGenerationMemoryLane = com.jiacimu.lulu.data.KeyedWorkMutex()
 
 /** Shared request output headroom: small per-scene hints must not starve hidden reasoning. */
 internal const val MODEL_OUTPUT_HEADROOM_TOKENS = 60_000
@@ -670,9 +672,15 @@ class CompanionModelGateway(
         allowBackgroundSnapshot: Boolean = false,
         currentProgramObservation: String = "",
     ): Result<ModelReply> = withContext(Dispatchers.IO) {
-        val totalStartedAt = System.nanoTime()
+        val admissionStartedAt = System.nanoTime()
+        // Child recall/live-context work must finish or cancel before releasing the lease.
+        suspend fun generateInLane(): Result<ModelReply> = coroutineScope {
+        val totalStartedAt = admissionStartedAt
+        val admissionMillis = elapsedMillis(admissionStartedAt)
         val performanceRequestId = java.util.UUID.randomUUID().toString()
         val networkStages = mutableListOf<Pair<String, Long>>()
+        if (contextMode == CompanionContextMode.Full)
+            networkStages.add("APK·大输入内存排队" to admissionMillis)
         var requestHandoffStarted = false
         var modelStartedAtNanos: Long? = null
         var requestUrl: String? = null
@@ -686,6 +694,7 @@ class CompanionModelGateway(
         var liveContextPreparation: Deferred<*>? = null
         runCatching {
             val promptStartedAt = System.nanoTime()
+            com.jiacimu.lulu.data.ChatGenerationActivity.markCurrentPhase("读取模型配置与头像资料")
             val collectMoment = capturePrivateMoment && onStreamText == null &&
                 contextMode in setOf(CompanionContextMode.Full, CompanionContextMode.CharacterAndScenario)
             // Every generation gets at least 60k output headroom, even when a
@@ -801,6 +810,7 @@ class CompanionModelGateway(
                 instruction.trimStart().startsWith("【通话哄睡：单次完整长篇语音】")
             val fullActorDecision = contextMode == CompanionContextMode.Full && !repairOrRendering
             val autonomousCacheOrder = localAcp && source == "后台主动感知" && fullActorDecision && !dialogueRequest
+            val cacheFixedRules = localAcp && fullActorDecision
             val baseBudget = com.jiacimu.lulu.data.PromptContextPolicy.forRequest(
                 source, request, hasLiveConversation = dialogueRequest,
                 fullCharacterDecision = fullActorDecision,
@@ -870,6 +880,7 @@ class CompanionModelGateway(
                 }
             } else null
             memoryPreparation = pendingMemory
+            com.jiacimu.lulu.data.ChatGenerationActivity.markCurrentPhase("并行召回与现场资料读取")
             val actorContextStartedAt = System.nanoTime()
             val presence = if (fullContext && request.excludedEventIds.isEmpty())
                 CompanionPresenceStore.current(characterId) else null
@@ -1014,6 +1025,7 @@ class CompanionModelGateway(
                 } }
             }
             liveContextPreparation = pendingLiveContext
+            com.jiacimu.lulu.data.ChatGenerationActivity.markCurrentPhase("人设、世界书与资料索引")
             val stableContextStartedAt = System.nanoTime()
             val userProfileSection = if (fullContext && !citizen) UserProfileContext.promptSection() else ""
             val live2dCapabilitySection = if (!citizen && needsLive2dCatalog && (fullContext ||
@@ -1080,7 +1092,7 @@ class CompanionModelGateway(
                     // Scene instructions may already contain the shared turn-taking guide.
                     // Deduplicate authored static rules only, never user events or evidence.
                     appendLine(com.jiacimu.lulu.data.CharacterExpressionGuide.forGeneration(
-                        source, includeTurnTaking = !instruction.contains(
+                        source, includeTurnTaking = !cacheFixedRules && !instruction.contains(
                             com.jiacimu.lulu.data.CharacterExpressionGuide.casualChatRhythm),
                     ))
                     // Object-specific relationship authority is rendered once below from
@@ -1136,6 +1148,7 @@ class CompanionModelGateway(
                 }
                 }.trim()
             }
+            com.jiacimu.lulu.data.ChatGenerationActivity.markCurrentPhase("等待人物与世界现场资料")
             val (liveProjection, liveContextMillis) = pendingLiveContext.await().getOrThrow()
             val (currentWorld, continuitySection, socialAwarenessSection, liveSocialAuthority,
                 developmentSection, scheduledResponsibilities, liveActorSections) = liveProjection
@@ -1284,6 +1297,13 @@ class CompanionModelGateway(
             val memoryUseRule = if (fullActorDecision && unifiedMemory.ownedMemories.size >= 2)
                 "若本轮确实共同使用两到三条已列出的 memoryId 形成理解或选择，可选在原JSON顶层写 memoryUseIds 字符串数组（仅原ID）；没有共同使用就省略，不把召回当使用，不改变正文或行动，也不为统计而调用工具。"
                 else ""
+            // Keep conditional turn-taking out of the fixed prefix; retain it exactly once.
+            val currentTaskRules = listOf(
+                memoryUseRule,
+                com.jiacimu.lulu.data.CharacterExpressionGuide.casualChatRhythm.takeIf {
+                    cacheFixedRules && !instruction.contains(it)
+                }.orEmpty(),
+            ).filter(String::isNotBlank).joinToString("\n")
             val fixedSections = listOf(
                 "统一人物协议" to decisionRules,
                 "不随现场变化的证据规则" to stableEvidenceRules,
@@ -1291,8 +1311,8 @@ class CompanionModelGateway(
                 "角色人设" to personaSection,
                 "当前人物关系" to relationshipSection,
                 "用户资料" to userProfileSection,
-                "固定任务规则" to (if (autonomousCacheOrder) baseRules else ""),
-                "任务规则/工具协议" to (if (autonomousCacheOrder) memoryUseRule
+                "固定任务规则" to (if (cacheFixedRules) baseRules else ""),
+                "任务规则/工具协议" to (if (cacheFixedRules) currentTaskRules
                     else baseRules + if (memoryUseRule.isNotBlank()) "\n$memoryUseRule" else ""),
                 "当前真实游戏能力" to gameCapabilitySection)
             val conversationMaterials = if (dialogueRequest && !fullContext) listOf("本轮背景依据" to buildString {
@@ -1778,6 +1798,9 @@ class CompanionModelGateway(
             // essential: callers must not interpret a cancelled extraction
             // as a successful empty result and mark that turn processed.
             if (error is CancellationException) throw error
+            // Do not allocate another request-shape diagnostic or rewrite the
+            // performance store on an exhausted heap. Return the original error.
+            if (error is OutOfMemoryError) return@onFailure
             if (requestHandoffStarted) {
                 val prepMillis = modelStartedAtNanos?.let {
                     ((it - totalStartedAt).coerceAtLeast(0L) / 1_000_000L)
@@ -1819,6 +1842,19 @@ class CompanionModelGateway(
                 requestUrl = requestUrl,
                 durationMillis = elapsedMillis(totalStartedAt),
             )
+        }
+        }
+        if (contextMode != CompanionContextMode.Full) generateInLane()
+        else {
+            com.jiacimu.lulu.data.ChatGenerationActivity.markCurrentPhase("大输入内存排队")
+            actorGenerationMemoryLane.withLock(
+                "full-actor-generation",
+                priority = LocalModelRequestScheduler.priority(source, title) <= 1,
+            ) {
+                if (requestStillAllowed?.invoke() == false)
+                    throw CancellationException("观察授权已结束")
+                generateInLane()
+            }
         }
     }
 

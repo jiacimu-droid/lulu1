@@ -56,22 +56,22 @@ internal object PromptCacheSectionOrder {
         // Keep unknown future sections rather than dropping or treating them as static.
         val (relationships, varying) = remainingFixed.partition { it.first == "当前人物关系" }
         val (responsibilities, recallAndState) = otherMemory.partition { it.first == "未完成责任" }
+        val staticTools = toolRules.filter { it.first == STATIC_TOOLS }
+        val currentTools = toolRules.filterNot { it.first == STATIC_TOOLS }
         if (autonomousCacheOrder) {
             // Stable envelope first; then the already selected historical
             // working set; finish with current relationship, tools and scene.
             // The three world-book slots remain reference data downstream.
             val historical = recallAndState.filter { it.first !in liveActorLabels }
             val liveActor = recallAndState.filter { it.first in liveActorLabels }
-            val staticTools = toolRules.filter { it.first == STATIC_TOOLS }
-            val currentTools = toolRules.filterNot { it.first == STATIC_TOOLS }
             return topWorldBooks + stable + staticTools + normalWorldBooks + core + historical +
                 relationships + responsibilities + varying + currentTools + liveActor + liveScene + dynamicTail + bottomWorldBooks
         }
         // Tool selection can change every turn. Preserve low-frequency commitments
         // before it, and keep current scene/clock and current turn near the end.
         // Move only whole sections; never alter their text, scope or budget.
-        return topWorldBooks + stable + normalWorldBooks + core +
-            relationships + responsibilities + varying + toolRules +
+        return topWorldBooks + stable + staticTools + normalWorldBooks + core +
+            relationships + responsibilities + varying + currentTools +
             recallAndState + liveScene + dynamicTail + bottomWorldBooks
     }
 }
