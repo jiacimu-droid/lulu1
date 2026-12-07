@@ -2791,7 +2791,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
-        "line": 262
+        "line": 264
       }
     ],
     "split": [
@@ -3035,7 +3035,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockNotice.kt",
-        "line": 121
+        "line": 132
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenRequestPopup.kt",
@@ -4185,7 +4185,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockNotice.kt",
-        "line": 35
+        "line": 39
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneNotice.kt",
@@ -21951,13 +21951,13 @@
     "showCover": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockNotice.kt",
-        "line": 127
+        "line": 138
       }
     ],
     "removeCover": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockNotice.kt",
-        "line": 144
+        "line": 157
       }
     ],
     "remainingMs": [
@@ -50360,8 +50360,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
-      "lines": 277,
-      "sha256": "8004b4a3c98554081ea4f4796590085e02c1beb024cb6d035dc7f97b6daee95d",
+      "lines": 279,
+      "sha256": "6a77ced2fbe346e6eb7811f91b758682c4f36fc7269ed82c6472ccb01ebade9b",
       "symbols": [
         {
           "name": "refresh",
@@ -50373,30 +50373,30 @@
         },
         {
           "name": "close",
-          "line": 262
+          "line": 264
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockNotice.kt",
-      "lines": 160,
-      "sha256": "6223c41fadfe47e46737160fe7ccfc520ecab4b7ec2870964208c78988cad2ce",
+      "lines": 173,
+      "sha256": "b73108e785b51d239ab05dc9d1bbe556b4a7fd3beb93e30fbfeb2723d2c41108",
       "symbols": [
         {
           "name": "show",
-          "line": 35
+          "line": 39
         },
         {
           "name": "dismiss",
-          "line": 121
+          "line": 132
         },
         {
           "name": "showCover",
-          "line": 127
+          "line": 138
         },
         {
           "name": "removeCover",
-          "line": 144
+          "line": 157
         }
       ]
     },
