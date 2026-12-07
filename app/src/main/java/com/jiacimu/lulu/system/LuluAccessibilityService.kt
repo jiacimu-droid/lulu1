@@ -42,15 +42,22 @@ class LuluAccessibilityService : AccessibilityService() {
     private val passiveEventBudget = LuluAccessibilityEventBudget()
     private var ledgerSampleScheduled = false
     private var ledgerSamplePackage = ""
+    private var ledgerSampleFollowup = false
     private val ledgerSample = Runnable {
         ledgerSampleScheduled = false
         if (instance !== this || !com.jiacimu.lulu.AutoLedger.enabled(applicationContext)) return@Runnable
         val root = rootInActiveWindow ?: return@Runnable
         val pkg = root.packageName?.toString().orEmpty()
         if (pkg != ledgerSamplePackage || com.jiacimu.lulu.AutoLedgerParser.app(pkg) == null) return@Runnable
-        if (Build.VERSION.SDK_INT >= 30 && root.window?.displayId == Display.DEFAULT_DISPLAY) {
+        if (Build.VERSION.SDK_INT < 30 || root.window?.displayId == Display.DEFAULT_DISPLAY) {
             com.jiacimu.lulu.AutoLedger.screen(applicationContext, pkg,
                 root.collectVisibleText(maxNodes = 220, maxChars = 3_000), System.currentTimeMillis())
+            // One bounded follow-up for late web-view settlement text; no polling.
+            if (!ledgerSampleFollowup) {
+                ledgerSampleFollowup = true
+                ledgerSampleScheduled = true
+                strictPulseHandler.postDelayed(ledgerSample, 750L)
+            }
         }
     }
     // Only actual supervision needs a local pulse. Keep strict reviews
@@ -196,11 +203,21 @@ class LuluAccessibilityService : AccessibilityService() {
         // once after it settles, even if Android emits no additional event.
         if (com.jiacimu.lulu.AutoLedgerParser.app(packageName) != null &&
             com.jiacimu.lulu.AutoLedger.enabled(applicationContext)) {
-            ledgerSamplePackage = packageName
-            if (!ledgerSampleScheduled) {
-                ledgerSampleScheduled = true
-                strictPulseHandler.postDelayed(ledgerSample, 900L)
+            if (ledgerSamplePackage != packageName) {
+                strictPulseHandler.removeCallbacks(ledgerSample)
+                ledgerSampleScheduled = false
+                ledgerSamplePackage = packageName
             }
+            if (!ledgerSampleScheduled) {
+                ledgerSampleFollowup = false
+                ledgerSampleScheduled = true
+                strictPulseHandler.postDelayed(ledgerSample, 150L)
+            }
+        } else if (source.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            strictPulseHandler.removeCallbacks(ledgerSample)
+            ledgerSampleScheduled = false
+            ledgerSamplePackage = ""
+            com.jiacimu.lulu.AutoLedger.leavePaymentScreen()
         }
         if (!passiveEventBudget.shouldRead(packageName, SystemClock.uptimeMillis())) return
         val root = rootInActiveWindow ?: return
@@ -216,7 +233,7 @@ class LuluAccessibilityService : AccessibilityService() {
             capturedAt = Instant.now(),
         )
         // Reuse the already bounded passive snapshot. Never inspect a virtual display.
-        if (Build.VERSION.SDK_INT >= 30 && root.window?.displayId == Display.DEFAULT_DISPLAY) {
+        if (Build.VERSION.SDK_INT < 30 || root.window?.displayId == Display.DEFAULT_DISPLAY) {
             if (com.jiacimu.lulu.AutoLedgerParser.app(actualPackage) != null) {
                 com.jiacimu.lulu.AutoLedger.screen(applicationContext, actualPackage,
                     mutableState.value.visibleText, System.currentTimeMillis())
