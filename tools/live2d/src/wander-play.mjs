@@ -1608,6 +1608,7 @@ if(config)try{
     const grounded=teaConversationFacts(tea,snapshot,status)||runtime.companionHomeFacts();
     return (grounded||at+'。你的三维形象'+(body||'当前同伴')+'和玩家在附近。')+
      (grounded&&seat?.site==='sofa'&&seat.kind==='seated'?'你们正并排坐在沙发上。':'')+
+     runtime.companionStreetWeather()+
      (outfits.label()&&(!grounded||grounded.includes('玩家也在这间房。'))?'玩家现在穿着'+outfits.label()+'。':'');
    }});
   if(opened)runtime.setCompanionConversation(true);
