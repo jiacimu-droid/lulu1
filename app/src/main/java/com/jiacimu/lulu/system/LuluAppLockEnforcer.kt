@@ -101,10 +101,10 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
                 windowHint = LuluLockWindowHint(pkg, event.windowId, event.eventTime)
             }
         }
-        scan(event)
+        scan()
     }
 
-    private fun scan(event: AccessibilityEvent? = null) {
+    private fun scan() {
         handler.removeCallbacks(watchdog)
         if (!LuluAccessibilityService.isBound(service)) {
             close()
@@ -143,7 +143,9 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
         // Window switches still enforce immediately. The watchdog is only a
         // recovery probe, not the normal trigger for a new blocked visit.
         handler.postDelayed(watchdog, minOf(remaining, 1_000L))
-        if (LuluAccessibilityService.ownerAppVisible(service, event)) {
+        // An accessibility overlay emits events under our own package too.
+        // Only actual owner Activity/window visibility is a reason to reset.
+        if (LuluAccessibilityService.ownerAppVisible(service)) {
             resetVisit()
             LuluStrictMode.reportEnforcement(id, "露露机自身始终放行")
             return
@@ -176,7 +178,7 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
             LuluStrictMode.stop(service, id, "监督通知已关闭")
             return
         }
-        if (LuluAccessibilityService.ownerAppVisible(service, event)) {
+        if (LuluAccessibilityService.ownerAppVisible(service)) {
             resetVisit()
             return
         }

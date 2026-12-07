@@ -6,6 +6,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -24,6 +25,9 @@ internal class LuluAppLockNotice(private val service: AccessibilityService) {
     private val manager = service.getSystemService(WindowManager::class.java)
     private var card: View? = null
     private var cover: View? = null
+    private data class NoticeKey(val pkg: String, val endsAt: Long, val reason: String)
+    private var lastNotice: NoticeKey? = null
+    private var lastNoticeAt = 0L
     private val remove = Runnable { dismiss() }
 
     private fun appearance(): com.jiacimu.lulu.data.LuluAppearance {
@@ -34,13 +38,20 @@ internal class LuluAppLockNotice(private val service: AccessibilityService) {
     }
 
     fun show(pkg: String, endsAt: Long, reason: String) {
+        val key = NoticeKey(pkg, endsAt, LuluStrictMode.displayGoal(reason))
+        val now = SystemClock.uptimeMillis()
+        // Repeated BACK/HOME retries and overlay-generated window events
+        // must not remove and recreate the very same card.
+        if (lastNotice == key && (card != null || now - lastNoticeAt < 6500L)) return
         dismiss()
+        lastNotice = key
+        lastNoticeAt = now
         val label = runCatching {
             service.packageManager.getApplicationInfo(pkg, 0).loadLabel(service.packageManager).toString()
         }.getOrDefault(pkg)
         val until = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(endsAt))
         val detail = "$label · $until 解锁"
-        val displayReason = LuluStrictMode.displayGoal(reason)
+        val displayReason = key.reason
         val windowManager = manager ?: return
         val profile = appearance()
         val palette = profile.palette
@@ -128,16 +139,18 @@ internal class LuluAppLockNotice(private val service: AccessibilityService) {
     fun showCover() {
         val windowManager = manager ?: return
         if (cover != null) return
-        val profile = appearance()
-        val view = line("应用已锁定", 16f, profile.palette.ink.toInt(), true).apply {
-            gravity = Gravity.CENTER
-            setBackgroundColor(profile.palette.card.toInt() or 0xFF000000.toInt())
+        // Keep the short-lived touch shield, but never paint a second
+        // opaque full-screen surface over the actual notice. A window
+        // transition can otherwise flash between the cover and the app.
+        val view = View(service).apply {
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             setOnTouchListener { _, _ -> true }
         }
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.OPAQUE,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT,
         )
         runCatching { windowManager.addView(view, params) }.onSuccess { cover = view }
     }
