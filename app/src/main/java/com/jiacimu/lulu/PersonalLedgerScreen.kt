@@ -2,6 +2,8 @@ package com.jiacimu.lulu
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
@@ -116,9 +118,9 @@ internal class LedgerStore(context: Context) {
                         !oldBank && !newBank -> oldApp == receipt.app &&
                             (row.optString("merchant").isBlank() || receipt.merchant.isBlank() ||
                                 row.optString("merchant") == receipt.merchant)
-                        oldBank -> oldHint == receipt.app ||
+                        oldBank -> (oldHint == receipt.app && receipt.payment !in setOf("零钱", "零钱通", "余额", "余额宝")) ||
                             (oldHint.isBlank() && receipt.payment == "银行卡")
-                        else -> receipt.walletHint == oldApp ||
+                        else -> (receipt.walletHint == oldApp && oldPay !in setOf("零钱", "零钱通", "余额", "余额宝")) ||
                             (receipt.walletHint.isBlank() && oldPay == "银行卡")
                     }
                 }
@@ -203,6 +205,9 @@ internal fun PersonalLedgerScreen(onBack: () -> Unit) {
     val accessibility by com.jiacimu.lulu.system.LuluAccessibilityService.state.collectAsState()
     val notificationConnected by com.jiacimu.lulu.system.LuluNotificationListenerService.isConnected.collectAsState()
     val lastAutoStatus by AutoLedger.lastStatus.collectAsState()
+    var smsGranted by remember(context) { mutableStateOf(androidx.core.content.ContextCompat.checkSelfPermission(
+        context, android.Manifest.permission.RECEIVE_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED) }
+    val smsPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> smsGranted = granted }
     LaunchedEffect(store, revision) {
         runCatching { withContext(Dispatchers.IO) { store.load() } }
             .onSuccess { data = it }.onFailure { message = "账本读取失败，原数据未覆盖。" }
@@ -230,8 +235,10 @@ internal fun PersonalLedgerScreen(onBack: () -> Unit) {
             TextButton(onClick = { runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) } }) { Text("无障碍授权") }
             Text("通知读取：" + if (notificationConnected) "已连接" else "未连接")
             TextButton(onClick = { runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } }) { Text("通知读取授权") }
+            Text("短信接收：" + if (smsGranted) "已授权" else "未授权（仍可读取短信通知）")
+            if (!smsGranted) TextButton(onClick = { smsPermission.launch(android.Manifest.permission.RECEIVE_SMS) }) { Text("授权新短信接收") }
             Text("最近识别：$lastAutoStatus", style = MaterialTheme.typography.bodySmall)
-            Text("通知监听在后台运行；普通转账提醒不等于到账，确认收款后由支付凭证核实。识别可能漏记；关闭后停止自动入账。", style = MaterialTheme.typography.bodySmall)
+            Text("通知监听与新短信接收可在后台运行；无障碍读取当前真实支付结果页。普通转账提醒不等于到账，确认收款后由支付凭证核实。短信不读取历史，关闭自动记账即停止入账。", style = MaterialTheme.typography.bodySmall)
         } }, confirmButton = { TextButton(onClick = { autoSettings = false }) { Text("完成") } })
     val current = data
     val entry = editing
