@@ -88,7 +88,7 @@ internal object SelfWorkshop {
         (0 until array.length()).mapNotNull(array::optJSONObject)
 
     /** Cheap intuition catalogue: titles/purposes only, no programs or memories. */
-    internal fun decisionContext(root: JSONObject): String = listOf(WorkshopHtmlWorks.context(root),
+    internal fun decisionContext(root: JSONObject, role: String? = null): String = listOf(WorkshopHtmlWorks.context(root, role?.let(WorkshopHtmlWorks::deliveredForRole).orEmpty(), limit = 10),
         rows(arr(root,"workshopTools")).filterNot { it.optBoolean("retired") }
             .takeLast(12).mapNotNull { item ->
                 val history = item.optJSONArray("versions") ?: return@mapNotNull null
@@ -96,9 +96,14 @@ internal object SelfWorkshop {
                 version.optString("title").take(36) + "：" + version.optString("purpose").take(70)
             }.joinToString("；")).filter(String::isNotBlank).joinToString("；").take(1500)
 
+    internal fun workDeliveryContext(role: String, root: JSONObject): String =
+        WorkshopHtmlWorks.context(root, WorkshopHtmlWorks.deliveredForRole(role)).takeIf(String::isNotBlank)?.let {
+            "【本人作品实际私聊送达状态（以当前卡片记录为准，旧记忆和发布状态不能证明发送；已送达不代表已打开）】\n$it"
+        }.orEmpty()
+
     internal fun context(role: String, root: JSONObject): String {
         val tools = rows(arr(root,"workshopTools")).filterNot { it.optBoolean("retired") }.takeLast(4)
-        val works = WorkshopHtmlWorks.context(root).takeIf(String::isNotBlank)?.let { "【本人HTML作品目录】$it" }.orEmpty()
+        val works = workDeliveryContext(role, root)
         if (tools.isEmpty()) return works
         return works + "\n" + tools.joinToString("\n",prefix="【本人已研发的工具】\n") {
             val versions = it.getJSONArray("versions")
