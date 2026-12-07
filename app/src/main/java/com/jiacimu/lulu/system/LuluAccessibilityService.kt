@@ -2,6 +2,12 @@ package com.jiacimu.lulu.system
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.SharedPreferences
+import androidx.core.content.ContextCompat
 import android.graphics.Bitmap
 import android.graphics.Path
 import android.graphics.Rect
@@ -47,17 +53,90 @@ class LuluAccessibilityService : AccessibilityService() {
                 root.collectVisibleText(maxNodes = 220, maxChars = 3_000), System.currentTimeMillis())
         }
     }
-    // Only a local main-screen check; never a ten-second paid model loop.
+    // Only actual supervision needs a local pulse. Keep strict reviews
+    // (including sleep supervision with the screen off) on their old cadence.
     private val strictPulseHandler = Handler(Looper.getMainLooper())
     private val appLockEnforcer by lazy { LuluAppLockEnforcer(this) }
+    private var pulseScheduled = false
+    private var pulseObserversRegistered = false
+    private fun ownerScreenInteractive(): Boolean =
+        getSystemService(android.os.PowerManager::class.java)?.isInteractive == true &&
+            getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == false
+
+    private fun usagePulseNeeded(): Boolean =
+        ownerScreenInteractive() && LuluUsageLock.hasAuthorizedObserver(applicationContext)
+
     private val strictPulse = object : Runnable {
         override fun run() {
+            pulseScheduled = false
             if (instance !== this@LuluAccessibilityService) return
-            if (LuluStrictMode.active(applicationContext) != null)
-                LuluStrictMode.onPulse(applicationContext)
-            LuluUsageLock.onPulse(applicationContext)
-            strictPulseHandler.postDelayed(this, LuluStrictMode.LOCAL_SAMPLE_GAP)
+            val strict = LuluStrictMode.active(applicationContext) != null
+            val usage = usagePulseNeeded()
+            if (strict) LuluStrictMode.onPulse(applicationContext)
+            if (usage) LuluUsageLock.onPulse(applicationContext)
+            scheduleSupervisionPulse()
         }
+    }
+
+    private fun scheduleSupervisionPulse(immediate: Boolean = false) {
+        if (instance !== this) return
+        val strict = LuluStrictMode.active(applicationContext) != null
+        val usage = usagePulseNeeded()
+        if (!strict && !usage) {
+            strictPulseHandler.removeCallbacks(strictPulse)
+            pulseScheduled = false
+            return
+        }
+        if (pulseScheduled && !immediate) return
+        strictPulseHandler.removeCallbacks(strictPulse)
+        pulseScheduled = true
+        strictPulseHandler.postDelayed(strictPulse, if (immediate) 0L else
+            if (strict) LuluStrictMode.LOCAL_SAMPLE_GAP else 30_000L)
+    }
+
+    private val refreshSupervision = Runnable {
+        if (instance === this) scheduleSupervisionPulse(immediate = true)
+    }
+    private fun refreshSupervisionSoon() {
+        strictPulseHandler.removeCallbacks(refreshSupervision)
+        strictPulseHandler.post(refreshSupervision)
+    }
+    private val supervisionPreferences = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == null || key == LuluStrictMode.GRANT || key == LuluScreenAwareness.CONSENT ||
+            key == LuluScreenAwareness.TRACK_APPS || key == LuluScreenAwareness.DIRECT_RETURN ||
+            key.endsWith(":strict_mode")) refreshSupervisionSoon()
+    }
+    private val supervisionScreenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_SCREEN_OFF)
+                LuluUsageLock.onScreenUnavailable(applicationContext)
+            refreshSupervisionSoon()
+        }
+    }
+    private fun registerPulseObservers() {
+        if (pulseObserversRegistered) return
+        LuluScreenAwareness.preferences(applicationContext)
+            .registerOnSharedPreferenceChangeListener(supervisionPreferences)
+        applicationContext.getSharedPreferences("lulu_execution_policy", Context.MODE_PRIVATE)
+            .registerOnSharedPreferenceChangeListener(supervisionPreferences)
+        ContextCompat.registerReceiver(this, supervisionScreenReceiver, IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_USER_PRESENT)
+        }, ContextCompat.RECEIVER_NOT_EXPORTED)
+        pulseObserversRegistered = true
+    }
+    private fun unregisterPulseObservers() {
+        strictPulseHandler.removeCallbacks(strictPulse)
+        strictPulseHandler.removeCallbacks(refreshSupervision)
+        pulseScheduled = false
+        if (!pulseObserversRegistered) return
+        pulseObserversRegistered = false
+        LuluScreenAwareness.preferences(applicationContext)
+            .unregisterOnSharedPreferenceChangeListener(supervisionPreferences)
+        applicationContext.getSharedPreferences("lulu_execution_policy", Context.MODE_PRIVATE)
+            .unregisterOnSharedPreferenceChangeListener(supervisionPreferences)
+        runCatching { unregisterReceiver(supervisionScreenReceiver) }
     }
 
     override fun onServiceConnected() {
@@ -81,12 +160,15 @@ class LuluAccessibilityService : AccessibilityService() {
         LuluStrictMode.restore(applicationContext)
         LuluUsageLock.restore(applicationContext)
         appLockEnforcer.refresh()
-        strictPulseHandler.removeCallbacks(strictPulse)
-        strictPulseHandler.post(strictPulse)
+        registerPulseObservers()
+        scheduleSupervisionPulse(immediate = true)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val source = event ?: return
+        // The passive feed is exclusively display 0. Owned virtual-screen
+        // observation uses its explicit independent-display tool path.
+        if (Build.VERSION.SDK_INT >= 30 && source.displayId > Display.DEFAULT_DISPLAY) return
         // AccessibilityService callbacks run on the application's MAIN
         // thread. Virtual apps can emit dozens of scroll/text/content events
         // per second; traversing the entire tree for every one causes ANRs.
@@ -105,6 +187,8 @@ class LuluAccessibilityService : AccessibilityService() {
         appLockEnforcer.onWindow(source)
         LuluStrictMode.onWindowChanged(applicationContext, source)
         LuluUsageLock.onWindowChanged(applicationContext, source)
+        if (!pulseScheduled && (source.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
+                source.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED)) scheduleSupervisionPulse()
         val packageName = source.packageName?.toString().orEmpty()
         // A success page can arrive during the general 750ms throttle. Sample
         // once after it settles, even if Android emits no additional event.
@@ -143,6 +227,7 @@ class LuluAccessibilityService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onUnbind(intent: android.content.Intent?): Boolean {
+        unregisterPulseObservers()
         strictPulseHandler.removeCallbacks(ledgerSample)
         ledgerSampleScheduled = false
         appLockEnforcer.close()
@@ -155,6 +240,7 @@ class LuluAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         passiveEventBudget.reset()
+        unregisterPulseObservers()
         strictPulseHandler.removeCallbacksAndMessages(null)
         appLockEnforcer.close()
         if (instance === this) instance = null
@@ -306,7 +392,10 @@ class LuluAccessibilityService : AccessibilityService() {
         internal fun isBound(service: LuluAccessibilityService): Boolean = instance === service
 
         internal fun refreshAppLock() {
-            instance?.appLockEnforcer?.refresh()
+            instance?.let {
+                it.appLockEnforcer.refresh()
+                it.refreshSupervisionSoon()
+            }
         }
 
         /** An authorized, single foreground switch, initiated FROM the bound

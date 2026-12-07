@@ -67,6 +67,16 @@ object LuluUsageLock {
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     fun enabled(context: Context) = LuluStrictMode.ownerGranted(context)
+    internal fun hasAuthorizedObserver(context: Context): Boolean =
+        enabled(context) && LuluScreenAwareness.appTracking(context) &&
+            LuluScreenAwareness.directReturnAllowed(context) &&
+            MigratedDomainStores.characters.settings.value.keys.any { LuluStrictMode.roleGranted(context, it) }
+
+    @Synchronized
+    internal fun onScreenUnavailable(context: Context) {
+        clearObservation(context)
+    }
+
     fun supervisor(context: Context) = prefs(context).getString(SUPERVISOR, "").orEmpty()
     fun pauseUntil(context: Context) = prefs(context).getLong(PAUSE_UNTIL, 0L)
     fun observedPackage(context: Context) = prefs(context).getString(OBSERVED, "").orEmpty()
