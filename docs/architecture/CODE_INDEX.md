@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`fcb4df28b56f060ddeba4d62bc2ae87aa2e15ede`
+- 基准提交：`bc66dd26075285dc320644d87cc01abe068cb3f2`
 - 分支：`main`
 - 已索引文件：1566
-- 已索引代码/文本行：352504
-- 已发现符号：5369
+- 已索引代码/文本行：352505
+- 已发现符号：5370
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -208,7 +208,7 @@
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreen.kt` | 544 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt` | 730 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/PersonalLedgerModel.kt` | 48 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 617 | 8 |
+| `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 596 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneBargeInPolicy.kt` | 63 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneCallTranscriptFilter.kt` | 57 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneInspectionScreen.kt` | 943 | 2 |
@@ -958,7 +958,7 @@
 | `app/src/main/res/xml/lulu_system_widget_info_square.xml` | 17 | 0 |
 | `app/src/main/res/xml/lulu_system_widget_info_tall.xml` | 17 | 0 |
 | `app/src/main/res/xml/lulu_system_widget_info_wide.xml` | 17 | 0 |
-| `app/src/test/java/com/jiacimu/lulu/AutoLedgerParserTest.kt` | 139 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/AutoLedgerParserTest.kt` | 161 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/AvatarPcmAvailabilityTest.kt` | 25 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/BundledCuteStickerCatalogTest.kt` | 33 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallAudioRecoveryPolicyTest.kt` | 16 | 1 |

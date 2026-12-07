@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T10:22:37.560576+00:00",
-  "commit": "fcb4df28b56f060ddeba4d62bc2ae87aa2e15ede",
+  "generatedAt": "2026-12-07T10:23:27.919418+00:00",
+  "commit": "bc66dd26075285dc320644d87cc01abe068cb3f2",
   "branch": "main",
-  "sourceFingerprint": "0902ea7f6b59da31a95a16c3c5f1be03ca0708a1f8d041170edeca0adb919b09",
+  "sourceFingerprint": "0f84eb2b0390af26ae500ad073a1bbcec008c7dbc468a5bc5123f2e4959f15a9",
   "summary": {
     "files": 1566,
-    "lines": 352504,
-    "symbols": 5369
+    "lines": 352505,
+    "symbols": 5370
   },
   "symbolIndex": {
     "compatible": [
@@ -2077,7 +2077,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 215
+        "line": 194
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
@@ -2541,7 +2541,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 512
+        "line": 491
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WorldHomeEditor.kt",
@@ -5665,7 +5665,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 141
+        "line": 120
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt",
@@ -5720,6 +5720,12 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
         "line": 92
+      }
+    ],
+    "readEvidence": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
+        "line": 101
       }
     ],
     "shouldCapture": [
@@ -33484,8 +33490,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-      "lines": 617,
-      "sha256": "e50d378d1745a43591e055323bc16d332850662adca1718ab3ee8fe6ca3db351",
+      "lines": 596,
+      "sha256": "37e2cf6bffc013ca97ac3a4d9d772cb1993c465c8a4ed19eab5285b54da7cba0",
       "symbols": [
         {
           "name": "load",
@@ -33508,16 +33514,20 @@
           "line": 92
         },
         {
+          "name": "readEvidence",
+          "line": 101
+        },
+        {
           "name": "field",
-          "line": 141
+          "line": 120
         },
         {
           "name": "save",
-          "line": 215
+          "line": 194
         },
         {
           "name": "commit",
-          "line": 512
+          "line": 491
         }
       ]
     },
@@ -53555,8 +53565,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/AutoLedgerParserTest.kt",
-      "lines": 139,
-      "sha256": "7ce0832f06ed3559ee75c835eedcc16205de3af30da20d6bd50aa95add70ff73",
+      "lines": 161,
+      "sha256": "571d45500ef19f7ceedc45c3ebe04d170a16eaae7e176ba792f98117d73bb23c",
       "symbols": [
         {
           "name": "AutoLedgerParserTest",
