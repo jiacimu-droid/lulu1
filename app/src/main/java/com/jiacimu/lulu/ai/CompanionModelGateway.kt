@@ -764,6 +764,8 @@ class CompanionModelGateway(
                 source, localAcp, contextMode == CompanionContextMode.Full,
             )
             val bridgeRequestKind = if (localAcp) {
+                // Legacy wire enum for old bridges; bridge 3.4 logs this as actor_perception.
+                // Gemini Decisions never enters this gateway.
                 if (dialogueRequest) "chat" else "decision"
             } else null
             val bridgeConversationId = if (localAcp) {
@@ -1406,15 +1408,20 @@ class CompanionModelGateway(
             val reducedBytes by lazy(LazyThreadSafetyMode.NONE) {
                 (reducedTextBytes.toLong() + imageBytes).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
             }
-            val bridgeSessionReuse = localAcp && dialogueRequest && !receiptContinuation && !repairOrRendering
-            val bridgeStablePrefixHash = if (localAcp) {
-                val stableSections = PromptCacheSectionOrder.contiguousStablePrefix(systemOnlySections)
-                stableSections.takeIf { it.length >= 120 }?.let { stable ->
-                    MessageDigest.getInstance("SHA-256")
-                        .digest(stable.toByteArray(Charsets.UTF_8))
-                        .joinToString("") { "%02x".format(it) }
+            // All full actor turns may reuse a verified append-only transcript.
+            // The bridge must still reject changed snapshots, revoked evidence,
+            // different settings or unverified previous model output.
+            val bridgeSessionReuse = localAcp && (dialogueRequest || fullActorDecision) &&
+                !receiptContinuation && !repairOrRendering
+            fun bridgeStablePrefixHash(sections: List<Pair<String, String>>): String? =
+                if (!localAcp) null else {
+                    val stable = PromptCacheSectionOrder.contiguousStablePrefix(sections)
+                    stable.takeIf { it.length >= 120 }?.let {
+                        MessageDigest.getInstance("SHA-256")
+                            .digest(it.toByteArray(Charsets.UTF_8))
+                            .joinToString("") { byte -> "%02x".format(byte) }
+                    }
                 }
-            } else null
             val precompacted = (RelayRequestPressurePolicy.shouldCompactBeforeSend(source, originalTextBytes, compactBackgroundBridge) ||
                 RelayRequestPressurePolicy.shouldCompactLocalAcpRequest(source, originalTextBytes, localAcp, contextMode == CompanionContextMode.Full)) &&
                 reducedTextBytes < originalTextBytes
@@ -1475,7 +1482,7 @@ class CompanionModelGateway(
                         bridgeRequestKind = bridgeRequestKind,
                         bridgeConversationId = bridgeConversationId,
                         bridgeSessionReuse = bridgeSessionReuse,
-                        bridgeStablePrefixHash = bridgeStablePrefixHash,
+                        bridgeStablePrefixHash = bridgeStablePrefixHash(if (sentReduced) reducedSections else systemOnlySections),
                         bridgeDefaultEffort = if (localAcp && connection.reasoningEffort == null &&
                             connection.model.startsWith("gemini-", ignoreCase = true))
                             (if (repairOrRendering) "low" else "medium") else null,
@@ -1511,7 +1518,7 @@ class CompanionModelGateway(
                                 bridgeRequestKind = bridgeRequestKind,
                                 bridgeConversationId = bridgeConversationId,
                                 bridgeSessionReuse = false,
-                                bridgeStablePrefixHash = bridgeStablePrefixHash,
+                                bridgeStablePrefixHash = bridgeStablePrefixHash(reducedSections),
                                 bridgeDefaultEffort = if (localAcp && connection.reasoningEffort == null &&
                                     connection.model.startsWith("gemini-", ignoreCase = true))
                                     (if (repairOrRendering) "low" else "medium") else null,
@@ -1571,7 +1578,7 @@ class CompanionModelGateway(
                         bridgeRequestKind = bridgeRequestKind,
                         bridgeConversationId = bridgeConversationId,
                         bridgeSessionReuse = false,
-                        bridgeStablePrefixHash = bridgeStablePrefixHash,
+                        bridgeStablePrefixHash = bridgeStablePrefixHash(reducedSections),
                         bridgeDefaultEffort = if (localAcp && connection.reasoningEffort == null &&
                             connection.model.startsWith("gemini-", ignoreCase = true))
                             (if (repairOrRendering) "low" else "medium") else null,
