@@ -38,6 +38,12 @@ import kotlin.math.abs
  * The owner's nominated existing companion decides through strict_supervision.
  */
 internal object LuluUsageReviewPolicy {
+    fun pulseInterval(strictActive: Boolean, usageNeeded: Boolean): Long? = when {
+        strictActive -> LuluStrictMode.LOCAL_SAMPLE_GAP
+        usageNeeded -> 30_000L
+        else -> null
+    }
+
     fun stage(elapsedMillis: Long): Int = when {
         elapsedMillis >= 40 * 60_000L -> 2
         elapsedMillis >= 20 * 60_000L -> 1
@@ -161,10 +167,10 @@ object LuluUsageLock {
 
     @Synchronized
     fun onWindowChanged(context: Context, event: AccessibilityEvent) {
-        if (!enabled(context)) return
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
             event.eventType != AccessibilityEvent.TYPE_WINDOWS_CHANGED) return
         if (Build.VERSION.SDK_INT >= 30 && event.displayId != Display.DEFAULT_DISPLAY) return
+        if (!enabled(context)) return
         observe(context, event.packageName?.toString())
     }
 
