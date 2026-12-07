@@ -10,14 +10,27 @@ import java.security.MessageDigest
 import java.util.UUID
 
 internal data class AutoLedgerReceipt(val app: String, val kind: LedgerKind, val cents: Long,
-    val merchant: String = "", val category: String = "其他", val walletHint: String = "")
+    val merchant: String = "", val category: String = "其他", val walletHint: String = "", val payment: String = "", val cardLast4: String = "")
+
+internal fun ledgerCard(text: String): String = Regex("""(?:尾号|末四位|末尾|卡号后四位|[（(])\s*(\d{4})(?!\d)""").find(text)?.groupValues?.get(1).orEmpty()
+internal fun ledgerPayment(text: String): String = when {
+    text.contains("银行卡") || text.contains("储蓄卡") || text.contains("信用卡") || ledgerCard(text).isNotBlank() -> "银行卡"
+    text.contains("零钱通") -> "零钱通"
+    text.contains("零钱") -> "零钱"
+    text.contains("余额宝") -> "余额宝"
+    text.contains("余额支付") -> "余额"
+    else -> ""
+}
 
 /** Local bank-app and SMS notification parser. No access to SMS history. */
 internal object BankLedgerParser {
     private val apps = mapOf("com.icbc" to "工商银行", "com.chinamworld.bocmbci" to "中国银行",
         "com.chinamworld.main" to "建设银行", "com.android.bankabc" to "农业银行",
         "cmb.pb" to "招商银行", "com.bankcomm.Bankcomm" to "交通银行",
-        "com.yitong.mbank.psbc" to "邮储银行", "com.unionpay" to "云闪付")
+        "com.yitong.mbank.psbc" to "邮储银行", "com.unionpay" to "云闪付",
+        "com.unionpay.mobilepay" to "云闪付", "com.citiccard.mobilebank" to "中信银行",
+        "com.pingan.paces.ccms" to "平安银行", "com.spdb.spdbmobile" to "浦发银行",
+        "com.cmbc.cc.mbank" to "民生银行", "com.cib.cibmb" to "兴业银行")
     private val sms = setOf("com.android.mms", "com.google.android.apps.messaging", "com.miui.mms",
         "com.samsung.android.messaging", "com.android.messaging", "com.coloros.mms", "com.vivo.mms")
     private val senders = mapOf("95588" to "工商银行", "95566" to "中国银行", "95533" to "建设银行",
@@ -63,12 +76,15 @@ internal object BankLedgerParser {
         }.distinct()
         val (kind, cents, refund) = found.singleOrNull() ?: return null
         val wallet = when {
+            (text.contains("美团") || text.contains("三快")) -> "美团"
             text.contains("支付宝") && !text.contains("微信") -> "支付宝"
             (text.contains("微信支付") || text.contains("财付通")) && !text.contains("支付宝") -> "微信支付"
             else -> ""
         }
         val category = if (refund) "退款/退回" else if (kind == LedgerKind.Income) "银行卡收入" else "银行卡支出"
-        return AutoLedgerReceipt(bank, kind, cents, category = category, walletHint = wallet)
+        val merchant = Regex("""(?:商户名称|商户|交易对方|收款方)[：:\s]+([^，,；;\n。]{1,48})""").find(text)?.groupValues?.get(1).orEmpty()
+        return AutoLedgerReceipt(bank, kind, cents, merchant = merchant, category = category, walletHint = wallet,
+            payment = "银行卡", cardLast4 = ledgerCard(text))
     }
 }
 
@@ -77,6 +93,7 @@ internal object AutoLedgerParser {
     fun app(pkg: String): String? = when (pkg) {
         "com.eg.android.AlipayGphone" -> "支付宝"
         "com.tencent.mm" -> "微信支付"
+        "com.sankuai.meituan" -> "美团"
         else -> null
     }
     // A chat transfer/red packet card is an invitation to collect, not proof of money.
@@ -87,12 +104,13 @@ internal object AutoLedgerParser {
             ?.groupValues?.get(1) ?: return null
         return if (marker.contains("红包")) "收到红包提醒，领取后核实入账" else "收到转账提醒，确认收款后核实入账"
     }
-    private val paid = listOf("支付成功", "付款成功", "交易成功", "已成功付款")
+    private val paid = listOf("支付成功", "付款成功", "交易成功", "已成功付款", "支付完成", "付款完成", "扣款成功", "订单支付成功", "订单支付完成", "已成功支付")
     private val received = listOf("收款成功", "收款到账", "收钱到账", "收款已到账")
     private val excluded = listOf("提现", "充值", "待支付", "支付失败", "转账失败", "转账中",
         "付款失败", "支付密码", "支付中", "账单详情", "交易记录", "账单记录", "支付取消",
         "自己转账", "转给自己", "本人账户", "红包记录", "零钱明细", "余额明细", "银行卡互转",
-        "退款失败", "退款中", "退款申请", "退款处理中", "退回失败", "待退款")
+        "退款失败", "退款中", "退款申请", "退款处理中", "退回失败", "待退款",
+        "请输入金额", "请输入支付金额", "待付款", "未支付", "支付超时", "交易关闭", "支付历史", "全部账单", "历史账单", "历史订单")
     private val pendingCredit = listOf("待收款", "待领取", "待确认", "未收款", "未领取")
     private val otherCredit = listOf("对方已收款", "对方已领取", "对方已收钱", "已被接收", "已被领取")
     private val ownCredit = listOf("已存入零钱", "已存入你的零钱", "已存入余额", "已存入你的余额",
@@ -115,16 +133,24 @@ internal object AutoLedgerParser {
     private val amountOnly = Regex("""[¥￥]\s*[0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?|[0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?\s*元""")
     private val bareAmount = Regex("""[0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})""")
     private val labeledAmount = Regex("""^(领取金额|实收金额|到账金额|收款金额|退款金额|退回金额|转账金额|红包金额|付款金额|支付金额|扣款金额|实付金额)[：:\s]+[¥￥]?\s*([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)\s*元?$""")
-    private val merchantLine = Regex("""^(?:商户名称|收款方|付款方|商家|收款人|付款人)[：:\s]+(.{1,48})$""")
+    private val merchantLine = Regex("""^(?:商户名称|收款方|付款方|商家|收款人|付款人|订单名称|商户|转账对象)[：:\s]+(.{1,48})$""")
     fun parse(pkg: String, title: String, body: String, notification: Boolean): AutoLedgerReceipt? {
         val app = app(pkg) ?: return null
-        val lines = body.lineSequence().map { it.trim() }.filter { it.isNotBlank() }.take(80).toList()
+        val rawLines = body.lineSequence().map { it.trim() }.filter { it.isNotBlank() }.take(80).toList()
+        val labelsWithNext = setOf("领取金额", "实收金额", "到账金额", "收款金额", "退款金额", "退回金额",
+            "转账金额", "红包金额", "付款金额", "支付金额", "扣款金额", "实付金额", "商户名称", "收款方",
+            "付款方", "商家", "收款人", "付款人", "订单名称", "商户", "转账对象", "支付方式")
+        val lines = rawLines.mapIndexed { i, line ->
+            if (line.trimEnd('：', ':') in labelsWithNext && i + 1 < rawLines.size)
+                line.trimEnd('：', ':') + "：" + rawLines[i + 1] else line
+        }
         val text = (title + "\n" + lines.joinToString("\n")).take(3000)
         fun has(words: List<String>) = words.any { text.contains(it) }
         if (has(excluded)) return null
         if (notification) {
             // Only payment-service notices, never ordinary friend/group notifications.
-            val titles = if (pkg == "com.tencent.mm") setOf("微信支付", "微信收款助手", "微信支付收款助手")
+            val titles = if (pkg == "com.tencent.mm") setOf("微信支付", "微信收款助手", "微信支付收款助手", "微信支付商家助手")
+                else if (pkg == "com.sankuai.meituan") setOf("美团", "美团支付", "支付成功", "订单支付成功", "付款成功", "支付完成", "订单通知", "订单支付完成", "退款成功", "退款到账")
                 else setOf("支付宝", "支付宝支付", "支付成功", "付款成功", "收钱到账", "收款到账",
                     "收款成功", "支付宝收款", "转账成功", "退款成功", "退款到账", "红包到账")
             if (title.trim() !in titles) return null
@@ -132,6 +158,7 @@ internal object AutoLedgerParser {
 
         val refund = text.contains("退款") || text.contains("退回")
         val packet = text.contains("红包")
+        val directedTransfer = Regex("""已向[^\n，。]{1,48}转账""").containsMatchIn(text)
         val transfer = text.contains("转账") || (!packet && lines.any { it in specialHeadings.take(4) } && has(ownCredit))
         val special = refund || packet || transfer
         val pending = has(pendingCredit)
@@ -142,7 +169,8 @@ internal object AutoLedgerParser {
         val headingWords = paid + received + specialHeadings + refundDone + sentTransfer + sentPacket + packetCredit
         if (!notification) {
             val receiptHeading = lines.take(8).any { it in headingWords ||
-                (packet && it.endsWith("的红包") && it.length <= 48) }
+                (packet && it.endsWith("的红包") && it.length <= 48) ||
+                Regex("""已向[^\n，。]{1,48}转账(?:成功)?""").matches(it) }
             if (!receiptHeading) return null
         }
 
@@ -170,7 +198,7 @@ internal object AutoLedgerParser {
             transfer -> {
                 val incoming = !pending && !somebodyElse && (credited ||
                     has(received) || (notification && text.contains("转账到账")))
-                val outgoing = !incoming && (has(sentTransfer) && debit ||
+                val outgoing = !incoming && (has(sentTransfer) && (debit || directedTransfer || (pkg == "com.tencent.mm" && text.contains("转账成功") && ledgerPayment(text).isNotBlank())) ||
                     (explicitPaid && (text.contains("收款方") || text.contains("收款人") || text.contains("转给"))))
                 if (incoming == outgoing) return null
                 income = incoming
@@ -201,25 +229,28 @@ internal object AutoLedgerParser {
             val m = labeledAmount.matchEntire(line) ?: return@mapNotNull null
             if (m.groupValues[1] !in labels) null else ledgerCents(m.groupValues[2].replace(",", ""))
         }.distinct()
-        if (!notification && labeled.isEmpty() && lines.none { amountOnly.matches(it) || (special && bareAmount.matches(it)) }) return null
-        val candidates = (amounts + if (special && !notification) lines.filter { bareAmount.matches(it) }
+        if (!notification && labeled.isEmpty() && lines.none { amountOnly.matches(it) || ((special || pkg == "com.sankuai.meituan") && bareAmount.matches(it)) }) return null
+        val candidates = (amounts + if ((special || pkg == "com.sankuai.meituan") && !notification) lines.filter { bareAmount.matches(it) }
             .mapNotNull { ledgerCents(it.replace(",", "")) } else emptyList()).distinct()
         // A personal claim amount can differ from the group's total; an explicit
         // refund amount can differ from the original purchase. Never guess otherwise.
-        val cents = if (category == "收到红包" || category == "退款/退回") {
-            if (labeled.isNotEmpty()) labeled.singleOrNull() else candidates.singleOrNull()
-        } else (candidates + labeled).distinct().singleOrNull()
+        val cents = if (labeled.isNotEmpty() && (category == "收到红包" || category == "退款/退回" ||
+            pkg == "com.sankuai.meituan")) labeled.singleOrNull()
+        else (candidates + labeled).distinct().singleOrNull()
         if (cents == null) return null
-        val merchant = lines.firstNotNullOfOrNull { merchantLine.matchEntire(it)?.groupValues?.get(1) }.orEmpty()
+        val merchant = (lines.firstNotNullOfOrNull { merchantLine.matchEntire(it)?.groupValues?.get(1) }
+            ?: Regex("""已向([^\n，。]{1,48}?)转账""").find(text)?.groupValues?.get(1).orEmpty())
             .takeIf { it.none(Char::isISOControl) && it.length <= 48 }.orEmpty()
         val finalCategory = category.ifBlank {
             if (income) "其他收入" else when {
                 listOf("餐厅", "奶茶", "咖啡", "蜜雪冰城", "麦当劳", "肯德基", "外卖", "饭店").any { merchant.contains(it) } -> "餐饮"
                 listOf("地铁", "公交", "滴滴", "出租车", "铁路").any { merchant.contains(it) } -> "交通"
+                listOf("超市", "便利店", "百货", "商城", "购物").any { merchant.contains(it) } -> "购物"
+                pkg == "com.sankuai.meituan" && (text.contains("外卖") || text.contains("餐饮")) -> "餐饮"
                 else -> "其他"
             }
         }
-        return AutoLedgerReceipt(app, if (income) LedgerKind.Income else LedgerKind.Expense, cents, merchant, finalCategory)
+        return AutoLedgerReceipt(app, if (income) LedgerKind.Income else LedgerKind.Expense, cents, merchant, finalCategory, payment = ledgerPayment(text), cardLast4 = ledgerCard(text))
     }
 }
 
@@ -244,7 +275,7 @@ internal object AutoLedger {
                     val amount = java.math.BigDecimal.valueOf(p.receipt.cents, 2).toPlainString()
                     val message = "已记账 · $direction ¥$amount · ${p.receipt.category}"
                     lastStatus.value = "${p.receipt.app} · $message"
-                    showNotice(p.context, message, p.key.hashCode())
+
                 } else if (enabled(p.context)) {
                     lastStatus.value = "${p.receipt.app} · 已核对，重复凭证未再次入账"
                 }
@@ -252,34 +283,6 @@ internal object AutoLedger {
                 lastStatus.value = "自动记账保存失败，请检查账本"
                 android.util.Log.w("AutoLedger", "Automatic ledger write failed", it)
             }
-        }
-    }
-    private fun showNotice(context: Context, message: String, id: Int) {
-        android.os.Handler(android.os.Looper.getMainLooper()).post {
-            if (!enabled(context)) return@post
-            val shown = runCatching {
-                val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
-                if (!manager.areNotificationsEnabled()) return@runCatching false
-                val channelId = "personal_ledger_receipts"
-                if (android.os.Build.VERSION.SDK_INT >= 26) {
-                    manager.createNotificationChannel(android.app.NotificationChannel(
-                        channelId, "自动记账提醒", android.app.NotificationManager.IMPORTANCE_HIGH))
-                    if (manager.getNotificationChannel(channelId)?.importance == android.app.NotificationManager.IMPORTANCE_NONE)
-                        return@runCatching false
-                }
-                val builder = if (android.os.Build.VERSION.SDK_INT >= 26)
-                    android.app.Notification.Builder(context, channelId) else android.app.Notification.Builder(context)
-                manager.notify("auto_ledger", id, builder
-                    .setSmallIcon(android.R.drawable.ic_dialog_info)
-                    .setContentTitle("自动记账")
-                    .setContentText(message)
-                    .setVisibility(android.app.Notification.VISIBILITY_PRIVATE)
-                    .setOnlyAlertOnce(true)
-                    .setAutoCancel(true)
-                    .build())
-                true
-            }.getOrDefault(false)
-            if (!shown) android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
         }
     }
     fun enabled(context: Context) = LedgerStore(context).autoEnabled()
@@ -302,7 +305,7 @@ internal object AutoLedger {
             }
             leavePaymentScreen(); return
         }
-        val signature = "$pkg|${receipt.kind}|${receipt.cents}|${receipt.merchant}"
+        val signature = "$pkg|${receipt.kind}|${receipt.cents}|${receipt.category}"
         if (screenSignature != signature || screenKey == null) {
             screenSignature = signature
             screenKey = "s:" + UUID.randomUUID().toString()
@@ -327,7 +330,7 @@ internal object AutoLedger {
                 if (lastPendingKey != token) {
                     lastPendingKey = token
                     lastStatus.value = "微信 · $hint"
-                    showNotice(context.applicationContext, hint, token.hashCode())
+
                 }
             } else if (text.contains("转账") || text.contains("红包") || text.contains("收款") || text.contains("支付")) {
                 lastStatus.value = "${AutoLedgerParser.app(pkg)} · 收到通知，未确认到账或金额"
