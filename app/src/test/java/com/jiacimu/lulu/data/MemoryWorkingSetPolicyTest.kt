@@ -249,4 +249,19 @@ class MemoryWorkingSetPolicyTest {
         assertTrue(result.selected.contains("memory"))
     }
 
+    @Test fun chronologicalWireOrderDoesNotChangePriorityBudgetOrSelection() {
+        val oldest = java.time.Instant.parse("2026-11-01T00:00:00Z")
+        val latest = oldest.plusSeconds(500)
+        val candidates = listOf(
+            MemoryPromptCandidate("recent", "证据", "较近原话", 1000, occurredAt = latest),
+            MemoryPromptCandidate("older", "证据", "较早原话", 990, occurredAt = oldest),
+            MemoryPromptCandidate("long", "证据", "无关".repeat(100), 20, occurredAt = oldest),
+        )
+        val normal = MemoryWorkingSetPolicy.select(candidates, 30)
+        val ordered = MemoryWorkingSetPolicy.select(candidates, 30, chronologicalOutput = true)
+        org.junit.Assert.assertEquals(normal.selected, ordered.selected)
+        org.junit.Assert.assertEquals(normal.omitted, ordered.omitted)
+        org.junit.Assert.assertEquals(normal.usedCharacters, ordered.usedCharacters)
+        org.junit.Assert.assertEquals("证据\n较早原话\n较近原话", ordered.sections["证据"])
+    }
 }

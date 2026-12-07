@@ -161,17 +161,45 @@ internal object ToolDecision {
         return JSONObject().put("model", MODEL).put("input", currentState).put("questions", questions)
     }
 
+    // Never log or persist provider bodies or any fragments of failed answers.
+    internal enum class ResultProblem(val label: String) {
+        EMPTY_BODY("响应正文为空"),
+        INVALID_JSON("响应正文不是有效 JSON"),
+        MISSING_ANSWERS("未返回分类结果"),
+        INCOMPLETE_ANSWERS("分类结果不完整"),
+        INVALID_PROBABILITY("分类概率不符合协议"),
+    }
+
+    internal class DecisionResultError(val problem: ResultProblem) : IllegalStateException(problem.label)
+
     internal fun probabilities(result: JSONObject, offered: Set<String>): Map<String, Double> {
-        val answers = result.getJSONObject("answers")
+        val answers = result.optJSONObject("answers")
+            ?: throw DecisionResultError(ResultProblem.MISSING_ANSWERS)
         return offered.asSequence()
             .map { name ->
-                val answer = answers.getJSONObject(name)
+                val answer = answers.optJSONObject(name)
+                    ?: throw DecisionResultError(ResultProblem.INCOMPLETE_ANSWERS)
                 val probability = (answer.opt("noul") as? Number)?.toDouble()
-                require(answer.optString("type") == "noul" && probability != null && probability in 0.0..1.0) {
-                    "Gemini Decisions 未返回有效工具概率"
-                }
+                if (answer.optString("type") != "noul" || probability == null || probability !in 0.0..1.0)
+                    throw DecisionResultError(ResultProblem.INVALID_PROBABILITY)
                 name to probability
             }.toMap()
+    }
+
+    internal data class DecisionUsage(val inputTokens: Int?, val outputTokens: Int?, val cachedTokens: Int?) {
+        val outputLabel: String
+            get() = outputTokens?.let { "输出用量实报 $it" } ?: "输出用量未上报"
+    }
+
+    internal fun decisionUsage(result: JSONObject): DecisionUsage {
+        val usage = result.optJSONObject("usage")
+        fun count(key: String): Int? {
+            val value = (usage?.opt(key) as? Number)?.toDouble() ?: return null
+            if (value !in 0.0..Int.MAX_VALUE.toDouble() || value != value.toInt().toDouble()) return null
+            return value.toInt()
+        }
+        return DecisionUsage(count("total_input_tokens"), count("total_output_tokens"),
+            GeminiUsageRequestPolicy.cachedInput(result))
     }
 
     internal enum class CognitiveMode(val label: String) {
@@ -603,7 +631,13 @@ internal object ToolDecision {
         body = body, readTimeoutMillis = readTimeoutMillis, onTiming = onTiming,
     ) { response ->
         if (!response.isSuccessful) throw DecisionHttpError(response.code)
-        JSONObject(checkNotNull(response.body).string())
+        val raw = response.body?.string()
+        if (raw.isNullOrBlank()) throw DecisionResultError(ResultProblem.EMPTY_BODY)
+        try {
+            JSONObject(raw)
+        } catch (_: org.json.JSONException) {
+            throw DecisionResultError(ResultProblem.INVALID_JSON)
+        }
     }
 
     /**
@@ -683,7 +717,7 @@ internal object ToolDecision {
                 phase == "Decision·结果整理" && timeout -> "Decision 本地结果整理超时"
                 status != null -> "Decision Google 返回 HTTP $status"
                 transportError != null -> "Decision Google 传输失败（${transportError.phase.name}）"
-                error is org.json.JSONException && providerPhase -> "Decision Google 返回的正文不是有效 JSON"
+                error is DecisionResultError -> "Decision Google ${error.problem.label}"
                 phase == "Decision·结果整理" && error is IllegalArgumentException ->
                     "Decision Google 返回的工具结果不符合协议"
                 phase == "Decision·结果整理" && error is org.json.JSONException ->
@@ -825,11 +859,10 @@ internal object ToolDecision {
         val route = resolved.route
         val selected = route.tools.intersect(prepared.heavyTools)
         val lightCount = route.tools.count { it !in HEAVY_MANUAL_TOOLS }
-        val usage = result.optJSONObject("usage")
-        val cached = GeminiUsageRequestPolicy.cachedInput(result)
+        val usage = decisionUsage(result)
         val otherChars = prepared.body.length - prepared.questionChars
         LuluRepositories.performance.recordGeneration(
-            source = SOURCE, title = "$sceneLabel · 认知 ${route.cognitiveMode.label} · 重型候选 ${selected.size}/${prepared.heavyTools.size} · 常驻轻量 $lightCount · " +
+            source = SOURCE, title = "$sceneLabel · 分类成功 ${resolved.scores.size} 项 · ${usage.outputLabel} · 认知 ${route.cognitiveMode.label} · 重型候选 ${selected.size}/${prepared.heavyTools.size} · 常驻轻量 $lightCount · " +
                 selected.joinToString("、") { name ->
                     resolved.scores[name]?.let { "$name:${(it * 100).toInt()}%" } ?: "$name:保留"
                 }.ifBlank { "无" } +
@@ -837,10 +870,11 @@ internal object ToolDecision {
                 " · 动机 " + route.motiveScores.entries.sortedByDescending { it.value }.take(3)
                     .joinToString("、") { "${motiveQuestions.getValue(it.key).label}:${(it.value * 100).toInt()}" },
             model = MODEL, provider = GOOGLE_HOST,
-            reportedInputTokens = usage?.optInt("total_input_tokens") ?: 0,
-            reportedOutputTokens = usage?.optInt("total_output_tokens") ?: 0,
-            cachedTokens = cached ?: 0,
-            cacheReported = cached != null,
+            reportedInputTokens = usage.inputTokens ?: 0,
+            reportedOutputTokens = usage.outputTokens ?: 0,
+            outputReported = usage.outputTokens != null,
+            cachedTokens = usage.cachedTokens ?: 0,
+            cacheReported = usage.cachedTokens != null,
             estimatedInputTokens = (prepared.body.length / 1.8).toInt(), estimatedOutputTokens = 0,
             breakdown = listOf(
                 com.jiacimu.lulu.data.TokenBreakdownItem("Decision 现场与共同标准", otherChars, (otherChars / 1.8).toInt()),

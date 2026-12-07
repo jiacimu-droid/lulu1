@@ -166,10 +166,51 @@ class GeminiToolDecisionTest {
         assertTrue(ToolDecision.shortlist(valid, offered).isEmpty())
         val incomplete = JSONObject(valid.toString())
         incomplete.getJSONObject("answers").remove("get_battery")
-        assertTrue(runCatching { ToolDecision.shortlist(incomplete, offered) }.isFailure)
+        val incompleteError = runCatching { ToolDecision.shortlist(incomplete, offered) }.exceptionOrNull()
+        assertEquals(ToolDecision.ResultProblem.INCOMPLETE_ANSWERS,
+            (incompleteError as ToolDecision.DecisionResultError).problem)
         val invalid = JSONObject(valid.toString())
         invalid.getJSONObject("answers").getJSONObject("get_battery").put("noul", "0.9")
-        assertTrue(runCatching { ToolDecision.shortlist(invalid, offered) }.isFailure)
+        val invalidError = runCatching { ToolDecision.shortlist(invalid, offered) }.exceptionOrNull()
+        assertEquals(ToolDecision.ResultProblem.INVALID_PROBABILITY,
+            (invalidError as ToolDecision.DecisionResultError).problem)
+    }
+
+    @Test fun validProbabilitiesDoNotDependOnWhetherOutputUsageWasReported() {
+        val offered = setOf("get_battery", "read_self_preface")
+        val explicitZero = response(offered, setOf("read_self_preface"))
+        val absent = JSONObject(explicitZero.toString())
+        absent.getJSONObject("usage").remove("total_output_tokens")
+        val malformed = JSONObject(explicitZero.toString())
+        malformed.getJSONObject("usage").put("total_output_tokens", -1)
+        val explicit = ToolDecision.decisionUsage(explicitZero)
+        assertEquals(900, explicit.inputTokens)
+        assertEquals(0, explicit.outputTokens)
+        assertEquals("输出用量实报 0", explicit.outputLabel)
+        assertNull(ToolDecision.decisionUsage(absent).outputTokens)
+        assertEquals("输出用量未上报", ToolDecision.decisionUsage(malformed).outputLabel)
+        assertEquals(ToolDecision.probabilities(explicitZero, offered), ToolDecision.probabilities(absent, offered))
+    }
+
+    @Test fun distinguishesEmptyInvalidAndMissingDecisionResponsesWithoutReplay() = runBlocking {
+        val cases = listOf(
+            "" to ToolDecision.ResultProblem.EMPTY_BODY,
+            "<provider-error>do-not-expose</provider-error>" to ToolDecision.ResultProblem.INVALID_JSON,
+            "{}" to ToolDecision.ResultProblem.MISSING_ANSWERS,
+        )
+        MockWebServer().use { server ->
+            cases.forEach { (body, _) -> server.enqueue(MockResponse().setBody(body)) }
+            server.start()
+            cases.forEach { (_, expected) ->
+                val error = runCatching {
+                    val result = ToolDecision.exchange("fixture-key", "{}", server.url("/v1beta/decisions").toString())
+                    ToolDecision.probabilities(result, setOf("get_battery"))
+                }.exceptionOrNull() as ToolDecision.DecisionResultError
+                assertEquals(expected, error.problem)
+                assertFalse(error.message.orEmpty().contains("do-not-expose"))
+            }
+            assertEquals(cases.size, server.requestCount)
+        }
     }
 
     @Test fun moderateCandidatesAreRetainedButWeakCandidatesAreNot() {

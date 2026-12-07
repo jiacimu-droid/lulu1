@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lulu local ACP bridge v3.4, experimental. Python stdlib only.
+"""Lulu local ACP bridge v3.5, experimental. Python stdlib only.
 
 Use only with an authentication arrangement that permits model-provider integration.
 Official ACP UI support does not authorize repurposing consumer entitlements as an
@@ -44,11 +44,15 @@ MAX_PENDING = 4
 MAX_SESSIONS_PER_PROCESS = 24
 MAX_IDLE_SECONDS = 1800  # Retain eligible sessions across normal perception gaps; no keepalive calls.
 MAX_REUSED_TURNS = 16
+# Local application caps, not provider cache policy or a token estimate.
+MAX_ACTOR_REPLIES = 4
+MAX_ACTOR_SESSION_BYTES = 384 * 1024
+MAX_ACTOR_APPEND_BYTES = 160 * 1024
 DISCONNECT_POLL_SECONDS = 0.25
 DEFAULT_PROMPT_CHUNK_BYTES = 64 * 1024
 # Leave room for agy's rendering around the observed ~192,000-byte user turn.
 DEFAULT_AGY_TURN_BYTES = 190_000
-VERSION = "3.4"
+VERSION = "3.5"
 THINKING_OPTIONS = {"thought_level", "thinking_level", "thinkingLevel", "thoughtLevel",
                     "reasoning_effort", "effort", "thinking"}
 PROMPT_TOO_LARGE = "local_acp_prompt_too_large"
@@ -256,7 +260,9 @@ def usage_text(usage):
     percent = "%.1f%%" % (cached * 100.0 / prompt) if (
         isinstance(prompt, int) and prompt > 0 and isinstance(cached, int)
     ) else "n/a"
-    return f"prompt={prompt}; cached={cached} ({percent}); completion={completion}"
+    reasoning = usage.get("completion_tokens_details", {}).get("reasoning_tokens", "not reported")
+    total = usage.get("total_tokens", "not reported")
+    return f"prompt={prompt}; cached={cached} ({percent}); completion={completion}; reasoning={reasoning}; total={total}"
 
 
 def valid_preparation_receipt(receipt, token):
@@ -449,6 +455,50 @@ def continuation_blocks(messages, previous):
         return None
     # A new ACP turn supplies just the next user message, preserving image order.
     return blocks_for({"messages": [messages[-1]]})
+
+
+def actor_snapshot_parts(messages, guard, tail_bytes, effort_optional=False):
+    """Return the exact protected snapshot identity and untrimmed UTF-8 live tail."""
+    if not isinstance(guard, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", guard):
+        return None
+    if not isinstance(tail_bytes, str) or not re.fullmatch(r"[1-9][0-9]{0,6}", tail_bytes):
+        return None
+    if not isinstance(messages, list) or len(messages) != 2:
+        return None
+    for message, role in zip(messages, ("system", "user")):
+        if (not isinstance(message, dict) or set(message) != {"role", "content"}
+                or message.get("role") != role or not isinstance(message.get("content"), str)
+                or not message["content"].strip()):
+            return None
+    user_bytes = messages[1]["content"].encode("utf-8")
+    size = int(tail_bytes)
+    if size >= len(user_bytes):
+        return None
+    protected, live = user_bytes[:-size], user_bytes[-size:]
+    try:
+        protected_text, tail = protected.decode("utf-8"), live.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    if not protected_text.strip() or not tail.strip():
+        return None
+    identity = (message_digest(messages[0]), hashlib.sha256(protected).hexdigest(),
+                guard.lower(), bool(effort_optional))
+    return identity, tail
+
+
+def actor_snapshot_decision(tail, state, identity, turn_limit):
+    """Never replay old work or use a prefix hash as permission to retain private evidence."""
+    if state.get("actor_snapshot") != identity:
+        return None, "actor_snapshot_changed"
+    if state["actor_replies"] >= MAX_ACTOR_REPLIES:
+        return None, "actor_turn_cap"
+    delta = blocks_for({"messages": [{"role": "user", "content": tail}]})
+    size = text_bytes(delta)
+    next_size = state["actor_bytes"] + size
+    if ((turn_limit and size > turn_limit) or next_size > MAX_ACTOR_SESSION_BYTES
+            or next_size - state["actor_base_bytes"] > MAX_ACTOR_APPEND_BYTES):
+        return None, "actor_byte_cap"
+    return delta, None
 
 
 def _message_text(message):
@@ -881,8 +931,8 @@ class ACP:
                 self.set_option(config, option, original, stage="configure:restore_reply_effort")
                 self.timing["preparation_effort_restore_ms"] = round((time.monotonic() - restore_started) * 1000)
         answer, reason, usage = self.prompt(blocks, "session/prompt", reuse or preparation is not None)
+        self.timing["reply_usage"] = usage
         if preparation:
-            self.timing["reply_usage"] = usage
             usage = staged_usage(prep_usage, usage)
         # Hold the response until validation; never send a diagnostic as role speech.
         return answer, reason, self.model, usage, self.timing
@@ -935,11 +985,24 @@ class Server(ThreadingHTTPServer):
 
     def invoke(self, blocks, model=MODEL, effort=None, disconnected=None,
                conversation_id=None, messages=None, request_kind="unspecified", body_bytes=None,
-               allow_delta_reuse=False, stable_prefix_hash=None, effort_optional=False):
+               allow_delta_reuse=False, stable_prefix_hash=None, effort_optional=False,
+               actor_snapshot_v1=False, actor_snapshot_guard=None, actor_snapshot_tail_bytes=None):
         # Old APKs send "decision" for the full actor, not Gemini Decisions.
         request_kind = "actor_perception" if request_kind == "decision" else request_kind
         config = (model, str(effort).lower() if effort else None)
-        key = (request_kind, conversation_id, config)
+        actor_scope = actor_snapshot_v1 and request_kind == "actor_perception"
+        actor_parts = (actor_snapshot_parts(messages, actor_snapshot_guard, actor_snapshot_tail_bytes, effort_optional)
+                       if actor_scope and allow_delta_reuse else None)
+        actor_identity, actor_tail = actor_parts or (None, None)
+        # Opted-in snapshots never fall back to generic transcript reuse, nor
+        # can legacy requests accidentally consume an actor snapshot session.
+        key = (request_kind, conversation_id, config, actor_scope)
+        if request_kind == "actor_perception" and conversation_id:
+            for old_key in list(self.continuations):
+                # Do not resurrect an older session across a non-snapshot
+                # perception, or a model/configuration change for this role.
+                if old_key != key and old_key[0:2] == key[0:2] and old_key[3]:
+                    self.continuations.pop(old_key, None)
         curr_text = blocks[0]["text"] if blocks and blocks[0].get("type") == "text" else ""
         shared_bytes = common_prefix_bytes(self.last_prompts.get(key, ""), curr_text)
         full_bytes = text_bytes(blocks)
@@ -958,6 +1021,12 @@ class Server(ThreadingHTTPServer):
                 reuse_miss_reason = "no_state"
             elif not allow_delta_reuse:
                 reuse_miss_reason = "reuse_not_requested"
+            elif actor_scope:
+                if actor_identity is None:
+                    reuse_miss_reason = "actor_snapshot_invalid"
+                else:
+                    delta, reuse_miss_reason = actor_snapshot_decision(actor_tail, state, actor_identity,
+                                                                    self.agy_turn_bytes)
             elif state["turns"] >= MAX_REUSED_TURNS:
                 reuse_miss_reason = "max_turns"
             elif messages:
@@ -966,6 +1035,10 @@ class Server(ThreadingHTTPServer):
             else:
                 reuse_miss_reason = "no_messages"
             reused = delta is not None
+            if actor_scope and not reused:
+                # Even an oversized/failed replacement must not leave a
+                # previously invalidated snapshot eligible for resurrection.
+                self.continuations.pop(key, None)
             selected = delta if reused else blocks
             selected_bytes = text_bytes(delta) if reused else full_bytes
             try:
@@ -999,14 +1072,25 @@ class Server(ThreadingHTTPServer):
                 while (len(self.last_prompts) > MAX_SESSIONS_PER_PROCESS
                        or sum(map(sys.getsizeof, self.last_prompts.values())) > MAX_BODY):
                     del self.last_prompts[next(iter(self.last_prompts))]
-                if conversation_id and messages and messages[-1].get("role") == "user" and result[1] == "stop":
-                    expected = tuple(map(message_digest, messages)) + (
-                        message_digest({"role": "assistant", "content": result[0]}),)
-                    self.continuations[key] = {
-                        "expected": expected, "session": a.session, "model": a.model,
-                        "stable_prefix": stable_system_prefix_digest(messages, explicit_hash=stable_prefix_hash),
-                        "turns": (state["turns"] if reused else 0) + 1 + int(preparation is not None),
-                    }
+                if conversation_id and result[1] == "stop":
+                    saved = {"session": a.session, "model": a.model, "stable_prefix": current_prefix}
+                    if actor_identity is not None:
+                        # Bound the current session including replies and both
+                        # staged inputs. No disk persistence and no keepalive.
+                        actor_bytes = ((state["actor_bytes"] if reused else 0) + text_bytes(prompt)
+                                       + (text_bytes(preparation[0]) + len(preparation[1]) if preparation else 0)
+                                       + len(result[0].encode("utf-8")))
+                        saved.update(actor_snapshot=actor_identity, actor_bytes=actor_bytes,
+                                     actor_base_bytes=state["actor_base_bytes"] if reused else actor_bytes,
+                                     actor_replies=(state["actor_replies"] if reused else 0) + 1)
+                        a.timing.update(actor_session_bytes=actor_bytes,
+                                        actor_session_replies=saved["actor_replies"])
+                        self.continuations[key] = saved
+                    elif not actor_scope and messages and messages[-1].get("role") == "user":
+                        saved.update(expected=tuple(map(message_digest, messages)) + (
+                            message_digest({"role": "assistant", "content": result[0]}),),
+                            turns=(state["turns"] if reused else 0) + 1 + int(preparation is not None))
+                        self.continuations[key] = saved
                 status = "ok"
                 return result
             except Failure as e:
@@ -1081,6 +1165,9 @@ class Server(ThreadingHTTPServer):
                     f"fast_preload_disabled={bool(stats.get('fast_preload_disabled'))}; "
                     f"shared_prefix_bytes={shared_bytes}; stable_prefix_match={bool(stats['stable_prefix_match'])}; "
                     f"reused_session={reused}; reuse_miss={reuse_miss_reason or 'none'}; "
+                    f"actor_session_replies={stats.get('actor_session_replies', '-')}; "
+                    f"actor_session_bytes={stats.get('actor_session_bytes', '-')}; "
+
                     f"closed_pipe={stats.get('closed_pipe', '-')}; "
                     f"any_prompt_bytes_sent={stats.get('any_prompt_bytes_sent', '-')}",
                     flush=True,
@@ -1137,6 +1224,7 @@ def bridge_diagnostic_headers(timing, input_sizes, body_bytes):
     for key in ("full_text_bytes", "selected_text_bytes", "turn_limit_bytes", "staged"):
         composition[key] = timing.get(key)
     reply_first, reply_dispatch = timing.get("first_token_ms"), timing.get("dispatch_ms")
+    reply_usage = timing.get("reply_usage") or {}
     phases = {
         "prep_first_text_ms": timing.get("preparation_first_text_ms"),
         "prep_write_ms": timing.get("preparation_write_ms"),
@@ -1148,6 +1236,11 @@ def bridge_diagnostic_headers(timing, input_sizes, body_bytes):
         "prep_cached_tokens": timing.get("preparation_cached_tokens"),
         "reply_prompt_tokens": timing.get("prompt_tokens"),
         "reply_cached_tokens": timing.get("cached_tokens"),
+        "reply_completion_tokens": reply_usage.get("completion_tokens"),
+        "reply_reasoning_tokens": reply_usage.get("completion_tokens_details", {}).get("reasoning_tokens"),
+        "reply_total_tokens": reply_usage.get("total_tokens"),
+        "actor_session_replies": timing.get("actor_session_replies"),
+        "actor_session_bytes": timing.get("actor_session_bytes"),
     }
     # Don't inflate the legacy timing header with the new counters. Loopback
     # clients that don't know the new headers can simply ignore them.
@@ -1235,7 +1328,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get("X-Lulu-Cancel-On-Disconnect") == "1":
                 disconnected = lambda: client_disconnected(self.connection)
 
-            def send_chunk(delta, finish=None, usage=None):
+            def send_chunk(delta, finish=None, usage=None, reply_usage=None):
                 nonlocal stream_started
                 if not stream_started:
                     self.send_response(200)
@@ -1249,6 +1342,8 @@ class Handler(BaseHTTPRequestHandler):
                 item = dict(common, object="chat.completion.chunk", choices=[{"index": 0, "delta": delta, "finish_reason": finish}])
                 if usage is not None:
                     item["usage"] = usage
+                if reply_usage is not None:
+                    item["lulu_reply_usage"] = reply_usage
                 self.wfile.write(("data: " + json.dumps(item, ensure_ascii=False) + "\n\n").encode())
                 self.wfile.flush()
 
@@ -1262,10 +1357,15 @@ class Handler(BaseHTTPRequestHandler):
                     allow_delta_reuse = self.headers.get("X-Lulu-Session-Reuse") == "1"
                     stable_prefix_hash = (self.headers.get("X-Lulu-Stable-Prefix-Hash") or "").strip() or None
                     effort_optional = self.headers.get("X-Lulu-Effort-Optional") == "1"
+                    actor_snapshot_v1 = self.headers.get("X-Lulu-Actor-Snapshot-V1") == "1"
+                    actor_snapshot_guard = self.headers.get("X-Lulu-Actor-Snapshot-Guard")
+                    actor_snapshot_tail_bytes = self.headers.get("X-Lulu-Actor-Snapshot-Tail-Bytes")
                     answer, reason, actual_model, usage, timing = self.server.invoke(
                         blocks, model, effort, disconnected, conversation_id, body["messages"],
                         request_kind=request_kind, body_bytes=n, allow_delta_reuse=allow_delta_reuse,
                         stable_prefix_hash=stable_prefix_hash, effort_optional=effort_optional,
+                        actor_snapshot_v1=actor_snapshot_v1, actor_snapshot_guard=actor_snapshot_guard,
+                        actor_snapshot_tail_bytes=actor_snapshot_tail_bytes,
                     )
                 finally:
                     self.server.busy.release()
@@ -1318,17 +1418,20 @@ class Handler(BaseHTTPRequestHandler):
                       f"light_effort={bool(timing.get('fast_preparation'))}; "
                       f"option_rejected={bool(timing.get('preparation_effort_skipped'))}; "
                       + usage_text(timing["preparation_usage"]), flush=True)
-                print("ACP reply usage: " + usage_text(timing["reply_usage"]), flush=True)
+            reply_usage = timing.get("reply_usage")
+            print("ACP reply usage: " + usage_text(reply_usage), flush=True)
             if body.get("stream"):
                 send_chunk({"role": "assistant"})
                 send_chunk({"content": answer})
-                send_chunk({}, reason, usage)
+                send_chunk({}, reason, usage, reply_usage)
                 self.wfile.write(b"data: [DONE]\n\n")
                 self.wfile.flush()
             else:
                 response = dict(common, object="chat.completion", choices=[{"index": 0, "message": {"role": "assistant", "content": answer}, "finish_reason": reason}])
                 if usage is not None:
                     response["usage"] = usage
+                if reply_usage is not None:
+                    response["lulu_reply_usage"] = reply_usage
                 self.send_json(200, response, bridge_headers)
         except Failure as e:
             if stream_started:
@@ -1471,15 +1574,23 @@ def self_test():
 
         def run(self, blocks, *args, **kwargs):
             prep = kwargs["preparation"]
-            self.timing = dict(first_token_ms=49, dispatch_ms=3, prompt_ms=58,
-                               prompt_tokens=800, cached_tokens=0)
+            reply_usage = reported_usage({"usageMetadata": {
+                "promptTokenCount": 800, "cachedContentTokenCount": 0, "candidatesTokenCount": 19,
+                "thoughtsTokenCount": 7, "totalTokenCount": 826,
+            }}, reused_session=kwargs["reuse"] or prep is not None)
+            self.timing = dict(first_token_ms=49, dispatch_ms=3, prompt_ms=58, reused_session=kwargs["reuse"],
+                               prompt_tokens=800, cached_tokens=0, reply_usage=reply_usage)
             if prep:
                 self.timing.update(preparation_ms=18, preparation_first_text_ms=10,
                                    preparation_write_ms=2, preparation_prompt_tokens=230,
-                                   preparation_cached_tokens=180, preparation_effort_restore_ms=1)
+                                   preparation_cached_tokens=180, preparation_effort_restore_ms=1,
+                                   preparation_usage={"prompt_tokens": 230, "prompt_tokens_details": {"cached_tokens": 180}})
             self.calls.append((blocks, kwargs["reuse"], prep, kwargs["fast_preload"]))
             self.session = "acp-test"
-            return chat_answer["content"], "stop", MODEL, None, self.timing
+            # Fake the exact same helper used by a real staged session: a
+            # metric missing in either stage cannot masquerade as the total.
+            usage = staged_usage(self.timing["preparation_usage"], reply_usage) if prep else reply_usage
+            return chat_answer["content"], "stop", MODEL, usage, self.timing
 
         def close(self):
             pass
@@ -1523,6 +1634,70 @@ def self_test():
         actor(chat_t1, "actor_perception", True)
         actor(chat_t1 + [chat_answer, next_turn], "actor_perception", False)
         assert not agent.calls[-1][1]
+        def actor_snapshot(key, protected, live, guard=explicit_hash, tail_bytes=None,
+                           system="固定角色人设与权限", kind="actor_perception", use_v1=True):
+            req = [{"role": "system", "content": system},
+                   {"role": "user", "content": protected + live}]
+            result = bridge.invoke(blocks_for({"messages": req}), conversation_id=key,
+                                   request_kind=kind, messages=req, allow_delta_reuse=True,
+                                   stable_prefix_hash=explicit_hash, actor_snapshot_v1=use_v1,
+                                   actor_snapshot_guard=guard,
+                                   actor_snapshot_tail_bytes=tail_bytes if tail_bytes is not None
+                                   else str(len(live.encode("utf-8"))))
+            assert result[1] == "stop"
+            prompt, reused, _, _ = agent.calls[-1]
+            assert live in "".join(block["text"] for block in prompt)
+            return reused, result[-1]
+        protected, old, fresh = "不可丢失的新旧记忆、已送达聊天片段。\n", "第一轮现场", "第二轮现场🙂"
+        assert not actor_snapshot("snapshot", protected, old, kind="decision")[0]
+        assert actor_snapshot("snapshot", protected, fresh)[0]
+        assert protected.strip() not in str(agent.calls[-1][0]) and old not in str(agent.calls[-1][0])
+        # Even with the advisory stable hint and client guard unchanged, a
+        # changed protected user prefix, changed system, or revoked source
+        # guard all force a full newly assembled session.
+        for key, change in (("recalled", {"protected":"修订历史与重新召回的记忆\n"}),
+                            ("withdrawn", {"guard":"b"*64}),
+                            ("persona", {"system":"用户正确修改过的角色设定"}),
+                            ("utf8", {"tail_bytes":str(len(fresh.encode("utf-8")) - 1)}),
+                            ("bad_guard", {"guard":"invalid"})):
+            assert not actor_snapshot(key, protected, old)[0]
+            parameters = {"protected": protected, "live": fresh, **change}
+            resumed, stats = actor_snapshot(key, **parameters)
+            assert not resumed and parameters["protected"].strip() in str(agent.calls[-1][0])
+            assert stats["reuse_miss_reason"] in ("actor_snapshot_changed", "actor_snapshot_invalid")
+            if key in ("utf8", "bad_guard"):
+                assert not actor_snapshot(key, protected, old)[0]
+
+        assert not actor_snapshot("actor-cap", protected, old)[0]
+        for i in range(1, MAX_ACTOR_REPLIES):
+            resumed, stats = actor_snapshot("actor-cap", protected, fresh + str(i))
+            assert resumed and stats["actor_session_replies"] == i + 1
+        resumed, stats = actor_snapshot("actor-cap", protected, fresh)
+        assert not resumed and stats["reuse_miss_reason"] == "actor_turn_cap"
+        assert stats["actor_session_replies"] == 1
+
+        oversized_delta = "x" * 90_000
+        assert not actor_snapshot("size-cap", protected, old)[0]
+        assert actor_snapshot("size-cap", protected, oversized_delta)[0]
+        resumed, stats = actor_snapshot("size-cap", protected, oversized_delta)
+        assert not resumed and stats["reuse_miss_reason"] == "actor_byte_cap"
+
+        assert not actor_snapshot("scope", protected, old)[0]
+        assert not actor_snapshot("scope", protected, fresh, use_v1=False)[0]
+        assert not actor_snapshot("scope", protected, old)[0]
+
+        # Bootstrap can still use default prep; a short verified delta does not stage.
+        long_protected = "记忆资料\n"*17_000
+        req_long = [{"role": "system", "content": "角色设定"*1000},
+                    {"role": "user", "content": long_protected + old}]
+        r = bridge.invoke(blocks_for({"messages": req_long}), conversation_id="long-snapshot",
+                          request_kind="actor_perception", messages=req_long, allow_delta_reuse=True,
+                          actor_snapshot_v1=True, actor_snapshot_guard=explicit_hash,
+                          actor_snapshot_tail_bytes=str(len(old.encode("utf-8"))))
+        assert r[-1]["actor_session_replies"] == 1 and agent.calls[-1][2] is not None and agent.calls[-1][3]
+        assert actor_snapshot("long-snapshot", long_protected, fresh, system=req_long[0]["content"])[0]
+        assert agent.calls[-1][2] is None
+
         repeated = [{"type": "text", "text": "人设\n" * 3000}]
         first_plan = prompt_plan(repeated, 15000, True)
         assert first_plan == prompt_plan(repeated, 15000, True)
@@ -1560,6 +1735,13 @@ def self_test():
                 with opener.open(req, timeout=3) as res:
                     raw = res.read().decode("utf-8")
                     assert res.status == 200 and chat_answer["content"] in raw
+                    result = json.loads([line[6:] for line in raw.splitlines() if line.startswith("data: {")][-1]) if staged else json.loads(raw)
+                    explicit_usage = result["lulu_reply_usage"]
+                    assert explicit_usage == {"prompt_tokens": 800, "completion_tokens": 19, "total_tokens": 826,
+                                              "prompt_tokens_details": {"cached_tokens": 0},
+                                              "completion_tokens_details": {"reasoning_tokens": 7}}
+                    assert result["usage"]["prompt_tokens"] == (1030 if staged else 800)
+                    assert ("completion_tokens" in result["usage"]) is not staged
                     def header(name):
                         return {key: int(val) for key, val in
                                 (pair.split("=") for pair in res.headers[name].split(","))}
@@ -1578,16 +1760,41 @@ def self_test():
                     phases = header("X-Lulu-Bridge-Phases")
                     assert phases["reply_write_ms"] == 3 and phases["reply_wait_after_write_ms"] == 46
                     assert phases["reply_prompt_tokens"] == 800 and phases["reply_cached_tokens"] == 0
+                    assert phases["reply_completion_tokens"] == 19 and phases["reply_reasoning_tokens"] == 7
+                    assert phases["reply_total_tokens"] == 826
                     assert ("prep_write_ms" in phases) == staged
                     if staged:
                         assert phases["prep_prompt_tokens"] == 230 and phases["prep_cached_tokens"] == 180
                         assert phases["prep_effort_restore_ms"] == 1
                     assert (agent.calls[-1][2] is not None) == staged
+
+            for i, actual_guard in enumerate((explicit_hash, explicit_hash, "c" * 64), start=1):
+                tail = "刷新场景" + str(i)
+                guarded = [{"role": "system", "content": "固定人设和规则"},
+                           {"role": "user", "content": "复用前须逐字验证这条旧消息。\n" + tail}]
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{bridge.server_port}/v1/chat/completions",
+                    data=json.dumps({"model": MODEL, "messages": guarded}).encode("utf-8"),
+                    headers={"Authorization": "Bearer unused-test-token", "Content-Type": "application/json",
+                             "X-Lulu-Request-Kind": "actor_perception",
+                             "X-Lulu-Conversation-Id": "http-snapshot",
+                             "X-Lulu-Session-Reuse": "1", "X-Lulu-Actor-Snapshot-V1": "1",
+                             "X-Lulu-Actor-Snapshot-Guard": actual_guard,
+                             "X-Lulu-Actor-Snapshot-Tail-Bytes": str(len(tail.encode("utf-8")))})
+                with opener.open(req, timeout=3) as res:
+                    assert res.status == 200
+                    assert json.load(res)["lulu_reply_usage"]["completion_tokens"] == 19
+                    assert ("session_reused=1" in res.headers["X-Lulu-Bridge-Timing"]) == (i == 2)
+                    phase = res.headers["X-Lulu-Bridge-Phases"]
+                    assert "actor_session_replies=" + ("2" if i == 2 else "1") in phase
+                active_wire = str(agent.calls[-1][0])
+                assert tail in active_wire
+                assert ("旧消息" in active_wire) == (i != 2)
         finally:
             bridge.shutdown()
             worker.join(timeout=3)
 
-    print("V" + VERSION + " SELF TEST: PASS (disconnect, UTF-8 blocks, quota classification, truncation, cache, chat-reuse, image)")
+    print("V" + VERSION + " SELF TEST: PASS (disconnect, UTF-8 blocks, quota classification, truncation, cache, chat-reuse, actor-snapshot, usage, image)")
 
 
 def main():

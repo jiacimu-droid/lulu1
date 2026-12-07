@@ -9,6 +9,7 @@ internal data class MemoryPromptCandidate(
     val sources: Set<String> = emptySet(),
     val originalEvidence: Boolean = false,
     val derivedSummary: Boolean = false,
+    val occurredAt: java.time.Instant? = null,
 )
 
 internal data class MemoryWorkingSelection(
@@ -20,6 +21,8 @@ internal data class MemoryWorkingSelection(
     val protectedCharacters: Int,
     /** Ephemeral exact rendered snippets; never persisted in diagnostic records. */
     val selectedFragments: Map<String, Pair<String, String>> = emptyMap(),
+    /** Only changed section renderings, to preserve legacy ranking when a fallback trims text. */
+    val rankedSectionOverrides: Map<String, String> = emptyMap(),
 )
 
 /** One budget for the memory family. Core and executable responsibilities are never silently cut. */
@@ -50,8 +53,9 @@ internal object MemoryWorkingSetPolicy {
     fun select(candidates: List<MemoryPromptCandidate>, budget: Int, protectedCharacters: Int = 0,
                sectionLimits: Map<String, Int> = emptyMap(),
                borrowUnusedSectionBudget: Boolean = false,
-               nonBorrowableSections: Set<String> = emptySet()): MemoryWorkingSelection {
-        val sections = linkedMapOf<String, MutableList<String>>()
+               nonBorrowableSections: Set<String> = emptySet(),
+               chronologicalOutput: Boolean = false): MemoryWorkingSelection {
+        val sections = linkedMapOf<String, MutableList<MemoryPromptCandidate>>()
         val omitted = linkedMapOf<String, String>()
         val selected = mutableListOf<String>()
         val selectedFragments = linkedMapOf<String, Pair<String, String>>()
@@ -81,7 +85,7 @@ internal object MemoryWorkingSetPolicy {
             }
             if (reason != null) omitted[candidate.id] = reason
             else {
-                sections.getOrPut(candidate.section) { mutableListOf() }.add(candidate.text)
+                sections.getOrPut(candidate.section) { mutableListOf() }.add(candidate)
                 used += cost
                 sectionCosts[candidate.section] = (sectionCosts[candidate.section] ?: 0) + sectionCost
                 payloadSources.getOrPut(key) { mutableSetOf() }.add(candidate.sources.toSet())
@@ -106,8 +110,17 @@ internal object MemoryWorkingSetPolicy {
                 (sectionLimits[it.section] ?: Int.MAX_VALUE) > 0 && it.section !in nonBorrowableSections }
                 .forEach { trySelect(it, borrowing = true) }
         }
-        return MemoryWorkingSelection(sections.mapValues { (title, lines) -> title + "\n" + lines.joinToString("\n") },
-            selected, omitted, used, budget, protectedCharacters, selectedFragments)
+        val rankedOverrides = mutableMapOf<String, String>()
+        val rendered = sections.mapValues { (title, candidatesInSection) ->
+            val ordered = if (chronologicalOutput && candidatesInSection.all { it.occurredAt != null })
+                candidatesInSection.sortedWith(compareBy<MemoryPromptCandidate> { it.occurredAt }.thenBy { it.id })
+                else candidatesInSection
+            if (ordered != candidatesInSection)
+                rankedOverrides[title] = title + "\n" + candidatesInSection.joinToString("\n") { it.text }
+            title + "\n" + ordered.joinToString("\n") { it.text }
+        }
+        return MemoryWorkingSelection(rendered, selected, omitted, used, budget,
+            protectedCharacters, selectedFragments, rankedOverrides)
     }
 
     /** Actual sections sent to the provider can differ from the working-set draft

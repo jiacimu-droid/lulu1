@@ -1595,7 +1595,17 @@ object ProactivePerceptionRuntime {
             decisionTools = selectedTools,
             decisionDeepMemory = decisionMotiveRoute?.wantsDeepMemory,
             receiptContinuation = continuation.resuming,
+            // Never retain a separate session for actual messages, a tool receipt
+            // or a captured supervision frame. The bridge verifies the full seal.
+            allowBackgroundSnapshot = !continuation.resuming && onlineUnread.messageIds.isEmpty() &&
+                privateDialogue.isEmpty() && requiredInteractionEvidenceId.isNullOrBlank() && studyFrame == null &&
+                (expansionInstruction.isBlank() ||
+                    expansionInstruction == com.jiacimu.lulu.ai.ToolDecision.EXPANSION_INSTRUCTION),
             recallSession = continuation.recall,
+            currentProgramObservation = listOf(
+                deviceReading.samplingTime,
+                "本轮实际观察证据ID=$awakeObservationId；仅证明本轮读取时间与获准设备状态，可作为私人兴趣或目标的起因，不是材料已读、目标完成或技能掌握。",
+            ).filter(String::isNotBlank).joinToString("\n"),
             facts = buildString {
                 independentReads.context(characterId).takeIf(String::isNotBlank)?.let(::appendLine)
                 decisionMotiveRoute?.motiveContext(selectedTools,
@@ -1625,7 +1635,7 @@ object ProactivePerceptionRuntime {
                 appendLine("重要归属：下面的电量、前台应用、通知、位置、健康/手环和学习信息都属于用户本人或用户正在使用的现实设备，不属于角色自己的手机或身体。")
                 appendLine("触发来源：$trigger")
                 // Read current user facts and existing duties together before optional life plans.
-                appendLine(deviceReading.prompt)
+                appendLine(deviceReading.factsWithoutSamplingTime)
                 val openCommitments = CommitmentTaskStore.active(characterId)
                 // Keep independent undated responsibilities in the SAME paid
                 // perception/expiry decision, even behind many earlier alarms.
@@ -1817,7 +1827,6 @@ object ProactivePerceptionRuntime {
                     appendLine("【手机音乐自主能力】MediaSession 的标题和歌手只是播放器提供的资料，不代表你已听到音乐；只有主人确实分享音频且拿到感官回执，才能谈亲耳分析。你可以有自己的音乐品味，但不能从歌曲内容猜主人内心。")
                     appendLine("【手机音乐自主能力】你已获准根据本人具体理由调用 action=tool, tool=control_music, args={\"command\":\"play|pause|next|previous\"} 操作真实已有的Android媒体会话。想确认播放器时，如也有设备读取授权，可先选 tool=list_media_sessions。play 只可能恢复支持该操作的现有播放会话，不能凭空打开一个音乐App、凭标题点播歌曲或声称知道未读取的曲目；当前未发现可控制的会话时不要反复调用。真实回执为准。")
                 }
-                appendLine("本轮实际观察证据ID=$awakeObservationId；仅证明本轮读取时间与获准设备状态，可作为私人兴趣或目标的起因，不是材料已读、目标完成或技能掌握。")
                 CharacterLifeFollowThroughStore.context(characterId, now)
                     .takeIf(String::isNotBlank)?.let(::appendLine)
                 CharacterSelfActivityRuntime.latestConsideration(appContext, characterId)?.let { idea ->
@@ -1868,8 +1877,8 @@ object ProactivePerceptionRuntime {
                         }
                         appendLine("已拨通/已播放叫醒语音，不自动证明对方确已起床；等待对方的真实反馈，但不要因此重新承诺或重复建立同一20分钟闹钟。失败只能如实说明失败，不可编造完成。")
                     }
-                    if (minutesSinceLastPrivateUser != null && minutesSinceLastPrivateUser >= 120) {
-                        appendLine("【时间已推进】距用户上次私聊约${minutesSinceLastPrivateUser}分钟。")
+                    if (lastUserPrivateAt != null && minutesSinceLastPrivateUser != null && minutesSinceLastPrivateUser >= 120) {
+                        appendLine("【时间已推进】用户上次私聊发生于$lastUserPrivateAt；此后已超过两小时，按本轮时钟判断时距。")
                     }
                 }
                 if (onlineUnread.text.isNotBlank()) {
