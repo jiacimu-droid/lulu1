@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`9a060e73c6c341c476a559385b9527a600be3150`
+- 基准提交：`c010a3cc1400a874d08be8d7be82fb405c7deed7`
 - 分支：`main`
 - 已索引文件：1561
-- 已索引代码/文本行：351678
+- 已索引代码/文本行：351706
 - 已发现符号：5343
 
 | 文件 | 行数 | 符号数 |
@@ -347,7 +347,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/AutonomousLearningRuntime.kt` | 266 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/AutonomousPerceptionAttempts.kt` | 108 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/AutonomousSocialRuntime.kt` | 1065 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/data/BackgroundCompanionService.kt` | 234 | 6 |
+| `app/src/main/java/com/jiacimu/lulu/data/BackgroundCompanionService.kt` | 254 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/BackgroundModelRequestBudget.kt` | 71 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CallMediaSemanticBoundary.kt` | 23 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt` | 483 | 10 |
@@ -579,7 +579,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveMessageGate.kt` | 125 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt` | 188 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRecoveryPolicy.kt` | 39 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt` | 5166 | 20 |
+| `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt` | 5174 | 20 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt` | 1486 | 34 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveSendAttribution.kt` | 166 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/PromptContextPolicy.kt` | 209 | 8 |
