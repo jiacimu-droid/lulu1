@@ -259,6 +259,7 @@ class LocalMemoryRepository internal constructor(
                 update.memory.kind == MemoryKind.Fact && update.memory.sourceIds().any(targetIds::contains)
             }
             check(SharedExperienceTimeline.commitIfEvidenceUnchanged(characterId, context) {
+                val committedIds = mutableMapOf<String, String>()
                 mutate { current ->
                     if ((historyGenerations[characterId] ?: 0L) != generation) return@mutate current
                     val valid = parsed.map { it.memory }.map { memory ->
@@ -266,12 +267,12 @@ class LocalMemoryRepository internal constructor(
                     }
                     current.withExtractionRetry(
                         characterId, targetIds, response.hasRejectedRows, extractionClock(),
-                    ).copy(entries = mergeExtractedEntries(current, valid),
+                    ).copy(entries = mergeExtractedEntries(current, valid, committedIds),
                         immediateProcessedIds = if (response.hasRejectedRows) current.immediateProcessedIds
                         else current.immediateProcessedIds +
                             (characterId to (current.immediateProcessedIds[characterId].orEmpty() + targetIds)))
                 }
-                applyUnderstandingUpdates(characterId, parsed, prior, context.associate { it.id to it.revision })
+                applyUnderstandingUpdates(characterId, parsed, prior, context.associate { it.id to it.revision }, committedIds)
             }) { "原始上下文已改变，重要信息保留等待重新理解" }
             if (synchronized(lock) { historyGenerations[characterId] ?: 0L } != generation) return
             if (response.hasRejectedRows) return
@@ -462,13 +463,14 @@ class LocalMemoryRepository internal constructor(
         val ids = revisions.keys
         var added = 0
         var committed = false
+        val committedIds = mutableMapOf<String, String>()
         check(SharedExperienceTimeline.commitIfEvidenceUnchanged(characterId, batch) {
             mutate { current ->
                 if ((historyGenerations[characterId] ?: 0L) != generation) return@mutate current
                 val valid = response.updates.map { it.memory }.map { entry ->
                     entry.copy(sourceRevisions = revisions.filterKeys { it in entry.sourceIds() })
                 }
-                val merged = mergeExtractedEntries(current, valid)
+                val merged = mergeExtractedEntries(current, valid, committedIds)
                 added = (merged.size - current.entries.size).coerceAtLeast(0)
                 committed = true
                 current.withExtractionRetry(characterId, ids, response.hasRejectedRows, extractionClock()).copy(
@@ -480,7 +482,7 @@ class LocalMemoryRepository internal constructor(
                     else current.extractionContinuationTurns + (characterId to remainingTurns),
                 )
             }
-            if (committed) applyUnderstandingUpdates(characterId, response.updates, prior, revisions)
+            if (committed) applyUnderstandingUpdates(characterId, response.updates, prior, revisions, committedIds)
         }) { "原始上下文已改变，整批保留等待重新理解" }
         // State and source checkpoint were committed first. Usage diagnostics
         // are best-effort: a failed timestamp write must not re-buy this batch.
@@ -520,16 +522,20 @@ class LocalMemoryRepository internal constructor(
         "新事实明确纠正或更新同一槽位时，在 supersedes 中填已有理解的真实 memoryId；主题相关、补充细节、临时状态或过去情绪都不算替代。不确定返回空数组。旧理解只能作比较，不能当作新事件的来源。"
 
     /** Versioned current understanding is a projection of existing memories, never a second fact DB. */
-    private fun applyUnderstandingUpdates(characterId: String, updates: List<ExtractedMemoryUpdate>, prior: List<MemoryEntry>, expected: Map<String, Long>) {
+    private fun applyUnderstandingUpdates(characterId: String, updates: List<ExtractedMemoryUpdate>, prior: List<MemoryEntry>, expected: Map<String, Long>, committedIds: Map<String, String>) {
+        if (committedIds.isEmpty() || updates.none { it.supersedes != null }) return
         synchronized(SharedExperienceTimeline) {
-            val current = state.value.entries.filter { it.characterId == characterId }
+            // Reuse the actual merge result; never normalize the entire archive again
+            // or mistake a matching 320-character tombstone prefix for a fact.
+            val current = state.value.entries
             val priorById = prior.associateBy { it.id }
             val liveIds = liveRevisionIds(characterId, expected)
             updates.forEach { update ->
-                if (update.memory.sourceIds().any { it !in liveIds }) return@forEach
-                val memory = current.firstOrNull { it.dedupeKey() == update.memory.dedupeKey() } ?: return@forEach
-                if (!memoryHasLiveSources(memory, characterId)) return@forEach
                 val proposed = update.supersedes ?: return@forEach
+                val committedId = committedIds[update.memory.id] ?: return@forEach
+                if (update.memory.sourceIds().any { it !in liveIds }) return@forEach
+                val memory = current.firstOrNull { it.id == committedId && it.characterId == characterId } ?: return@forEach
+                if (!memoryHasLiveSources(memory, characterId)) return@forEach
                 val oldIds = proposed.filter { id ->
                     val before = priorById[id]
                     before != null && before.kind == MemoryKind.Fact && memory.kind == MemoryKind.Fact &&
@@ -546,7 +552,8 @@ class LocalMemoryRepository internal constructor(
         SharedExperienceTimeline.eventsByIds(characterId, expected.keys)
             .filter { expected[it.id] == it.revision }.mapTo(mutableSetOf()) { it.id }
 
-    private fun mergeExtractedEntries(current: MemoryStoreState, incoming: List<MemoryEntry>): List<MemoryEntry> {
+    private fun mergeExtractedEntries(current: MemoryStoreState, incoming: List<MemoryEntry>, committedIds: MutableMap<String, String>): List<MemoryEntry> {
+        if (incoming.isEmpty()) return current.entries
         val entries = current.entries.toMutableList()
         incoming.forEach { entry ->
             if (entry.isOwnerDeleted(current.deletedMemoryKeys) ||
@@ -558,7 +565,13 @@ class LocalMemoryRepository internal constructor(
                 // Never combine separate dated experiences into one generic fact.
                 memoriesEquivalentForMaintenance(existing, entry)
             }
-            if (index < 0) entries += entry else entries[index] = mergeMemory(entries[index], entry)
+            if (index < 0) {
+                entries += entry
+                committedIds[entry.id] = entry.id
+            } else {
+                entries[index] = mergeMemory(entries[index], entry)
+                committedIds[entry.id] = entries[index].id
+            }
         }
         return entries
     }
@@ -1606,7 +1619,8 @@ private fun Int?.orEmptyCount(): Int = (this ?: 0).coerceAtLeast(0)
 private fun MemoryStoreState.resolvedPolicy(characterId: String): MemoryPolicy =
     personalPolicies[characterId] ?: globalPolicy ?: policies[characterId] ?: MemoryPolicy()
 
-private fun MemoryEntry.dedupeKey(): String = kind.name + ":" + perspective.name + ":" + memoryIdentityKey()
+private val memoryIdentityPrefixPattern = Regex("^(用户明确表达过边界|用户纠正过一件事|用户明确表达过偏好)[：:]?")
+private val memoryIdentityNoisePattern = Regex("[\\p{P}\\p{S}\\s]+")
 
 private fun MemoryEntry.legacyScopedMemoryKey(): String = characterId + ":" + memoryIdentityKey()
 private fun MemoryEntry.scopedMemoryKey(): String =
@@ -1624,8 +1638,8 @@ private fun MemoryEntry.memorySourceEventIds(): List<String> = when {
 
 private fun MemoryEntry.memoryIdentityKey(): String = content
     .lowercase()
-    .replace(Regex("^(用户明确表达过边界|用户纠正过一件事|用户明确表达过偏好)[：:]?"), "")
-    .replace(Regex("[\\p{P}\\p{S}\\s]+"), "")
+    .replace(memoryIdentityPrefixPattern, "")
+    .replace(memoryIdentityNoisePattern, "")
     .take(320)
 
 /** Common gate for ingestion and daily maintenance: an identical heading or
@@ -1648,8 +1662,9 @@ internal fun memoriesEquivalentForMaintenance(left: MemoryEntry, right: MemoryEn
         left.sourceIds().intersect(right.sourceIds().toSet()).isEmpty()) return false
     // Unlike the tombstone identity key, compare the entire statement, not
     // a 320-character prefix. Otherwise a late negation or condition vanishes.
-    return left.content.lowercase().replace(Regex("[\\p{P}\\p{S}\\s]+"), "") ==
-        right.content.lowercase().replace(Regex("[\\p{P}\\p{S}\\s]+"), "")
+    return left.content == right.content ||
+        left.content.lowercase().replace(memoryIdentityNoisePattern, "") ==
+        right.content.lowercase().replace(memoryIdentityNoisePattern, "")
 }
 
 private fun bigramJaccard(left: String, right: String): Double {
