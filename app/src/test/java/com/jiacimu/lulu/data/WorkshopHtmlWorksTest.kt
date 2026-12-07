@@ -220,4 +220,26 @@ class WorkshopHtmlWorksTest {
         SelfWorkshop.execute("owner",root,op("work_revise",id).put("title","新").put("html","<p>新内容</p>"))
         assertFalse(WorkshopHtmlWorks.readFeedback(root,receipt).contains("甲"))
     }
+
+    @Test fun catalogueSeparatesPublishedWorksFromActualPrivateChatDelivery() {
+        val root = JSONObject()
+        val created = SelfWorkshop.execute("owner", root, create(publish = true)).first
+        val id = created.getString("id")
+        val ref = requireNotNull(WorkshopHtmlWorks.giftRef(created.getString("chatCard")))
+        val listArgs = JSONObject().put("op", "work_list")
+        fun entry(delivered: Set<WorkshopHtmlWorks.GiftRef>): JSONObject =
+            WorkshopHtmlWorks.addDeliveryFacts(SelfWorkshop.execute("owner", root, listArgs).first, delivered)
+                .getJSONArray("works").getJSONObject(0)
+        assertEquals("not_delivered", entry(emptySet()).getString("deliveryStatus"))
+        assertTrue(WorkshopHtmlWorks.context(root).contains("已发布但未送达私聊"))
+        assertEquals("delivered", entry(setOf(ref)).getString("deliveryStatus"))
+        assertTrue(WorkshopHtmlWorks.context(root, setOf(ref)).contains("已送达私聊（是否打开未知）"))
+        val revise = op("work_revise", id).put("title", "新版作品").put("html", "<p>新内容</p>")
+        SelfWorkshop.execute("owner", root, revise)
+        val newer = entry(setOf(ref))
+        assertEquals("not_delivered", newer.getString("deliveryStatus"))
+        assertTrue(newer.getString("deliveryFact").contains("旧版v1已送达"))
+        val read = SelfWorkshop.execute("owner", root, op("work_read", id, 2)).first
+        assertEquals("not_delivered", WorkshopHtmlWorks.addDeliveryFacts(read, setOf(ref)).getString("deliveryStatus"))
+    }
 }
