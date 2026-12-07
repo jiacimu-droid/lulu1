@@ -12,7 +12,7 @@ import java.util.UUID
 internal data class AutoLedgerReceipt(val app: String, val kind: LedgerKind, val cents: Long,
     val merchant: String = "", val category: String = "其他", val walletHint: String = "", val payment: String = "", val cardLast4: String = "")
 
-internal fun ledgerCard(text: String): String = Regex("""(?:尾号|末四位|末尾|卡号后四位|[（(])\s*(\d{4})(?!\d)""").find(text)?.groupValues?.get(1).orEmpty()
+internal fun ledgerCard(text: String): String = Regex("""(?:尾号|末四位|末尾|卡号后四位|卡[（(])\s*(\d{4})(?!\d)""").find(text)?.groupValues?.get(1).orEmpty()
 internal fun ledgerPayment(text: String): String = when {
     text.contains("银行卡") || text.contains("储蓄卡") || text.contains("信用卡") || ledgerCard(text).isNotBlank() -> "银行卡"
     text.contains("零钱通") -> "零钱通"
@@ -52,7 +52,8 @@ internal object BankLedgerParser {
     fun parse(pkg: String, title: String, body: String): AutoLedgerReceipt? {
         val bank = apps[pkg] ?: run {
             if (pkg !in sms) return null
-            val name = senders[title.trim().replace(" ", "").removePrefix("+86")] ?: return null
+            val sender = title.trim().replace(" ", "").removePrefix("+86")
+            val name = senders[sender] ?: senders.values.firstOrNull { it == sender } ?: return null
             if (!body.contains("【" + name + "】") && !body.contains("[" + name + "]") &&
                 !body.contains("【" + name.removePrefix("中国") + "】") &&
                 !body.contains("【" + name.removeSuffix("银行") + "】")) return null
@@ -78,6 +79,7 @@ internal object BankLedgerParser {
         val wallet = when {
             (text.contains("美团") || text.contains("三快")) -> "美团"
             text.contains("支付宝") && !text.contains("微信") -> "支付宝"
+            text.contains("云闪付") -> "云闪付"
             (text.contains("微信支付") || text.contains("财付通")) && !text.contains("支付宝") -> "微信支付"
             else -> ""
         }
@@ -268,21 +270,33 @@ internal object AutoLedger {
     private var lastScreenStatusAt = 0L
 
     init {
-        worker.launch {
-            for (p in queue) runCatching {
-                if (LedgerStore(p.context).recordAuto(p.receipt, p.source, p.key, p.at)) {
-                    val direction = if (p.receipt.kind == LedgerKind.Income) "收入" else "支出"
-                    val amount = java.math.BigDecimal.valueOf(p.receipt.cents, 2).toPlainString()
-                    val message = "已记账 · $direction ¥$amount · ${p.receipt.category}"
-                    lastStatus.value = "${p.receipt.app} · $message"
-
-                } else if (enabled(p.context)) {
-                    lastStatus.value = "${p.receipt.app} · 已核对，重复凭证未再次入账"
-                }
-            }.onFailure {
-                lastStatus.value = "自动记账保存失败，请检查账本"
-                android.util.Log.w("AutoLedger", "Automatic ledger write failed", it)
+        worker.launch { for (p in queue) persist(p) }
+    }
+    private fun persist(p: Pending) {
+        runCatching {
+            if (LedgerStore(p.context).recordAuto(p.receipt, p.source, p.key, p.at)) {
+                val direction = if (p.receipt.kind == LedgerKind.Income) "收入" else "支出"
+                val amount = java.math.BigDecimal.valueOf(p.receipt.cents, 2).toPlainString()
+                lastStatus.value = "${p.receipt.app} · 已记账 · $direction ¥$amount · ${p.receipt.category}"
+            } else if (enabled(p.context)) {
+                lastStatus.value = "${p.receipt.app} · 已核对，重复凭证未再次入账"
             }
+        }.onFailure {
+            lastStatus.value = "自动记账保存失败，请检查账本"
+            android.util.Log.w("AutoLedger", "Automatic ledger write failed", it)
+        }
+    }
+    // Only newly received, system-delivered SMS; never read historical inbox.
+    fun sms(context: Context, sender: String, body: String, at: Long, done: () -> Unit) {
+        worker.launch {
+            try {
+                if (!enabled(context)) return@launch
+                val receipt = BankLedgerParser.parse("com.android.mms", sender, body) ?: return@launch
+                val id = MessageDigest.getInstance("SHA-256")
+                    .digest(("$sender|$at|$body").toByteArray(Charsets.UTF_8))
+                    .joinToString("") { "%02x".format(it) }
+                persist(Pending(context.applicationContext, receipt, "bank_sms_direct", "sms:" + id, at))
+            } finally { done() }
         }
     }
     fun enabled(context: Context) = LedgerStore(context).autoEnabled()
@@ -341,5 +355,21 @@ internal object AutoLedger {
         val id = bytes.joinToString("") { "%02x".format(it) }
         val queued = queue.trySend(Pending(context.applicationContext, receipt, if (isBank) BankLedgerParser.source(pkg) else "notification", "n:" + id, at)).isSuccess
         lastStatus.value = if (queued) "${receipt.app} · 已识别通知，正在保存" else "记账队列繁忙，通知未入账"
+    }
+}
+
+/** Explicitly authorized incoming SMS only. Android verifies the broadcast sender. */
+class AutoLedgerSmsReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: android.content.Intent) {
+        if (intent.action != android.provider.Telephony.Sms.Intents.SMS_RECEIVED_ACTION ||
+            !AutoLedger.enabled(context)) return
+        val messages = android.provider.Telephony.Sms.Intents.getMessagesFromIntent(intent)
+        if (messages.isNullOrEmpty()) return
+        val sender = messages.first().originatingAddress ?: return
+        if (messages.any { it.originatingAddress != sender }) return
+        val body = messages.joinToString("") { it.messageBody.orEmpty() }.take(3000)
+        val at = System.currentTimeMillis()
+        val pending = goAsync()
+        AutoLedger.sms(context.applicationContext, sender, body, at) { pending.finish() }
     }
 }
