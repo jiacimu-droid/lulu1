@@ -831,7 +831,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/CommitmentAlarmService.kt` | 106 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/system/Live2DPhoneMotionRepair.kt` | 78 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityEventBudget.kt` | 32 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt` | 3095 | 89 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt` | 3097 | 89 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt` | 318 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt` | 518 | 15 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockAttempt.kt` | 52 | 5 |

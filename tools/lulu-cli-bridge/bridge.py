@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lulu local ACP bridge v3.3, experimental. Python stdlib only.
+"""Lulu local ACP bridge v3.4, experimental. Python stdlib only.
 
 Use only with an authentication arrangement that permits model-provider integration.
 Official ACP UI support does not authorize repurposing consumer entitlements as an
@@ -7,7 +7,7 @@ inference backend. For a model-provider integration use an authorized API setup.
 https://antigravity.google/docs/faq
 Does not read/export OAuth credentials, switch accounts, or bypass quota checks.
 
-Clients can send X-Lulu-Request-Kind: chat or decision and a stable
+Clients can send X-Lulu-Request-Kind: chat or actor_perception (legacy: decision) and a stable
 X-Lulu-Conversation-Id. The bridge keeps append-only ACP sessions and prefix
 statistics per kind, conversation ID, model and effort. Send stable persona
 and long-term context before changing messages on the client.
@@ -42,13 +42,13 @@ TIMEOUT = 300
 QUEUE_TIMEOUT = 90
 MAX_PENDING = 4
 MAX_SESSIONS_PER_PROCESS = 24
-MAX_IDLE_SECONDS = 600
+MAX_IDLE_SECONDS = 1800  # Retain eligible sessions across normal perception gaps; no keepalive calls.
 MAX_REUSED_TURNS = 16
 DISCONNECT_POLL_SECONDS = 0.25
 DEFAULT_PROMPT_CHUNK_BYTES = 64 * 1024
 # Leave room for agy's rendering around the observed ~192,000-byte user turn.
 DEFAULT_AGY_TURN_BYTES = 190_000
-VERSION = "3.3"
+VERSION = "3.4"
 THINKING_OPTIONS = {"thought_level", "thinking_level", "thinkingLevel", "thoughtLevel",
                     "reasoning_effort", "effort", "thinking"}
 PROMPT_TOO_LARGE = "local_acp_prompt_too_large"
@@ -330,6 +330,12 @@ def prompt_plan(blocks, limit, stage, size=None):
     # Make the preliminary turn as short as the reply budget permits.
     # Round up to a UTF-8 boundary and keep any images in place.
     offset = size - limit + intro_bytes
+    # A small fixed bucket avoids moving the stage boundary on every tiny
+    # live-state change. Never exceed the byte limit or remove source text.
+    bucket = 4096
+    aligned = ((offset + bucket - 1) // bucket) * bucket
+    if aligned + 1024 <= limit:
+        offset = aligned
     for index, block in enumerate(blocks):
         if block["type"] != "text":
             continue
@@ -351,7 +357,11 @@ def prompt_plan(blocks, limit, stage, size=None):
         suffix = [{"type": "text", "text": data[offset:].decode("utf-8")}] + blocks[index + 1:]
         break
 
-    ack = "LULU_READY_" + secrets.token_hex(8)
+    # A content-bound receipt keeps an identical preload byte-identical.
+    # It is not authentication; the actual model reply is still validated.
+    digest = hashlib.sha256(json.dumps(prefix, ensure_ascii=False, sort_keys=True,
+                                       separators=(",", ":")).encode("utf-8")).hexdigest()
+    ack = "LULU_READY_" + digest[:16]
     prepare = coalesce_text_blocks(
         [{"type": "text", "text": (
             "This is part 1 of 2 of an ordered conversation. Read it as context for the next turn. "
@@ -486,11 +496,11 @@ def chat_continuation_decision(messages, state, explicit_prefix_hash=None):
     blocks = continuation_blocks(messages, previous)
     if blocks is not None:
         return blocks, None
-    if len(messages) <= len(previous):
-        return None, "msg_count_reset"
     current = stable_system_prefix_digest(messages, explicit_hash=explicit_prefix_hash)
     if current and state.get("stable_prefix") and current != state["stable_prefix"]:
         return None, "prefix_changed"
+    if len(messages) <= len(previous):
+        return None, "msg_count_reset"
     # A stable persona prefix/header does not distinguish edited history,
     # replaced memory snippets, multi-message suffixes or rewound turns.
     return None, "context_changed"
@@ -926,11 +936,14 @@ class Server(ThreadingHTTPServer):
     def invoke(self, blocks, model=MODEL, effort=None, disconnected=None,
                conversation_id=None, messages=None, request_kind="unspecified", body_bytes=None,
                allow_delta_reuse=False, stable_prefix_hash=None, effort_optional=False):
+        # Old APKs send "decision" for the full actor, not Gemini Decisions.
+        request_kind = "actor_perception" if request_kind == "decision" else request_kind
         config = (model, str(effort).lower() if effort else None)
         key = (request_kind, conversation_id, config)
         curr_text = blocks[0]["text"] if blocks and blocks[0].get("type") == "text" else ""
         shared_bytes = common_prefix_bytes(self.last_prompts.get(key, ""), curr_text)
         full_bytes = text_bytes(blocks)
+        current_prefix = stable_system_prefix_digest(messages, explicit_hash=stable_prefix_hash)
         deadline = time.monotonic() + TIMEOUT
         for attempt in (1, 2):
             a = self._ready_agent(start=False)
@@ -943,16 +956,13 @@ class Server(ThreadingHTTPServer):
                 reuse_miss_reason = "no_conv_id"
             elif not state:
                 reuse_miss_reason = "no_state"
+            elif not allow_delta_reuse:
+                reuse_miss_reason = "reuse_not_requested"
             elif state["turns"] >= MAX_REUSED_TURNS:
                 reuse_miss_reason = "max_turns"
             elif messages:
-                if request_kind == "chat" and allow_delta_reuse:
-                    delta, reuse_miss_reason = chat_continuation_decision(
-                        messages, state, explicit_prefix_hash=stable_prefix_hash)
-                else:
-                    delta = continuation_blocks(messages, state["expected"])
-                    if delta is None:
-                        reuse_miss_reason = "context_changed"
+                delta, reuse_miss_reason = chat_continuation_decision(
+                    messages, state, explicit_prefix_hash=stable_prefix_hash)
             else:
                 reuse_miss_reason = "no_messages"
             reused = delta is not None
@@ -1051,6 +1061,8 @@ class Server(ThreadingHTTPServer):
                 stats.update(shared_prefix_bytes=shared_bytes, attempt=attempt,
                              full_text_bytes=full_bytes, selected_text_bytes=selected_bytes,
                              turn_limit_bytes=self.agy_turn_bytes, staged=int(preparation is not None),
+                             stable_prefix_match=int(bool(state and current_prefix and
+                                 current_prefix == state.get("stable_prefix"))),
                              sent_text_bytes=prompt_bytes if rpc_bytes and rpc_bytes == written_bytes else 0,
                              prompt_blocks=stats.get("active_prompt_blocks", 0),
                              max_text_block_bytes=stats.get("active_max_text_block_bytes", 0))
@@ -1067,7 +1079,8 @@ class Server(ThreadingHTTPServer):
                     f"prepared={preparation is not None}; "
                     f"preparation_written_bytes={stats.get('preparation_written_bytes', 0)}; "
                     f"fast_preload_disabled={bool(stats.get('fast_preload_disabled'))}; "
-                    f"shared_prefix_bytes={shared_bytes}; reused_session={reused}; "
+                    f"shared_prefix_bytes={shared_bytes}; stable_prefix_match={bool(stats['stable_prefix_match'])}; "
+                    f"reused_session={reused}; reuse_miss={reuse_miss_reason or 'none'}; "
                     f"closed_pipe={stats.get('closed_pipe', '-')}; "
                     f"any_prompt_bytes_sent={stats.get('any_prompt_bytes_sent', '-')}",
                     flush=True,
@@ -1211,8 +1224,8 @@ class Handler(BaseHTTPRequestHandler):
             if conversation_id and not re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", conversation_id):
                 raise Failure(400, "Invalid conversation ID")
             request_kind = self.headers.get("X-Lulu-Request-Kind", "").strip().lower() or "unspecified"
-            if request_kind not in ("chat", "decision", "unspecified"):
-                raise Failure(400, "Invalid request kind; expected chat or decision")
+            if request_kind not in ("chat", "decision", "actor_perception", "unspecified"):
+                raise Failure(400, "Invalid request kind; expected chat or actor_perception")
             if not self.server.pending.acquire(blocking=False):
                 raise Failure(429, "Local ACP queue full")
             queued = time.monotonic()
@@ -1497,6 +1510,23 @@ def self_test():
             assert not reused and required in str(prompt)
             if key == "recall":
                 assert "第一句" not in str(prompt)
+
+        # Legacy background label must share the actor namespace, but a
+        # changed snapshot must always be sent fresh, never silently reused.
+        actor = lambda msgs, kind, allow: bridge.invoke(
+            blocks_for({"messages": msgs}), conversation_id="actor-test",
+            request_kind=kind, messages=msgs, allow_delta_reuse=allow,
+            stable_prefix_hash=explicit_hash)
+        actor(chat_t1, "decision", True)
+        actor(chat_t1 + [chat_answer, next_turn], "actor_perception", True)
+        assert agent.calls[-1][1]
+        actor(chat_t1, "actor_perception", True)
+        actor(chat_t1 + [chat_answer, next_turn], "actor_perception", False)
+        assert not agent.calls[-1][1]
+        repeated = [{"type": "text", "text": "人设\n" * 3000}]
+        first_plan = prompt_plan(repeated, 15000, True)
+        assert first_plan == prompt_plan(repeated, 15000, True)
+        assert first_plan[1] is not None
 
         large = [dict(chat_t1[0], content="我。\n" * 380), next_turn]
         bridge.agy_turn_bytes = 1900
