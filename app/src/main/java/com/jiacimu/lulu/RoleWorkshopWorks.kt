@@ -282,13 +282,33 @@ internal fun WorkshopGiftCard(roleId: String, ref: WorkshopHtmlWorks.GiftRef, mo
             exportNotice = if (result.isSuccess) "HTML 已保存到你选定的文件。" else (result.exceptionOrNull()?.message ?: "保存失败")
         }
     }
-    Surface(modifier = modifier.widthIn(max = 280.dp).combinedClickable(
-        onClick = { if (work != null) opened = true }, onLongClick = onLongClick),
-        shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("给你的小惊喜", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(work?.optString("title") ?: "作品已撤下、更新或不可用", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            if (work != null) Text("点击全屏打开 · v${ref.version}", fontSize = 12.sp)
+    val paper = Color(0xFFF9F3E9)
+    val ink = Color(0xFF44382F)
+    val accent = Color(0xFF85715A)
+    Surface(
+        modifier = modifier.widthIn(max = 272.dp).combinedClickable(
+            onClick = { if (work != null) opened = true }, onLongClick = onLongClick),
+        shape = RoundedCornerShape(18.dp), color = paper,
+        border = BorderStroke(1.dp, Color(0xFFE5D9C8)),
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(11.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                Box(Modifier.size(34.dp).background(Color(0xFFEDE1D0), CircleShape),
+                    contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.Description, contentDescription = null,
+                        tint = accent, modifier = Modifier.size(18.dp))
+                }
+                Text("亲手做给你", fontSize = 12.sp, color = accent, fontWeight = FontWeight.Medium)
+            }
+            Text(work?.optString("title") ?: "这件作品暂不可打开",
+                fontSize = 19.sp, lineHeight = 27.sp, color = ink, fontWeight = FontWeight.SemiBold)
+            HorizontalDivider(color = Color(0xFFE5D9C8))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(if (work != null) "拆开礼物" else "作品已更新或撤下",
+                    fontSize = 12.sp, color = accent, modifier = Modifier.weight(1f))
+                if (work != null) Text("↗", fontSize = 16.sp, color = accent)
+            }
         }
     }
     if (opened && work != null) {
