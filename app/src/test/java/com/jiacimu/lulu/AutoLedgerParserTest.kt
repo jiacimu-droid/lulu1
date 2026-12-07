@@ -135,4 +135,26 @@ class AutoLedgerParserTest {
         assertEquals(1L, wechatReceipt?.cents)
         assertEquals("微信支付", wechatReceipt?.walletHint)
     }
+
+    @Test fun allChannelsCanJoinOneTransactionInAnyOrder() {
+        val screen = LedgerReceiptEvidence("screen", "美团", "Expense", 1800L, 1000L,
+            merchant = "蜜雪冰城", payment = "银行卡", cardLast4 = "1234")
+        val notice = screen.copy(source = "notification", at = 2000L, payment = "", cardLast4 = "")
+        val sms = LedgerReceiptEvidence("bank_sms_direct", "工商银行", "Expense", 1800L, 3000L,
+            walletHint = "美团", cardLast4 = "1234")
+        val bank = sms.copy(source = "bank_app", at = 4000L)
+        val receipts = listOf(screen, notice, sms, bank)
+        for (first in receipts) for (second in receipts.filter { it != first }) {
+            val remaining = receipts.filter { it != first && it != second }
+            assertTrue(AutoLedgerMergePolicy.compatible(listOf(first), second))
+            assertTrue(AutoLedgerMergePolicy.compatible(listOf(first, second), remaining[0]))
+            assertTrue(AutoLedgerMergePolicy.compatible(listOf(first, second, remaining[0]), remaining[1]))
+        }
+        assertFalse(AutoLedgerMergePolicy.compatible(listOf(screen), screen.copy(at = 2000L)))
+        assertFalse(AutoLedgerMergePolicy.compatible(listOf(screen), sms.copy(cardLast4 = "5678")))
+        assertFalse(AutoLedgerMergePolicy.compatible(listOf(screen), sms.copy(at = 122000L)))
+        assertFalse(AutoLedgerMergePolicy.compatible(listOf(screen), sms.copy(kind = "Income")))
+        assertFalse(AutoLedgerMergePolicy.compatible(listOf(screen.copy(payment = "零钱")), sms))
+        assertFalse(AutoLedgerMergePolicy.compatible(listOf(screen), notice.copy(merchant = "另一家商户")))
+    }
 }
