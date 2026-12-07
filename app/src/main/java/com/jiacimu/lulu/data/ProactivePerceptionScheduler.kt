@@ -75,9 +75,16 @@ object ProactivePerceptionScheduler {
             }
             // Force-stop and some OEM cleaners remove alarms but leave the saved due time.
             PerceptionNativeWake.invalidate(app)
+            // Always restore immediately on foreground entry. Afterwards the
+            // healthy resident service already performs this same 30s check.
+            // Keep foreground backup when it is stopped, busy or recovering.
+            scheduleNextDue(app)
             while (true) {
-                scheduleNextDue(app)
                 delay(30_000L)
+                val resident = BackgroundCompanionControl.status.value
+                if (!resident.running || resident.note != "常驻运行中") {
+                    scheduleNextDue(app)
+                }
             }
         }
     }
