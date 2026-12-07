@@ -97,4 +97,42 @@ class AutoLedgerParserTest {
         }
         assertNull(AutoLedgerParser.parse("other.app", "", "支付成功\n￥18.00", false))
     }
+
+    @Test fun meituanFinalResultAndActualAmount() {
+        val meituan = "com.sankuai.meituan"
+        val r = AutoLedgerParser.parse(meituan, "",
+            "订单支付成功\n实付金额\n￥18.00\n原价￥25.00\n商户名称\n蜜雪冰城\n支付方式\n招商银行储蓄卡(1234)\n完成", false)
+        assertEquals(1800L, r?.cents)
+        assertEquals("蜜雪冰城", r?.merchant)
+        assertEquals("银行卡", r?.payment)
+        assertEquals("1234", r?.cardLast4)
+        assertEquals("餐饮", r?.category)
+        assertEquals(1800L, AutoLedgerParser.parse(meituan, "美团支付", "订单支付成功，实付18.00元", true)?.cents)
+        listOf("待付款\n￥18.00", "历史订单\n订单支付成功\n￥18.00",
+            "支付失败\n￥18.00", "请输入金额\n￥18.00").forEach {
+            assertNull(it, AutoLedgerParser.parse(meituan, "", it, false))
+        }
+    }
+
+    @Test fun directedWechatTransferAndSplitFields() {
+        val r = AutoLedgerParser.parse(wechat, "", "已向小明转账\n￥0.01\n支付方式\n零钱", false)
+        assertEquals(1L, r?.cents)
+        assertEquals("小明", r?.merchant)
+        assertEquals("零钱", r?.payment)
+        assertEquals("转账支出", r?.category)
+        assertNull(AutoLedgerParser.parse(wechat, "", "转账\n请输入金额\n￥0.01", false))
+    }
+
+    @Test fun bankSmsCarriesWalletHintAndCardSuffix() {
+        val r = BankLedgerParser.parse("com.android.mms", "95588",
+            "【工商银行】您尾号1234卡通过美团快捷支付消费人民币18.00元，余额人民币500.00元")
+        assertEquals(1800L, r?.cents)
+        assertEquals("美团", r?.walletHint)
+        assertEquals("1234", r?.cardLast4)
+        assertEquals("银行卡", r?.payment)
+        val wechatReceipt = BankLedgerParser.parse("com.android.mms", "95588",
+            "【工商银行】尾号5678卡财付通快捷支付人民币0.01元")
+        assertEquals(1L, wechatReceipt?.cents)
+        assertEquals("微信支付", wechatReceipt?.walletHint)
+    }
 }
