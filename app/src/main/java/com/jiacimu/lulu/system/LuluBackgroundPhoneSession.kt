@@ -74,9 +74,11 @@ internal object LuluBackgroundPhoneSession {
     }
 
     suspend fun <T> duringWork(context: Context, characterId: String, work: suspend () -> T): T {
-        displayWorkGeneration.incrementAndGet()
         val lease = acquireWorkWakeLease(context, characterId)
         activeWork.update { it + (characterId to (it.getOrDefault(characterId, 0) + 1)) }
+        // Other roles cannot operate this display. Their rejected requests
+        // must not invalidate this owner's previously armed idle cleanup.
+        if (ownerCharacterId == characterId) displayWorkGeneration.incrementAndGet()
         return try {
             work()
         } finally {
@@ -85,16 +87,16 @@ internal object LuluBackgroundPhoneSession {
                 val count = it.getOrDefault(characterId, 0)
                 if (count <= 1) it - characterId else it + (characterId to (count - 1))
             }
-            // The outer continuation holds activeWork even while the model
-            // is thinking. Only genuinely idle displays get a handoff timeout.
-            if (activeWork.value.isEmpty()) {
+            // The outer continuation holds a role's work count even while
+            // the model is thinking. Other roles do not own this display.
+            if (LuluPhoneDisplayIdlePolicy.canArm(characterId, ownerCharacterId, activeWork.value)) {
                 val generation = displayWorkGeneration.get()
                 displayCleanupScope.launch {
                     delay(DISPLAY_IDLE_GRACE_MS)
                     mutex.lock()
                     try {
-                        if (generation == displayWorkGeneration.get() && activeWork.value.isEmpty() &&
-                            ownerSharePreviewRole.isBlank() && ownerCharacterId.isNotBlank()) {
+                        if (LuluPhoneDisplayIdlePolicy.canClose(characterId, ownerCharacterId, activeWork.value,
+                                ownerSharePreviewRole, generation, displayWorkGeneration.get())) {
                             runCatching { closeDisplayLocked() }.onFailure {
                                 android.util.Log.w("LuluPhoneDisplay", "Idle display close not confirmed", it)
                             }
@@ -125,7 +127,7 @@ internal object LuluBackgroundPhoneSession {
             // A nested or concurrent task still owns a lease. The final
             // duringWork exit will arm idle cleanup instead.
             if (ownerCharacterId == characterId && ownerSharePreviewRole.isBlank() &&
-                activeWork.value.values.sum() == 1 && activeWork.value[characterId] == 1) {
+                activeWork.value[characterId] == 1) {
                 runCatching { closeDisplayLocked() }.onFailure {
                     android.util.Log.w("LuluPhoneDisplay", "Continuation display close not confirmed", it)
                 }
@@ -149,7 +151,7 @@ internal object LuluBackgroundPhoneSession {
     private var stream: AdbConnection.AdbStream? = null
     private var displayId = -1
     private var activeApp = ""
-    private var ownerCharacterId = ""
+    @Volatile private var ownerCharacterId = ""
     private var appContext: Context? = null
     private val replies = LinkedBlockingQueue<String>()
     @Volatile private var lastHelperDiagnostic = ""
@@ -601,6 +603,9 @@ internal object LuluBackgroundPhoneSession {
     }
 
     private fun forgetTransport() {
+        // A closed/replaced transport must not inherit the old idle timer,
+        // even if the next display is opened for the same role.
+        displayWorkGeneration.incrementAndGet()
         appContext?.let { runCatching { LuluBackgroundPhoneNotice.clear(it) } }
         appContext = null
         displayId = -1
@@ -3318,4 +3323,14 @@ internal object LuluBackgroundPhoneSession {
                 textReadbackVerified)).toString()
     }
 
+}
+
+/** Ordinary idle-close admission uses only the role that owns this display. */
+internal object LuluPhoneDisplayIdlePolicy {
+    fun canArm(completedRole: String, ownerRole: String, active: Map<String, Int>): Boolean =
+        ownerRole.isNotBlank() && completedRole == ownerRole && active.getOrDefault(ownerRole, 0) == 0
+
+    fun canClose(expectedOwner: String, ownerRole: String, active: Map<String, Int>,
+                 previewRole: String, scheduledGeneration: Long, currentGeneration: Long): Boolean =
+        scheduledGeneration == currentGeneration && previewRole.isBlank() && canArm(expectedOwner, ownerRole, active)
 }

@@ -36,6 +36,25 @@ class LuluAppLockAttemptTest {
         assertEquals(Action.NONE, attempt.observe("video.app", 4, 1190))
     }
 
+    @Test fun `one accepted dispatch can be verified before a rootless window hint expires`() {
+        for (homeFirst in listOf(false, true)) {
+            val state = LuluAppLockAttempt()
+            val hint = LuluLockWindowHint("video.app", 4, 1000)
+            val action = state.observe("video.app", 4, 1000, homeFirst)
+            val shortDelay = checkNotNull(LuluAppLockAttempt.initialVerificationDelay(
+                action, accepted = true, firstDispatch = true))
+            assertEquals(null, hint.resolve(4, true, 2000)) // 1-second fallback watchdog
+            assertEquals(null, hint.resolve(5, true, 1000 + shortDelay))
+            val stillThere = hint.resolve(4, true, 1000 + shortDelay)
+            assertEquals("video.app", stillThere)
+            assertEquals(Action.HOME, state.observe(stillThere, 4, 1000 + shortDelay, homeFirst))
+            assertEquals(null, LuluAppLockAttempt.initialVerificationDelay(
+                Action.HOME, accepted = true, firstDispatch = false))
+        }
+        assertEquals(null, LuluAppLockAttempt.initialVerificationDelay(
+            Action.BACK, accepted = false, firstDispatch = true))
+    }
+
     @Test fun `a changed activity in the same locked package exits immediately`() {
         assertEquals(Action.BACK, attempt.observe("video.app", 4, 1000))
         assertEquals(Action.HOME, attempt.observe("video.app", 5, 1020))

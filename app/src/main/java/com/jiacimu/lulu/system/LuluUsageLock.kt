@@ -30,7 +30,6 @@ import com.jiacimu.lulu.data.SharedExperienceTimeline
 import com.jiacimu.lulu.data.initializeBackgroundRuntime
 import org.json.JSONArray
 import java.util.UUID
-import kotlin.math.abs
 
 /**
  * Local Android detects continuous foreground use. It does NOT choose
@@ -68,7 +67,8 @@ object LuluUsageLock {
     private const val STAGE = "last_stage"
     private const val PAUSE_UNTIL = "pause_until"
     private const val REVIEW_COOLDOWN = 60 * 60_000L
-    private const val USAGE_SAMPLE_GAP = 30_000L
+    private const val ACCUMULATED = "accumulated_ms"
+    private var liveObservation: LuluUsageObservation? = null
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -86,10 +86,14 @@ object LuluUsageLock {
     fun supervisor(context: Context) = prefs(context).getString(SUPERVISOR, "").orEmpty()
     fun pauseUntil(context: Context) = prefs(context).getLong(PAUSE_UNTIL, 0L)
     fun observedPackage(context: Context) = prefs(context).getString(OBSERVED, "").orEmpty()
-    fun observedMinutes(context: Context, now: Long = System.currentTimeMillis()): Int {
+    @Synchronized
+    fun observedMinutes(context: Context): Int {
         val p = prefs(context)
-        return if (p.getString(OBSERVED, "").isNullOrBlank()) 0
-        else ((now - p.getLong(STARTED, now)).coerceAtLeast(0L) / 60_000L).toInt()
+        val session = p.getString(SESSION_ID, "").orEmpty()
+        if (session.isBlank()) return 0
+        val observed = liveObservation?.takeIf { it.sessionId == session }?.accumulatedMillis
+            ?: p.getLong(ACCUMULATED, (p.getLong(LAST_WALL, 0L) - p.getLong(STARTED, 0L)).coerceAtLeast(0L))
+        return (observed / 60_000L).toInt()
     }
 
     fun prerequisite(context: Context): String? = when {
@@ -116,16 +120,20 @@ object LuluUsageLock {
             LuluScreenAwareness.directReturnAllowed(context)
 
     private fun clearObservation(context: Context) {
+        liveObservation = null
         val p = prefs(context)
         // The ten-second supervisory pulse can run for hours while the screen
         // is off. Do not synchronously rewrite an already empty observation.
         if (!p.contains(OBSERVED) && !p.contains(SESSION_ID) &&
             !p.contains(STARTED) && !p.contains(LAST_WALL) &&
             !p.contains(LAST_ELAPSED) && !p.contains(STAGE) &&
-            !p.contains("accumulated_ms")) return
+            !p.contains(ACCUMULATED)) return
         p.edit().remove(OBSERVED).remove(SESSION_ID)
             .remove(STARTED).remove(LAST_WALL).remove(LAST_ELAPSED)
-            .remove(STAGE).remove("accumulated_ms").commit()
+            // The in-process clear takes effect immediately; these transient
+            // samples are always cleared on service restore, so do not block
+            // the accessibility/main thread on a disk flush at screen-off.
+            .remove(STAGE).remove(ACCUMULATED).apply()
     }
 
     @Synchronized
@@ -203,38 +211,39 @@ object LuluUsageLock {
             foreground == context.packageName || foreground == "android" ||
             foreground.startsWith("com.android.") ||
             LuluScreenAwareness.isExcluded(context, foreground)
+        val savedApp = p.getString(OBSERVED, "").orEmpty()
+        val sessionId = p.getString(SESSION_ID, "").orEmpty()
+        val savedClock = LuluUsageObservation.Clock(p.getLong(LAST_WALL, 0L), p.getLong(LAST_ELAPSED, 0L))
+        val sampleTime = LuluUsageObservation.Clock(now, uptime)
+        val previousSample = if (savedApp.isBlank() || sessionId.isBlank() || savedClock.wall <= 0L) null
+        else liveObservation?.takeIf { it.sessionId == sessionId && it.app == savedApp }
+            ?: LuluUsageObservation(sessionId, savedApp, savedClock,
+                p.getLong(ACCUMULATED, (savedClock.wall - p.getLong(STARTED, savedClock.wall)).coerceAtLeast(0L)))
         if (isNeutralForeground) {
-            val lastWall = p.getLong(LAST_WALL, 0L)
-            if (p.contains(OBSERVED) && lastWall > 0L && (now - lastWall) > 90_000L) {
-                clearObservation(context)
+            if (previousSample != null) {
+                val paused = previousSample.pause(sampleTime)
+                if (paused == null) clearObservation(context) else liveObservation = paused
             }
             return
         }
 
-        val lastWall = p.getLong(LAST_WALL, 0L)
-        val elapsedWall = now - lastWall
-        val elapsedUptime = uptime - p.getLong(LAST_ELAPSED, 0L)
-        val sameApp = p.getString(OBSERVED, "") == foreground
-        val withinContinuous = lastWall > 0L &&
-            elapsedWall in 0..120_000L && elapsedUptime in 0..120_000L &&
-            abs(elapsedWall - elapsedUptime) <= 15_000L
-        val withinBriefGrace = sameApp && lastWall > 0L &&
-            elapsedWall in 0..90_000L && elapsedUptime in 0..90_000L
-        if (!(sameApp && (withinContinuous || withinBriefGrace))) {
-            p.edit().putString(OBSERVED, foreground).putString(SESSION_ID, UUID.randomUUID().toString())
-                .putLong(STARTED, now).putLong("accumulated_ms", 0L).putLong(LAST_WALL, now)
+        val next = previousSample?.takeIf { it.app == foreground }?.continueInApp(sampleTime)
+        if (next == null) {
+            val id = UUID.randomUUID().toString()
+            val saved = p.edit().putString(OBSERVED, foreground).putString(SESSION_ID, id)
+                .putLong(STARTED, now).putLong(ACCUMULATED, 0L).putLong(LAST_WALL, now)
                 .putLong(LAST_ELAPSED, uptime).putInt(STAGE, 0).commit()
+            liveObservation = if (saved) LuluUsageObservation(id, foreground, sampleTime, 0L) else null
             return
         }
-        // Same-app window churn is not a new usage episode. Persist at most
-        // every 30 seconds unless a 20/40 minute review threshold is crossed.
-        val prevAccumulated = p.getLong("accumulated_ms", (lastWall - p.getLong(STARTED, lastWall)).coerceAtLeast(0L))
-        val deltaMs = if (withinContinuous) elapsedWall.coerceAtLeast(0L) else 0L
-        val nextAccumulated = prevAccumulated + deltaMs
-        val stage = LuluUsageReviewPolicy.stage(nextAccumulated)
+        // Every observation updates the in-memory evidence clock. Disk
+        // checkpoints can still be batched without shortening the 90 s grace.
+        liveObservation = next
+        val stage = LuluUsageReviewPolicy.stage(next.accumulatedMillis)
         val previous = p.getInt(STAGE, 0)
-        if (withinContinuous && elapsedWall < USAGE_SAMPLE_GAP && stage <= previous) return
-        p.edit().putLong("accumulated_ms", nextAccumulated).putLong(LAST_WALL, now).putLong(LAST_ELAPSED, uptime).apply()
+        if (!next.checkpointDue(savedClock, stage > previous)) return
+        p.edit().putLong(ACCUMULATED, next.accumulatedMillis)
+            .putLong(LAST_WALL, now).putLong(LAST_ELAPSED, uptime).apply()
         if (stage == 0 || stage <= previous) return
         // Distinct stages are not hard-coded lock rules. They are limited
         // evidence checkpoints for the actual companion to review.
