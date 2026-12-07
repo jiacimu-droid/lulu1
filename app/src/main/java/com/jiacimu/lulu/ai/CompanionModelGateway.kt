@@ -1173,7 +1173,7 @@ class CompanionModelGateway(
             val learningSection = if (fullContext)
                 listOf(unifiedMemory.understandingContext,
                     com.jiacimu.lulu.data.CharacterLearningAgenda.prompt(characterId,
-                        query = request.retrievalQuery())).filter(String::isNotBlank).joinToString("\n")
+                        query = request.retrievalQuery(), unavailableEventIds = request.unavailableEventIds)).filter(String::isNotBlank).joinToString("\n")
             else if (leanExpression && contextMode == CompanionContextMode.Full && request.actionContext.isNotBlank())
                 com.jiacimu.lulu.data.CharacterLearningLedger.context(characterId, request.actionContext, compact = true)
             else ""

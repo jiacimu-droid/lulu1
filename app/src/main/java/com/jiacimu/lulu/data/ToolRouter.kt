@@ -83,7 +83,8 @@ object ToolRouter {
         // A group-notice decision is a one-hop reply, not a fresh invitation
         // to recursively wake every group member again.
         groupNoticeFollowUp: Boolean = false,
-        handoffScreenToPerception: Boolean = false): String = requests.withLock("$characterId:$requestId") {
+        handoffScreenToPerception: Boolean = false,
+        unavailableEventIds: Set<String> = emptySet()): String = requests.withLock("$characterId:$requestId") {
         CharacterCuriosityRuntime.initialize(context)
         CharacterInnerLifeStore.initialize(context)
         CharacterLifeFollowThroughStore.initialize(context)
@@ -562,7 +563,8 @@ object ToolRouter {
                         LuluDeviceToolBridge.executeRegistered(context, characterId, name, args, requestId)
                     } else CompanionActionRuntime.execute(context, characterId, name, args,
                         selfInitiatedLifeTurn = autonomousLifeTurn && !userRequested,
-                        requestPeerReview = !groupNoticeFollowUp && verifiedCause?.source != "resident-social-decision").asJson()
+                        requestPeerReview = !groupNoticeFollowUp && verifiedCause?.source != "resident-social-decision",
+                        unavailableEventIds = unavailableEventIds).asJson()
                 }.getOrElse { failure(it.message.orEmpty()) }
                 val parsed = runCatching { JSONObject(result) }.getOrElse {
                     JSONObject().put("success", false).put("error", result.take(400))

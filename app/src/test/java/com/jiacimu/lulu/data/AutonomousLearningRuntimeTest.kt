@@ -2,6 +2,7 @@ package com.jiacimu.lulu.data
 
 import android.content.Context
 import com.jiacimu.lulu.LuluRepositories
+import com.jiacimu.lulu.retractCharacterMessage
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
@@ -46,6 +47,63 @@ class AutonomousLearningRuntimeTest {
     private fun material() = LearningMaterial("幽默方法", "https://example.org/material",
         "这是真实传输层提供的测试材料，讨论铺垫、反转与人物语境。".repeat(12), "测试来源正文")
     private val note = """{"learning":{"topic":"幽默表达","understanding":"用短铺垫建立预期，再在真实语境中反转","uncertainty":"实际是否好笑仍需检验","applicableWhen":"适合讲笑话时"},"practiceMode":"text","nextStep":"试写一个短笑话"}"""
+
+    @Test fun unavailableSourceHidesTheGoalWithoutRemovingItOrSpendingBudget() = runBlocking {
+        val goal = goal()
+        val id = goal.getString("id")
+        val hidden = setOf("learning-origin")
+        assertTrue(CharacterLearningAgenda.prompt(role, now).contains(id))
+        assertFalse(CharacterLearningAgenda.prompt(role, now, unavailableEventIds = hidden).contains(id))
+        assertFalse(AutonomousLearningRuntime.capabilityContext(context, role, hidden).contains(id))
+        assertTrue(CharacterUnfinishedActionContext.candidates(context, role, now,
+            unavailableEventIds = hidden).none { it.id == id })
+        assertNull(CharacterLearningAgenda.get(role, id, now, hidden))
+        val result = runCatching {
+            AutonomousLearningRuntime.execute(context, role, args(id, "search"),
+                searchWeb = { _, _ -> fail("本轮不可见的目标不能发起搜索"); emptyList() },
+                unavailableEventIds = hidden)
+        }
+        assertTrue(result.isFailure)
+        assertEquals(0, CharacterLearningAgenda.budget(role).used)
+
+        SharedExperienceTimeline.record("learning-other-origin", role, "私聊", "主人",
+            "另一项仍然可见的真实观察", now, triggerExtraction = false,
+            evidenceKind = EventEvidenceKind.Observation)
+        val other = CharacterLearningAgenda.start(role, JSONObject().put("topic", "回话节奏")
+            .put("question", "如何留出自然停顿").put("sourceEvidenceId", "learning-other-origin"), now, hidden)
+        assertTrue(CharacterLearningAgenda.prompt(role, now, unavailableEventIds = hidden).contains(other.getString("id")))
+        assertEquals(id, CharacterLearningAgenda.get(role, id, now)!!.getString("id"))
+    }
+
+    @Test fun retractedOwnerOnBehalfGroupSpeechCannotProjectOrStartLearning() = runBlocking {
+        MigratedDomainStores.initialize(context)
+        val actor = MigratedDomainStores.characters.create("发言角色", "测试人物")
+        val listener = MigratedDomainStores.characters.create("旁听角色", "测试人物")
+        val chat = MigratedDomainStores.chat
+        val group = chat.createGroupConversation("学习起因撤回", listOf(actor.characterId, listener.characterId))
+        val bubble = chat.appendCharacterMessage(group.id, "这是代发且随后撤回的学习线索",
+            authorCharacterId = actor.characterId, onBehalfByOwner = true)
+        val listenerId = listener.characterId
+        val evidenceId = "${bubble.id}:group:$listenerId"
+        val event = SharedExperienceTimeline.eventsByIds(listenerId, listOf(evidenceId)).single()
+        assertEquals("owner-on-behalf", event.source)
+        val request = JSONObject().put("topic", "学习线索").put("question", "这份材料应该怎样展开")
+            .put("sourceEvidenceId", evidenceId)
+        val goal = CharacterLearningAgenda.start(listenerId, request, Instant.now())
+        val id = goal.getString("id")
+        assertTrue(CharacterLearningAgenda.prompt(listenerId).contains(id))
+
+        assertTrue(chat.retractCharacterMessage(bubble.id, actor.displayName))
+        assertEquals(listOf(event), SharedExperienceTimeline.eventsByIds(listenerId, listOf(evidenceId)))
+        assertFalse(CharacterLearningAgenda.prompt(listenerId).contains(id))
+        assertNull(CharacterLearningAgenda.get(listenerId, id))
+        assertTrue(runCatching {
+            AutonomousLearningRuntime.execute(context, listenerId, request.put("op", "start"))
+        }.isFailure)
+        assertEquals(0, CharacterLearningAgenda.budget(listenerId).used)
+        val audit = context.getSharedPreferences("lulu_learning_agenda_v1", Context.MODE_PRIVATE)
+        assertTrue(audit.getString(listenerId, "")!!.contains(id))
+    }
 
     @Test fun failedQuestionAppearsInLifeRecordsAndManualRetryContinuesTheSameGoal() = runBlocking {
         val id = goal().getString("id")

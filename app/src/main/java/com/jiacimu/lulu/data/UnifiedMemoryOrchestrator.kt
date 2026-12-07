@@ -172,9 +172,31 @@ data class UnifiedMemoryContext(
  * Core, recent dialogue, responsibilities and live state are always fresh. */
 class ActorRecallSession : kotlin.coroutines.AbstractCoroutineContextElement(Key) {
     companion object Key : kotlin.coroutines.CoroutineContext.Key<ActorRecallSession>
-    private data class Seed(val role: String, val unavailable: Set<String>,
-        val createdAt: Long, val context: UnifiedMemoryContext)
-    private var seed: Seed? = null
+    @ConsistentCopyVisibility
+    internal data class RecallKey private constructor(
+        val role: String,
+        val query: String,
+        val unavailable: Set<String>,
+        val recallLimit: Int,
+        val evidenceLimit: Int,
+        val evidenceCharacterBudget: Int,
+        val recentCharacterBudget: Int,
+        val memoryCharacterBudget: Int,
+        val paidRanking: Boolean,
+    ) {
+        companion object {
+            fun of(role: String, query: String, unavailable: Set<String>, recallLimit: Int,
+                evidenceLimit: Int, evidenceCharacterBudget: Int, recentCharacterBudget: Int,
+                memoryCharacterBudget: Int, paidRanking: Boolean): RecallKey = RecallKey(
+                role, query, java.util.Collections.unmodifiableSet(LinkedHashSet(unavailable)),
+                recallLimit, evidenceLimit, evidenceCharacterBudget, recentCharacterBudget,
+                memoryCharacterBudget, paidRanking,
+            )
+        }
+    }
+
+    private data class Seed(val key: RecallKey, val createdAt: Long, val context: UnifiedMemoryContext)
+    @Volatile private var seed: Seed? = null
     private data class RankedSeed(val role: String, val query: String, val unavailable: Set<String>,
         val paid: Boolean, val limit: Int, val result: kotlinx.coroutines.Deferred<MemoryRecallResult?>)
     private var rankedSeed: RankedSeed? = null
@@ -234,22 +256,27 @@ class ActorRecallSession : kotlin.coroutines.AbstractCoroutineContextElement(Key
             notes = ranked.notes + "工具路由并行召回；最终来源与预算在感知前复核")
     }
 
-    internal fun reusable(role: String, unavailable: Set<String>): UnifiedMemoryContext? {
+    internal fun reusable(key: RecallKey): UnifiedMemoryContext? {
         val saved = seed ?: return null
         val age = android.os.SystemClock.elapsedRealtime() - saved.createdAt
-        if (saved.role != role || saved.unavailable != unavailable || age !in 0..180_000L) return null
+        if (saved.key != key || age !in 0..180_000L) return null
         val original = saved.context
-        val current = LuluRepositories.memory.snapshot(role).associateBy { it.id }
+        val role = key.role
+        val current = if (original.memories.isEmpty()) emptyMap()
+            else LuluRepositories.memory.snapshot(role).associateBy { it.id }
+        val historical = historicalMemoryQuery(RelevantMemoryRecall.focusQuery(key.query))
         if (!original.memories.all { memory ->
                 memory.characterId == role && current[memory.id] == memory &&
-                    memory.sourceIds().none(unavailable::contains)
+                    MemoryValidityStore.isRecallable(memory.id, historical) &&
+                    DigitalLifeProfileStore.allowsTimestamp(role, memory.occurredAt ?: memory.createdAt) &&
+                    memory.sourceIds().none(key.unavailable::contains)
             } || memoriesWithLiveSources(original.memories, role).size != original.memories.size ||
-            !RawTimelineMemoryRecall.matchesLiveSnapshot(role, original.sourceEvents, unavailable)) return null
+            !RawTimelineMemoryRecall.matchesLiveSnapshot(role, original.sourceEvents, key.unavailable)) return null
         return original
     }
 
-    internal fun remember(role: String, unavailable: Set<String>, context: UnifiedMemoryContext) {
-        seed = Seed(role, unavailable.toSet(), android.os.SystemClock.elapsedRealtime(), context)
+    internal fun remember(key: RecallKey, context: UnifiedMemoryContext) {
+        seed = Seed(key, android.os.SystemClock.elapsedRealtime(), context)
     }
 }
 
@@ -289,7 +316,11 @@ object UnifiedMemoryOrchestrator {
             shouldExcludeReplyDerivedMemory(memory.source, excluded)
         }
         val coreIds = core.mapTo(mutableSetOf(), MemoryEntry::id)
-        val prior = if (localOnly) null else recallSession?.reusable(characterId, excluded)
+        val recallKey = if (localOnly || recallSession == null) null else ActorRecallSession.RecallKey.of(
+            characterId, query, excluded, recallLimit, evidenceLimit, evidenceCharacterBudget,
+            recentCharacterBudget, memoryCharacterBudget, paidRanking,
+        )
+        val prior = recallKey?.let { recallSession?.reusable(it) }
         val recall = prior?.let {
             MemoryRecallResult(memories = it.memories, candidates = it.memories,
                 notes = listOf("同一角色本轮历史召回复用；当前事实与有效来源已复核"),
@@ -361,7 +392,7 @@ object UnifiedMemoryOrchestrator {
             understandingContext = CharacterLearningLedger.context(characterId, query,
                 compact = memoryCharacterBudget < 6_000, excludedEvidence = excluded, semanticIds = recall.auxiliaryHits),
         )
-        if (prior == null && !localOnly) recallSession?.remember(characterId, excluded, assembled)
+        if (prior == null && recallKey != null) recallSession?.remember(recallKey, assembled)
         return assembled
     }
 

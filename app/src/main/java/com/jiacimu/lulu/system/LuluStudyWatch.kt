@@ -351,6 +351,12 @@ internal object LuluStudyWatch {
     internal fun mayCheckAt(session: JSONObject, now: Long): Boolean =
         nextCheckMillis(session)?.let { it <= now && now < session.optLong("endsAt") } == true
 
+    internal fun markCheckClaimed(session: JSONObject, now: Long) {
+        session.put("ordinal", session.optInt("ordinal") + 1)
+            .put("lastCheckStartedAt", maxOf(session.optLong("startedAt"), now))
+            .remove("nextCheckAt")
+    }
+
     internal fun plannedWake(context: Context, role: String, now: Instant, lastPerceptionAt: Long): Instant? {
         val session = active(context, role, now.toEpochMilli()) ?: return null
         val at = nextCheckMillis(session, lastPerceptionAt) ?: return null
@@ -425,23 +431,23 @@ internal object LuluStudyWatch {
     }
 
     @Synchronized
-    private fun claimForPerception(context: Context, role: String, now: Long,
-        perceptionStartedAt: Long): JSONObject? {
+    private fun claimForPerception(context: Context, role: String): JSONObject? {
+        val now = System.currentTimeMillis()
         val session = active(context, role, now) ?: return null
         val id = session.optString("id")
         if (!mayCheckAt(session, now) || !canObserve(context, role, id) ||
             !com.jiacimu.lulu.ai.VisionModelService.canDescribeCamera(context, role)) return null
-        session.put("ordinal", session.optInt("ordinal") + 1)
-            .put("lastCheckStartedAt", maxOf(session.optLong("startedAt"), perceptionStartedAt))
-            .remove("nextCheckAt")
+        markCheckClaimed(session, now)
         return session.takeIf { prefs(context).edit().putString(ACTIVE, it.toString()).commit() }
     }
 
-    /** Gather at most one real frame for an already-running perception. */
+    /**
+     * Gather at most one real frame for an already-running perception.
+     * The caller's perception timestamp predates queueing; the claim takes its own time under lock.
+     */
     internal suspend fun observeInPerception(context: Context, role: String,
-        perceptionStartedAt: Instant): SharedTimelineEvent? {
-        val session = claimForPerception(context, role, System.currentTimeMillis(),
-            perceptionStartedAt.toEpochMilli()) ?: return null
+        @Suppress("UNUSED_PARAMETER") perceptionStartedAt: Instant): SharedTimelineEvent? {
+        val session = claimForPerception(context, role) ?: return null
         val id = session.optString("id")
         val evidenceId = "study-watch-observation-$id-${session.optInt("ordinal")}"
         var retained = false

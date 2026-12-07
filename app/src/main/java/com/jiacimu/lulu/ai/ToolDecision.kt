@@ -623,6 +623,7 @@ internal object ToolDecision {
         sceneAllowedTools: Set<String>? = null,
         compactActorFallback: Boolean = false,
         privateDialogue: List<ModelConversationMessage>? = null,
+        unavailableEventIds: Set<String> = emptySet(),
     ): Route? {
         if (!enabled(context) || characterId.startsWith("resident:") && sceneAllowedTools == null) return null
         val routeKey = configurationId(context) ?: return null
@@ -691,7 +692,7 @@ internal object ToolDecision {
             // so busy phone I/O never truncates a fast Google Decision request.
             val prepared = runPhase("Decision·输入准备", LOCAL_PREP_TIMEOUT_MILLIS, preparationSlot) {
                 prepareRoute(context, characterId, sceneLabel, latestUserText, allowInCall, pendingIntentions,
-                    opportunityHints, attentionCandidates, sceneAllowedTools, privateDialogue) { preparationStep.set(it) }
+                    opportunityHints, attentionCandidates, sceneAllowedTools, privateDialogue, unavailableEventIds) { preparationStep.set(it) }
             } ?: return if (timedOut) recordFailure() else null
             bodyBytes = prepared.bodyBytes
             val result = runPhase("Decision·网络等待", networkBudget) {
@@ -749,7 +750,7 @@ internal object ToolDecision {
         context: Context, characterId: String, sceneLabel: String, latestUserText: String,
         allowInCall: Boolean, pendingIntentions: List<String>, opportunityHints: String,
         attentionCandidates: List<CharacterUnfinishedActionContext.Cue>?, sceneAllowedTools: Set<String>?,
-        privateDialogue: List<ModelConversationMessage>?, mark: (String) -> Unit,
+        privateDialogue: List<ModelConversationMessage>?, unavailableEventIds: Set<String>, mark: (String) -> Unit,
     ): DecisionInput {
         mark("权限与工具目录")
         val tools = CapabilityRegistry.decisionCapabilities(
@@ -758,7 +759,8 @@ internal object ToolDecision {
             (sceneAllowedTools == null || it.name in sceneAllowedTools) }
         val offered = tools.mapTo(hashSetOf()) { it.name }
         mark("未完成行动")
-        val cues = attentionCandidates ?: CharacterUnfinishedActionContext.candidates(context, characterId, limit = 18)
+        val cues = attentionCandidates ?: CharacterUnfinishedActionContext.candidates(context, characterId, limit = 18,
+            unavailableEventIds = unavailableEventIds)
         val state = buildActorState(context, characterId, sceneLabel, latestUserText,
             pendingIntentions.ifEmpty { cues.take(4).map { it.title } }, opportunityHints, offered, privateDialogue, mark)
         currentCoroutineContext().ensureActive()
