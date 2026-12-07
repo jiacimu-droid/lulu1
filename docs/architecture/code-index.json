@@ -379,7 +379,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
-        "line": 73
+        "line": 93
       }
     ],
     "preferredMicrophoneType": [
@@ -2337,7 +2337,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockAttempt.kt",
-        "line": 10
+        "line": 23
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CompanionPresenceThoughtHistoryTest.kt",
@@ -2791,7 +2791,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
-        "line": 264
+        "line": 290
       }
     ],
     "split": [
@@ -4521,7 +4521,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
-        "line": 132
+        "line": 140
       }
     ],
     "setBlocked": [
@@ -6851,7 +6851,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
-        "line": 46
+        "line": 45
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualTextInputPolicy.kt",
@@ -7566,6 +7566,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WatchPlaybackEvidence.kt",
         "line": 12
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageObservation.kt",
+        "line": 17
       }
     ],
     "advance": [
@@ -7663,7 +7667,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
-        "line": 163
+        "line": 171
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellClipboard.kt",
@@ -9115,7 +9119,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockAttempt.kt",
-        "line": 35
+        "line": 48
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluInstalledAppResolver.kt",
@@ -9451,7 +9455,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 685
+        "line": 690
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellDisplayMain.kt",
@@ -11081,7 +11085,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
-        "line": 273
+        "line": 282
       }
     ],
     "requestContext": [
@@ -21537,7 +21541,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 1297
+        "line": 1302
       }
     ],
     "safeVirtualTapTarget": [
@@ -21936,16 +21940,22 @@
         "line": 5
       }
     ],
+    "initialVerificationDelay": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockAttempt.kt",
+        "line": 12
+      }
+    ],
     "backRejected": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockAttempt.kt",
-        "line": 27
+        "line": 40
       }
     ],
     "onWindow": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
-        "line": 78
+        "line": 98
       }
     ],
     "showCover": [
@@ -22071,55 +22081,55 @@
     "resumeByOwner": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 140
+        "line": 142
       }
     ],
     "ownerHasPaused": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 145
+        "line": 147
       }
     ],
     "connected": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 230
+        "line": 232
       }
     ],
     "ownerHasWeChatSharePreview": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 235
+        "line": 237
       }
     ],
     "ownerCanChooseWeChatShareRecipient": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 238
+        "line": 240
       }
     ],
     "OwnerWeChatSharePreview": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 241
+        "line": 243
       }
     ],
     "requireOwnedWeChat": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 256
+        "line": 258
       }
     ],
     "OwnerPreviewFrame": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 367
+        "line": 369
       }
     ],
     "fingerprint": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 433
+        "line": 435
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualUiPolicy.kt",
@@ -22129,29 +22139,41 @@
     "authorized": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 682
+        "line": 687
       }
     ],
     "stopped": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 925
+        "line": 930
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 1426
+        "line": 1431
       }
     ],
     "stillAuthorized": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 2004
+        "line": 2009
       }
     ],
     "ownedFrame": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 2099
+        "line": 2104
+      }
+    ],
+    "canArm": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
+        "line": 3330
+      }
+    ],
+    "canClose": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
+        "line": 3332
       }
     ],
     "LuluDeviceToolBridge": [
@@ -22821,7 +22843,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
-        "line": 169
+        "line": 177
       }
     ],
     "onPulse": [
@@ -22831,7 +22853,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
-        "line": 178
+        "line": 186
       }
     ],
     "recordAppLockAttempt": [
@@ -22915,19 +22937,19 @@
     "pulseInterval": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
-        "line": 41
+        "line": 40
       }
     ],
     "shouldRequest": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
-        "line": 52
+        "line": 51
       }
     ],
     "LuluUsageLock": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
-        "line": 56
+        "line": 55
       }
     ],
     "supervisor": [
@@ -22951,43 +22973,61 @@
     "observedMinutes": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
-        "line": 89
+        "line": 90
       }
     ],
     "prerequisite": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
-        "line": 94
+        "line": 98
       }
     ],
     "roleAuthorized": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
-        "line": 111
+        "line": 115
       }
     ],
     "temporaryAllow": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
-        "line": 149
+        "line": 157
       }
     ],
     "reviewStillCurrent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
-        "line": 264
+        "line": 273
       }
     ],
     "LuluUsageLockReceiver": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
-        "line": 313
+        "line": 322
       }
     ],
     "LuluUsageReviewWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
-        "line": 324
+        "line": 333
+      }
+    ],
+    "Clock": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageObservation.kt",
+        "line": 13
+      }
+    ],
+    "continueInApp": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageObservation.kt",
+        "line": 23
+      }
+    ],
+    "checkpointDue": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageObservation.kt",
+        "line": 36
       }
     ],
     "appName": [
@@ -29006,6 +29046,12 @@
         "line": 14
       }
     ],
+    "LuluPhoneDisplayIdlePolicyTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/system/LuluPhoneDisplayIdlePolicyTest.kt",
+        "line": 6
+      }
+    ],
     "LuluPhoneInteractionPolicyTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/system/LuluPhoneInteractionPolicyTest.kt",
@@ -29124,6 +29170,12 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/system/LuluUsageLockPolicyTest.kt",
         "line": 7
+      }
+    ],
+    "LuluUsageObservationTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/system/LuluUsageObservationTest.kt",
+        "line": 5
       }
     ],
     "LuluVirtualA11yTraversalTest": [
@@ -50343,43 +50395,47 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockAttempt.kt",
-      "lines": 39,
-      "sha256": "92dcc24aaa2545abec0a046162ff7488f40b61082643e266bc037496fda4b489",
+      "lines": 52,
+      "sha256": "f4f55ad23c9f37535e8fdb77b595c616a7019f3246913b32686954157d9aa9e7",
       "symbols": [
         {
           "name": "Action",
           "line": 5
         },
         {
+          "name": "initialVerificationDelay",
+          "line": 12
+        },
+        {
           "name": "observe",
-          "line": 10
+          "line": 23
         },
         {
           "name": "backRejected",
-          "line": 27
+          "line": 40
         },
         {
           "name": "resolve",
-          "line": 35
+          "line": 48
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
-      "lines": 279,
-      "sha256": "6a77ced2fbe346e6eb7811f91b758682c4f36fc7269ed82c6472ccb01ebade9b",
+      "lines": 305,
+      "sha256": "7e0c426c349a8288277a3d564687b557dba66d66d4de162d46eb24f688cd311d",
       "symbols": [
         {
           "name": "refresh",
-          "line": 73
+          "line": 93
         },
         {
           "name": "onWindow",
-          "line": 78
+          "line": 98
         },
         {
           "name": "close",
-          "line": 264
+          "line": 290
         }
       ]
     },
@@ -50535,76 +50591,84 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-      "lines": 3322,
-      "sha256": "3c36b4ab2300bfb4d7b5cb47515742b8877a25daca2fea85d698d5855e8b81f6",
+      "lines": 3337,
+      "sha256": "5c4cf7ab954e41cb343ef087b5187cc6d959ecf1a44035231388d784d3ed2dfe",
       "symbols": [
         {
           "name": "resumeByOwner",
-          "line": 140
+          "line": 142
         },
         {
           "name": "ownerHasPaused",
-          "line": 145
+          "line": 147
         },
         {
           "name": "connected",
-          "line": 230
+          "line": 232
         },
         {
           "name": "ownerHasWeChatSharePreview",
-          "line": 235
+          "line": 237
         },
         {
           "name": "ownerCanChooseWeChatShareRecipient",
-          "line": 238
+          "line": 240
         },
         {
           "name": "OwnerWeChatSharePreview",
-          "line": 241
+          "line": 243
         },
         {
           "name": "requireOwnedWeChat",
-          "line": 256
+          "line": 258
         },
         {
           "name": "OwnerPreviewFrame",
-          "line": 367
+          "line": 369
         },
         {
           "name": "fingerprint",
-          "line": 433
+          "line": 435
         },
         {
           "name": "authorized",
-          "line": 682
+          "line": 687
         },
         {
           "name": "receipt",
-          "line": 685
+          "line": 690
         },
         {
           "name": "stopped",
-          "line": 925
+          "line": 930
         },
         {
           "name": "JSONObject",
-          "line": 1001
+          "line": 1006
         },
         {
           "name": "denied",
-          "line": 1297
+          "line": 1302
         },
         {
           "name": "stopped",
-          "line": 1426
+          "line": 1431
         },
         {
           "name": "stillAuthorized",
-          "line": 2004
+          "line": 2009
         },
         {
           "name": "ownedFrame",
-          "line": 2099
+          "line": 2104
+        },
+        {
+          "name": "canArm",
+          "line": 3330
+        },
+        {
+          "name": "canClose",
+          "line": 3332
         }
       ]
     },
@@ -51448,24 +51512,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
-      "lines": 356,
-      "sha256": "97385d0cbfc5b02246620d4e788bf72088546233ebb83038564b89c5ddadb786",
+      "lines": 365,
+      "sha256": "f2707609e54422f6d468ee91af6339809b2edfcf13acebaca0358cf432094ec8",
       "symbols": [
         {
           "name": "pulseInterval",
-          "line": 41
+          "line": 40
         },
         {
           "name": "stage",
-          "line": 46
+          "line": 45
         },
         {
           "name": "shouldRequest",
-          "line": 52
+          "line": 51
         },
         {
           "name": "LuluUsageLock",
-          "line": 56
+          "line": 55
         },
         {
           "name": "enabled",
@@ -51485,51 +51549,74 @@
         },
         {
           "name": "observedMinutes",
-          "line": 89
+          "line": 90
         },
         {
           "name": "prerequisite",
-          "line": 94
+          "line": 98
         },
         {
           "name": "roleAuthorized",
-          "line": 111
+          "line": 115
         },
         {
           "name": "setEnabled",
-          "line": 132
+          "line": 140
         },
         {
           "name": "temporaryAllow",
-          "line": 149
+          "line": 157
         },
         {
           "name": "restore",
-          "line": 163
+          "line": 171
         },
         {
           "name": "onWindowChanged",
-          "line": 169
+          "line": 177
         },
         {
           "name": "onPulse",
-          "line": 178
+          "line": 186
         },
         {
           "name": "reviewStillCurrent",
-          "line": 264
-        },
-        {
-          "name": "modelContext",
           "line": 273
         },
         {
+          "name": "modelContext",
+          "line": 282
+        },
+        {
           "name": "LuluUsageLockReceiver",
-          "line": 313
+          "line": 322
         },
         {
           "name": "LuluUsageReviewWorker",
-          "line": 324
+          "line": 333
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageObservation.kt",
+      "lines": 47,
+      "sha256": "2980cbf42e59347d2c0755e416eb11a3def84a8124990b6264321edd9e78af64",
+      "symbols": [
+        {
+          "name": "Clock",
+          "line": 13
+        },
+        {
+          "name": "pause",
+          "line": 17
+        },
+        {
+          "name": "continueInApp",
+          "line": 23
+        },
+        {
+          "name": "checkpointDue",
+          "line": 36
         }
       ]
     },
@@ -60308,8 +60395,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/system/LuluAppLockAttemptTest.kt",
-      "lines": 51,
-      "sha256": "580cff54f78a460b1aa8b998ce0f3cd107f594dce9c73b6e0805979806eec6b6",
+      "lines": 70,
+      "sha256": "64d1d8ca3bcd0e6fb3e5640cf6f5ee36a1020c10976e0fc088c496c870920397",
       "symbols": [
         {
           "name": "LuluAppLockAttemptTest",
@@ -60536,6 +60623,17 @@
       ]
     },
     {
+      "path": "app/src/test/java/com/jiacimu/lulu/system/LuluPhoneDisplayIdlePolicyTest.kt",
+      "lines": 25,
+      "sha256": "5dd0e158f5cedbceff3e297d9550a661266da3c80f84814126b3a1d44fbfbd17",
+      "symbols": [
+        {
+          "name": "LuluPhoneDisplayIdlePolicyTest",
+          "line": 6
+        }
+      ]
+    },
+    {
       "path": "app/src/test/java/com/jiacimu/lulu/system/LuluPhoneInteractionPolicyTest.kt",
       "lines": 33,
       "sha256": "46dc98f7e45314b177d99ee7ceac930321fbc3ae22f1200df8bdb64bd86790a8",
@@ -60737,6 +60835,17 @@
         {
           "name": "LuluUsageLockPolicyTest",
           "line": 7
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/system/LuluUsageObservationTest.kt",
+      "lines": 38,
+      "sha256": "65f2302654764a925fc2ec0e5d3875b3d2738134b123ea863c70c6ff461b67c1",
+      "symbols": [
+        {
+          "name": "LuluUsageObservationTest",
+          "line": 5
         }
       ]
     },
