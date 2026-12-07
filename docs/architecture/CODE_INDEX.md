@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`bc66dd26075285dc320644d87cc01abe068cb3f2`
+- 基准提交：`0df640d7125b1a7e667ea117b89dd36e29314d1c`
 - 分支：`main`
 - 已索引文件：1566
-- 已索引代码/文本行：352505
+- 已索引代码/文本行：352507
 - 已发现符号：5370
 
 | 文件 | 行数 | 符号数 |
@@ -839,7 +839,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/CommitmentAlarmService.kt` | 106 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/system/Live2DPhoneMotionRepair.kt` | 78 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityEventBudget.kt` | 32 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt` | 3095 | 89 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt` | 3097 | 89 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt` | 318 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt` | 518 | 15 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockAttempt.kt` | 52 | 5 |
