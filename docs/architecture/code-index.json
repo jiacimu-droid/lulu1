@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T04:36:28.239261+00:00",
-  "commit": "0b36e3322b25407d1ddc8c830bbdc9e8539244d3",
+  "generatedAt": "2026-12-08T04:37:17.079599+00:00",
+  "commit": "1c252f23514ef77a977dbd95a4b1a5bbd424d721",
   "branch": "main",
-  "sourceFingerprint": "f6b941700dd50cefaa8e94cdd967d46229ed1b6a745f89cf0e60f94a83e0144e",
+  "sourceFingerprint": "b13e0ded0aeccb3425c1bc25220a7362cfe22be786af430b73b037692495d6e5",
   "summary": {
     "files": 1569,
     "lines": 353515,
@@ -35902,7 +35902,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/PromptInputAudit.kt",
       "lines": 287,
-      "sha256": "6ca7a5ba908c193ff0a06353de45c6d5004c6e8b4873d429cefea488024bc654",
+      "sha256": "2e1f0cf9c4b26437201e18fd9866bf5475742ff0e431dec176b99d708327af4a",
       "symbols": [
         {
           "name": "Snapshot",
@@ -43880,7 +43880,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
       "lines": 5270,
-      "sha256": "6d5ade01af80e683b5f0c898f9d61c82fbea422dc60a47440da163cbb041fa9e",
+      "sha256": "7f2558b37b2651a822bd7ca8253da1222e18f2122958f534eed4b87e3d5aa640",
       "symbols": [
         {
           "name": "start",
@@ -59050,7 +59050,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/ProactiveQuietDecisionTest.kt",
       "lines": 656,
-      "sha256": "17bc42a8d9e70446c095c238634d05066d7c3c0dac09a2359146ad6414c22ff7",
+      "sha256": "f9cab50e448b57ac4460e344e0f9d36826970878f0949bfb38ae18f4968b0835",
       "symbols": [
         {
           "name": "ProactiveQuietDecisionTest",
