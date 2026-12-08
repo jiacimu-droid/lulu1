@@ -124,6 +124,41 @@ class WorkshopHtmlWorksTest {
         assertFalse(exported.contains("allow-same-origin"))
         assertNull(WorkshopHtmlWorks.published(JSONObject(), ref))
     }
+    @Test fun completeHtmlGiftWithOrdinaryMetadataAndSvgCanBePublished() {
+        val root = JSONObject()
+        val html = """<!DOCTYPE html><html><head><meta charset="UTF-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><style>button{color:#835}</style></head><body><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg><button onclick="this.textContent='惊喜'">打开</button></body></html>"""
+        val result = SelfWorkshop.execute("owner", root, create(html = html, publish = true)).first
+        val ref = requireNotNull(WorkshopHtmlWorks.giftRef(result.getString("chatCard")))
+        val saved = requireNotNull(WorkshopHtmlWorks.published(JSONObject(root.toString()), ref)).getString("html")
+        assertFalse(saved.contains("<meta"))
+        assertTrue(saved.contains("http://www.w3.org/2000/svg"))
+        assertTrue(saved.contains("http://www.w3.org/1999/xlink"))
+        assertTrue(saved.contains("onclick="))
+        assertEquals(saved, WorkshopHtmlWorks.sanitize(saved))
+        val preview = WorkshopHtmlWorks.document(saved)
+        assertTrue(preview.contains(saved))
+        assertTrue(preview.contains("connect-src 'none'"))
+        assertTrue(WorkshopHtmlWorks.exportDocument(saved).contains("sandbox=\"allow-scripts\""))
+    }
+
+    @Test fun harmlessMetadataAndSvgExceptionDoNotAllowExternalResourcesOrRedirects() {
+        val blocked = listOf(
+            """<meta http-equiv="refresh" content="0;url=/other"><p>作品</p>""",
+            """<meta charset="utf-8" http-equiv="refresh"><p>作品</p>""",
+            """<meta name="viewport" content="width=device-width" http-equiv="refresh"><p>作品</p>""",
+            """<link rel="stylesheet" href="/other.css"><p>作品</p>""",
+            """<svg xmlns="http://example.com/"><circle/></svg>""",
+            """<svg xmlns="http://www.w3.org/2000/svg"><image href="https://example.com/image.png"/></svg>""",
+            """<svg xmlns="http://www.w3.org/2000/svg" href="http://www.w3.org/2000/svg"></svg>""",
+            """<p>作品</p><script>fetch('/other')</script>"""
+        )
+        for (html in blocked) {
+            val root = JSONObject()
+            assertTrue(html, runCatching { SelfWorkshop.execute("owner", root, create(html = html, publish = true)) }.isFailure)
+            assertTrue(WorkshopHtmlWorks.visible(root, false).isEmpty())
+        }
+    }
+
     @Test fun commonBorderAndLayoutStylesCanBePublished() {
         val root = JSONObject()
         val html = """<article style="display:flex;flex-direction:column;row-gap:12px"><h1 style="border-bottom:1px solid #dedede;padding-bottom:8px">标题</h1><p style="border-left:2px solid #655080;border-top-right-radius:8px">正文</p></article>"""
