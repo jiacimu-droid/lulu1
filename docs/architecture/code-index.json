@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T16:32:14.646757+00:00",
-  "commit": "bd6c35fca5e030d2ed0bbe41380f75120ab2068a",
+  "generatedAt": "2026-12-08T16:55:09.635527+00:00",
+  "commit": "2bf6b9ebfd78a95cb52cf82946223b5524d1a21e",
   "branch": "main",
-  "sourceFingerprint": "0ddca3e4cd66ce6f0970ef2048758803d7212f4892e126f9148141756634cbc5",
+  "sourceFingerprint": "e75d1d9217fbc043fc0176545df3e9fbf38a7c9bc64fc227b4b41dfe310e68ba",
   "summary": {
-    "files": 1575,
-    "lines": 354736,
-    "symbols": 5424
+    "files": 1576,
+    "lines": 355068,
+    "symbols": 5431
   },
   "symbolIndex": {
     "compatible": [
@@ -216,6 +216,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CallAudioRoute.kt",
         "line": 33
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt",
+        "line": 141
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
@@ -1090,6 +1094,10 @@
         "line": 57
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt",
+        "line": 161
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
         "line": 118
       },
@@ -1792,6 +1800,82 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ChatScrollFollowPolicy.kt",
         "line": 5
+      }
+    ],
+    "hasPermission": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt",
+        "line": 57
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ListenTogetherSystemOverlay.kt",
+        "line": 41
+      }
+    ],
+    "present": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt",
+        "line": 60
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ListenTogetherSystemOverlay.kt",
+        "line": 44
+      }
+    ],
+    "dismiss": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt",
+        "line": 110
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ListenTogetherSystemOverlay.kt",
+        "line": 265
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicChestHudState.kt",
+        "line": 13
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockNotice.kt",
+        "line": 137
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenRequestPopup.kt",
+        "line": 81
+      }
+    ],
+    "close": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt",
+        "line": 143
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt",
+        "line": 154
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsSpeech.kt",
+        "line": 74
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/SharedMusicWindowController.kt",
+        "line": 61
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
+        "line": 440
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt",
+        "line": 178
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandCompanionVoice.kt",
+        "line": 120
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
+        "line": 290
       }
     ],
     "x": [
@@ -2866,32 +2950,6 @@
         "line": 53
       }
     ],
-    "close": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsSpeech.kt",
-        "line": 74
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/SharedMusicWindowController.kt",
-        "line": 61
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
-        "line": 440
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt",
-        "line": 178
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandCompanionVoice.kt",
-        "line": 120
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
-        "line": 290
-      }
-    ],
     "split": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsSpeechSegments.kt",
@@ -3068,18 +3126,6 @@
         "line": 322
       }
     ],
-    "hasPermission": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/ListenTogetherSystemOverlay.kt",
-        "line": 41
-      }
-    ],
-    "present": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/ListenTogetherSystemOverlay.kt",
-        "line": 44
-      }
-    ],
     "text": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ListenTogetherSystemOverlay.kt",
@@ -3124,24 +3170,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ListenTogetherSystemOverlay.kt",
         "line": 142
-      }
-    ],
-    "dismiss": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/ListenTogetherSystemOverlay.kt",
-        "line": 265
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicChestHudState.kt",
-        "line": 13
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockNotice.kt",
-        "line": 132
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenRequestPopup.kt",
-        "line": 81
       }
     ],
     "notifyCoreChanged": [
@@ -4303,7 +4331,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockNotice.kt",
-        "line": 39
+        "line": 44
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneNotice.kt",
@@ -22425,13 +22453,13 @@
     "showCover": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockNotice.kt",
-        "line": 138
+        "line": 143
       }
     ],
     "removeCover": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockNotice.kt",
-        "line": 157
+        "line": 162
       }
     ],
     "remainingMs": [
@@ -30845,6 +30873,41 @@
       "symbols": []
     },
     {
+      "path": "app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt",
+      "lines": 338,
+      "sha256": "66c699400ec4f9efc695575a551d601c6407e707cca584f87e6b9ea81b38818f",
+      "symbols": [
+        {
+          "name": "hasPermission",
+          "line": 57
+        },
+        {
+          "name": "present",
+          "line": 60
+        },
+        {
+          "name": "dismiss",
+          "line": 110
+        },
+        {
+          "name": "start",
+          "line": 141
+        },
+        {
+          "name": "close",
+          "line": 143
+        },
+        {
+          "name": "close",
+          "line": 154
+        },
+        {
+          "name": "open",
+          "line": 161
+        }
+      ]
+    },
+    {
       "path": "app/src/main/java/com/jiacimu/lulu/ComposeFoundationCompat.kt",
       "lines": 9,
       "sha256": "46fc32384c6d1133bd417e7e928b961bc605b7d1ac600555f20b8a175e959d15",
@@ -32581,8 +32644,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluCallFloatingWindow.kt",
-      "lines": 145,
-      "sha256": "6168c92e938008f351e1c796e4bb635dd3149d042575e634f80c7812398efc67",
+      "lines": 124,
+      "sha256": "91755179265fb17f6ca0d142a0f947a28ae768f601c7eabae52c147d3cf66f7d",
       "symbols": [
         {
           "name": "start",
@@ -33569,8 +33632,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/MigrationActivity.kt",
-      "lines": 353,
-      "sha256": "3525412113c5408b8d3ecfbb5d843fb11bffc6d1d256c99d2ac423940f386193",
+      "lines": 363,
+      "sha256": "7cb172ef543ea376a914c533d5aefed70adfa53efc51e6b7d2f9ea524473b0f1",
       "symbols": [
         {
           "name": "MigrationActivity",
@@ -51342,24 +51405,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockNotice.kt",
-      "lines": 173,
-      "sha256": "b73108e785b51d239ab05dc9d1bbe556b4a7fd3beb93e30fbfeb2723d2c41108",
+      "lines": 178,
+      "sha256": "9076c1332919208ca3b6f9b56f7aff960cc3eade119d395380632389b23fd9ed",
       "symbols": [
         {
           "name": "show",
-          "line": 39
+          "line": 44
         },
         {
           "name": "dismiss",
-          "line": 132
+          "line": 137
         },
         {
           "name": "showCover",
-          "line": 138
+          "line": 143
         },
         {
           "name": "removeCover",
-          "line": 157
+          "line": 162
         }
       ]
     },
