@@ -86,7 +86,7 @@ internal fun Live2DPreviewPlaygroundDialog(characterId: String, onDismiss: () ->
 }
 
 @Composable
-internal fun Live2DPreviewPlaygroundContent(characterId: String, onClose: () -> Unit) {
+internal fun Live2DPreviewPlaygroundContent(characterId: String, initialSection: String = "motions", onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val revision by Live2DAssets.revisions.collectAsState()
@@ -114,8 +114,8 @@ internal fun Live2DPreviewPlaygroundContent(characterId: String, onClose: () -> 
     val coreInstalled = remember(revision) { Live2DAssets.hasCore(context) }
     // The portrait has priority: the controls start as a compact dock.
     // A catalog opens temporarily, then closes as soon as an action is chosen.
-    var panelExpanded by remember(characterId) { mutableStateOf(false) }
-    var panelSection by remember(characterId) { mutableStateOf("motions") }
+    var panelExpanded by remember(characterId, initialSection) { mutableStateOf(initialSection == "expressions") }
+    var panelSection by remember(characterId, initialSection) { mutableStateOf(initialSection) }
     // Compare actual imported Motion3 without adding any in-call action controls.
     var comparisonMode by remember(modelUrl) { mutableStateOf(false) }
     var comparisonA by remember(modelUrl) { mutableStateOf<Pair<String, Int>?>(null) }
@@ -251,10 +251,12 @@ internal fun Live2DPreviewPlaygroundContent(characterId: String, onClose: () -> 
     }
 
     fun playExpression(name: String) {
+        previewMotion = null
+        previewFace = null
         previewExpression = name
         lastPlayed = "表情 $name"
         motionRevision++
-        panelExpanded = false
+        panelExpanded = true
     }
 
     fun reset() {
@@ -575,6 +577,12 @@ internal fun Live2DPreviewPlaygroundContent(characterId: String, onClose: () -> 
                             }
                         }
                         "expressions" -> {
+                            item {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("仅播放表情，不叠加动作", color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                    TextButton(onClick = ::reset) { Text("复位", color = Color.White, fontSize = 12.sp) }
+                                }
+                            }
                             if (controls.expressions.isEmpty()) item {
                                 Text("该皮套没有表情", color = Color.White, fontSize = 12.sp)
                             }

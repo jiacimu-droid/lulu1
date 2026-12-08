@@ -691,7 +691,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DPreviewPlaygroundDialog.kt",
-        "line": 259
+        "line": 261
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluAppPreferences.kt",
@@ -32091,8 +32091,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DPreviewPlaygroundActivity.kt",
-      "lines": 233,
-      "sha256": "4ca8fff08692675727e37e7be7ebfd3efbcca788456210fa85d9dcb2299d823a",
+      "lines": 243,
+      "sha256": "94fea868df4a96a322ec11b18170ea27e7edda75f11826bc7c01f2722d5a6038",
       "symbols": [
         {
           "name": "Live2DPreviewPlaygroundActivity",
@@ -32102,8 +32102,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DPreviewPlaygroundDialog.kt",
-      "lines": 641,
-      "sha256": "d4dbfbc7d6dae09105b79ec17ce90cbe1dabc756dc52d59b6e7c5f3a1c4f63ed",
+      "lines": 649,
+      "sha256": "06a446a0e54d792164f768d6654be10c3d9332fd43c427076f06d660964290b6",
       "symbols": [
         {
           "name": "playMotion",
@@ -32115,7 +32115,7 @@
         },
         {
           "name": "reset",
-          "line": 259
+          "line": 261
         }
       ]
     },
@@ -32229,8 +32229,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DTouchZones.kt",
-      "lines": 43,
-      "sha256": "fc55aff897b16d6d6bc00f3baabdb1890118560c53ef0896f90396721a38fd08",
+      "lines": 42,
+      "sha256": "10beb62834a27c414ee038c353d624d64b2147081114229e665d8235f75106ce",
       "symbols": [
         {
           "name": "label",
@@ -54351,7 +54351,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/Live2DFineTouchTest.kt",
       "lines": 99,
-      "sha256": "bfb6b7cd7ca22d21322dd30c20d9ed9d70b61ab77e5258b8f82d4a81fb92fcd0",
+      "sha256": "685c4cd816e459b42645b285b84fca8ea354e9c112f03a415470acb56bf8782d",
       "symbols": [
         {
           "name": "Live2DFineTouchTest",
@@ -54491,7 +54491,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/Live2DTouchAndNativeProbeTest.kt",
       "lines": 100,
-      "sha256": "04adfcb55f0ac9b127dee440cfc710c2b0765b127c827329c1eede6c6c8c99fe",
+      "sha256": "87bca57ff10cc8cb022ca6e307b1a0de143cb9133eb3997853199257c6b8370e",
       "symbols": [
         {
           "name": "Live2DTouchAndNativeProbeTest",

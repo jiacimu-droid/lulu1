@@ -82,6 +82,7 @@ private fun Live2DModelLibraryScreen(onClose: () -> Unit) {
     val modeled = remember(revision) { Live2DAssets.listModeledCharacters(context) }
     val characterSettings by MigratedDomainStores.characters.settings.collectAsState()
     var previewing by remember { mutableStateOf(false) }
+    var previewSection by remember { mutableStateOf("motions") }
     var notice by remember { mutableStateOf("") }
     var importing by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<Live2DAssets.ArchiveEntry?>(null) }
@@ -97,7 +98,7 @@ private fun Live2DModelLibraryScreen(onClose: () -> Unit) {
         }
     }
     if (previewing) {
-        Live2DPreviewPlaygroundContent(Live2DAssets.LIBRARY_OWNER_ID) { previewing = false }
+        Live2DPreviewPlaygroundContent(Live2DAssets.LIBRARY_OWNER_ID, initialSection = previewSection) { previewing = false }
         return
     }
     // The fullscreen preview owns its own overlay insets; the library list
@@ -188,11 +189,20 @@ private fun Live2DModelLibraryScreen(onClose: () -> Unit) {
                                             context, Live2DAssets.LIBRARY_OWNER_ID, entry.settings,
                                         )
                                     ) {
+                                        previewSection = "motions"
                                         previewing = true
                                     } else {
                                         notice = "打开失败，模型文件可能不完整"
                                     }
-                                }) { Text("打开预览 · 试动作") }
+                                }) { Text("试动作") }
+                                TextButton(onClick = {
+                                    if (Live2DAssets.useExistingModel(context, Live2DAssets.LIBRARY_OWNER_ID, entry.settings)) {
+                                        previewSection = "expressions"
+                                        previewing = true
+                                    } else {
+                                        notice = "打开失败，模型文件可能不完整"
+                                    }
+                                }) { Text("试表情") }
                                 TextButton(onClick = { pendingDelete = entry }) {
                                     Text("删除")
                                 }

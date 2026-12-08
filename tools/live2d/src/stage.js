@@ -1969,6 +1969,8 @@ function clearSpeechMoment({
   }
 }
 function preferredExpression(name) {
+  // A manual expression audition must show the selected asset exactly.
+  if (scoreIsPreview) return name
   if (!name || touchExpressionCategory(name) !== 'heart') return name
   // Keep the surrounding authored motion/voice beat intact. Never turn a
   // missing star exp3 into the disliked heart eyes (including preview and

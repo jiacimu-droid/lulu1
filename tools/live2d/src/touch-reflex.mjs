@@ -5,7 +5,7 @@ const PALM_IMPACT = Object.freeze({
   'beast-ear': [14, -5, 10, 3], ear: [21, -6, 14, 4],
   eye: [12, -6, 8, 3], nose: [4, -12, 3, 4],
   cheek: [12, -4, 23, 5], mouth: [12, -8, 14, 4],
-  neck: [7, -12, 6, 6], throat: [4, -13, 4, 7],
+  neck: [7, -12, 6, 6],
   collarbone: [5, -8, 4, 8], chest: [5, -5, 4, 10],
   arm: [7, -3, 5, 5], hand: [5, -2, 3, 3], body: [5, -5, 4, 9],
 })
@@ -20,7 +20,7 @@ const BODY_FOLLOW = Object.freeze({
   'beast-ear': [1.2, -.6, 1.5], ear: [1.3, -.7, 1.6],
   eye: [.7, -1.4, 1], nose: [.6, -1.6, 1],
   cheek: [1.8, .5, -1.8], mouth: [1, -1.6, 1.1],
-  neck: [1.3, -1.5, 1.6], throat: [.7, -1.1, 1],
+  neck: [1.3, -1.5, 1.6],
   collarbone: [.8, -1.1, 1.3], chest: [.7, -.5, .7],
   arm: [.8, -.35, .65], hand: [.6, -.25, .5],
   body: [1.1, -1.4, 1.5],
@@ -213,11 +213,6 @@ export function touchReflexFor(region, gesture, ordinal = 0, state = {}, elapsed
       response.body.roll = -response.roll * .35
       response.face = { eyeOpen: kiss ? .44 : .76, smile: kiss ? .13 : .16, gazeX: .2 }
       break
-    case 'throat':
-      response.pitch = kiss ? (elapsedMs < 230 ? 10 : -6) : (elapsedMs < 180 ? 5 : -2)
-      response.yaw = kiss ? 6 : 0
-      response.face = { eyeOpen: kiss ? .38 : .8, browY: .12, smile: .03, gazeY: -.2 }
-      break
     case 'collarbone':
       response.pitch = kiss ? -11 : -6
       response.body.pitch = kiss ? -5 : -2
@@ -338,7 +333,7 @@ export function touchExpressionFor(region, names = [], ordinal = 0, gesture = 't
   }
   const family = touchFamily(region)
   if (gesture === 'kiss' && shy >= 86 &&
-      ['mouth', 'neck', 'throat', 'collarbone'].includes(family)) return first(['star', 'blush', 'smile'])
+      ['mouth', 'neck', 'collarbone'].includes(family)) return first(['star', 'blush', 'smile'])
   if (shy >= 60 && ['nose', 'beast-ear'].includes(family) && gesture !== 'kiss')
     return first(['star', 'blush', 'smile'])
   return first(shy >= 14 ? ['blush', 'smile'] : ['smile'])

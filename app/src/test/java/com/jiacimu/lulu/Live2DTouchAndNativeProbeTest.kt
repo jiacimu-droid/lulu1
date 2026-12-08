@@ -70,8 +70,8 @@ class Live2DTouchAndNativeProbeTest {
             assertNotNull(withForces)
             try {
                 val row = SharedExperienceTimeline.eventsByIds(role, listOf(withForces!!)).single()
-                assertTrue(row.content.contains("喉结（力度轻）"))
-                assertTrue(row.content.contains("喉结（力度重）"))
+                assertTrue(row.content.contains("脖子（力度轻）"))
+                assertTrue(row.content.contains("脖子（力度重）"))
                 assertTrue(row.content.contains("右兽耳（力度中）"))
                 assertTrue(row.content.contains("手势总时长12.5秒"))
                 assertFalse(row.content.contains("共2次"))

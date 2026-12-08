@@ -86,7 +86,7 @@ class Live2DFineTouchTest {
             assertEquals(hand, Live2DTouchGesture.performed("hand", hand))
         }
         assertTrue(InteractionSignalBridge.avatarContactDescription(
-            "throat", "kiss", 1, .9f)?.contains("喉结（力度重）") == true)
+            "throat", "kiss", 1, .9f)?.contains("脖子（力度重）") == true)
         assertTrue(InteractionSignalBridge.avatarContactDescription(
             "beast-ear-left", "stroke", 1, .25f)?.contains("左兽耳（力度轻）") == true)
         assertNull(InteractionSignalBridge.avatarContactDescription(

@@ -13,14 +13,13 @@ export const TOUCH_RESPONSE_PROFILES = Object.freeze({
   cheek:       { pet: [4, 30],   kiss: [15, 48], impact: 1 },
   mouth:       { pet: [8, 45],   kiss: [56, 100],impact: 1.1 },
   neck:        { pet: [7, 42],   kiss: [32, 85], impact: 1.1 },
-  throat:      { pet: [9, 48],   kiss: [50, 100],impact: 1.2 },
   collarbone:  { pet: [9, 48],   kiss: [50, 100],impact: .95 },
   chest:       { pet: [5, 34],   kiss: [26, 72], impact: .85 },
   arm:         { pet: [1.4, 10], kiss: [6, 24],  impact: .6 },
   hand:        { pet: [2, 14],   kiss: [8, 28],  impact: .55 },
   body:        { pet: [1, 10],   kiss: [8, 30],  impact: .8 },
 })
-export const touchFamily = region => String(region).replace(/-(?:left|right)$/, '')
+export const touchFamily = region => region === 'throat' ? 'neck' : String(region).replace(/-(?:left|right)$/, '')
 export const isImpact = gesture => /^slap(?:-left|-right)?$/.test(String(gesture))
 export const touchForce = value => Number.isFinite(value)
   ? Math.max(.1, Math.min(1, value)) : .55

@@ -9,13 +9,13 @@ internal object Live2DTouchZones {
         "eye-left" to "左眼", "eye-right" to "右眼",
         "nose" to "鼻子", "cheek-left" to "左脸颊",
         "cheek-right" to "右脸颊", "mouth" to "嘴巴",
-        "neck" to "脖子", "throat" to "喉结", "collarbone" to "锁骨",
+        "neck" to "脖子", "collarbone" to "锁骨",
         "chest" to "胸口", "arm-left" to "左手臂",
         "arm-right" to "右手臂", "hand-left" to "左手",
         "hand-right" to "右手", "body" to "身体",
         "head" to "头部", "arm" to "手臂",
     )
-    fun label(region: String): String? = labels[region]
+    fun label(region: String): String? = labels[if (region == "throat") "neck" else region]
 
     val calibratableRegions = labels.keys.filterNot { it == "head" || it == "arm" }
     fun adjacentRegion(region: String, delta: Int): String =
@@ -26,11 +26,10 @@ internal object Live2DTouchZones {
         (radius + direction * .003f).coerceIn(minimumRadius, .30f)
     fun defaultRadius(region: String): Float = when (region) {
         "nose" -> .014f
-        "throat" -> .018f
         "mouth" -> .025f
         "eye-left", "eye-right" -> .026f
         "ear-left", "ear-right" -> .027f
-        "neck" -> .037f
+        "neck", "throat" -> .037f
         "hand-left", "hand-right" -> .040f
         "cheek-left", "cheek-right", "forehead" -> .042f
         "beast-ear-left", "beast-ear-right" -> .045f

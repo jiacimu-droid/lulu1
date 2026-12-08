@@ -7,7 +7,7 @@
 export const TOUCH_REGIONS = Object.freeze([
   'beast-ear-left', 'beast-ear-right', 'ear-left', 'ear-right',
   'hair', 'forehead', 'eye-left', 'eye-right',
-  'nose', 'cheek-left', 'cheek-right', 'mouth', 'neck', 'throat', 'collarbone',
+  'nose', 'cheek-left', 'cheek-right', 'mouth', 'neck', 'collarbone',
   'chest', 'arm-left', 'arm-right', 'hand-left', 'hand-right', 'body',
 ])
 
@@ -23,7 +23,7 @@ export const TOUCH_ZONE_DEFAULTS = Object.freeze({
   nose: [.5, .205, .014],
   'cheek-left': [.32, .235, .042], 'cheek-right': [.68, .235, .042],
   mouth: [.5, .275, .025], neck: [.5, .365, .037],
-  throat: [.5, .355, .018], collarbone: [.5, .415, .055],
+  collarbone: [.5, .415, .055],
   chest: [.5, .545, .085], 'arm-left': [.22, .55, .055],
   'arm-right': [.78, .55, .055], 'hand-left': [.2, .82, .040],
   'hand-right': [.8, .82, .040], body: [.5, .79, .10],
@@ -46,13 +46,15 @@ export function sanitizeTouchCalibration(value) {
   const clean = Object.create(null)
   if (!value || typeof value !== 'object' || Array.isArray(value)) return clean
   for (const zone of TOUCH_REGIONS) {
-    const item = value[zone]
+    const item = value[zone] ?? (zone === 'neck' ? value.throat : null)
     if (!item || typeof item !== 'object') continue
     const { u, v, rx, ry } = item
     if (![u, v, rx, ry].every(Number.isFinite) ||
         u < 0 || u > 1 || v < 0 || v > 1 ||
         rx < MIN_TOUCH_RADIUS || rx > .35 || ry <= 0 || ry > 1) continue
-    clean[zone] = { u, v, rx, ry }
+    // Prefer the saved neck; migrate a throat-only legacy calibration.
+    const scale = zone === 'neck' && !value.neck ? Math.max(1, .037 / rx) : 1
+    clean[zone] = { u, v, rx: rx * scale, ry: Math.min(1, ry * scale) }
   }
   return clean
 }
@@ -98,7 +100,7 @@ function anatomicalZone(u, v) {
     if (h < .80 && u > .38 && u < .62) return 'mouth'
     return u < .5 ? 'cheek-left' : 'cheek-right'
   }
-  if (v < .39) return Math.abs(u - .5) < .035 && v < .37 ? 'throat' : 'neck'
+  if (v < .39) return 'neck'
   if (v < .46) return 'collarbone'
   if (u < .28 || u > .72) {
     if (v > .78) return u < .5 ? 'hand-left' : 'hand-right'
@@ -138,8 +140,7 @@ export function resolveTouchRegion({ hits = [], authoredAreas = 0, bounds, x, y,
   if (namesMatch(names, /(?:arm|腕|うで|手臂)/)) return accepted('arm-' + side)
   if (namesMatch(names, /(?:hand|手|手掌)/)) return accepted('hand-' + side)
   if (namesMatch(names, /(?:collar|鎖骨|锁骨)/)) return accepted('collarbone')
-  if (namesMatch(names, /(?:throat|adam|喉)/)) return accepted('throat')
-  if (namesMatch(names, /(?:neck|脖|首)/)) return accepted('neck')
+  if (namesMatch(names, /(?:throat|adam|喉|neck|脖|首)/)) return accepted('neck')
   if (namesMatch(names, /(?:chest|胸)/)) return accepted('chest')
   if (namesMatch(names, /(?:eye|眼)/)) return accepted('eye-' + side)
   if (namesMatch(names, /(?:nose|鼻)/)) return accepted('nose')

@@ -131,7 +131,7 @@ runtime.complete('cheek-left', 'stroke-right')
 const cheekLevel = runtime.snapshot().shyness
 runtime.complete('mouth', 'stroke-left')
 assert.ok(runtime.snapshot().shyness > cheekLevel && cheekLevel > headLevel)
-for (const region of ['mouth', 'throat', 'collarbone']) {
+for (const region of ['mouth', 'collarbone']) {
   runtime.reset()
   const state = runtime.complete(region, 'kiss')
   assert.ok(state.shyness >= 49, region + ' direct kiss is visibly stronger')
@@ -180,6 +180,10 @@ for (const region of TOUCH_REGIONS) {
   }
 }
 assert.notEqual(touchFamily('beast-ear-left'), touchFamily('ear-left'))
+assert.equal(touchFamily('throat'), 'neck')
+assert.ok(!TOUCH_REGIONS.includes('throat'))
+const oldNeck = sanitizeTouchCalibration({ throat: { u: .5, v: .36, rx: .018, ry: .01 } })
+assert.ok(oldNeck.neck.rx >= .037 && !oldNeck.throat)
 // Every region retains coordinated body articulation, but touching an arm
 // must not move the entire avatar sideways.
 for (const region of TOUCH_REGIONS) {
