@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T16:55:09.635527+00:00",
-  "commit": "2bf6b9ebfd78a95cb52cf82946223b5524d1a21e",
+  "generatedAt": "2026-12-08T16:56:33.091326+00:00",
+  "commit": "8f95a22ef74762c15519acdc1048688152186539",
   "branch": "main",
-  "sourceFingerprint": "e75d1d9217fbc043fc0176545df3e9fbf38a7c9bc64fc227b4b41dfe310e68ba",
+  "sourceFingerprint": "0d74e5ceb2be63248709209a79b99f090d1cb73ebfd9a933400b4efedf554fba",
   "summary": {
     "files": 1576,
-    "lines": 355068,
+    "lines": 355107,
     "symbols": 5431
   },
   "symbolIndex": {
@@ -219,7 +219,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt",
-        "line": 141
+        "line": 169
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
@@ -1095,7 +1095,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt",
-        "line": 161
+        "line": 189
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
@@ -1805,7 +1805,7 @@
     "hasPermission": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt",
-        "line": 57
+        "line": 65
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ListenTogetherSystemOverlay.kt",
@@ -1815,7 +1815,7 @@
     "present": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt",
-        "line": 60
+        "line": 68
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ListenTogetherSystemOverlay.kt",
@@ -1825,7 +1825,7 @@
     "dismiss": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt",
-        "line": 110
+        "line": 138
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ListenTogetherSystemOverlay.kt",
@@ -1847,11 +1847,11 @@
     "close": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt",
-        "line": 143
+        "line": 171
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt",
-        "line": 154
+        "line": 182
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsSpeech.kt",
@@ -30874,36 +30874,36 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt",
-      "lines": 338,
-      "sha256": "66c699400ec4f9efc695575a551d601c6407e707cca584f87e6b9ea81b38818f",
+      "lines": 371,
+      "sha256": "d2225ce60608bb99417af4c30cf6107f901727df2d2a61432426907187f4084a",
       "symbols": [
         {
           "name": "hasPermission",
-          "line": 57
+          "line": 65
         },
         {
           "name": "present",
-          "line": 60
+          "line": 68
         },
         {
           "name": "dismiss",
-          "line": 110
+          "line": 138
         },
         {
           "name": "start",
-          "line": 141
+          "line": 169
         },
         {
           "name": "close",
-          "line": 143
+          "line": 171
         },
         {
           "name": "close",
-          "line": 154
+          "line": 182
         },
         {
           "name": "open",
-          "line": 161
+          "line": 189
         }
       ]
     },
@@ -32955,8 +32955,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-      "lines": 768,
-      "sha256": "c3d5db4164cf44570795dfb4f5ff53897ab50ada7fda9637b04f44622b3bd28c",
+      "lines": 773,
+      "sha256": "4268640358b309e79f31aa015754ae4e9ae8a0dfe835a437165c4f4310421fc2",
       "symbols": [
         {
           "name": "LuluMigrationRootAppV2",
@@ -50275,8 +50275,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroMiniWindow.kt",
-      "lines": 203,
-      "sha256": "2819ee919bf18c972da50129c63c4c278cdfa866b7a736b2f0f14f1bb47fdd28",
+      "lines": 204,
+      "sha256": "4d27219c2201276c323843f697331aff02646450e03a8b4cd18d0e2cd5460bac",
       "symbols": []
     },
     {
