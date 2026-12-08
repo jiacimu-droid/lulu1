@@ -67,7 +67,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ChatUnreadVisibilityEffect.kt` | 89 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CloudConnectionSettings.kt` | 55 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CompanionPresenceDialog.kt` | 826 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt` | 338 | 7 |
+| `app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt` | 371 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/ComposeFoundationCompat.kt` | 9 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ComposeSaveableCompat.kt` | 13 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DesktopGridLayout.kt` | 192 | 4 |
@@ -804,7 +804,7 @@
 | `app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheaterScreen.kt` | 702 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt` | 725 | 40 |
 | `app/src/main/java/com/jiacimu/lulu/study/PomodoroCountdownCompletion.kt` | 63 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/study/PomodoroMiniWindow.kt` | 203 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/study/PomodoroMiniWindow.kt` | 204 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/study/ReadingBackgroundBridge.kt` | 189 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/study/ReadingReactionPolicy.kt` | 75 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/study/ReadingReflectionStore.kt` | 150 | 4 |

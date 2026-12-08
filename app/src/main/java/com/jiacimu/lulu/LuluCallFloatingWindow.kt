@@ -87,7 +87,7 @@ internal fun LuluCallFloatingWindow(modifier: Modifier = Modifier) {
         val maxXPx = (constraints.maxWidth - with(density) { COMPANION_MINI_WINDOW_DP.dp.roundToPx() }).coerceAtLeast(0)
         val heightPx = measuredHeightPx.takeIf { it > 0 } ?: with(density) { COMPANION_MINI_WINDOW_DP.dp.roundToPx() }
         val maxYPx = (constraints.maxHeight - heightPx).coerceAtLeast(0)
-        val initialYPx = with(density) { 56.dp.toPx() }.coerceAtMost(maxYPx.toFloat())
+        val initialYPx = with(density) { 144.dp.toPx() }.coerceAtMost(maxYPx.toFloat())
         val currentY = if (verticalFraction < 0f) initialYPx else verticalFraction * maxYPx
     Box(
         modifier = Modifier
@@ -114,8 +114,7 @@ internal fun LuluCallFloatingWindow(modifier: Modifier = Modifier) {
                             maxYPx.coerceAtLeast(1)).coerceIn(0f, 1f)
                     },
                 )
-            }
-            ,
+            },
     ) {
         CompanionCallMiniCard(call, video, LuluCallWindowController::show)
     }

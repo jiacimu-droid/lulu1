@@ -219,7 +219,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt",
-        "line": 141
+        "line": 169
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
@@ -1099,7 +1099,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt",
-        "line": 161
+        "line": 189
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
@@ -1805,7 +1805,7 @@
     "hasPermission": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt",
-        "line": 57
+        "line": 65
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ListenTogetherSystemOverlay.kt",
@@ -1815,7 +1815,7 @@
     "present": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt",
-        "line": 60
+        "line": 68
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ListenTogetherSystemOverlay.kt",
@@ -1825,7 +1825,7 @@
     "dismiss": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt",
-        "line": 110
+        "line": 138
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ListenTogetherSystemOverlay.kt",
@@ -1847,11 +1847,11 @@
     "close": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt",
-        "line": 143
+        "line": 171
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt",
-        "line": 154
+        "line": 182
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsSpeech.kt",
@@ -30862,36 +30862,36 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt",
-      "lines": 338,
-      "sha256": "66c699400ec4f9efc695575a551d601c6407e707cca584f87e6b9ea81b38818f",
+      "lines": 371,
+      "sha256": "d2225ce60608bb99417af4c30cf6107f901727df2d2a61432426907187f4084a",
       "symbols": [
         {
           "name": "hasPermission",
-          "line": 57
+          "line": 65
         },
         {
           "name": "present",
-          "line": 60
+          "line": 68
         },
         {
           "name": "dismiss",
-          "line": 110
+          "line": 138
         },
         {
           "name": "start",
-          "line": 141
+          "line": 169
         },
         {
           "name": "close",
-          "line": 143
+          "line": 171
         },
         {
           "name": "close",
-          "line": 154
+          "line": 182
         },
         {
           "name": "open",
-          "line": 161
+          "line": 189
         }
       ]
     },
@@ -50061,8 +50061,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroMiniWindow.kt",
-      "lines": 203,
-      "sha256": "2819ee919bf18c972da50129c63c4c278cdfa866b7a736b2f0f14f1bb47fdd28",
+      "lines": 204,
+      "sha256": "4d27219c2201276c323843f697331aff02646450e03a8b4cd18d0e2cd5460bac",
       "symbols": []
     },
     {

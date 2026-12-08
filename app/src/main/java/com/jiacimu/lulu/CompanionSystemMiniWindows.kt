@@ -51,6 +51,9 @@ import kotlin.math.roundToInt
 
 internal const val COMPANION_MINI_WINDOW_DP = 120
 
+internal fun shouldShowSystemFocus(timer: PomodoroCompanionPreferences): Boolean =
+    timer.activeSessionId.isNotBlank() && !timer.completionHandled
+
 /** Window presentation only: never starts another call, focus session or model request. */
 internal object CompanionSystemMiniWindows {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -97,8 +100,8 @@ internal object CompanionSystemMiniWindows {
             }
             combine(LuluVoiceCallSession.state, PomodoroCompanionSessions.store.state) { call, focus ->
                 shouldShowFloatingCall(call.phase, false, call.characterId) to
-                    (focus.activeSessionId.isNotBlank() && !focus.completionHandled)
-            }.collect { (call, focus) ->
+                    shouldShowSystemFocus(focus)
+            }.distinctUntilChanged().collect { (call, focus) ->
                 if (!hasPermission(app)) {
                     dismiss()
                     return@collect
@@ -121,7 +124,7 @@ internal object CompanionSystemMiniWindows {
                 if (focus && focusWindow == null) {
                     focusWindow = MiniWindow.open(app, 16) {
                         val timer by PomodoroCompanionSessions.store.state.collectAsState()
-                        if (timer.activeSessionId.isNotBlank() && !timer.completionHandled) {
+                        if (shouldShowSystemFocus(timer)) {
                             SystemFocusMiniCard(timer) { reopen(app, focus = true) }
                         }
                     }
@@ -184,9 +187,12 @@ internal object CompanionSystemMiniWindows {
 
         companion object {
             fun open(context: Context, topDp: Int, content: @Composable () -> Unit): MiniWindow? {
-                val windowContext = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
-                    context.createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
-                else context
+                val windowContext = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    val display = context.getSystemService(android.hardware.display.DisplayManager::class.java)
+                        ?.getDisplay(android.view.Display.DEFAULT_DISPLAY) ?: return null
+                    context.createDisplayContext(display)
+                        .createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+                } else context
                 val wm = windowContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager
                 val density = windowContext.resources.displayMetrics.density
                 val metrics = context.resources.displayMetrics
@@ -195,8 +201,7 @@ internal object CompanionSystemMiniWindows {
                 val params = WindowManager.LayoutParams(
                     size, size, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                        WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                        WindowManager.LayoutParams.FLAG_SECURE,
+                        WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
                     PixelFormat.TRANSLUCENT,
                 ).apply {
                     gravity = Gravity.TOP or Gravity.LEFT
