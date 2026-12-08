@@ -36,12 +36,17 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.jiacimu.lulu.data.MigratedDomainStores
 import com.jiacimu.lulu.study.PomodoroCompanionPreferences
 import com.jiacimu.lulu.study.PomodoroCompanionSessions
+import com.jiacimu.lulu.study.PomodoroMicroRestChime
 import com.jiacimu.lulu.study.PomodoroTimerMode
 import com.jiacimu.lulu.study.formatPomodoroClock
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlin.math.roundToInt
 
 internal const val COMPANION_MINI_WINDOW_DP = 120
@@ -70,6 +75,26 @@ internal object CompanionSystemMiniWindows {
         observation = scope.launch {
             // The full-screen and in-app stages are disposed before attaching the system stage.
             delay(100)
+            launch {
+                PomodoroCompanionSessions.store.state
+                    .map { it.countdownRunning to it.countUpRunning }
+                    .distinctUntilChanged().collectLatest { (countdown, countUp) ->
+                        if (countdown) {
+                            while (PomodoroCompanionSessions.store.state.value.countdownRunning) {
+                                delay(500)
+                                if (PomodoroCompanionSessions.syncCountdownClock()) break
+                                PomodoroCompanionSessions.syncMicroRestClockEvent()?.let { cue ->
+                                    PomodoroMicroRestChime.play(app, cue)
+                                }
+                            }
+                        } else if (countUp) {
+                            while (PomodoroCompanionSessions.store.state.value.countUpRunning) {
+                                delay(1_000)
+                                PomodoroCompanionSessions.syncCountUpClock()
+                            }
+                        }
+                    }
+            }
             combine(LuluVoiceCallSession.state, PomodoroCompanionSessions.store.state) { call, focus ->
                 shouldShowFloatingCall(call.phase, false, call.characterId) to
                     (focus.activeSessionId.isNotBlank() && !focus.completionHandled)
@@ -79,7 +104,7 @@ internal object CompanionSystemMiniWindows {
                     return@collect
                 }
                 if (call && callWindow == null) {
-                    callWindow = MiniWindow.open(app, if (focus) 144 else 16) {
+                    callWindow = MiniWindow.open(app, 144) {
                         val state by LuluVoiceCallSession.state.collectAsState()
                         val video by LuluCallWindowController.videoRequested.collectAsState()
                         if (shouldShowFloatingCall(state.phase, false, state.characterId)) {
@@ -159,8 +184,11 @@ internal object CompanionSystemMiniWindows {
 
         companion object {
             fun open(context: Context, topDp: Int, content: @Composable () -> Unit): MiniWindow? {
-                val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-                val density = context.resources.displayMetrics.density
+                val windowContext = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+                    context.createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+                else context
+                val wm = windowContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+                val density = windowContext.resources.displayMetrics.density
                 val metrics = context.resources.displayMetrics
                 val size = (COMPANION_MINI_WINDOW_DP * density).roundToInt()
                     .coerceAtMost(minOf(metrics.widthPixels, metrics.heightPixels).coerceAtLeast(1))
@@ -177,7 +205,7 @@ internal object CompanionSystemMiniWindows {
                         .coerceIn(0, (metrics.heightPixels - size).coerceAtLeast(0))
                 }
                 val owner = WindowOwner()
-                val view = ComposeView(context)
+                val view = ComposeView(windowContext)
                 view.setViewTreeLifecycleOwner(owner)
                 view.setViewTreeSavedStateRegistryOwner(owner)
                 view.setViewTreeViewModelStoreOwner(owner)
