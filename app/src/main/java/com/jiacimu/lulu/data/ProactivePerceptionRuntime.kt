@@ -437,9 +437,7 @@ object ProactivePerceptionRuntime {
                     now.plusSeconds(30) else eligible
                 maxOf(eligible, pacing, retryAt)
             }
-            // Only a self-directed activity CLOSE ENOUGH to actually cover the
-            // next fallback window takes over. A single 11-hour-away hobby does
-            // not count as a whole day of personally planned living.
+            // The actual self-directed appointment has its own durable worker.
             if (!CompanionOnlineStore.isOnline(characterId, now) &&
                 PerceptionWakePlanStore.plans.value[characterId]?.policySignature
                     ?.contains(":self-directed=none:") == false)
@@ -996,60 +994,30 @@ object ProactivePerceptionRuntime {
         val offline = !CompanionOnlineStore.isOnline(characterId, now)
         val asleepSince = if (offline) CompanionOnlineStore.states.value[characterId]?.onlineUntil else null
         val anchor = listOfNotNull(lastChat, lastEvaluation, asleepSince).maxOrNull() ?: now
-        // The passive interval is only a safety net between real personal
-        // activities. One distant activity alone does not cover every hour
-        // leading up to it; at most half a fallback interval of grace is
-        // allowed for a self-directed near-term activity.
-        val timingVariation = if (policy.adaptiveFrequency) {
-            val latestUserAt = messages.asSequence()
-                .filter { it.status == LuluChatMessage.Status.Sent && it.sender == LuluChatMessage.Sender.User }
-                .maxByOrNull(LuluChatMessage::createdAt)?.createdAt
-            val minutesSinceUser = latestUserAt?.let {
-                Duration.between(it, now).toMinutes().coerceAtLeast(0L)
-            }
-            val hasConcern = CharacterOpenConcernRuntime.active(
-                CharacterInnerLifeStore.snapshot(characterId).optJSONArray("openConcerns"), now,
-            ).isNotEmpty()
-            adaptivePerceptionMultiplier(
-                jitter = stableTimingVariation(characterId, anchor),
-                unread = CompanionOnlineStore.unreadChatSnapshot(characterId).text.isNotBlank(),
-                pendingConcern = prefs.getBoolean("pending_concern_promise_$characterId", false) && hasConcern,
-                hasConcern = hasConcern,
-                minutesSinceUserContact = minutesSinceUser,
-            )
-        } else 1.0
-        val interval = policy.intervalMinutes(timingVariation)
+        // Only an absent personal plan calls for another decision in five minutes.
         val authoredAt = prefs.getLong("authored_wake_chosen_$characterId", 0L)
         val authoredDue = prefs.getLong("authored_wake_due_$characterId", 0L)
-        val authored = if (offline && policy.adaptiveFrequency &&
-            authoredAt > 0L && anchor.toEpochMilli() <= authoredAt &&
-            prefs.getLong("authored_wake_base_$characterId", -1L) == policy.baseIntervalMinutes &&
+        val authored = if (offline && authoredAt > 0L &&
+            (lastEvaluation?.toEpochMilli() ?: 0L) <= authoredAt &&
             authoredDue > authoredAt) Instant.ofEpochMilli(authoredDue) else null
-        val ordinaryFallback = if (authored != null) authored
-        else deferPastQuietHours(anchor.plus(Duration.ofMinutes(interval)),
-            policy, allowTemplate = offline)
-        // The exact authored online expiry already owns its worker.
-        val ordinaryDue = ordinaryAfterAuthoredOnlineReview(ordinaryFallback,
-            CompanionOnlineStore.authoredOnlineReviewAt(characterId))
         val requestedSelfDue = if (offline)
             RoleDayScheduleStore.nextSelfDirectedWakeAt(context, characterId, now) else null
         val studyDue = studyWakeAt(context, characterId, now, policy, lastEvaluation?.toEpochMilli() ?: 0L)
-        val nonStudyDue = if (authored != null)
-            listOfNotNull(ordinaryDue, requestedSelfDue).minOrNull()!!
-        else chooseAutonomousWakeTime(ordinaryDue, requestedSelfDue, interval)
-        val chosenDue = if (authored != null || CompanionOnlineStore.authoredOnlineReviewAt(characterId) != null)
-            listOfNotNull(nonStudyDue, studyDue).minOrNull()!! else studyDue ?: nonStudyDue
+        val onlineReview = CompanionOnlineStore.authoredOnlineReviewAt(characterId)
+        val chosenDue = chooseOrdinaryPerceptionDue(
+            anchor, authored, requestedSelfDue, studyDue,
+            onlineReview?.plusSeconds(15 * 60L))
         val eligibleSelfDue = requestedSelfDue?.takeIf { it == chosenDue && studyDue != chosenDue }
         // Reconcile the old personal-only plans on upgrade, without rerolling
         // a stable chosen deadline on every foreground clock check.
-        val signature = "${policy.normalized()}:${ZoneId.systemDefault().id}:self-directed=${eligibleSelfDue ?: "none"}:study=${studyDue ?: "none"}:authored=${authored ?: "none"}:online-review=${CompanionOnlineStore.authoredOnlineReviewAt(characterId) ?: "none"}:v10"
+        val signature = "${policy.normalized()}:${ZoneId.systemDefault().id}:self-directed=${eligibleSelfDue ?: "none"}:study=${studyDue ?: "none"}:authored=${authored ?: "none"}:online-review=${CompanionOnlineStore.authoredOnlineReviewAt(characterId) ?: "none"}:v11"
         val plan = PerceptionWakePlanStore.resolve(characterId, anchor, signature) {
             val selectedMinutes = Duration.between(anchor, chosenDue).toMinutes().coerceAtLeast(1L)
             PerceptionWakePlan(characterId, anchor, chosenDue, selectedMinutes, signature)
         }
-        val templateFallback = authored == null && offline && studyDue == null && eligibleSelfDue == null
-        val adjusted = deferPastQuietHours(now, policy, allowTemplate = templateFallback)
-        return if (plan.dueAt <= now && adjusted.isAfter(now))
+        // Retain explicit user-configured quiet hours, never the adaptive template.
+        val adjusted = deferPastQuietHours(if (plan.dueAt <= now) now else plan.dueAt, policy)
+        return if (adjusted.isAfter(maxOf(now, plan.dueAt)))
             PerceptionWakePlanStore.deferUntil(characterId, adjusted)?.dueAt ?: plan.dueAt
         else plan.dueAt
     }
@@ -1068,21 +1036,12 @@ object ProactivePerceptionRuntime {
             deferPastQuietHours(now, policy) else deferPastQuietHours(at, policy)
     }
 
-    /** Real personal activities may replace the passive tick only if they
-     * cover roughly the same near-term period. A far-away activity cannot
-     * suppress awareness for most of the day merely by being on the calendar. */
-    internal fun chooseAutonomousWakeTime(
-        ordinaryDue: Instant, selfDue: Instant?, fallbackMinutes: Long,
-    ): Instant {
-        if (selfDue == null) return ordinaryDue
-        val grace = Duration.ofMinutes((fallbackMinutes / 2L).coerceAtLeast(1L))
-        return if (!selfDue.isAfter(ordinaryDue.plus(grace))) selfDue else ordinaryDue
-    }
-
-    private fun stableTimingVariation(characterId: String, anchor: Instant): Double {
-        val unsignedHash = "$characterId:${anchor.toEpochMilli()}".hashCode().toLong() and 0xffff_ffffL
-        return 0.85 + unsignedHash.toDouble() / 0xffff_ffffL.toDouble() * 0.30
-    }
+    /** Personal appointments never compete with a default five-minute wake. */
+    internal fun chooseOrdinaryPerceptionDue(
+        anchor: Instant, authored: Instant?, selfDue: Instant?, studyDue: Instant?,
+        onlineReview: Instant?,
+    ): Instant = listOfNotNull(authored, selfDue, studyDue, onlineReview).minOrNull()
+        ?: anchor.plusSeconds(5 * 60L)
 
     internal fun deferPastQuietHours(time: Instant, policy: ProactivePerceptionPolicy,
         allowTemplate: Boolean = false, zone: ZoneId = ZoneId.systemDefault()): Instant {
@@ -5260,7 +5219,7 @@ internal fun ordinaryAfterAuthoredOnlineReview(ordinary: Instant, chosen: Instan
 
 /** A role's own ordinary sleep deadline never cancels real events or duties. */
 internal fun validAuthoredWakeAt(policy: ProactivePerceptionPolicy, now: Instant, requested: Instant?): Instant? {
-    if (!policy.enabled || !policy.adaptiveFrequency || requested == null) return null
+    if (!policy.enabled || requested == null) return null
     // A single authored appointment is not a recurring pulse. Only validate
     // that it is a representable future clock time; do not cap it by the baseline.
     return requested.takeIf {
