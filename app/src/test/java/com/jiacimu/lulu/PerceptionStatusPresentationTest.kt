@@ -12,14 +12,14 @@ class PerceptionStatusPresentationTest {
     private val now = Instant.parse("2026-10-10T08:00:00Z")
     private val zone = ZoneId.of("Asia/Shanghai")
     private val policy = ProactivePerceptionPolicy(quietHoursEnabled = false)
-    private val plan = PerceptionWakePlan("role", now, now.plusSeconds(3600), 60, "hour")
-    @Test fun oldThoughtDoesNotHideLaterPerceptionOrActualAdaptiveDeadline() {
+    private val plan = PerceptionWakePlan("role", now, now.plusSeconds(300), 5, "no-choice")
+    @Test fun oldThoughtDoesNotHideFiveMinuteReconsideration() {
         val state = CompanionPresenceState("role", innerThought = "之前的心声", updatedAt = now.minusSeconds(7200),
             lastPerceptionAt = now, lastPerceptionNote = "最近已更新")
         val lines = PerceptionStatusPresentation.lines(state, policy, plan, false, false, now, zone)
         assertTrue(lines.any { it.contains("最近感知 · 10-10 16:00") })
-        assertTrue(lines.any { it.contains("下次兜底感知 · 10-10 17:00") })
-        assertTrue(lines.any { it.contains("60 分钟（自适应）") })
+        assertTrue(lines.any { it.contains("下次重新感知 · 10-10 16:05") })
+        assertTrue(lines.any { it.contains("本人尚未安排时间 · 5 分钟后重新决定") })
     }
     @Test fun selfDirectedPlanShowsOwnActivityInsteadOfPassiveTimer() {
         val selfPlan = plan.copy(policySignature = "role:zone:self-directed=2026-10-10T10:00:00Z:v4",

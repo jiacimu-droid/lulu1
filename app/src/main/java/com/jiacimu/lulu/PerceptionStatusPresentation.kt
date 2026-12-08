@@ -83,14 +83,16 @@ internal object PerceptionStatusPresentation {
                     !plan.policySignature.contains(":self-directed=none:")) {
                     add("下次本人活动 · ${time(plan.dueAt)}" + if (plan.dueAt <= now) " · 等待系统执行" else "")
                     add("由角色自己的日程唤醒 · 不额外安排固定间隔的感知")
+                } else if (plan.policySignature.contains(":study=") &&
+                    !plan.policySignature.contains(":study=none:")) {
+                    add("本人安排的学习回看 · ${time(plan.dueAt)}" + if (plan.dueAt <= now) " · 等待系统执行" else "")
                 } else if (plan.policySignature.contains(":authored=") &&
-                    !plan.policySignature.contains(":authored=none:") &&
-                    plan.policySignature.contains(":study=none:")) {
+                    !plan.policySignature.contains(":authored=none:")) {
                     add("本人选定醒来 · ${time(plan.dueAt)}" + if (plan.dueAt <= now) " · 等待系统执行" else "")
                     add("日常作息仅供参考 · 真实日程或互动可以提前唤醒")
                 } else {
-                    add("下次兜底感知 · ${time(plan.dueAt)}" + if (plan.dueAt <= now) " · 已到时间，等待执行" else "")
-                    add("兜底间隔 · ${plan.intervalMinutes} 分钟" + if (policy.adaptiveFrequency) "（自适应）" else "")
+                    add("下次重新感知 · ${time(plan.dueAt)}" + if (plan.dueAt <= now) " · 已到时间，等待执行" else "")
+                    add("本人尚未安排时间 · 5 分钟后重新决定")
                 }
             }
         }
