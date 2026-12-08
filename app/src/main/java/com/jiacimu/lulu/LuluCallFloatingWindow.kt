@@ -72,10 +72,11 @@ internal fun shouldShowFloatingCall(phase: CallPhase, expanded: Boolean, charact
 internal fun LuluCallFloatingWindow(modifier: Modifier = Modifier) {
     val call by LuluVoiceCallSession.state.collectAsState()
     val expanded by LuluCallWindowController.expanded.collectAsState()
+    val background by CompanionSystemMiniWindows.background.collectAsState()
+    val video by LuluCallWindowController.videoRequested.collectAsState()
+    if (background) return
     // No misleading floating avatar after hanging up or before an actual call begins.
     if (!shouldShowFloatingCall(call.phase, expanded, call.characterId)) return
-    val character = remember(call.characterId) { MigratedDomainStores.characters.get(call.characterId) }
-    val title = call.characterName.ifBlank { character.displayName }
     // The small window is a floating child of the full app-sized layout, not
     // an immovable TopEnd slot. Coordinates stay normalized across rotation.
     var horizontalFraction by rememberSaveable { mutableFloatStateOf(1f) }
@@ -83,15 +84,15 @@ internal fun LuluCallFloatingWindow(modifier: Modifier = Modifier) {
     var measuredHeightPx by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
     BoxWithConstraints(modifier = modifier.statusBarsPadding().navigationBarsPadding()) {
-        val maxXPx = (constraints.maxWidth - with(density) { 98.dp.roundToPx() }).coerceAtLeast(0)
-        val heightPx = measuredHeightPx.takeIf { it > 0 } ?: with(density) { 98.dp.roundToPx() }
+        val maxXPx = (constraints.maxWidth - with(density) { COMPANION_MINI_WINDOW_DP.dp.roundToPx() }).coerceAtLeast(0)
+        val heightPx = measuredHeightPx.takeIf { it > 0 } ?: with(density) { COMPANION_MINI_WINDOW_DP.dp.roundToPx() }
         val maxYPx = (constraints.maxHeight - heightPx).coerceAtLeast(0)
         val initialYPx = with(density) { 56.dp.toPx() }.coerceAtMost(maxYPx.toFloat())
         val currentY = if (verticalFraction < 0f) initialYPx else verticalFraction * maxYPx
-    Surface(
+    Box(
         modifier = Modifier
             .offset { IntOffset((horizontalFraction * maxXPx).roundToInt(), currentY.roundToInt()) }
-            .size(98.dp)
+            .size(COMPANION_MINI_WINDOW_DP.dp)
             .onSizeChanged { measuredHeightPx = it.height }
             .pointerInput(maxXPx, maxYPx) {
                 detectDragGestures(
@@ -114,31 +115,9 @@ internal fun LuluCallFloatingWindow(modifier: Modifier = Modifier) {
                     },
                 )
             }
-            .clickable(onClick = LuluCallWindowController::show),
-        shape = RoundedCornerShape(19.dp),
-        color = Color(0xF9FFFFFF),
-        border = BorderStroke(1.dp, Color(0xFFE4E7ED)),
-        shadowElevation = 12.dp,
-        tonalElevation = 2.dp,
+            ,
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(5.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            // One portrait, one time. No instructional copy, name or
-            // duplicated microphone label: the mini window stays square.
-            Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFFF1F2F5)) {
-                LuluProfileAvatar(imageUri = character.avatarUri, fallback = title.take(1), size = 66)
-            }
-            Spacer(Modifier.height(5.dp))
-            Text(
-                if (call.phase == CallPhase.Dialing) "呼叫中"
-                else "%02d:%02d".format(call.elapsedSeconds / 60, call.elapsedSeconds % 60),
-                color = Color(0xFF525F72), fontSize = 11.sp,
-                maxLines = 1,
-            )
-        }
+        CompanionCallMiniCard(call, video, LuluCallWindowController::show)
     }
     }
 }
