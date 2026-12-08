@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`742c6f44823f2766dd55b59e5d1b7406705703cf`
+- 基准提交：`2403f0529f9f2ebda36120ca8979f8ddd3e69a52`
 - 分支：`main`
 - 已索引文件：1573
-- 已索引代码/文本行：354391
+- 已索引代码/文本行：354392
 - 已发现符号：5418
 
 | 文件 | 行数 | 符号数 |
@@ -205,7 +205,7 @@
 | `app/src/main/java/com/jiacimu/lulu/NeteaseCloudAccount.kt` | 216 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/NeteaseCloudLibrarySection.kt` | 373 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/OptionalModelRolesSettings.kt` | 138 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/PerceptionStatusPresentation.kt` | 99 | 5 |
+| `app/src/main/java/com/jiacimu/lulu/PerceptionStatusPresentation.kt` | 101 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreen.kt` | 544 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt` | 744 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/PersonalLedgerModel.kt` | 48 | 2 |
@@ -580,7 +580,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt` | 325 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveIncomingCallStore.kt` | 194 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveMessageGate.kt` | 125 | 12 |
-| `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt` | 188 | 10 |
+| `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt` | 187 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRecoveryPolicy.kt` | 39 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt` | 5229 | 21 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt` | 1493 | 34 |
