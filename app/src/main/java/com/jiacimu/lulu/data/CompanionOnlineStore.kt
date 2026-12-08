@@ -903,7 +903,7 @@ object CompanionOnlineStore {
     internal fun authoredOnlineReviewAt(characterId: String): Instant? =
         mutableStates.value[characterId]?.takeIf {
             it.reason == CompanionOnlineReason.SelfChosenTimedReview &&
-                ProactivePerceptionPolicyStore.get(characterId).adaptiveFrequency
+                ProactivePerceptionPolicyStore.get(characterId).enabled
         }?.onlineUntil
 
     /** Apply ONLY the character's own 'continue' decision, never a timer heuristic. */
