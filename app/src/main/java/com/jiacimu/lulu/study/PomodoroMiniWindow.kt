@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jiacimu.lulu.COMPANION_MINI_WINDOW_DP
 import com.jiacimu.lulu.design.LocalLuluAppearance
 import kotlin.math.roundToInt
 
@@ -43,7 +44,7 @@ internal fun PomodoroMiniWindow(
 ) {
     val density = LocalDensity.current
     var horizontalFraction by rememberSaveable { mutableFloatStateOf(1f) }
-    var verticalFraction by rememberSaveable { mutableFloatStateOf(1f) }
+    var verticalFraction by rememberSaveable { mutableFloatStateOf(0f) }
     val legacyPalette = remember(companion.skin) { miniPalette(companion.skin) }
     val appearance = LocalLuluAppearance.current
     val colors = MaterialTheme.colorScheme
@@ -69,8 +70,8 @@ internal fun PomodoroMiniWindow(
 
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         // Fractions keep the whole card inside the safe area across rotation and resizing.
-        // Start at the opposite vertical edge from the existing phone mini-window.
-        val windowSize = minOf(108.dp, maxWidth, maxHeight)
+        // Focus starts in the top-right safe area.
+        val windowSize = minOf(COMPANION_MINI_WINDOW_DP.dp, maxWidth, maxHeight)
         val windowPx = with(density) { windowSize.roundToPx() }
         val maxX = (constraints.maxWidth - windowPx).coerceAtLeast(0)
         val maxY = (constraints.maxHeight - windowPx).coerceAtLeast(0)
