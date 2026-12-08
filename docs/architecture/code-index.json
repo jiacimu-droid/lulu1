@@ -975,7 +975,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 148
+        "line": 170
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldSceneParticipantProfile.kt",
@@ -3235,7 +3235,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/WorkshopHtmlWorksTest.kt",
-        "line": 230
+        "line": 265
       }
     ],
     "ArchiveEntry": [
@@ -5285,7 +5285,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 167
+        "line": 189
       }
     ],
     "PendingTouch": [
@@ -17985,7 +17985,7 @@
     "visible": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 90
+        "line": 112
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
@@ -17995,61 +17995,61 @@
     "giftRef": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 98
+        "line": 120
       }
     ],
     "deliveredCards": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 103
+        "line": 125
       }
     ],
     "published": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 111
+        "line": 133
       }
     ],
     "deliveredForRole": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 118
+        "line": 140
       }
     ],
     "deliveryLabel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 124
+        "line": 146
       }
     ],
     "addDeliveryFacts": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 132
+        "line": 154
       }
     ],
     "annotate": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 134
+        "line": 156
       }
     ],
     "readFeedback": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 157
+        "line": 179
       }
     ],
     "ok": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 176
+        "line": 198
       }
     ],
     "meta": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 177
+        "line": 199
       }
     ],
     "marker": [
@@ -45651,8 +45651,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-      "lines": 261,
-      "sha256": "6103d034af27db8e902971019f54ba0ac923e2e1cc6cf424b92259842e1d8cce",
+      "lines": 283,
+      "sha256": "e7ca518ddc36a44dbbd76b262b2330138940b2bec7f0160b2a43ef5a9da5cd27",
       "symbols": [
         {
           "name": "formatDraftModificationTime",
@@ -45660,55 +45660,55 @@
         },
         {
           "name": "visible",
-          "line": 90
+          "line": 112
         },
         {
           "name": "giftRef",
-          "line": 98
+          "line": 120
         },
         {
           "name": "deliveredCards",
-          "line": 103
+          "line": 125
         },
         {
           "name": "published",
-          "line": 111
+          "line": 133
         },
         {
           "name": "deliveredForRole",
-          "line": 118
+          "line": 140
         },
         {
           "name": "deliveryLabel",
-          "line": 124
+          "line": 146
         },
         {
           "name": "addDeliveryFacts",
-          "line": 132
+          "line": 154
         },
         {
           "name": "annotate",
-          "line": 134
+          "line": 156
         },
         {
           "name": "context",
-          "line": 148
+          "line": 170
         },
         {
           "name": "readFeedback",
-          "line": 157
+          "line": 179
         },
         {
           "name": "execute",
-          "line": 167
+          "line": 189
         },
         {
           "name": "ok",
-          "line": 176
+          "line": 198
         },
         {
           "name": "meta",
-          "line": 177
+          "line": 199
         }
       ]
     },
@@ -60146,8 +60146,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/WorkshopHtmlWorksTest.kt",
-      "lines": 246,
-      "sha256": "c4d57752d606caa0e21fcfa6a0f27f842f1ae1da7c91cc4ce7c7bf0685b4d961",
+      "lines": 281,
+      "sha256": "c39382a77651fa5362ee0bc40694eb818e237b7ea8f1c9d7a7960586fabee902",
       "symbols": [
         {
           "name": "WorkshopHtmlWorksTest",
@@ -60155,7 +60155,7 @@
         },
         {
           "name": "entry",
-          "line": 230
+          "line": 265
         }
       ]
     },
