@@ -314,7 +314,8 @@ private fun WalletTransactionRow(row: SkyfallLedger.WorldTransaction, walletId: 
 private fun WorldChatDialog(
     title: String,
     onDismiss: () -> Unit,
-    fixedFooter: (@Composable () -> Unit)? = null,
+    headerAction: (@Composable () -> Unit)? = null,
+    scrollBody: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Dialog(
@@ -323,8 +324,8 @@ private fun WorldChatDialog(
     ) {
         Box(Modifier.fillMaxSize()) {
             Box(Modifier.matchParentSize().clickable(onClick = onDismiss))
-            // Measure the actual safe viewport FIRST, then cap the sheet. The footer
-            // must never be placed under gesture navigation or the keyboard.
+            // Measure the safe viewport first. Receipt actions stay in the
+            // non-scrolling header, not near the system navigation gesture.
             BoxWithConstraints(
                 Modifier.fillMaxSize()
                     .windowInsetsPadding(WindowInsets.safeDrawing)
@@ -334,9 +335,7 @@ private fun WorldChatDialog(
             ) {
                 val sheetHeight = maxHeight * .88f
                 Surface(
-                    modifier = Modifier.widthIn(max = 500.dp).fillMaxWidth()
-                        .then(if (fixedFooter != null) Modifier.height(sheetHeight.coerceAtMost(460.dp))
-                            else Modifier.heightIn(max = sheetHeight)),
+                    modifier = Modifier.widthIn(max = 500.dp).fillMaxWidth().heightIn(max = sheetHeight),
                     shape = RoundedCornerShape(24.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -346,20 +345,15 @@ private fun WorldChatDialog(
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(title, Modifier.weight(1f), fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                            IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, "关闭") }
+                            if (headerAction == null) IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, "关闭") }
+                            else headerAction()
                         }
-                        if (fixedFooter == null) {
-                            content()
-                        } else {
-                            Column(Modifier.fillMaxWidth().weight(1f)
-                                .verticalScroll(rememberScrollState()),
+                        if (scrollBody) {
+                            Column(Modifier.fillMaxWidth().weight(1f, fill = false)
+                                .verticalScroll(rememberScrollState()).padding(bottom = 12.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                                 content = content)
-                            // Unweighted sibling: Compose reserves its height before
-                            // measuring the weighted, independently scrollable body.
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .65f))
-                            Box(Modifier.fillMaxWidth().padding(bottom = 4.dp)) { fixedFooter() }
-                        }
+                        } else content()
                     }
                 }
             }
@@ -484,6 +478,7 @@ internal fun WorldMoneyCard(row: SkyfallLedger.WorldTransaction, modifier: Modif
     var details by remember(row.id) { mutableStateOf(false) }
     val transfer = row.kind == "transfer"
     val colors = MaterialTheme.colorScheme
+    val artwork = remember(row) { worldGiftArtwork(row) }
     // A fixed preferred width, constrained by the actual chat column on narrow screens.
     // Keep notes to one preview line; the full note remains in the receipt.
     Surface(modifier.width(248.dp).combinedClickable(onClick = { details = true }, onLongClick = onLongClick),
@@ -493,7 +488,8 @@ internal fun WorldMoneyCard(row: SkyfallLedger.WorldTransaction, modifier: Modif
             WorldReceiptPaper(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    WorldReceiptMark(transfer, Modifier.size(42.dp))
+                    if (artwork != null) WorldReceiptGiftArt(artwork, 42.dp)
+                    else WorldReceiptMark(transfer, Modifier.size(42.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         if (transfer) {
                             val total = "%,d".format(-row.amount)
@@ -531,34 +527,66 @@ private fun WorldTransactionDetail(row: SkyfallLedger.WorldTransaction, onDismis
     val historical = row.kind == "historical_balance"
     val title = if (historical) "历史余额差额" else if (transfer) "转账详情" else if (gift) "礼物详情" else "交易详情"
     val colors = MaterialTheme.colorScheme
-    WorldChatDialog(title, onDismiss, fixedFooter = {
-        WorldPrimaryButton(onClick = onDismiss, label = "完成")
-    }) {
-        Surface(shape = RoundedCornerShape(18.dp), color = WalletAccent, contentColor = WalletOnAccent) {
-            WorldReceiptPaper(Modifier.fillMaxWidth(), strong = true) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        WorldReceiptMark(!gift, Modifier.size(30.dp), inverse = true)
-                        Text(if (historical) "旧账本核对" else if (transfer) "数字币转账" else if (gift) "家园礼物" else "数字币交易",
-                            modifier = Modifier.weight(1f), fontSize = 12.sp,
-                            color = WalletOnAccent.copy(alpha = .9f))
-                        Text(if (historical) "来源未知" else if (transfer) "已到账" else if (gift) "已送达" else "已记录",
-                            fontSize = 12.sp, fontWeight = FontWeight.Medium)
+    val artwork = remember(row) { worldGiftArtwork(row) }
+    WorldChatDialog(
+        title, onDismiss, scrollBody = true,
+        headerAction = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text("完成", fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+        },
+    ) {
+        if (gift) {
+            Surface(shape = RoundedCornerShape(18.dp), color = colors.surfaceVariant.copy(alpha = .55f)) {
+                Column(
+                    Modifier.fillMaxWidth().padding(14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("家园礼物", Modifier.weight(1f), fontSize = 12.sp, color = colors.onSurfaceVariant)
+                        Text("已送达", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = colors.onSurface)
                     }
-                    val total = if (gift) row.label else "%,d".format(if (transfer) -row.amount else row.delta)
-                    Text(total, fontSize = if (total.length > 10) 26.sp else 34.sp,
-                        fontWeight = FontWeight.SemiBold, letterSpacing = (-.6).sp,
-                        modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                    artwork?.let { WorldReceiptGiftArt(it, 112.dp, describe = true) }
+                    Text(row.itemSku.ifBlank { row.label }, fontSize = 23.sp, fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center)
+                    if (artwork == null || artwork is WorldGiftArtwork.Photo) {
+                        Text(if (artwork == null) "这件礼物暂无可核对的物品图" else "家园物品示意图",
+                            fontSize = 11.sp, color = colors.onSurfaceVariant)
+                    }
+                }
+            }
+        } else {
+            Surface(shape = RoundedCornerShape(18.dp), color = WalletAccent, contentColor = WalletOnAccent) {
+                WorldReceiptPaper(Modifier.fillMaxWidth(), strong = true) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            WorldReceiptMark(true, Modifier.size(30.dp), inverse = true)
+                            Text(if (historical) "旧账本核对" else if (transfer) "数字币转账" else "数字币交易",
+                                modifier = Modifier.weight(1f), fontSize = 12.sp,
+                                color = WalletOnAccent.copy(alpha = .9f))
+                            Text(if (historical) "来源未知" else if (transfer) "已到账" else "已记录",
+                                fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        }
+                        val total = "%,d".format(if (transfer) -row.amount else row.delta)
+                        Text(total, fontSize = if (total.length > 10) 26.sp else 34.sp,
+                            fontWeight = FontWeight.SemiBold, letterSpacing = (-.6).sp,
+                            modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                    }
                 }
             }
         }
         val date = if (row.at > 0) Instant.ofEpochMilli(row.at).atZone(ZoneId.systemDefault())
             .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")) else "未知"
         val fields = if (historical) listOf("所属钱包" to walletName(row.from), "原始日期" to "未知")
-        else listOf("付款方" to walletName(row.from), "收款方" to walletName(row.to),
-            "交易时间" to date).filter { it.second.isNotBlank() }
+        else listOf(
+            (if (gift) "赠送方" else "付款方") to walletName(row.from),
+            (if (gift) "收礼方" else "收款方") to walletName(row.to),
+            (if (gift) "送达时间" else "交易时间") to date,
+        ).filter { it.second.isNotBlank() }
         Column(Modifier.fillMaxWidth().padding(horizontal = 2.dp)) {
             fields.forEachIndexed { index, (label, value) ->
                 if (index > 0) HorizontalDivider(color = colors.outlineVariant.copy(alpha = .6f))

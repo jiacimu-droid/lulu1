@@ -313,7 +313,7 @@ internal class SkyfallLedger(context: Context, private val clock: () -> java.tim
     }
 
     data class WorldTransaction(val id: String, val from: String, val to: String, val label: String,
-        val delta: Long, val at: Long, val note: String, val kind: String, val amount: Long)
+        val delta: Long, val at: Long, val note: String, val kind: String, val amount: Long, val itemSku: String = "")
     data class WorldWalletView(val balance: Long, val rows: List<WorldTransaction>)
 
     fun walletView(id: String, name: String): WorldWalletView = synchronized(lock) {
@@ -365,7 +365,7 @@ internal class SkyfallLedger(context: Context, private val clock: () -> java.tim
                     }
                 }
             }
-            WorldTransaction(key, from, to, label, delta, row.optLong("at"), row.optString("note"), kind, amount)
+            WorldTransaction(key, from, to, label, delta, row.optLong("at"), row.optString("note"), kind, amount, row.optString("sku"))
         }.sortedByDescending { it.at }.toList()
     }
 
@@ -398,7 +398,7 @@ internal class SkyfallLedger(context: Context, private val clock: () -> java.tim
         val kind = row.optString("kind")
         if (kind !in setOf("transfer", "gift")) return@synchronized null
         WorldTransaction(key, from, to, if (kind == "transfer") "数字币转账" else row.optString("sku"),
-            row.optLong("amount"), row.optLong("at"), row.optString("note"), kind, row.optLong("amount"))
+            row.optLong("amount"), row.optLong("at"), row.optString("note"), kind, row.optLong("amount"), row.optString("sku"))
     }
 
     data class WorldAppearance(val clothes: Map<String, String> = emptyMap(), val held: String = "", val heldUntil: Long = 0L, val hairStyle: Int = -1, val hairColor: Int = -1, val skinTone: Int = -1, val faceStyle: Int = -1)

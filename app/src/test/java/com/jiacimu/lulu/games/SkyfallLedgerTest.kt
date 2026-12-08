@@ -250,7 +250,9 @@ class SkyfallLedgerTest {
         assertEquals(0, book.inventoryCount("role:a", "果茶"))
         assertEquals(0L, book.walletView("user", "你").rows.first { it.id == key }.delta)
         assertEquals(-20L, book.walletView("role:a", "甲").rows.first { it.id == key }.delta)
-        assertNotNull(book.receiptCard(key, "role:a", "user"))
+        assertEquals("果茶", book.walletView("user", "你").rows.first { it.id == key }.itemSku)
+        assertEquals("果茶", book.walletView("role:a", "甲").rows.first { it.id == key }.itemSku)
+        assertEquals("果茶", book.receiptCard(key, "role:a", "user")?.itemSku)
     }
 
     @Test fun bodyCustomizationIsPersistentAndAccountSpecific() {
