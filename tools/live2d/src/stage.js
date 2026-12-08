@@ -364,9 +364,10 @@ function applyProximityCameraPose(now = performance.now()) {
   const base = cameraBasePose
   if (!base || !model || base.model !== model) return
   const active = proximityCameraLease?.model === model ? proximityCameraLease : null
+  const elapsed = active ? advanceProximityClock(active, now) : 0
   const frame = active?.handoff
     ? kissHandoffFrame(active.handoff.zoom, now - active.handoff.at)
-    : active ? screenProximityFrame(active.index, now - active.startedAt) :
+    : active ? screenProximityFrame(active.index, elapsed) :
       { zoom: 1, finished: true }
   if (frame.finished) {
     // Renderer-only exit outlives the authored Motion3, whether it was
@@ -386,7 +387,7 @@ function applyProximityCameraPose(now = performance.now()) {
   model.scale.set(base.scale * zoom)
   const nuzzle = active && !active.handoff &&
     active.index === WOLF_KISS_MOTION_INDEX
-    ? kissNuzzleFrame(now - active.startedAt) : null
+    ? kissNuzzleFrame(elapsed) : null
   // Subtle screen-space contact comes from neck sway, not a sprite shake.
   const slideX = nuzzle ? base.width * nuzzle.yaw * .005 : 0
   model.position.set(kissCameraHorizontalPosition(base, zoom,
@@ -402,7 +403,7 @@ function cancelProximityCamera(soft = false) {
     // must not teleport backwards just because another sentence has a Motion3.
     if (active.handoff) return
     const now = performance.now()
-    const atHandoff = screenProximityFrame(active.index, now - active.startedAt)
+    const atHandoff = screenProximityFrame(active.index, proximityElapsed(active, now))
     if (!atHandoff.finished && atHandoff.zoom > 1.01) {
       active.handoff = { at: now, zoom: atHandoff.zoom }
       applyProximityCameraPose(now)
@@ -411,6 +412,33 @@ function cancelProximityCamera(soft = false) {
   }
   proximityCameraLease = null
   applyProximityCameraPose()
+}
+// The silent contact must have actual visible frames. Pixi bounds its
+// animation delta after a long stall; don't let the camera and lips race
+// several seconds ahead of Cubism on the first recovered frame.
+function proximityElapsed(lease, now) {
+  return Number.isFinite(lease.elapsedMs) ? lease.elapsedMs :
+    Math.max(0, now - lease.startedAt)
+}
+function advanceProximityClock(lease, now) {
+  if (!Number.isFinite(lease.elapsedMs) || lease.handoff)
+    return proximityElapsed(lease, now)
+  if (now > lease.lastFrameAt) {
+    lease.elapsedMs += Math.min(100, now - lease.lastFrameAt)
+    lease.lastFrameAt = now
+  }
+  return lease.elapsedMs
+}
+// Use the motion manager's cache only, never start a clip during preloading.
+// A missing loader or failed preload still uses the normal motion path.
+function warmKissMotion(target) {
+  const manager = target?.internalModel?.motionManager
+  if (!wolfRigActive || WOLF_KISS_MOTION_INDEX < 0 || !skinMotionGroup ||
+      typeof manager?.loadMotion !== 'function') return
+  try {
+    Promise.resolve(manager.loadMotion(skinMotionGroup, WOLF_KISS_MOTION_INDEX))
+      .catch(() => {})
+  } catch (_) { /* normal playback will report a real load failure */ }
 }
 function setFramingMode(nextMode) {
   framingMode = nextMode === 'portrait' ? 'portrait' : 'full'
@@ -641,12 +669,12 @@ function applyFinalParameters(core, deltaMs) {
   const kissFrame = wolfRigActive && proximityCameraLease?.model === model &&
     proximityCameraLease.index === WOLF_KISS_MOTION_INDEX &&
     !proximityCameraLease.handoff
-    ? kissFaceFrame(tactileNow - proximityCameraLease.startedAt) : null
+    ? kissFaceFrame(proximityElapsed(proximityCameraLease, tactileNow)) : null
   const stagedFace = kissFrame
     ? { ...(visibleFace || {}), ...kissFrame.face } : visibleFace
   // The nuzzle follows the kiss's clock, never a new TTS phrase clock.
   const kissNuzzle = kissFrame
-    ? kissNuzzleFrame(tactileNow - proximityCameraLease.startedAt) : null
+    ? kissNuzzleFrame(proximityElapsed(proximityCameraLease, tactileNow)) : null
   // Keep an already-chosen sequence alive after its first clip naturally
   // finishes. The next Motion3 is NOT scheduled by guessed speech speed.
   advanceSpeechMotionIfFinished()
@@ -1010,6 +1038,8 @@ async function load(modelURL) {
     await verifyVisibleFrame(model, sequence)
     if (sequence !== loadSequence) return
     status('', 'ready')
+    // Warm this one small authored clip after the first verified visible frame.
+    warmKissMotion(model)
     if (window.__luluNativeStreamEnabled) setNativeStreaming(true)
     notify('step', '⑥ 仅通过 WebGL/Canvas 验证；Android 屏幕仍需独立确认')
     const coreModel = model.internalModel?.coreModel
@@ -1918,7 +1948,7 @@ function clearSpeechMoment({
   // explicit new Motion3, interruption, hide and disposal always release it.
   const carryProximity = !cancelKiss && proximityCameraLease?.model === model &&
     authoredMotion?.started && authoredMotion?.revision === proximityCameraLease.revision &&
-    performance.now() - proximityCameraLease.startedAt <
+    proximityElapsed(proximityCameraLease, performance.now()) <
       screenProximityDuration(proximityCameraLease.index)
   const carryMotion = (preserveCurrentMotion || carryProximity) && authoredMotion?.started &&
     authoredMotion.model === model && authoredMotion.source === 'character' &&
@@ -2115,6 +2145,7 @@ function motion(group, index, immediatePreview = false, source = 'character', op
       scoreVisualSequence > 0 && playing && group === skinMotionGroup &&
       index === WOLF_KISS_MOTION_INDEX) {
     pendingPostSpeechKiss = { group, index, options, sequence: scoreVisualSequence }
+    warmKissMotion(model)
     return
   }
   // Explicit new motions supersede a prior unplayed sequence. Only the
@@ -2214,8 +2245,10 @@ function motion(group, index, immediatePreview = false, source = 'character', op
         const mouthCalibration = touchCalibration.mouth
         let bounds = null
         try { bounds = target.getBounds() } catch (_) { /* use face fallback */ }
+        const startedAt = performance.now()
         proximityCameraLease = { model: target, revision, index,
-          startedAt: performance.now(), faceIssuedAt: Date.now(),
+          startedAt, faceIssuedAt: Date.now(),
+          ...(index === WOLF_KISS_MOTION_INDEX ? { elapsedMs: 0, lastFrameAt: startedAt } : {}),
           peakZoom: screenProximityPeak(index),
           mouthLocalX: index === WOLF_KISS_MOTION_INDEX
             ? kissMouthLocalOffsetX(base, bounds, mouthCalibration)
