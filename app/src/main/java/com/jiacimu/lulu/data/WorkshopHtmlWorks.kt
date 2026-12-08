@@ -29,6 +29,19 @@ internal object WorkshopHtmlWorks {
     private fun escape(s: String) = s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")
         .replace("\"","&quot;").replace("'","&#39;")
 
+    // The host supplies its own charset and viewport. Accept only these harmless
+    // complete declarations; extra attributes (including http-equiv) stay forbidden.
+    private val harmlessDocumentMeta = Regex(
+        """<meta\s+(?:charset\s*=\s*(?:"utf-8"|'utf-8'|utf-8)|name\s*=\s*(?:"viewport"|'viewport'|viewport)\s+content\s*=\s*(?:"[a-z0-9.,= _+-]+"|'[a-z0-9.,= _+-]+')|content\s*=\s*(?:"[a-z0-9.,= _+-]+"|'[a-z0-9.,= _+-]+')\s+name\s*=\s*(?:"viewport"|'viewport'|viewport))\s*/?>""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val svgOpeningTag = Regex("""<svg\b[^>]*>""", RegexOption.IGNORE_CASE)
+    // Namespace identifiers are not resource URLs. Exempt only the exact standard
+    // declarations on the SVG opening tag, not href/src or arbitrary URLs.
+    private val svgNamespace = Regex(
+        """\s(?:xmlns\s*=\s*(?:"http://www\.w3\.org/2000/svg"|'http://www\.w3\.org/2000/svg')|xmlns:xlink\s*=\s*(?:"http://www\.w3\.org/1999/xlink"|'http://www\.w3\.org/1999/xlink'))(?=\s|/?>)"""
+    )
+
     private val forbiddenHtmlTags = Regex("<\\s*/?\\s*(iframe|frame|frameset|object|embed|applet|base|meta|link)\\b[^>]*>", RegexOption.IGNORE_CASE)
     private val forbiddenNetworkPatterns = listOf(
         Regex("\\b(fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\\b", RegexOption.IGNORE_CASE),
@@ -48,12 +61,21 @@ internal object WorkshopHtmlWorks {
             .replace(Regex("<!DOCTYPE[^>]*>", RegexOption.IGNORE_CASE), "")
             .replace(Regex("</?(html|head|body)\\b[^>]*>", RegexOption.IGNORE_CASE), "")
             .trim()
-        require(!forbiddenHtmlTags.containsMatchIn(withoutDoctype)) { "不支持 iframe/object/embed/base/meta/link 等外部嵌入标签" }
-        for (pattern in forbiddenNetworkPatterns) {
-            require(!pattern.containsMatchIn(withoutDoctype)) { "离线互动作品不允许访问外部网络链接或发起网络请求" }
+        val normalized = harmlessDocumentMeta.replace(withoutDoctype, "").trim()
+        val blockedTag = forbiddenHtmlTags.find(normalized)
+        require(blockedTag == null) {
+            "作品含不支持的标签 ${blockedTag?.groupValues?.get(1)}；请保留原创作内容，用内联 CSS/SVG/Canvas/JS 替代外部嵌入或元数据。"
         }
-        require(withoutDoctype.contains("<") && withoutDoctype.contains(">")) { "作品必须包含有效的HTML标签" }
-        return withoutDoctype
+        val networkScan = svgOpeningTag.replace(normalized) { tag ->
+            svgNamespace.replace(tag.value, "")
+        }
+        for (pattern in forbiddenNetworkPatterns) {
+            require(!pattern.containsMatchIn(networkScan)) {
+                "作品含外链或网络调用；请改为内联资源与本地交互后重新提交原作品。"
+            }
+        }
+        require(normalized.contains("<") && normalized.contains(">")) { "作品必须包含有效的HTML标签" }
+        return normalized
     }
 
     /** Plain text is data, not markup; the same sanitiser and persistence path applies. */
@@ -81,7 +103,7 @@ internal object WorkshopHtmlWorks {
         return """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src about:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><style>html,body,iframe{margin:0;width:100%;height:100%;border:0}iframe{display:block}</style></head><body><iframe title="作品" sandbox="allow-scripts" srcdoc="$artwork"></iframe></body></html>"""
     }
 
-    const val guide = "创造工坊创作、打磨与发送小惊喜：self_workshop(op=work_create,title,html或text,publish=false|true)。【草稿和交付是两步】未完成或留给自己：用 JSON 布尔值 \"publish\":false 存草稿，这不会发给用户。若用户要你做好发给她，或你决定把完成品送给她，要实际提交发布，别停在草稿或只在嘴上说做好了。新作品/修订完成时填 JSON 布尔值 \"publish\":true（不要带引号）；已存的作品先用 work_list 或 work_read 取得真实 id 和 version，再执行 self_workshop(op=work_publish,id=作品ID,expectedVersion=该version)。修订已存作品也要带当前 expectedVersion。发布会由执行器尝试把可点击卡片发进本人私聊，不用再手写卡片标记或另发一遍。作品目录及 work_list/work_read 的 deliveryStatus/deliveryFact 是当前真实私聊卡片核查结果，优先于旧记忆、自己曾经说过的话和 publishedVersion；发布不等于发送，发送不等于拆封。用户说没收到时，按当前版本核查，未送达的用 work_publish 实际发送，不要只争辩或口头许诺。只在 deliveryStatus=delivered 时说已送达；若未送达，按回执说明原因，条件恢复后用新的 work_publish 行动重试同一版本。【视觉与交互质感】作品会以独立全屏（100vw×100vh）离线 HTML5 打开（最多48000字，严禁外链和网络请求）。拒绝简陋白底与原生丑按钮：请在 html/body 或贯穿全屏的根节点使用 width:100%;min-height:100vh;min-height:100dvh 铺满统一主题背景，不要只给中间卡片上色或写死根容器高度；正文可滚动，保持背景连续；（如深空极光渐变、暖纸手账、磨砂玻璃 backdrop-filter 或霓虹暗夜），善用 CSS @keyframes 呼吸光晕/3D 翻转卡片（perspective+rotateY）、精细内联 SVG 插画或 <canvas> 粒子/烟花/星空动效，以及 Web Audio API 合成轻音效；做成有手感、多阶段惊喜彩蛋的可玩互动（如可点开拆封的3D盲盒/火漆信封、带粒子爆发的扭蛋抽签、迷你小游戏或隐藏寄语）。目录用 work_list，撤下用 work_unpublish。"
+    const val guide = "创造工坊创作、打磨与发送小惊喜：self_workshop(op=work_create,title,html或text,publish=false|true)。【草稿和交付是两步】未完成或留给自己：用 JSON 布尔值 \"publish\":false 存草稿，这不会发给用户。若用户要你做好发给她，或你决定把完成品送给她，要实际提交发布，别停在草稿或只在嘴上说做好了。新作品/修订完成时填 JSON 布尔值 \"publish\":true（不要带引号）；已存的作品先用 work_list 或 work_read 取得真实 id 和 version，再执行 self_workshop(op=work_publish,id=作品ID,expectedVersion=该version)。修订已存作品也要带当前 expectedVersion。发布会由执行器尝试把可点击卡片发进本人私聊，不用再手写卡片标记或另发一遍。作品目录及 work_list/work_read 的 deliveryStatus/deliveryFact 是当前真实私聊卡片核查结果，优先于旧记忆、自己曾经说过的话和 publishedVersion；发布不等于发送，发送不等于拆封。用户说没收到时，按当前版本核查，未送达的用 work_publish 实际发送，不要只争辩或口头许诺。只在 deliveryStatus=delivered 时说已送达；若未送达，按回执说明原因，条件恢复后用新的 work_publish 行动重试同一版本。【视觉与交互质感】作品会以独立全屏（100vw×100vh）离线 HTML5 打开（最多48000字，严禁外链和网络请求）。【HTML格式】优先提交 HTML 片段（style、main、svg、canvas、script 等），宿主自动提供文档头、字符集和视口；常规 UTF-8 charset 与 viewport meta 会自动移除，SVG 标准 xmlns 可保留。不用 iframe/frame/object/embed/applet/base/link 或其他 meta，不用外链字体/CDN/图片和 fetch 等联网 API；用内联 CSS、SVG、Canvas、JS 和 data 图片实现。若校验失败且仍想完成作品，依据具体回执保留原设计并修正后用新工具动作补交一次（已有草稿沿原 ID 与版本修订），无需等到次日；不盲目循环、不将底层标签报错当作礼物或宣称已送达。确实失败则如实自然告知，不必逐字转述技术日志。拒绝简陋白底与原生丑按钮：请在 html/body 或贯穿全屏的根节点使用 width:100%;min-height:100vh;min-height:100dvh 铺满统一主题背景，不要只给中间卡片上色或写死根容器高度；正文可滚动，保持背景连续；（如深空极光渐变、暖纸手账、磨砂玻璃 backdrop-filter 或霓虹暗夜），善用 CSS @keyframes 呼吸光晕/3D 翻转卡片（perspective+rotateY）、精细内联 SVG 插画或 <canvas> 粒子/烟花/星空动效，以及 Web Audio API 合成轻音效；做成有手感、多阶段惊喜彩蛋的可玩互动（如可点开拆封的3D盲盒/火漆信封、带粒子爆发的扭蛋抽签、迷你小游戏或隐藏寄语）。目录用 work_list，撤下用 work_unpublish。"
 
     private fun rows(root: JSONObject): List<JSONObject> {
         val items = root.optJSONArray(KEY) ?: return emptyList()
