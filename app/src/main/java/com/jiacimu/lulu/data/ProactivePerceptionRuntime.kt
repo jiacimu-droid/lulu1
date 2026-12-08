@@ -2969,6 +2969,7 @@ object ProactivePerceptionRuntime {
         var canonicalInnerLife: JSONObject? = null
         var privateDelta = PrivateStateDelta(false, false, false, false, false, false, false, "")
         var groundedInnerThought = ""
+        var deliveredMood = ""
         var causalEvidenceId = ""
         var shadowRequestId = ""
         var causalCommitFinishedNanos = causalCommitStartedNanos
@@ -2989,6 +2990,7 @@ object ProactivePerceptionRuntime {
         // Capture the private state before this proposal is applied. Delta must compare two moments,
         // not compare the model proposal against a store we already mutated with that proposal.
         val privateStateBefore = CharacterInnerLifeStore.snapshot(characterId)
+        val lastReportedMood = CompanionPresenceStore.latestReportedMood(characterId)?.mood.orEmpty()
         // The executor, not the model, anchors subjective emotion to a real observed event.
         // Old chat history alone must not create an apparently new emotional stimulus.
         val perceptionInput = CharacterPerceptionContext.integrate(
@@ -3048,6 +3050,17 @@ object ProactivePerceptionRuntime {
                 "本轮基于已知状态的内在变化，没有新增用户发言或虚构外部事件",
                 canonicalInnerLife, emptySet(), now)
         }
+        val proposedFeeling = canonicalInnerLife?.optJSONObject("emotion")?.optString("feeling").orEmpty()
+        val acceptedFeeling = if (proposedFeeling.isNotBlank()) {
+            CharacterInnerLifeStore.snapshot(characterId).optJSONObject("emotion")?.optString("feeling").orEmpty()
+        } else ""
+        deliveredMood = CompanionPresenceMood.forTurn(
+            explicit = decision.mood,
+            proposedFeeling = proposedFeeling,
+            acceptedFeeling = acceptedFeeling,
+            previousFeeling = previousFeeling?.optString("feeling").orEmpty(),
+            lastReported = lastReportedMood,
+        )
         // Heart voice is a sparse projection of a real private-state delta. The model may propose
         // prose, but the program rejects a paraphrase of outward speech and generic waiting scripts
         // when nothing genuinely changed.
@@ -3357,7 +3370,8 @@ object ProactivePerceptionRuntime {
         val deliveryMindSnapshot = CompanionPresenceState(
             characterId = characterId,
             innerThought = groundedInnerThought,
-            mood = CompanionPresenceMood.text(decision.mood),
+            mood = deliveredMood,
+            messageMoodVerified = deliveredMood.isNotBlank(),
             updatedAt = Instant.now(),
             source = CompanionPresenceStore.DELIVERY_MOMENT_SOURCE,
             innerThoughtFingerprint = privateDelta.fingerprint,
@@ -3365,10 +3379,8 @@ object ProactivePerceptionRuntime {
                 canonicalInnerLife, decision.innerThoughtBasis, decision.appraisal,
                 innerThought = groundedInnerThought,
             ),
-        ).takeIf {
-            it.innerThought.isNotBlank() || it.mood.isNotBlank() ||
-                it.momentReflection.isNotBlank()
-        }
+        )
+        // Even an empty private moment freezes "no update" for this send.
         // Preserve an accepted short responsibility before either the bubble
         // or first action can be interrupted by another message or process death.
         // Ordinary clock promises still use the established post-delivery path.
@@ -3679,7 +3691,7 @@ object ProactivePerceptionRuntime {
             }
         var committedMessageMoment: CompanionPresenceState? = null
         if (shouldPersistProactivePresence(
-                readingUpdatedPresence, appearanceHasCause, novelPrivateIdeas,
+                readingUpdatedPresence, appearanceHasCause || deliveredMood.isNotBlank(), novelPrivateIdeas,
                 verifiedDeliveries.size,
             )) {
             val momentWrittenAt = Instant.now()
@@ -3707,7 +3719,7 @@ object ProactivePerceptionRuntime {
                     hasMeaningfulInnerUpdate -> ""
                     else -> null
                 },
-                mood = decision.mood.takeIf(String::isNotBlank),
+                mood = deliveredMood,
                 // A reply caused by a real unread user bubble is a chat turn,
                 // even though the online agent runs through the perception worker.
                 // Labeling it as background perception wrongly applies the 15-minute
@@ -3764,14 +3776,9 @@ object ProactivePerceptionRuntime {
             val exact = committedMessageMoment
             if (exact != null) {
                 CompanionPresenceStore.bindVerifiedDeliveredMessageMoment(
-                    characterId, message.id, exact,
-                )
-            } else {
-                // Preserve the existing compatibility path when reading already
-                // updated presence, or this turn authored no displayable moment.
-                CompanionPresenceStore.bindDeliveredMessage(
-                    characterId, message.id, message.createdAt,
-                    refreshAfterDelivery = true,
+                    characterId, message.id, exact.copy(
+                        mood = deliveredMood, messageMoodVerified = deliveredMood.isNotBlank(),
+                    ),
                 )
             }
         }
@@ -4953,7 +4960,7 @@ object ProactivePerceptionRuntime {
             // Gesture is deliberately not synthesized from the previous moment. PresenceStore alone
             // decides whether an omitted action is a genuinely sustained activity.
             gesture = gesture,
-            mood = mood.ifBlank { existing?.mood.orEmpty().ifBlank { "平静" } },
+
         )
     }
 

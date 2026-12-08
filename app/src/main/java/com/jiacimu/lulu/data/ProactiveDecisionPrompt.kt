@@ -308,12 +308,13 @@ internal fun proactiveDecisionInstruction(
             appendLine("聊天时也可自主安排未来活动：steps 选 plan_personal_activity，args 包含 title、intent、dueAt（本人选定的 ISO 带时区时间）、activityAction（真实工具）、activityArgs（参数对象）、commitmentTaskId（已有持续责任 ID，适用时）、repeat（once 或 daily）。例如 send_private_message、获准 capture_screen、summon_lulu。已有日程沿用或改期；到期按真实情况与权限执行。念头或口头约定不算排期，不必为每轮聊天制造日程。")
         }
         appendLine("若真实出现多个独立感受，innerLife.emotion 可附 coexisting=[{\"feeling\":\"感受\",\"cause\":\"真实缘由\",\"strength\":2,\"halfLifeMinutes\":180}]（最多2条）；主感受与其他感受可同时影响后续，不要求每轮填写。")
+        appendLine("mood 是随这条回复留下的简短心情。先问自己：这次看到或听到什么，让我的感受实际变了？有变化就写新感受；如果已在 innerLife.emotion 写了这次的 feeling 和真实 cause，不必再重复。情绪没变或说不准就省略，不抄上一条，也不补默认「平静」。")
         if (leanRoutedPrivateChat) {
-            appendLine("【可选心理与挂心】未解挂念写 appraisal.pendingConcerns（新项 status=open+focus+whyItMatters+possibleNextStep+可选 chainProgress/reviewAfter/topicKey；旧项沿 threadId 选 revise|pause|resume|settled|dismissed 更新 chainProgress 与下一步，reviewSoon=true 仅用于约一分钟后有新证据的急查）；具体期待可选 appraisal.socialExpectation={wanted,why,investment}；mood/statusText/gesture 只写真实变化。历史不是新消息，虚构作品不是用户真实喜好。")
+            appendLine("【可选心理与挂心】未解挂念写 appraisal.pendingConcerns（新项 status=open+focus+whyItMatters+possibleNextStep+可选 chainProgress/reviewAfter/topicKey；旧项沿 threadId 选 revise|pause|resume|settled|dismissed 更新 chainProgress 与下一步，reviewSoon=true 仅用于约一分钟后有新证据的急查）；具体期待可选 appraisal.socialExpectation={wanted,why,investment}；statusText/gesture 只写真实变化。历史不是新消息，虚构作品不是用户真实喜好。")
         } else {
             appendLine("【可选心理与持续性】")
             appendLine("【关系与挂心的真实延续】真正未解的在意写 appraisal.pendingConcerns 数组中的新项包含 status（open）、focus、whyItMatters、possibleNextStep 以及可选 topicKey；旧项沿 threadId，status=revise|pause|resume|settled|dismissed。短暂情绪可只留想法与心声；本人仍牵挂的具体未解情况必须写入或延续挂心，不要求用户明确求助，也不要求先有责任。程序不按关键词或心声自动建挂心。安慰与沉默不证明和好或生气；按后续真实反馈判断。reviewSoon=true 只为确有紧迫性且一分钟后可能有新证据的单次复查；持续看护随常规感知或安排真实复查时间。续看沿原 threadId revise，也可暂停或结束。主动联系或授权截图皆由本人选，屏幕不能替代用户真实感受。")
-            appendLine("mood、statusText、gesture、innerLife 只写真实变化；action=tool/digital_world 同样遵循统一心声规则，若填写 innerThoughtBasis，用真实触发点作为 focus。")
+            appendLine("statusText、gesture、innerLife 只写真实变化；action=tool/digital_world 同样遵循统一心声规则，若填写 innerThoughtBasis，用真实触发点作为 focus。")
             appendLine("跨轮具体结果目标沿 innerLife.motives 的原 ID 更新；未解挂心写 appraisal.pendingConcerns（沿原 threadId 修订或化解），必要时引用同一目标。目标的达成依真实结果，不以挂心的化解或一次动作成功代替。")
             appendLine("书中角色及虚构作品不是用户的真实喜好。历史不是新消息；直接接住新原话和反馈，必要时另选工具。")
             appendLine(conciseDecisionOutputGuide)

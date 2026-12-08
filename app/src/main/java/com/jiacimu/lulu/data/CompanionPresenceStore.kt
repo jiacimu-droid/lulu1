@@ -65,6 +65,8 @@ data class CompanionPresenceState(
     /** True only when gesture comes from an actually completed executor action. */
     val gestureVerified: Boolean = false,
     val historyTurnId: String = "",
+    /** A fresh self-report verified for this exact delivered decision, not an inherited mood. */
+    val messageMoodVerified: Boolean = false,
 )
 
 data class CompanionPresenceMessageAnchor(
@@ -243,33 +245,40 @@ object CompanionPresenceStore {
         return right.isNotBlank() && authoredThoughtIdentity(previous) != right
     }
 
-    /**
-     * Anchors the next presence dialog to the state that existed when this concrete chat message
-     * was sent. New chat turns are recorded one-by-one in history, so different message avatars no
-     * longer all open the role's newest state. Older messages fall back to the closest saved state
-     * at or before their timestamp instead of incorrectly showing a future state.
-     */
+    /** Only an exact message ID can show a message's private moment. The
+     * no-ID compatibility path can recover old context, but never its mood. */
     fun selectMessageAnchor(characterId: String, messageAt: Instant, messageId: String? = null) {
-        if (characterId.isBlank()) return
-        // A message has its own moment; never attach an hours-old psychological
-        // state simply because it happened to be the latest known snapshot.
-        // The planner can commit presence just after the message timestamp.
-        val exact = messageId?.let { messageMoments[it] }?.takeIf { it.characterId == characterId }
-        val candidates = buildList {
-            addAll(mutableHistories.value[characterId].orEmpty())
-            mutableStates.value[characterId]?.let(::add)
-        }.distinctBy(CompanionPresenceState::updatedAt)
-        val inferred = candidates.mapNotNull { state ->
-            val gapMs = runCatching { Duration.between(state.updatedAt, messageAt).toMillis() }.getOrNull()
-                ?: return@mapNotNull null
-            if (gapMs !in -30_000L..120_000L) null else state to kotlin.math.abs(gapMs)
-        }.minByOrNull { it.second }?.first
-        selectedMessageAnchor = CompanionPresenceMessageAnchor(
+        if (characterId.isNotBlank()) selectedMessageAnchor = messageAnchorFor(characterId, messageAt, messageId)
+    }
+
+    @Synchronized
+    internal fun messageAnchorFor(characterId: String, messageAt: Instant, messageId: String?): CompanionPresenceMessageAnchor {
+        val snapshot = if (messageId != null) {
+            messageMoments[messageId]?.takeIf { it.characterId == characterId }
+        } else {
+            val candidates = mutableHistories.value[characterId].orEmpty() +
+                listOfNotNull(mutableStates.value[characterId])
+            candidates.distinctBy(CompanionPresenceState::updatedAt).mapNotNull { state ->
+                val gapMs = runCatching { Duration.between(state.updatedAt, messageAt).toMillis() }
+                    .getOrNull() ?: return@mapNotNull null
+                if (gapMs !in -30_000L..120_000L) null else state to kotlin.math.abs(gapMs)
+            }.minByOrNull { it.second }?.first
+        }
+        return CompanionPresenceMessageAnchor(
             characterId = characterId,
             messageAt = messageAt,
-            state = exact ?: inferred,
+            state = snapshot?.let {
+                if (messageId != null && it.messageMoodVerified) it else it.copy(mood = "")
+            },
         )
     }
+
+    /** General/top avatar can still display the last dated mood report. */
+    internal fun latestReportedMood(characterId: String): CompanionPresenceState? =
+        sequenceOf(current(characterId)).filterNotNull()
+            .plus(mutableHistories.value[characterId].orEmpty().asSequence())
+            .filter { it.mood.isNotBlank() }
+            .maxByOrNull { it.updatedAt }
 
     /**
      * Associate an ACTUALLY delivered chat bubble with the already-persisted
@@ -696,6 +705,7 @@ private fun CompanionPresenceState.toJson(): JSONObject = JSONObject().apply {
     put("gestureVerified", gestureVerified)
     put("innerThought", innerThought)
     put("mood", mood)
+    if (messageMoodVerified) put("messageMoodVerified", true)
     put("updatedAt", updatedAt.toString())
     put("source", source)
     put("lastPerceptionAt", lastPerceptionAt?.toString().orEmpty())
@@ -717,6 +727,7 @@ private fun JSONObject.toPresenceState(fallbackCharacterId: String): CompanionPr
         gestureVerified = optBoolean("gestureVerified", false),
         innerThought = optString("innerThought"),
         mood = CompanionPresenceMood.text(optString("mood")),
+        messageMoodVerified = optBoolean("messageMoodVerified", false),
         updatedAt = runCatching { Instant.parse(optString("updatedAt")) }.getOrDefault(Instant.EPOCH),
         source = optString("source"),
         lastPerceptionAt = optString("lastPerceptionAt").takeIf(String::isNotBlank)?.let { runCatching { Instant.parse(it) }.getOrNull() },
