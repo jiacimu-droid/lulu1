@@ -551,7 +551,7 @@ object RoleDayScheduleStore {
         commitmentTaskId: String = "", selfInitiated: Boolean = false,
         concernId: String = "", originEvidenceId: String = "",
         originEvidenceRevision: Long = 0L, quickConcernCheck: Boolean = false,
-        recoveryConcernCheck: Boolean = false): RoleDayPlan {
+        recoveryConcernCheck: Boolean = false, allowNearFuture: Boolean = false): RoleDayPlan {
         require(characterId.isNotBlank()) { "角色不能为空" }
         require(originEvidenceRevision >= 0L &&
             (originEvidenceId.isNotBlank() || originEvidenceRevision == 0L)) {
@@ -560,7 +560,7 @@ object RoleDayScheduleStore {
         require(title.trim().length in 2..100 && intent.trim().length in 3..300) {
             "日程需要具体想做的事与本人的动机"
         }
-        require(dueAt.isAfter(now.plusSeconds(60)) ||
+        require(dueAt.isAfter(now.plusSeconds(60)) || (allowNearFuture && dueAt.isAfter(now)) ||
             (quickConcernCheck && dueAt == now.plus(quickConcernInterval))) { "日程需要明确的未来时间" }
         val action = CapabilityRegistry.scheduledActionName(activityAction)
         require(action.isBlank() || canSchedule(action)) { "日程动作不是已注册的可执行工具" }
@@ -810,8 +810,9 @@ object RoleDayScheduleStore {
     fun reschedule(context: Context, characterId: String, planId: String,
         dueAt: Instant, reason: String, now: Instant = Instant.now(),
         appendToCurrentWork: Boolean = false,
-        expectedDueAt: Instant? = null, mutationRequestId: String = ""): RoleDayPlan {
-        require(dueAt.isAfter(now.plusSeconds(60))) { "改期必须是未来时间" }
+        expectedDueAt: Instant? = null, mutationRequestId: String = "",
+        allowNearFuture: Boolean = false): RoleDayPlan {
+        require(dueAt.isAfter(now.plusSeconds(60)) || (allowNearFuture && dueAt.isAfter(now))) { "改期必须是未来时间" }
         val previous = all(context)
         val original = previous.firstOrNull { it.characterId == characterId && it.id == planId &&
             it.status in setOf("planned", "due") } ?: error("没有可改期的本人日程")

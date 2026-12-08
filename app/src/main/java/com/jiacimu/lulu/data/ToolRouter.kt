@@ -480,7 +480,7 @@ object ToolRouter {
                             args.optString("mode", "look"), args.optString("caption"))
                     } else if (name == "start_study_watch") {
                         com.jiacimu.lulu.system.LuluStudyWatch.request(
-                            context, characterId, args.optInt("minutes", 0))
+                            context, characterId, args.optInt("minutes", 0), args.optString("studyWatchNextAt"))
                     } else if (name == "stop_study_watch") {
                         val watch = com.jiacimu.lulu.system.LuluStudyWatch
                         val stopped = watch.active(context, characterId) != null &&
