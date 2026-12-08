@@ -434,7 +434,7 @@ fun CharacterSettingsScreenV2(
                 CharacterV2Card {
                     CharacterV2Switch(title = "允许主动感知", checked = perceptionPolicy.enabled) { setPerceptionEnabled(it) }
                     CharacterV2Switch(
-                        title = "角色自主调整休眠时间",
+                        title = "夜间作息仅作参考",
                         checked = perceptionPolicy.adaptiveFrequency,
                         enabled = perceptionPolicy.enabled,
                     ) { checked ->
@@ -448,15 +448,7 @@ fun CharacterSettingsScreenV2(
                         ProactivePerceptionPolicyStore.update(characterId) { it.copy(quietHoursEnabled = checked, rememberedQuietHoursEnabled = checked) }
                     }
                     if (perceptionPolicy.enabled) {
-                        CharacterV2IntervalRow(
-                            value = perceptionPolicy.intervalValue.toString(),
-                            unit = perceptionPolicy.intervalUnit,
-                            onValueChange = { text ->
-                                val value = text.toIntOrNull() ?: return@CharacterV2IntervalRow
-                                ProactivePerceptionPolicyStore.update(characterId) { it.copy(intervalValue = value) }
-                            },
-                            onUnitChange = { unit -> ProactivePerceptionPolicyStore.update(characterId) { it.copy(intervalUnit = unit) } },
-                        )
+                        Text("本人自选醒来时间；未安排时 5 分钟后重新决定。", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                         Text("在线思考间隔", color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.labelMedium)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -276,19 +276,12 @@ internal fun CharacterCreateScreen(
                         CharacterV2Switch("允许主动感知", perceptionEnabled) {
                             perceptionEnabled = it
                         }
-                        CharacterV2Switch("角色自主调整作息", adaptiveFrequency,
+                        CharacterV2Switch("夜间作息仅作参考", adaptiveFrequency,
                             enabled = perceptionEnabled) { adaptiveFrequency = it }
                         CharacterV2Switch(if (adaptiveFrequency) "夜间作息参考" else "夜间固定作息", quietHours,
                             enabled = perceptionEnabled) { quietHours = it }
                         if (perceptionEnabled) {
-                            CharacterV2IntervalRow(
-                                value = intervalValue.toString(),
-                                unit = intervalUnit,
-                                onValueChange = { text ->
-                                    text.toIntOrNull()?.let { intervalValue = it.coerceIn(1, 999) }
-                                },
-                                onUnitChange = { intervalUnit = it },
-                            )
+                            Text("本人自选醒来时间；未安排时 5 分钟后重新决定。")
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = { onlinePulseSeconds = 60 }) {
                                     Text(if (onlinePulseSeconds == 60) "✓ 1分钟" else "1分钟")
