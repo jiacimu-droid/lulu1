@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`94a33025ce6d1735050fc21e1f725cbd8bc66e6c`
+- 基准提交：`9945a743a032dcb3c9bb87f4ba4ce32ff93a105b`
 - 分支：`main`
 - 已索引文件：1573
-- 已索引代码/文本行：354382
+- 已索引代码/文本行：354399
 - 已发现符号：5418
 
 | 文件 | 行数 | 符号数 |
@@ -131,15 +131,15 @@
 | `app/src/main/java/com/jiacimu/lulu/Live2DMotionCatalog.kt` | 121 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DMotionMetadata.kt` | 22 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DOfficialCoreInstaller.kt` | 123 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/Live2DPreviewPlaygroundActivity.kt` | 233 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/Live2DPreviewPlaygroundDialog.kt` | 641 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/Live2DPreviewPlaygroundActivity.kt` | 243 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/Live2DPreviewPlaygroundDialog.kt` | 649 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DSampleModel.kt` | 75 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DSelfCameraPreview.kt` | 32 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DSpeechAnchorPlan.kt` | 107 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DSpeechTimeline.kt` | 73 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DSpokenMotionContract.kt` | 58 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DTouchGesture.kt` | 74 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/Live2DTouchZones.kt` | 43 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/Live2DTouchZones.kt` | 42 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DVisualActionBus.kt` | 568 | 24 |
 | `app/src/main/java/com/jiacimu/lulu/LocalWhisperModels.kt` | 148 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt` | 979 | 5 |
