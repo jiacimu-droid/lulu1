@@ -57,7 +57,8 @@ internal fun CharacterCreateScreen(
     var quietStartMinutesOfDay by rememberSaveable { mutableIntStateOf(23 * 60) }
     var quietEndMinutesOfDay by rememberSaveable { mutableIntStateOf(7 * 60) }
     var proactiveCalls by rememberSaveable { mutableStateOf(false) }
-    var voiceId by rememberSaveable { mutableStateOf("") }
+    val voiceProvider = rememberVoiceSetting("tts_provider", "system")
+    var voiceId by rememberSaveable(voiceProvider) { mutableStateOf("") }
     var autoPlayVoice by rememberSaveable { mutableStateOf(false) }
     var editingField by remember { mutableStateOf<CharacterProfileField?>(null) }
     var fieldDraft by remember { mutableStateOf("") }
@@ -314,11 +315,18 @@ internal fun CharacterCreateScreen(
                     CharacterV2Card {
                         Text("语音回复", fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.titleLarge)
-                        OutlinedTextField(voiceId, { voiceId = it },
-                            label = { Text("Voice ID") },
-                            placeholder = { Text("跟随语音设置选择的服务商") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth().keepFocusedFieldVisible())
+                        if (voiceProvider == "elevenlabs") {
+                            ElevenLabsVoicePicker(
+                                "角色声线", rememberVoiceSetting("eleven_api_key"), voiceId,
+                                onSelected = { voiceId = it }, inheritedLabel = "使用默认声线",
+                            )
+                        } else {
+                            OutlinedTextField(voiceId, { voiceId = it },
+                                label = { Text("Voice ID") },
+                                placeholder = { Text("跟随语音设置选择的服务商") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth().keepFocusedFieldVisible())
+                        }
                         CharacterV2Switch("自动播放语音", autoPlayVoice) {
                             autoPlayVoice = it
                         }
