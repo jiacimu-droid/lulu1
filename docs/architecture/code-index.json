@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T08:05:44.116006+00:00",
-  "commit": "9945a743a032dcb3c9bb87f4ba4ce32ff93a105b",
+  "generatedAt": "2026-12-08T08:06:51.688895+00:00",
+  "commit": "9fda3e5bb5f0e226ef02c8c4b7d52b8e68ac634b",
   "branch": "main",
-  "sourceFingerprint": "3b92cab8a62999d5d1c61438215d9d9636a8bfd13392ad1b3075be644d8c134b",
+  "sourceFingerprint": "5f06f6ab0d716d4b25f78f26050715e52b6284b830b435df73c8152dd2ed31df",
   "summary": {
     "files": 1573,
-    "lines": 354399,
+    "lines": 354400,
     "symbols": 5418
   },
   "symbolIndex": {
@@ -3347,13 +3347,13 @@
     "angles": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DCallStage.kt",
-        "line": 490
+        "line": 491
       }
     ],
     "faceValues": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DCallStage.kt",
-        "line": 495
+        "line": 496
       }
     ],
     "Capture": [
@@ -31864,8 +31864,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DCallStage.kt",
-      "lines": 1061,
-      "sha256": "bac25edb33db2d299e844752d685f29511713b227045f0498330228af483fdc6",
+      "lines": 1062,
+      "sha256": "eaa1e1b1a5d6bf3b808e68587e9bd874252d4bbcc7e909edc90f7a80a44cef6f",
       "symbols": [
         {
           "name": "currentEpoch",
@@ -31885,11 +31885,11 @@
         },
         {
           "name": "angles",
-          "line": 490
+          "line": 491
         },
         {
           "name": "faceValues",
-          "line": 495
+          "line": 496
         }
       ]
     },
