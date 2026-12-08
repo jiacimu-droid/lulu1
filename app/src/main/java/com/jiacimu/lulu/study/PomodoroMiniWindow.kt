@@ -1,24 +1,23 @@
 package com.jiacimu.lulu.study
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DragIndicator
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.StopCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -31,7 +30,7 @@ import com.jiacimu.lulu.design.LocalLuluAppearance
 import kotlin.math.roundToInt
 
 /**
- * App-level draggable timer window. It is deliberately Compose-owned instead of a system overlay:
+ * Compact edge-docked timer window, matching the in-app phone window. It is Compose-owned:
  * no overlay permission is required, and it remains visible while navigating around Lulu. Returning
  * from this window reopens the same active timer rather than starting another Pomodoro session.
  */
@@ -43,8 +42,8 @@ internal fun PomodoroMiniWindow(
     onEnd: () -> Unit,
 ) {
     val density = LocalDensity.current
-    var offsetX by rememberSaveable { mutableStateOf(0f) }
-    var offsetY by rememberSaveable { mutableStateOf(0f) }
+    var horizontalFraction by rememberSaveable { mutableFloatStateOf(1f) }
+    var verticalFraction by rememberSaveable { mutableFloatStateOf(1f) }
     val legacyPalette = remember(companion.skin) { miniPalette(companion.skin) }
     val appearance = LocalLuluAppearance.current
     val colors = MaterialTheme.colorScheme
@@ -56,7 +55,7 @@ internal fun PomodoroMiniWindow(
         border = colors.outline,
         stop = colors.error,
     )
-    val windowShape = RoundedCornerShape(if (appearance.id == "paper") 22.dp else appearance.corner.dp)
+    val windowShape = RoundedCornerShape(if (appearance.id == "paper") 19.dp else appearance.corner.dp)
     val running = if (companion.timerMode == PomodoroTimerMode.CountUp) {
         companion.countUpRunning
     } else {
@@ -68,63 +67,86 @@ internal fun PomodoroMiniWindow(
         companion.countdownRemainingSeconds.coerceAtLeast(0)
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val horizontalLimit = with(density) { ((maxWidth - 80.dp) / 2).toPx().coerceAtLeast(0f) }
-        val verticalLimit = with(density) { (maxHeight - 120.dp).toPx().coerceAtLeast(0f) }
+    BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        // Fractions keep the whole card inside the safe area across rotation and resizing.
+        // Start at the opposite vertical edge from the existing phone mini-window.
+        val windowSize = minOf(108.dp, maxWidth, maxHeight)
+        val windowPx = with(density) { windowSize.roundToPx() }
+        val maxX = (constraints.maxWidth - windowPx).coerceAtLeast(0)
+        val maxY = (constraints.maxHeight - windowPx).coerceAtLeast(0)
 
         Surface(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(horizontal = 14.dp, vertical = 24.dp)
-                .offset { IntOffset(offsetX.roundToInt(), offsetY.roundToInt()) }
-                .shadow(12.dp, windowShape)
-                .pointerInput(horizontalLimit, verticalLimit) {
-                    detectDragGestures { change, dragAmount ->
-                        change.consume()
-                        offsetX = (offsetX + dragAmount.x).coerceIn(-horizontalLimit, horizontalLimit)
-                        offsetY = (offsetY + dragAmount.y).coerceIn(-verticalLimit, 0f)
-                    }
-                },
+                .offset {
+                    IntOffset((horizontalFraction * maxX).roundToInt(), (verticalFraction * maxY).roundToInt())
+                }
+                .size(windowSize)
+                .pointerInput(maxX, maxY) {
+                    detectDragGestures(
+                        onDragEnd = {
+                            horizontalFraction = if (horizontalFraction < .5f) 0f else 1f
+                        },
+                        onDrag = { change, amount ->
+                            change.consume()
+                            if (maxX > 0) horizontalFraction =
+                                (horizontalFraction + amount.x / maxX).coerceIn(0f, 1f)
+                            if (maxY > 0) verticalFraction =
+                                (verticalFraction + amount.y / maxY).coerceIn(0f, 1f)
+                        },
+                    )
+                }
+                .clickable(onClickLabel = "返回专注计时", onClick = onOpen),
             shape = windowShape,
             color = palette.surface,
             contentColor = palette.text,
             border = BorderStroke(1.dp, palette.border),
+            shadowElevation = 10.dp,
             tonalElevation = 0.dp,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 6.dp, top = 7.dp, bottom = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            Column(
+                modifier = Modifier.fillMaxSize().padding(4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
             ) {
-                Icon(Icons.Outlined.DragIndicator, "拖动", tint = palette.muted, modifier = Modifier.size(22.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        companion.activeTask.ifBlank { companion.task }.ifBlank { "番茄钟专注中" },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        if (companion.timerMode == PomodoroTimerMode.CountUp) "正计时" else "倒计时",
-                        color = palette.muted,
-                        fontSize = 10.sp,
-                    )
-                }
+                Text(
+                    when {
+                        !running -> "已暂停"
+                        companion.microRestRemainingSeconds > 0 -> "微休息"
+                        else -> "专注中"
+                    },
+                    fontSize = 11.sp,
+                    color = palette.muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Text(
                     formatPomodoroClock(displaySeconds),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = if (displaySeconds >= 3600) 17.sp else 23.sp,
                     color = palette.accent,
+                    maxLines = 1,
+                    softWrap = false,
                 )
-                IconButton(onClick = onPauseResume, modifier = Modifier.size(36.dp)) {
-                    Icon(if (running) Icons.Outlined.Pause else Icons.Outlined.PlayArrow, if (running) "暂停" else "继续", tint = palette.text)
-                }
-                IconButton(onClick = onEnd, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Outlined.StopCircle, "结束", tint = palette.stop)
-                }
-                TextButton(onClick = onOpen, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
-                    Text("返回", color = palette.accent, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    IconButton(onClick = onPauseResume, modifier = Modifier.size(44.dp)) {
+                        Icon(
+                            if (running) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                            if (running) "暂停" else "继续",
+                            tint = palette.text,
+                            modifier = Modifier.size(19.dp),
+                        )
+                    }
+                    IconButton(onClick = onEnd, modifier = Modifier.size(44.dp)) {
+                        Icon(
+                            Icons.Outlined.StopCircle,
+                            "结束专注",
+                            tint = palette.stop,
+                            modifier = Modifier.size(19.dp),
+                        )
+                    }
                 }
             }
         }
