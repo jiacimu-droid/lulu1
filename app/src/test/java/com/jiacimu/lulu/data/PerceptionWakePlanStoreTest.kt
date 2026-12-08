@@ -95,8 +95,7 @@ class PerceptionWakePlanStoreTest {
 
         val now = Instant.now()
         val ordinary = requireNotNull(ProactivePerceptionRuntime.wakePlanFor(context, role, now))
-        assertTrue("Two-hour fallback should not start eleven hours later",
-            ordinary.dueAt.isBefore(now.plusSeconds(3 * 3600L)))
+        assertEquals(5L, ordinary.intervalMinutes)
 
         // Plans retain their OWN durable wake workers; neither a far appointment
         // nor an earlier one is allowed to replace the passive perception clock.
@@ -121,7 +120,7 @@ class PerceptionWakePlanStoreTest {
         }
     }
 
-    @Test fun onlyRealSelfChosenNearTermPlansReplacePassiveFallback() {
+    @Test fun realSelfChosenPlansReplaceFiveMinuteReconsideration() {
         com.jiacimu.lulu.LuluRepositories.initialize(context)
         SharedExperienceTimeline.initialize(context)
         MigratedDomainStores.initialize(context)
@@ -172,19 +171,20 @@ class PerceptionWakePlanStoreTest {
         }
     }
 
-    @Test fun oneDistantHobbyDoesNotCoverAnElevenHourGap() {
-        val ordinary = anchor.plusSeconds(2 * 3600)
-        val soon = anchor.plusSeconds(3 * 3600)
+    @Test fun noChoiceMeansFiveMinutesButAnyAuthoredTimeWins() {
+        val five = anchor.plusSeconds(300)
+        val hour = anchor.plusSeconds(3600)
         val distant = anchor.plusSeconds(11 * 3600)
-        assertEquals(soon, ProactivePerceptionRuntime.chooseAutonomousWakeTime(
-            ordinary, soon, 120))
-        assertEquals(ordinary, ProactivePerceptionRuntime.chooseAutonomousWakeTime(
-            ordinary, distant, 120))
-        assertEquals(ordinary, ProactivePerceptionRuntime.chooseAutonomousWakeTime(
-            ordinary, null, 120))
-        assertEquals(anchor.plusSeconds(3600),
-            ProactivePerceptionRuntime.chooseAutonomousWakeTime(
-                ordinary, anchor.plusSeconds(3600), 120))
+        assertEquals(five, ProactivePerceptionRuntime.chooseOrdinaryPerceptionDue(
+            anchor, null, null, null, null))
+        assertEquals(hour, ProactivePerceptionRuntime.chooseOrdinaryPerceptionDue(
+            anchor, hour, null, null, null))
+        assertEquals(distant, ProactivePerceptionRuntime.chooseOrdinaryPerceptionDue(
+            anchor, null, distant, null, null))
+        assertEquals(hour, ProactivePerceptionRuntime.chooseOrdinaryPerceptionDue(
+            anchor, distant, null, hour, null))
+        assertEquals(distant, ProactivePerceptionRuntime.chooseOrdinaryPerceptionDue(
+            anchor, null, null, null, distant))
     }
 
     @Test fun onlineThinkingCadenceIsIndependentOfBackgroundTimingAndNeverFastByAccident() {
