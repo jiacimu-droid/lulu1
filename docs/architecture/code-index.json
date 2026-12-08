@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T16:56:33.091326+00:00",
-  "commit": "8f95a22ef74762c15519acdc1048688152186539",
+  "generatedAt": "2026-12-08T16:57:34.251589+00:00",
+  "commit": "3dfbf119082de516faf40763b6252100983520a3",
   "branch": "main",
-  "sourceFingerprint": "0d74e5ceb2be63248709209a79b99f090d1cb73ebfd9a933400b4efedf554fba",
+  "sourceFingerprint": "5e88d1b30c03801279afdc50610290e65563fde2b5f6e2a108799f7c40c46ca0",
   "summary": {
     "files": 1576,
-    "lines": 355107,
+    "lines": 355119,
     "symbols": 5431
   },
   "symbolIndex": {
@@ -25195,7 +25195,7 @@
     "LuluCallFloatingWindowTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/LuluCallFloatingWindowTest.kt",
-        "line": 5
+        "line": 7
       }
     ],
     "LuluCameraInvitePolicyTest": [
@@ -32644,8 +32644,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluCallFloatingWindow.kt",
-      "lines": 124,
-      "sha256": "91755179265fb17f6ca0d142a0f947a28ae768f601c7eabae52c147d3cf66f7d",
+      "lines": 123,
+      "sha256": "323706a00c0ea9915bc10e0f3c58e08a85a9abcb51832c3136c23fcd2a4f6353",
       "symbols": [
         {
           "name": "start",
@@ -54883,12 +54883,12 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/LuluCallFloatingWindowTest.kt",
-      "lines": 41,
-      "sha256": "66569a6918ebb3b1bbc62dd302fab1de57cb7e6eae2e3b9857ff8146827dbda6",
+      "lines": 54,
+      "sha256": "13b3aee1383a00bcadbbce1357a46052d6ba48f13dfe52f3e8e06e75859cf8c6",
       "symbols": [
         {
           "name": "LuluCallFloatingWindowTest",
-          "line": 5
+          "line": 7
         }
       ]
     },

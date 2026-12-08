@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`8f95a22ef74762c15519acdc1048688152186539`
+- 基准提交：`3dfbf119082de516faf40763b6252100983520a3`
 - 分支：`main`
 - 已索引文件：1576
-- 已索引代码/文本行：355107
+- 已索引代码/文本行：355119
 - 已发现符号：5431
 
 | 文件 | 行数 | 符号数 |
@@ -148,7 +148,7 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluAppearanceScreen.kt` | 521 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluBackupScreen.kt` | 364 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/LuluCallCameraSession.kt` | 279 | 9 |
-| `app/src/main/java/com/jiacimu/lulu/LuluCallFloatingWindow.kt` | 124 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/LuluCallFloatingWindow.kt` | 123 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/LuluCallRingtone.kt` | 120 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluCallSpeechQueue.kt` | 236 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt` | 574 | 18 |
@@ -1027,7 +1027,7 @@
 | `app/src/test/java/com/jiacimu/lulu/Live2DTouchAndNativeProbeTest.kt` | 100 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/Live2DVisualActionBusTest.kt` | 360 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/LocalWhisperScriptTest.kt` | 17 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/LuluCallFloatingWindowTest.kt` | 41 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/LuluCallFloatingWindowTest.kt` | 54 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/LuluCameraInvitePolicyTest.kt` | 39 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/LuluCommunitySupportConfigTest.kt` | 54 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/LuluDesktopWidgetTest.kt` | 148 | 1 |
