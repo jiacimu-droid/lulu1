@@ -939,3 +939,23 @@ assert.ok(caress.face.eyeOpen < 1)
 assert.ok(touchReflexFor('chest', 'tap').body.pitch < -1, 'a chest tap is a subtle local body response, not a whole-body lunge')
 assert.notDeepEqual(touchReflexFor('hair', 'hold', 0), touchReflexFor('hair', 'hold', 1))
 assert.equal(touchExpressionFor('hair', ['angry', 'smile', 'tongue']), 'smile')
+
+// The production camera uses model-local face/ear geometry, not a scaled torso.
+{
+  const {createFaceGeometry,headFramingScale,faceCameraPose,normalizeFraming}=await import('../src/face-framing.mjs')
+  const model={pivot:{x:500,y:1000},internalModel:{width:1000,height:2000,localTransform:{a:1,b:0,c:0,d:1,tx:0,ty:0},
+    coreModel:{getModel:()=>({parts:{ids:['face','head','body'],parentIndices:[1,-1,-1]},drawables:{parentPartIndices:[0,1,2],opacities:[1,1,1]}})},
+    getDrawableVertices:i=>[[350,300,650,500],[250,100,750,550],[0,600,1000,2000]][i]}}
+  const geometry=createFaceGeometry(model,{facePartIds:['face'],headPartIds:['head']})({},100)
+  assert.deepEqual(geometry.face,{x:0,y:-594})
+  assert.equal(geometry.head.height,450)
+  const base={x:350,y:700,width:700,height:1000,scale:.7}
+  const pose=faceCameraPose(base,geometry.face,2.26,1)
+  assert.ok(Math.abs(pose.x+geometry.face.x*base.scale*2.26-350)<.001)
+  assert.ok(Math.abs(pose.y+geometry.face.y*base.scale*2.26-500)<.001)
+  const scale=headFramingScale(700,1000,geometry.head)
+  assert.ok(geometry.head.width*scale<=700/1.3+.001)
+  assert.equal(normalizeFraming('head'),'head')
+  const calibrated=createFaceGeometry(model,{})({'eye-left':{u:.4,v:.12},'eye-right':{u:.6,v:.12},mouth:{u:.5,v:.22}},100)
+  assert.ok(Math.abs(calibrated.face.y+660)<.001)
+}
