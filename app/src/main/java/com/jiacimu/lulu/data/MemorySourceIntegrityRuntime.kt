@@ -1,41 +1,26 @@
 package com.jiacimu.lulu.data
 
+import android.content.Context
 import com.jiacimu.lulu.LuluRepositories
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
- * Closes the delete-vs-in-flight-extraction race.
- *
- * A memory model response may finish after one of its source timeline events was deleted. Deletion
- * already removes existing derived memories immediately; this integrity sweep catches a late write
- * that arrives afterwards and tombstones it again before it can remain in long-term recall.
+ * One-time repair for stores written before commit-time source validation.
+ * New edits, deletions and recall receipts invalidate their dependent entries
+ * at the event boundary. Idle processes do not need a sweep job.
  */
 internal object MemorySourceIntegrityRuntime {
-    private const val SWEEP_INTERVAL_MS = 20_000L
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private var started = false
+    private val repairMutex = Mutex()
 
-    @Synchronized
-    fun initialize() {
-        if (started) return
-        started = true
-        scope.launch {
-            while (true) {
-                sweepAllCharacters()
-                delay(SWEEP_INTERVAL_MS)
-            }
-        }
-    }
-
-    private suspend fun sweepAllCharacters() {
-        MigratedDomainStores.characters.settings.value.keys.forEach { characterId ->
-            LuluRepositories.memory.snapshot(characterId).forEach { memory ->
-                LuluRepositories.memory.discardIfSourcesInvalid(memory)
-            }
+    suspend fun repairLegacyAfterBackfill(
+        context: Context,
+        reconcile: suspend () -> Boolean = LuluRepositories.memory::reconcileLegacyDerivedSources,
+    ) = repairMutex.withLock {
+        val prefs = context.applicationContext.getSharedPreferences("lulu_memory_integrity_v1", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("legacy_repaired", false) || !reconcile()) return@withLock
+        check(prefs.edit().putBoolean("legacy_repaired", true).commit()) {
+            "记忆来源检查进度保存失败"
         }
     }
 }

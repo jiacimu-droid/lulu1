@@ -155,6 +155,7 @@ internal object LuluVoiceCallSession {
             providerInput = null
             runCatching { recognizer?.cancel(); recognizer?.destroy() }
             recognizer = null
+            systemSpeechNetworkRetry.reset()
             recognitionActive = false
             cloudCaptureTurnAllowed = false
             providerSpeechConfirmed = false
@@ -440,6 +441,7 @@ internal object LuluVoiceCallSession {
     private var timerJob: Job? = null
     private var dialJob: Job? = null
     private var restartListeningJob: Job? = null
+    private val systemSpeechNetworkRetry = SystemSpeechNetworkRetry()
     private var systemCommitJob: Job? = null
     private var sleepContinuationJob: Job? = null
     private var sleepDeadlineAtMillis: Long? = null
@@ -731,6 +733,7 @@ internal object LuluVoiceCallSession {
             // "Muted" is a real capture shutdown, not zeroing input frames
             // while retaining AudioRecord and globally silencing other apps.
             restartListeningJob?.cancel()
+            systemSpeechNetworkRetry.reset()
             resetSystemRecognitionTurn()
             providerInput?.pauseCapture()
             // The system recognizer owns its own partials; cloud Scribe has
@@ -972,6 +975,7 @@ internal object LuluVoiceCallSession {
         // an ElevenLabs direct call, where only the device-bound service is allowed.
         recognizer?.destroy()
         recognizer = null
+        systemSpeechNetworkRetry.reset()
         recognitionActive = false
         speechQueue?.stop()
         if (current.everConnected && current.sleepMode) {
@@ -1243,7 +1247,7 @@ internal object LuluVoiceCallSession {
         recognizer = speechRecognizer.also { speechRecognizer ->
             speechRecognizer.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) {
-                    if (!mutableState.value.connected || mutableState.value.opening ||
+                    if (recognizer !== speechRecognizer || !mutableState.value.connected || mutableState.value.opening ||
                         mutableState.value.microphoneMuted) return
                     recognitionActive = true
                     mutableState.update {
@@ -1288,8 +1292,13 @@ internal object LuluVoiceCallSession {
                 }
 
                 override fun onError(error: Int) {
-                    if (!mutableState.value.connected || mutableState.value.opening ||
-                        mutableState.value.microphoneMuted) return
+                    if (recognizer !== speechRecognizer || !recognitionActive || !mutableState.value.connected ||
+                        mutableState.value.opening || mutableState.value.microphoneMuted) return
+                    if (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) {
+                        systemSpeechNetworkRetry.networkError(SystemClock.elapsedRealtime())
+                    } else {
+                        systemSpeechNetworkRetry.reset()
+                    }
                     val confirmedBeforeError = systemSpeechConfirmed
                     userSpeechInProgress = false
                     systemSpeechConfirmed = false
@@ -1343,8 +1352,10 @@ internal object LuluVoiceCallSession {
                 }
 
                 override fun onResults(results: Bundle?) {
+                    if (recognizer !== speechRecognizer) return
                     val call = mutableState.value
                     if (!call.connected || call.opening || call.microphoneMuted) return
+                    systemSpeechNetworkRetry.reset()
                     // The user may have continued talking while the character
                     // was preparing audio. Do not throw those recognized words away.
                     if ((call.speaking || speechQueue?.hasPendingAudio == true) && !privateCallOutput()) {
@@ -1390,6 +1401,7 @@ internal object LuluVoiceCallSession {
                 }
 
                 override fun onPartialResults(partialResults: Bundle?) {
+                    if (recognizer !== speechRecognizer) return
                     val call = mutableState.value
                     if (!call.connected || call.opening || call.microphoneMuted ||
                         ((call.speaking || speechQueue?.hasPendingAudio == true) && !privateCallOutput())) return
@@ -1399,6 +1411,7 @@ internal object LuluVoiceCallSession {
                         .orEmpty()
                     systemPartialCandidate = SystemSpeechTurnPolicy.bestPartial(systemPartialCandidate, partial)
                     if (systemPartialCandidate.length >= 2) {
+                        systemSpeechNetworkRetry.reset()
                         // Keep earlier recognized bubbles available until an
                         // actual new phrase is confirmed, not merely room noise.
                         systemCommitJob?.cancel()
@@ -1425,7 +1438,7 @@ internal object LuluVoiceCallSession {
     private fun scheduleListening(delayMillis: Long) {
         restartListeningJob?.cancel()
         restartListeningJob = scope.launch {
-            delay(delayMillis)
+            delay(systemSpeechNetworkRetry.scheduledDelay(delayMillis, SystemClock.elapsedRealtime()))
             startListeningIfPossible()
         }
     }
@@ -2283,7 +2296,7 @@ internal object LuluVoiceCallSession {
         )
         val scribeRealtime =
             selectedElevenPath == CallVoiceConfiguration.ElevenInputPath.CONTINUOUS_REALTIME
-        providerInput = ProviderCallInput(context, scope,
+        val input = ProviderCallInput(context, scope,
             sttEngine = selectedSttEngine,
             elevenPath = selectedElevenPath,
             elevenModel = selectedElevenModel,
@@ -2432,7 +2445,9 @@ internal object LuluVoiceCallSession {
                     errorMessage = "收音／识别失败：$error", statusMessage = "语音识别未完成，可重新收音") }
                 if (dialing) { providerInput?.stop(); providerInput = null; restoreCallAudio(); stopForegroundService() }
             } },
-        ).also { it.start(startMuted = mutableState.value.microphoneMuted) }
+        )
+        providerInput = input
+        input.start(startMuted = mutableState.value.microphoneMuted)
     }
 
     fun retryListening() {
@@ -2446,7 +2461,7 @@ internal object LuluVoiceCallSession {
         audioRoute?.microphone(false)
         audioRoute?.refresh()
         if (appContext?.let(CallVoiceConfiguration::sttEngine) != "system") startProviderInput()
-        else { pauseRecognition(); scheduleListening(100) }
+        else { systemSpeechNetworkRetry.reset(); pauseRecognition(); scheduleListening(100) }
     }
 
     private fun startTimer() {

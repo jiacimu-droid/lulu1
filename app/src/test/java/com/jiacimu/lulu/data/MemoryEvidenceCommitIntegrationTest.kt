@@ -2,6 +2,7 @@ package com.jiacimu.lulu.data
 
 import android.content.Context
 import com.jiacimu.lulu.LuluRepositories
+import com.jiacimu.lulu.retractCharacterMessage
 import com.jiacimu.lulu.ai.LuluAiServices
 import com.jiacimu.lulu.core.MemoryEntry
 import com.jiacimu.lulu.core.MemoryKind
@@ -218,6 +219,62 @@ class MemoryEvidenceCommitIntegrationTest {
         assertTrue(committed)
         SharedExperienceTimeline.deleteEvent("source-134")
         assertFalse(SharedExperienceTimeline.commitIfEvidenceUnchanged(role, snapshot) { fail("Cannot accept deleted input") })
+    }
+
+    @Test fun legacyRepairIsExplicitBatchedAndOnceAfterDurableSuccess() = runBlocking {
+        val context = initialize()
+        val activeRole = MigratedDomainStores.characters.create("旧档角色", "").characterId
+        SharedExperienceTimeline.record("legacy-live", activeRole, "私聊", "用户", "现存原始证据",
+            now, triggerExtraction = false, evidenceKind = EventEvidenceKind.UserStatement)
+        val source = SharedExperienceTimeline.eventsByIds(activeRole, listOf("legacy-live")).single()
+        val live = entry("live-memory", "有旧来源的记忆", "timeline-events:legacy-live").copy(characterId = activeRole)
+        val expired = entry("old-revision", "来自已经改写版本的记忆", "timeline-events:legacy-live")
+            .copy(characterId = activeRole, sourceRevisions = mapOf(source.id to source.revision + 1))
+        val orphaned = entry("orphan-memory", "来自不存在来源的派生记忆", "timeline-events:legacy-missing")
+            .copy(characterId = activeRole)
+        val manual = entry("manual-memory", "无来源的手动旧记忆").copy(characterId = activeRole)
+        val unassigned = entry("old-unassigned", "没有当前归属角色的旧档，不立即删除", "timeline-events:legacy-missing")
+        // Simulate an archive written before commit-time source checks.
+        LuluRepositories.memory.replaceAll(listOf(live, expired, orphaned, manual, unassigned))
+
+        var runs = 0
+        MemorySourceIntegrityRuntime.repairLegacyAfterBackfill(context) { runs++; false }
+        assertEquals(4, LuluRepositories.memory.snapshot(activeRole).size)
+        MemorySourceIntegrityRuntime.repairLegacyAfterBackfill(context) {
+            runs++
+            LuluRepositories.memory.reconcileLegacyDerivedSources()
+        }
+        assertEquals(setOf(live.id, manual.id), LuluRepositories.memory.snapshot(activeRole).map { it.id }.toSet())
+        assertEquals(listOf(unassigned), LuluRepositories.memory.snapshot(role))
+        // Calling startup again is a no-op, and the runtime did not launch a
+        // recurring worker after returning from the explicit repair.
+        MemorySourceIntegrityRuntime.repairLegacyAfterBackfill(context) { fail("Legacy repair repeated"); true }
+        assertEquals(2, runs)
+    }
+
+    @Test fun recalledGroupSourceCannotCommitInFlightMemoryButOriginalIsRetained() = runBlocking {
+        initialize()
+        val viewer = MigratedDomainStores.characters.create("记忆观察者", "")
+        val speaker = MigratedDomainStores.characters.create("记忆发言人", "")
+        val chat = MigratedDomainStores.chat
+        val room = chat.createGroupConversation("记忆撤回回归", listOf(viewer.characterId, speaker.characterId))
+        val bubble = chat.appendCharacterMessage(room.id, "来源与房间必须匹配", authorCharacterId = speaker.characterId)
+        val validBubble = chat.appendCharacterMessage(room.id, "继续有效的来源", authorCharacterId = speaker.characterId)
+        val id = viewer.characterId
+        val sourceId = "${bubble.id}:group:$id"
+        val validId = "${validBubble.id}:group:$id"
+        val source = SharedExperienceTimeline.eventsByIds(id, listOf(sourceId)).single()
+        val oldResult = entry("old-derived", "撤回的旧来源", "timeline-events:$sourceId").copy(characterId = id)
+        val unchanged = entry("kept-derived", "继续有效的记忆", "timeline-events:$validId").copy(characterId = id)
+        LuluRepositories.memory.save(oldResult)
+        LuluRepositories.memory.save(unchanged)
+        assertTrue(SharedExperienceTimeline.commitIfEvidenceUnchanged(id, listOf(source)) {})
+        assertTrue(chat.retractCharacterMessage(bubble.id, speaker.displayName))
+        assertEquals(listOf(source), SharedExperienceTimeline.eventsByIds(id, listOf(sourceId)))
+        assertEquals(listOf(unchanged.id), LuluRepositories.memory.snapshot(id).map { it.id })
+        assertFalse(SharedExperienceTimeline.commitIfEvidenceUnchanged(id, listOf(source)) {
+            fail("A late extraction must not read a withdrawn group source")
+        })
     }
 
     @Test fun memoryIsRetainedWhenItsRawSourceWasConsideredButDidNotFitThePrompt() = runBlocking {

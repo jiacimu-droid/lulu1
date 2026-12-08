@@ -284,7 +284,6 @@ class MigrationActivity : ComponentActivity() {
         ChatTurnConsistencyAutomation.initialize(appContext)
         DeterministicMemoryAutomation.initialize(appContext)
         ChatMemoryAutomation.initialize(appContext)
-        MemorySourceIntegrityRuntime.initialize()
         ChatLexiconAutomation.initialize(appContext)
         CommitmentTaskStore.initialize(appContext)
         CommitmentLexiconSync.initialize()
@@ -327,7 +326,10 @@ class MigrationActivity : ComponentActivity() {
             maintain("每日自动备份排程恢复") { com.jiacimu.lulu.data.ensureLuluAutoBackupScheduled(appContext) }
             // Historical repair yields between small batches when a user turn
             // is active. A new message can be sent and processed before it.
-            maintain("旧聊天时间线补齐") { SharedExperienceTimeline.backfillChatHistoryCooperatively(appContext) }
+            maintain("旧聊天时间线补齐") {
+                SharedExperienceTimeline.backfillChatHistoryCooperatively(appContext)
+                MemorySourceIntegrityRuntime.repairLegacyAfterBackfill(appContext)
+            }
         }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -803,33 +804,66 @@ class LocalMemoryRepository internal constructor(
         return removed
     }
 
-    internal fun discardIfSourcesInvalid(memory: MemoryEntry) = synchronized(SharedExperienceTimeline) {
-        if (memory.sourceIds().isEmpty() || memoryHasLiveSources(memory, memory.characterId)) return@synchronized
-        var removed = false
-        mutate { current ->
-            if (memory !in current.entries) return@mutate current
-            removed = true
-            current.copy(entries = current.entries.filterNot { it == memory })
+    /**
+     * Legacy repair only, after canonical chat backfill. Compare batched source
+     * revisions under the writer monitor, one bounded group at a time. Never
+     * touch source-free/editor memories or overwrite an unreadable archive.
+     */
+    internal suspend fun reconcileLegacyDerivedSources(): Boolean {
+        if (!SharedExperienceTimeline.isInitialized()) return false
+        val knownRoles = MigratedDomainStores.characters.settings.value.keys
+        val byRole = synchronized(lock) {
+            if (prefs == null || persistenceReadFailure != null) return false
+            // Keep the prior maintenance scope. Imported/unassigned role data
+            // may not yet have a canonical timeline after an older restore.
+            state.value.entries.filter { it.characterId in knownRoles && it.sourceIds().isNotEmpty() }
+                .groupBy(MemoryEntry::characterId)
         }
-        if (removed) {
-            MemoryValidityStore.removeMemory(memory.id)
-            CoreMemoryInjectionAudit.removeMemory(memory.characterId, memory.id)
+        for ((role, entries) in byRole) {
+            for (batch in entries.chunked(64)) {
+                // Reuse the existing backfill priority contract. Suspension is
+                // solely startup migration work, not a process-lifetime timer.
+                ChatGenerationActivity.activities.first { it.isEmpty() }
+                kotlinx.coroutines.yield()
+                synchronized(SharedExperienceTimeline) {
+                    val invalid = batch.toSet() - memoriesWithLiveSources(batch, role).toSet()
+                    if (invalid.isEmpty()) return@synchronized
+                    var removed = emptyList<MemoryEntry>()
+                    mutate { current ->
+                        removed = current.entries.filter { it in invalid }
+                        if (removed.isEmpty()) current else current.copy(
+                            entries = current.entries.filterNot { it in invalid },
+                        )
+                    }
+                    removed.forEach { memory ->
+                        MemoryValidityStore.removeMemory(memory.id)
+                        CoreMemoryInjectionAudit.removeMemory(memory.characterId, memory.id)
+                    }
+                }
+            }
         }
+        return true
     }
 
     suspend fun deleteDerivedFromEvent(eventId: String) = invalidateDerivedFromEvent(eventId)
 
-    /** Called synchronously under the timeline lock on edit/delete, before another recall can read. */
-    fun invalidateDerivedFromEvent(eventId: String) {
-        if (eventId.isBlank()) return
+    /** Called synchronously under the timeline lock on edit/delete/recall. */
+    fun invalidateDerivedFromEvent(eventId: String) = invalidateDerivedFromEvents(setOf(eventId))
+
+    internal fun invalidateDerivedFromEvents(eventIds: Set<String>) {
+        val affected = eventIds.filterNot(String::isBlank).toSet()
+        if (affected.isEmpty()) return
         var removedEntries = emptyList<MemoryEntry>()
         mutate { current ->
-            removedEntries = current.entries.filter { entry -> eventId in entry.memorySourceEventIds() }
+            removedEntries = current.entries.filter { entry ->
+                entry.memorySourceEventIds().any(affected::contains)
+            }
+            val removed = removedEntries.toSet()
             current.copy(
-                entries = current.entries.filterNot { entry -> eventId in entry.memorySourceEventIds() },
-                processedMessageIds = current.processedMessageIds.mapValues { (_, ids) -> ids - eventId },
-                immediateProcessedIds = current.immediateProcessedIds.mapValues { (_, ids) -> ids - eventId },
-                deferredExtraction = current.deferredExtraction.mapValues { (_, retries) -> retries - eventId }
+                entries = if (removed.isEmpty()) current.entries else current.entries.filterNot(removed::contains),
+                processedMessageIds = current.processedMessageIds.mapValues { (_, ids) -> ids - affected },
+                immediateProcessedIds = current.immediateProcessedIds.mapValues { (_, ids) -> ids - affected },
+                deferredExtraction = current.deferredExtraction.mapValues { (_, retries) -> retries - affected }
                     .filterValues { it.isNotEmpty() },
             )
         }
@@ -838,7 +872,7 @@ class LocalMemoryRepository internal constructor(
             MemoryValidityStore.removeMemory(it.id)
             MemoryRecallUsageStore.removeMemory(it.characterId, it.id)
         }
-        refreshDebug("已撤销由删除内容产生的派生记忆")
+        if (removedEntries.isNotEmpty()) refreshDebug("已撤销由删除或撤回内容产生的派生记忆")
     }
 
     suspend fun togglePinned(id: String) {

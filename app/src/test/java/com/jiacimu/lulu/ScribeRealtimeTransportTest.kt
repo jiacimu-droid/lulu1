@@ -299,6 +299,34 @@ class ScribeRealtimeTransportTest {
         }
     }
 
+    @Test fun remoteCloseDeliversTerminalCaptureReleaseExactlyOnce() {
+        val wire = FakeWire()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+        var releases = 0
+        var terminalErrors = 0
+        val capture = RealtimeCaptureOwner<ElevenLabsRealtimeStt> { releases++ }
+        lateinit var recognizer: ElevenLabsRealtimeStt
+        recognizer = ElevenLabsRealtimeStt(scope, "test-key", { true }, {}, {},
+            onPartial = {}, onText = {}, onError = { fail("not a recoverable speech error: $it") },
+            onTerminalFailure = {
+                assertTrue(capture.release(recognizer))
+                terminalErrors++
+            }, socketFactory = wire)
+        try {
+            capture.claim(recognizer)
+            recognizer.start()
+            wire.listener.onClosed(wire, 1011, "gone")
+            // A late duplicate transport failure cannot double-release.
+            wire.listener.onFailure(wire, java.io.IOException("gone"), null)
+            pumpUntil { terminalErrors == 1 }
+            assertEquals(1, releases)
+            assertTrue(wire.closed)
+        } finally {
+            recognizer.stop()
+            scope.cancel()
+        }
+    }
+
     private class FakeWire : WebSocket.Factory, WebSocket {
         lateinit var request: Request
         lateinit var listener: WebSocketListener

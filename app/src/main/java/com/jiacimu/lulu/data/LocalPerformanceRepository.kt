@@ -1,13 +1,23 @@
 package com.jiacimu.lulu.data
 
 import android.content.Context
+import android.util.Log
 import com.jiacimu.lulu.core.DurationSummary
 import com.jiacimu.lulu.core.PerformanceRepository
 import com.jiacimu.lulu.core.TokenUsage
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -144,10 +154,66 @@ fun List<ApiUsageRecord>.summarizeApiUsage(): List<ApiUsageSummary> =
         }
         .sortedBy { summary -> summary.source.ordinal }
 
-class LocalPerformanceRepository(context: Context) : PerformanceRepository {
+class LocalPerformanceRepository internal constructor(
+    context: Context,
+    writerScope: CoroutineScope,
+    private val batchWindowMillis: Long,
+    private val persistSnapshot: ((String) -> Boolean)? = null,
+) : PerformanceRepository {
+    constructor(context: Context) : this(
+        context, CoroutineScope(SupervisorJob() + Dispatchers.IO), batchWindowMillis = 180L,
+    )
+
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val lock = Any()
     private val state = MutableStateFlow(load())
+    private var generation = 0L // guarded by lock
+    private val persistedGeneration = MutableStateFlow(0L)
+    private val dirtySignal = Channel<Unit>(Channel.CONFLATED)
+
+    // A request's stage records, response/usage and error batches share one
+    // immutable snapshot. A short window also folds nearby single-stage marks
+    // into that write. The window starts on the first mark (not a sliding
+    // debounce), so a continuous stream cannot starve persistence. No polling
+    // when idle; producers never encode or touch disk and never await this job.
+    private val writer = writerScope.launch(start = CoroutineStart.LAZY) {
+        for (ignored in dirtySignal) {
+            delay(batchWindowMillis)
+            // Consume signals already represented by the next snapshot. A
+            // subsequent change, including during encoding/commit, wakes us again.
+            dirtySignal.tryReceive()
+            if (!writeLatest()) {
+                // Bounded recovery: preserve the live state and try once more.
+                // If storage is still unavailable, retry on the next real update.
+                delay(1_000)
+                writeLatest()
+            }
+        }
+    }
+
+    private suspend fun writeLatest(): Boolean {
+        val (version, snapshot) = synchronized(lock) { generation to state.value }
+        if (version <= persistedGeneration.value) return true
+        return try {
+            val payload = encode(snapshot)
+            val committed = persistSnapshot?.invoke(payload)
+                ?: prefs.edit().putString(KEY_STATE, payload).commit()
+            if (committed) persistedGeneration.value = version
+            else Log.w("LuluPerformance", "Diagnostic persistence failed")
+            committed
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Log.w("LuluPerformance", "Diagnostic persistence failed", error)
+            false
+        }
+    }
+
+    /** Explicit durability boundary for persistence tests, never used on the reply path. */
+    internal suspend fun awaitPersistence() {
+        val expected = synchronized(lock) { generation }
+        persistedGeneration.first { it >= expected }
+    }
 
     // Diagnostic rows are immutable. Reuse their serialized form while they
     // remain in the bounded ring instead of encoding the entire history on
@@ -487,10 +553,14 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
 
     private fun update(transform: (PerformanceState) -> PerformanceState) {
         synchronized(lock) {
-            val next = transform(state.value)
+            val current = state.value
+            val next = transform(current)
+            if (next == current) return
             state.value = next
-            prefs.edit().putString(KEY_STATE, encode(next)).apply()
+            generation++
         }
+        dirtySignal.trySend(Unit)
+        writer.start()
     }
 
     private fun load(): PerformanceState {

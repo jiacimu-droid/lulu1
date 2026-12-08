@@ -44,6 +44,7 @@ internal class ElevenLabsRealtimeStt(
     private val modelId: String = CallVoiceConfiguration.SCRIBE_V2_REALTIME,
     private val endpoint: String = "wss://api.elevenlabs.io/v1/speech-to-text/realtime",
     private val socketFactory: WebSocket.Factory? = null,
+    private val onTerminalFailure: (String) -> Unit = onError,
 ) {
     private data class Packet(val pcm: ByteArray, val keepalive: Boolean = false, val commit: Boolean = false)
     private val client = OkHttpClient.Builder()
@@ -309,7 +310,7 @@ internal class ElevenLabsRealtimeStt(
             // authorization before its already visible transcript is drained.
             scope.launch(Dispatchers.Main) { finishMuteDrain(message) }
         } else {
-            scope.launch(Dispatchers.Main) { if (active()) onError(message) }
+            scope.launch(Dispatchers.Main) { if (active()) onTerminalFailure(message) }
             stop()
         }
     }

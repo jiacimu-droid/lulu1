@@ -45,6 +45,9 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -61,12 +64,31 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
 // A frame is acknowledged only after Android has decoded it, preventing
 // WebView and Compose from accumulating latency or multiple large JPEG buffers.
-private data class Live2DBinaryFrame(val jpeg: ByteArray, val reply: JavaScriptReplyProxy)
+private data class Live2DBinaryFrame(
+    val jpeg: ByteArray, val reply: JavaScriptReplyProxy, val foregroundEpoch: Long,
+)
+
+/** Stage-local lifecycle state. No global WebView or call lifecycle is changed. */
+internal class Live2DFrameVisibility(initiallyVisible: Boolean) {
+    private data class State(val visible: Boolean, val epoch: Long)
+    private val states = MutableStateFlow(State(initiallyVisible, 0))
+    fun currentEpoch(): Long? = states.value.let { state -> state.epoch.takeIf { state.visible } }
+    fun setVisible(visible: Boolean): Boolean {
+        val previous = states.value
+        if (previous.visible == visible) return false
+        states.value = State(visible, previous.epoch + 1)
+        return true
+    }
+    suspend fun whileVisible(block: suspend (Long) -> Unit) =
+        states.collectLatest { if (it.visible) block(it.epoch) }
+}
 
 /** An isolated visual stage; no JavaScriptInterface, cookies, external resources or model API calls. */
 @Composable
@@ -102,6 +124,11 @@ internal fun Live2DCallStage(characterId: String, modelUrl: String, speaking: Bo
     onModelTouch: ((region: String, gesture: String, force: Float, durationMillis: Long) -> Unit)? = null,
     onStatus: (phase: String, detail: String) -> Unit = { _, _ -> }) {
     val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val frameVisibility = remember(context, characterId, modelUrl) {
+        Live2DFrameVisibility(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+    }
+    val mirrorRequested = rememberUpdatedState(nativeMirrorEnabled)
     val calibrationPrefs = remember(context) {
         context.getSharedPreferences("lulu_live2d_touch_zones_v1", Context.MODE_PRIVATE)
     }
@@ -127,8 +154,11 @@ internal fun Live2DCallStage(characterId: String, modelUrl: String, speaking: Bo
     val stage = remember(context, characterId, modelUrl) {
         createLive2DWebView(
             context, characterId, modelUrl, framingMode, nativeMirrorEnabled,
+            stageVisible = { frameVisibility.currentEpoch() != null },
             onFrame = { jpeg, reply ->
-                if (binaryFrames.trySend(Live2DBinaryFrame(jpeg, reply)).isFailure) {
+                val epoch = frameVisibility.currentEpoch()
+                if (epoch == null || !mirrorRequested.value ||
+                    binaryFrames.trySend(Live2DBinaryFrame(jpeg, reply, epoch)).isFailure) {
                     runCatching { reply.postMessage("next:900") }
                 }
             },
@@ -150,6 +180,22 @@ internal fun Live2DCallStage(characterId: String, modelUrl: String, speaking: Bo
     // Keep one stable AndroidView parent. VirtualDisplay presentation temporarily
     // reparents the SAME WebView; no second Live2D instance or audio session.
     val stageHost = remember(stage) { FrameLayout(context) }
+    DisposableEffect(stage, lifecycle) {
+        fun updateVisibility() {
+            val visible = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            if (frameVisibility.setVisible(visible)) runCatching {
+                stage.evaluateJavascript(
+                    "window.__luluNativeStageVisible=$visible;" +
+                        "window.LuluLive2D && window.LuluLive2D.setNativeStageVisible($visible)",
+                    null,
+                )
+            }
+        }
+        val observer = LifecycleEventObserver { _, _ -> updateVisibility() }
+        lifecycle.addObserver(observer)
+        updateVisibility()
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     DisposableEffect(stage) {
         onDispose {
             stageAlive.set(false)
@@ -188,7 +234,7 @@ internal fun Live2DCallStage(characterId: String, modelUrl: String, speaking: Bo
         }
         if (nativeMirrorEnabled) {
             Live2DNativeFrameOverlay(
-                stage, binaryFrames, binarySupported, rendererReady.value,
+                stage, frameVisibility, binaryFrames, binarySupported, rendererReady.value,
                 qualityReceiver.value,
             ) { phase, detail ->
                 statusReceiver.value(phase, detail)
@@ -548,6 +594,7 @@ internal fun Live2DCallStage(characterId: String, modelUrl: String, speaking: Bo
 @Composable
 private fun Live2DNativeFrameOverlay(
     webView: WebView,
+    frameVisibility: Live2DFrameVisibility,
     binaryFrames: Channel<Live2DBinaryFrame>,
     binarySupported: Boolean,
     rendererReady: Boolean,
@@ -566,8 +613,14 @@ private fun Live2DNativeFrameOverlay(
         }
     }
     var receivedFirstFrame by remember(webView) { mutableStateOf(false) }
-    DisposableEffect(nativeImage) {
-        onDispose { nativeImage.setImageDrawable(null) }
+    DisposableEffect(nativeImage, binaryFrames) {
+        onDispose {
+            nativeImage.setImageDrawable(null)
+            // A queued frame has not been claimed by the decode loop.
+            binaryFrames.tryReceive().getOrNull()?.let { frame ->
+                runCatching { frame.reply.postMessage("next:900") }
+            }
+        }
     }
     // Frame timestamps must not invalidate Compose's whole stage every
     // frame: only native ImageView pixels change on the rendering fast path.
@@ -584,185 +637,212 @@ private fun Live2DNativeFrameOverlay(
     // Fast path: a message is one JPEG byte[]; there is no Base64, JSON
     // round-trip, continuous evaluateJavascript polling or extra TTS request.
     // ACK only after off-main-thread BitmapFactory decoding has completed.
-    LaunchedEffect(webView, binarySupported) {
+    LaunchedEffect(webView, binarySupported, frameVisibility) {
         if (!binarySupported) return@LaunchedEffect
         var firstFrame = true
         // Shorter feedback window lowers the resolution sooner on a phone
         // whose WebGL readback + JPEG path cannot sustain smooth motion.
-        val stats = Live2DFrameStats(reportIntervalMs = 2_000L)
+        var stats = Live2DFrameStats(reportIntervalMs = 2_000L)
+        var statsEpoch: Long? = null
         var lastQuality = currentQuality.value
         var resolution = if (lastQuality == "smooth") 980 else 1320
         for (frame in binaryFrames) {
-            if (currentQuality.value != lastQuality) {
-                lastQuality = currentQuality.value
-                resolution = if (lastQuality == "smooth") 980 else 1320
+            if (frameVisibility.currentEpoch() != frame.foregroundEpoch) {
+                // Drain without decoding. The JavaScript sender may be
+                // waiting for this exact frame's ACK when it becomes visible.
+                runCatching { frame.reply.postMessage("next:$resolution") }
+                continue
             }
-            val decodeStart = android.os.SystemClock.elapsedRealtime()
-            val decoded = withContext(Dispatchers.Default) {
-                runCatching {
-                    BitmapFactory.decodeByteArray(frame.jpeg, 0, frame.jpeg.size)
-                }.getOrNull()
-            }
-            if (decoded != null) {
-                nativeImage.setImageBitmap(decoded)
-                if (!receivedFirstFrame) receivedFirstFrame = true
-                gotBinaryFrame.set(true)
-                lastBinaryFrameAt.set(android.os.SystemClock.elapsedRealtime())
-                if (firstFrame) {
-                    firstFrame = false
-                    receiver.value("diagnostic",
-                        "原生 Compose 画面桥接已取得首帧：${decoded.width}×${decoded.height} · 二进制通道")
+            try {
+                if (statsEpoch != frame.foregroundEpoch) {
+                    statsEpoch = frame.foregroundEpoch
+                    stats = Live2DFrameStats(reportIntervalMs = 2_000L)
                 }
-                stats.frame(
-                    lastBinaryFrameAt.get(), frame.jpeg.size,
-                    lastBinaryFrameAt.get() - decodeStart,
-                    decoded.width, decoded.height, "高速",
-                )?.let { sample ->
-                    // p95 gaps expose visible stutter that mean FPS hides.
-                    // Lower the transport size gradually, preserve face
-                    // sharpness whenever the actual delivered cadence allows.
-                    // The old 650px smooth floor blurred the face, while
-                    // 1950px bursts could overwhelm the JPEG readback path.
-                    // Prefer bounded changes and use actual received FPS/jitter.
-                    val floor = if (lastQuality == "smooth") 800 else 1000
-                    val ceiling = if (lastQuality == "smooth") 1350 else 1600
-                    resolution = when {
-                        sample.fps < 13f || sample.p95GapMs > 115L ->
-                            (resolution - 130).coerceAtLeast(floor)
-                        sample.fps < 19f || sample.p95GapMs > 75L ->
-                            (resolution - 75).coerceAtLeast(floor)
-                        sample.fps > 26f && sample.p95GapMs < 48L ->
-                            (resolution + 90).coerceAtMost(ceiling)
-                        sample.fps > 23f && sample.p95GapMs < 60L ->
-                            (resolution + 65).coerceAtMost(ceiling)
-                        else -> resolution
+                if (currentQuality.value != lastQuality) {
+                    lastQuality = currentQuality.value
+                    resolution = if (lastQuality == "smooth") 980 else 1320
+                }
+                val decodeStart = android.os.SystemClock.elapsedRealtime()
+                val decoded = withContext(Dispatchers.Default) {
+                    runCatching {
+                        BitmapFactory.decodeByteArray(frame.jpeg, 0, frame.jpeg.size)
+                    }.getOrNull()
+                }
+                if (decoded != null && frameVisibility.currentEpoch() != frame.foregroundEpoch) {
+                    decoded.recycle()
+                } else if (decoded != null) {
+                    nativeImage.setImageBitmap(decoded)
+                    if (!receivedFirstFrame) receivedFirstFrame = true
+                    gotBinaryFrame.set(true)
+                    lastBinaryFrameAt.set(android.os.SystemClock.elapsedRealtime())
+                    if (firstFrame) {
+                        firstFrame = false
+                        receiver.value("diagnostic",
+                            "原生 Compose 画面桥接已取得首帧：${decoded.width}×${decoded.height} · 二进制通道")
                     }
-                    receiver.value("performance", sample.label())
+                    stats.frame(
+                        lastBinaryFrameAt.get(), frame.jpeg.size,
+                        lastBinaryFrameAt.get() - decodeStart,
+                        decoded.width, decoded.height, "高速",
+                    )?.let { sample ->
+                        // p95 gaps expose visible stutter that mean FPS hides.
+                        // Lower the transport size gradually, preserve face
+                        // sharpness whenever the actual delivered cadence allows.
+                        // The old 650px smooth floor blurred the face, while
+                        // 1950px bursts could overwhelm the JPEG readback path.
+                        // Prefer bounded changes and use actual received FPS/jitter.
+                        val floor = if (lastQuality == "smooth") 800 else 1000
+                        val ceiling = if (lastQuality == "smooth") 1350 else 1600
+                        resolution = when {
+                            sample.fps < 13f || sample.p95GapMs > 115L ->
+                                (resolution - 130).coerceAtLeast(floor)
+                            sample.fps < 19f || sample.p95GapMs > 75L ->
+                                (resolution - 75).coerceAtLeast(floor)
+                            sample.fps > 26f && sample.p95GapMs < 48L ->
+                                (resolution + 90).coerceAtMost(ceiling)
+                            sample.fps > 23f && sample.p95GapMs < 60L ->
+                                (resolution + 65).coerceAtMost(ceiling)
+                            else -> resolution
+                        }
+                        receiver.value("performance", sample.label())
+                    }
                 }
+            } finally {
+                // Always release an already-claimed frame's lease, even if
+                // replacing the overlay cancelled the decoder coroutine.
+                runCatching { frame.reply.postMessage("next:$resolution") }
             }
-            // JavaScriptReplyProxy calls happen on the UI coroutine,
-            // never in the bitmap decoder running on Dispatchers.Default.
-            runCatching { frame.reply.postMessage("next:$resolution") }
         }
     }
 
     // Some WebView implementations lack binary ArrayBuffer support or break
     // its IPC. Preserve the exactly-proven Base64 route when no real native
     // frames arrive, or if a previously working binary feed stalls.
-    LaunchedEffect(webView, binarySupported, rendererReady) {
+    LaunchedEffect(webView, binarySupported, rendererReady, frameVisibility) {
         if (!binarySupported || !rendererReady) {
             if (!binarySupported) legacyFallback = true
             return@LaunchedEffect
         }
-        delay(3_500)
-        while (isActive && !legacyFallback) {
-            val lastFrame = lastBinaryFrameAt.get()
-            val silence = android.os.SystemClock.elapsedRealtime() - lastFrame
-            if ((!gotBinaryFrame.get()) || (lastFrame != 0L && silence > 4_000)) {
-                webView.evaluateJavascript(
-                    "window.LuluLive2D && window.LuluLive2D.setNativeStreaming(false)",
-                    null,
-                )
-                receiver.value("diagnostic",
-                    "二进制画面桥接未持续送达，回退至已验证的 JPEG 兼容通道")
-                legacyFallback = true
-                break
+        frameVisibility.whileVisible { epoch ->
+            if (legacyFallback) return@whileVisible
+            val visibleSince = android.os.SystemClock.elapsedRealtime()
+            delay(3_500)
+            while (isActive && !legacyFallback && frameVisibility.currentEpoch() == epoch) {
+                val lastFrame = lastBinaryFrameAt.get()
+                val silence = android.os.SystemClock.elapsedRealtime() - maxOf(lastFrame, visibleSince)
+                if ((!gotBinaryFrame.get()) || (lastFrame != 0L && silence > 4_000)) {
+                    webView.evaluateJavascript(
+                        "window.LuluLive2D && window.LuluLive2D.setNativeStreaming(false)",
+                        null,
+                    )
+                    receiver.value("diagnostic",
+                        "二进制画面桥接未持续送达，回退至已验证的 JPEG 兼容通道")
+                    legacyFallback = true
+                    break
+                }
+                delay(1_500)
             }
-            delay(1_500)
         }
     }
 
-    LaunchedEffect(webView, legacyFallback) {
+    LaunchedEffect(webView, legacyFallback, frameVisibility) {
         if (!legacyFallback) return@LaunchedEffect
         var reportedFirstFrame = false
-        var consecutiveErrors = 0
-        var slowFrames = 0
-        var fastFrames = 0
-        var maxEdge = if (currentQuality.value == "smooth") 1150 else 1350
-        var lastQuality = currentQuality.value
-        val stats = Live2DFrameStats()
-        while (isActive) {
-            if (currentQuality.value != lastQuality) {
-                lastQuality = currentQuality.value
-                maxEdge = if (lastQuality == "smooth") 1150 else 1350
-            }
-            val startedAt = android.os.SystemClock.elapsedRealtime()
-            val rawResult = try {
-                withTimeoutOrNull(1_000L) {
-                    suspendCancellableCoroutine<String?> { continuation ->
-                        webView.evaluateJavascript(
-                            "window.LuluLive2D && window.LuluLive2D.captureNativeFrame" +
-                                " ? window.LuluLive2D.captureNativeFrame($maxEdge) : null",
-                        ) { result ->
-                            if (continuation.isActive) continuation.resume(result)
+        frameVisibility.whileVisible { epoch ->
+            var consecutiveErrors = 0
+            var slowFrames = 0
+            var fastFrames = 0
+            var maxEdge = if (currentQuality.value == "smooth") 1150 else 1350
+            var lastQuality = currentQuality.value
+            val stats = Live2DFrameStats()
+            while (isActive && frameVisibility.currentEpoch() == epoch) {
+                if (currentQuality.value != lastQuality) {
+                    lastQuality = currentQuality.value
+                    maxEdge = if (lastQuality == "smooth") 1150 else 1350
+                }
+                val startedAt = android.os.SystemClock.elapsedRealtime()
+                val rawResult = try {
+                    withTimeoutOrNull(1_000L) {
+                        suspendCancellableCoroutine<String?> { continuation ->
+                            webView.evaluateJavascript(
+                                "window.LuluLive2D && window.LuluLive2D.captureNativeFrame" +
+                                    " ? window.LuluLive2D.captureNativeFrame($maxEdge) : null",
+                            ) { result ->
+                                if (continuation.isActive) continuation.resume(result)
+                            }
                         }
                     }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
                 }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                null
-            }
-            val decodeStart = android.os.SystemClock.elapsedRealtime()
-            val decoded = withContext(Dispatchers.Default) {
-                runCatching {
-                    val encoded = rawResult?.let {
-                        org.json.JSONTokener(it).nextValue() as? String
+                if (frameVisibility.currentEpoch() != epoch) break
+                val decodeStart = android.os.SystemClock.elapsedRealtime()
+                val decoded = withContext(Dispatchers.Default) {
+                    runCatching {
+                        val encoded = rawResult?.let {
+                            org.json.JSONTokener(it).nextValue() as? String
+                        }
+                        if (encoded == null || !encoded.startsWith("data:image/jpeg;base64,") ||
+                            encoded.length > 3_500_000) null
+                        else {
+                            val bytes = Base64.decode(encoded.substringAfter(','), Base64.DEFAULT)
+                            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                        }
+                    }.getOrNull()
+                }
+                if (frameVisibility.currentEpoch() != epoch) {
+                    decoded?.recycle()
+                    break
+                }
+                if (decoded != null) {
+                    nativeImage.setImageBitmap(decoded)
+                    if (!receivedFirstFrame) receivedFirstFrame = true
+                    consecutiveErrors = 0
+                    val nowMs = android.os.SystemClock.elapsedRealtime()
+                    stats.frame(
+                        nowMs, rawResult?.length?.div(2) ?: 0,
+                        nowMs - decodeStart,
+                        decoded.width, decoded.height, "兼容",
+                    )?.let { receiver.value("performance", it.label()) }
+                    if (!reportedFirstFrame) {
+                        reportedFirstFrame = true
+                        receiver.value("diagnostic",
+                            "原生 Compose 画面桥接已取得首帧：${decoded.width}×${decoded.height} · 兼容通道")
                     }
-                    if (encoded == null || !encoded.startsWith("data:image/jpeg;base64,") ||
-                        encoded.length > 3_500_000) null
-                    else {
-                        val bytes = Base64.decode(encoded.substringAfter(','), Base64.DEFAULT)
-                        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                    }
-                }.getOrNull()
-            }
-            if (decoded != null) {
-                nativeImage.setImageBitmap(decoded)
-                if (!receivedFirstFrame) receivedFirstFrame = true
-                consecutiveErrors = 0
-                val nowMs = android.os.SystemClock.elapsedRealtime()
-                stats.frame(
-                    nowMs, rawResult?.length?.div(2) ?: 0,
-                    nowMs - decodeStart,
-                    decoded.width, decoded.height, "兼容",
-                )?.let { receiver.value("performance", it.label()) }
-                if (!reportedFirstFrame) {
-                    reportedFirstFrame = true
-                    receiver.value("diagnostic",
-                        "原生 Compose 画面桥接已取得首帧：${decoded.width}×${decoded.height} · 兼容通道")
-                }
-            } else {
-                consecutiveErrors++
-                if (consecutiveErrors == 3) {
-                    receiver.value("diagnostic", "兼容画面连续未送达，保留最后有效帧并继续恢复")
-                }
-            }
-            val costMs = android.os.SystemClock.elapsedRealtime() - startedAt
-            if (decoded != null) {
-                if (costMs > 115) {
-                    slowFrames++
-                    fastFrames = 0
-                } else if (costMs < 28) {
-                    fastFrames++
-                    slowFrames = 0
                 } else {
-                    fastFrames = 0
-                    slowFrames = 0
+                    consecutiveErrors++
+                    if (consecutiveErrors == 3) {
+                        receiver.value("diagnostic", "兼容画面连续未送达，保留最后有效帧并继续恢复")
+                    }
                 }
-                if (slowFrames >= 3) {
-                    maxEdge = (maxEdge - 130).coerceAtLeast(
-                        if (lastQuality == "smooth") 700 else 850)
-                    slowFrames = 0
-                } else if (fastFrames >= 18) {
-                    maxEdge = (maxEdge + 100).coerceAtMost(
-                        if (lastQuality == "smooth") 1450 else 1600)
-                    fastFrames = 0
+                val costMs = android.os.SystemClock.elapsedRealtime() - startedAt
+                if (decoded != null) {
+                    if (costMs > 115) {
+                        slowFrames++
+                        fastFrames = 0
+                    } else if (costMs < 28) {
+                        fastFrames++
+                        slowFrames = 0
+                    } else {
+                        fastFrames = 0
+                        slowFrames = 0
+                    }
+                    if (slowFrames >= 3) {
+                        maxEdge = (maxEdge - 130).coerceAtLeast(
+                            if (lastQuality == "smooth") 700 else 850)
+                        slowFrames = 0
+                    } else if (fastFrames >= 18) {
+                        maxEdge = (maxEdge + 100).coerceAtMost(
+                            if (lastQuality == "smooth") 1450 else 1600)
+                        fastFrames = 0
+                    }
                 }
+                // Capture and decode already serialize frames; remove the
+                // additional idle wait after slow frames in the fallback route.
+                delay((33L - costMs).coerceAtLeast(4L))
             }
-            // Capture and decode already serialize frames; remove the
-            // additional idle wait after slow frames in the fallback route.
-            delay((33L - costMs).coerceAtLeast(4L))
         }
     }
 
@@ -804,6 +884,7 @@ private fun reportNativeLive2DViewport(view: WebView) {
 private fun createLive2DWebView(context: Context, characterId: String, modelUrl: String,
     initialFramingMode: String,
     initialNativeMirrorEnabled: Boolean,
+    stageVisible: () -> Boolean,
     onFrame: (ByteArray, JavaScriptReplyProxy) -> Unit,
     onStatus: (String, String) -> Unit): WebView {
     val loader = WebViewAssetLoader.Builder()
@@ -956,6 +1037,7 @@ private fun createLive2DWebView(context: Context, characterId: String, modelUrl:
                         "${view?.width ?: 0}×${view?.height ?: 0}；引擎 " +
                         (WebView.getCurrentWebViewPackage()?.versionName ?: "未知"))
                     view?.let { current ->
+                        val visible = stageVisible()
                         val width = current.width
                         val height = current.height
                         current.evaluateJavascript(
@@ -963,7 +1045,9 @@ private fun createLive2DWebView(context: Context, characterId: String, modelUrl:
                                 "window.__luluFramingMode=${JSONObject.quote(initialFramingMode)};" +
                                 "window.__luluNativeStreamEnabled=$initialNativeMirrorEnabled;" +
                                 "window.__luluNativeViewport={width:$width,height:$height};" +
+                                "window.__luluNativeStageVisible=$visible;" +
                                 "if(window.LuluLive2D){" +
+                                "window.LuluLive2D.setNativeStageVisible($visible);" +
                                 "window.LuluLive2D.setViewport($width,$height);" +
                                 "window.LuluLive2D.setFramingMode(window.__luluFramingMode);" +
                                 "window.LuluLive2D.setNativeStreaming(window.__luluNativeStreamEnabled);" +
