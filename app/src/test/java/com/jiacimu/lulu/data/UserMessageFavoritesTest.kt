@@ -392,6 +392,50 @@ class UserMessageFavoritesTest {
         CompanionPresenceStore.clearCharacter(role)
     }
 
+    @Test fun messageMoodNeverBorrowsOldOrNearbyReportsAndKeepsFreshVerifiedReport() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        CompanionPresenceStore.initialize(context)
+        val role = "message-mood-provenance-test"
+        CompanionPresenceStore.clearCharacter(role)
+        val t = Instant.parse("2026-12-08T15:00:00Z")
+        try {
+            CompanionPresenceStore.update(role, null, null, "先前有过一个念头", "旧心情", "聊天", t)
+            CompanionPresenceStore.bindDeliveredMessage(role, "legacy-mood-bubble", t.plusSeconds(2))
+            val legacy = CompanionPresenceStore.messageAnchorFor(role, t.plusSeconds(2), "legacy-mood-bubble")
+            assertEquals("", legacy.state!!.mood)
+            assertEquals("先前有过一个念头", legacy.state?.innerThought)
+            assertNull(CompanionPresenceStore.messageAnchorFor(role, t.plusSeconds(3), "unknown-mood-bubble").state)
+
+            val frozen = CompanionPresenceState(role, mood = "真的有点释然",
+                updatedAt = t.plusSeconds(4), source = CompanionPresenceStore.DELIVERY_MOMENT_SOURCE,
+                messageMoodVerified = true)
+            CompanionPresenceStore.bindVerifiedDeliveredMessageMoment(role, "verified-mood-bubble", frozen)
+            CompanionPresenceStore.bindVerifiedDeliveredMessageMoment(role, "quiet-mood-bubble",
+                frozen.copy(mood = "", messageMoodVerified = false, updatedAt = t.plusSeconds(6)))
+            CompanionPresenceStore.update(role, null, null, "", "", "聊天", t.plusSeconds(8))
+            assertEquals("旧心情", CompanionPresenceStore.latestReportedMood(role)!!.mood)
+            assertEquals("真的有点释然", CompanionPresenceStore.messageAnchorFor(role, t.plusSeconds(4),
+                "verified-mood-bubble").state!!.mood)
+            assertEquals("", CompanionPresenceStore.messageAnchorFor(role, t.plusSeconds(6),
+                "quiet-mood-bubble").state!!.mood)
+        } finally {
+            CompanionPresenceStore.clearCharacter(role)
+        }
+    }
+
+    @Test fun moodProjectionAcceptsOnlyNewExplicitOrAcceptedCausalEmotion() {
+        fun project(explicit: String = "", proposed: String = "", accepted: String = "",
+                    before: String = "心疼", latest: String = "心疼") =
+            CompanionPresenceMood.forTurn(explicit, proposed, accepted, before, latest)
+
+        assertEquals("", project())
+        assertEquals("", project(explicit = "心疼。"))
+        assertEquals("", project(proposed = "有些释然", accepted = "心疼"))
+        assertEquals("", project(proposed = "心疼", accepted = "心疼"))
+        assertEquals("有些释然", project(proposed = "有些释然", accepted = "有些释然"))
+        assertEquals("有些释然", project(explicit = "有些释然"))
+    }
+
     @Test fun perTurnReflectionsOnlyUseNewModelFieldsRatherThanArchivedThoughts() {
         val emotion = org.json.JSONObject().put("feeling", "既好笑又有点心虚")
             .put("cause", "刚刚接了个玩笑")

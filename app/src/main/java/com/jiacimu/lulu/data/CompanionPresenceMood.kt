@@ -11,6 +11,33 @@ import org.json.JSONObject
 internal object CompanionPresenceMood {
     private val clippedLabel = Regex("""^\s*\{\s*["']label["']\s*:\s*["']([^"']*)""")
 
+    private val separators = Regex("[\\s，。！？!?、；;：:·‘’“”]+")
+
+    private fun label(raw: String): String = text(raw).replace(separators, "").lowercase()
+
+    /**
+     * An omitted mood isn't a report. A newly accepted causal emotion can
+     * supply the label when the same decision didn't duplicate it in mood.
+     * A repeated label or a rejected/uncommitted proposal doesn't create
+     * a fresh message mood. No sentiment is inferred from the spoken text.
+     */
+    fun forTurn(
+        explicit: String,
+        proposedFeeling: String,
+        acceptedFeeling: String,
+        previousFeeling: String,
+        lastReported: String,
+    ): String {
+        val candidate = text(explicit).ifBlank {
+            text(acceptedFeeling).takeIf {
+                val proposed = label(proposedFeeling)
+                proposed.isNotBlank() && label(it) == proposed && proposed != label(previousFeeling)
+            }.orEmpty()
+        }
+        val previous = if (explicit.isBlank()) previousFeeling else lastReported.ifBlank { previousFeeling }
+        return candidate.takeIf { label(it).isNotBlank() && label(it) != label(previous) }.orEmpty()
+    }
+
     fun text(raw: String): String {
         val input = raw.trim()
         if (input.isEmpty()) return ""

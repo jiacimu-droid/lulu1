@@ -44,11 +44,12 @@ internal fun CompanionPresenceDialog(
     state: CompanionPresenceState?,
     history: List<CompanionPresenceState>,
     onDismiss: () -> Unit,
+    characterIdOverride: String? = null,
+    messageAnchor: com.jiacimu.lulu.data.CompanionPresenceMessageAnchor? = null,
 ) {
     val context = LocalContext.current
-    val characterId = state?.characterId ?: MigratedDomainStores.characters.settings.value.values
+    val characterId = characterIdOverride ?: state?.characterId ?: MigratedDomainStores.characters.settings.value.values
         .firstOrNull { it.displayName == characterName }?.characterId ?: "lulu"
-    val messageAnchor = CompanionPresenceStore.selectedMessageAnchor(characterId)
     val displayState = if (messageAnchor != null) messageAnchor.state else state
     val displayHistory = remember(history, messageAnchor) {
         if (messageAnchor == null) history else PresenceHistoryPresentation.anchoredHistory(
@@ -108,6 +109,9 @@ internal fun CompanionPresenceDialog(
             val emotion = CharacterInnerLifeStore.snapshot(characterId).optJSONObject("emotion")
             emotion?.takeIf { CharacterInnerLifeStore.emotionInfluence(it, now) != null }
         }
+    }
+    val latestReportedMood = remember(characterId, messageAnchor, state, history) {
+        if (messageAnchor == null) CompanionPresenceStore.latestReportedMood(characterId) else null
     }
     val latestHeartMoment = PresenceHistoryPresentation.latestVoice(
         displayState, displayHistory, messageAnchored = messageAnchor != null,
@@ -187,6 +191,8 @@ internal fun CompanionPresenceDialog(
                                 val mood = liveFeeling?.optString("feeling").orEmpty()
                                 if (mood.isNotBlank()) {
                                     PresenceMoodCard("心情", mood, liveFeeling?.optString("cause").orEmpty())
+                                } else if (latestReportedMood != null) {
+                                    PresenceMoodCard("上次心情", latestReportedMood.mood, "")
                                 } else {
                                     Text(
                                         if (messageAnchor == null) "还没有留下心声"
@@ -214,6 +220,7 @@ internal fun CompanionPresenceDialog(
                                         older = older,
                                         currentMood = liveFeeling?.optString("feeling").orEmpty(),
                                         moodCause = liveFeeling?.optString("cause").orEmpty(),
+                                        previousMood = latestReportedMood?.mood.orEmpty(),
                                     )
                                     if (messageAnchor == null) {
                                         TextButton(
@@ -409,13 +416,19 @@ private fun PresenceStateContent(
     older: Boolean = false,
     currentMood: String = "",
     moodCause: String = "",
+    previousMood: String = "",
 ) {
     // The same source of truth as the other projections: deduplicate mood,
     // ongoing state and gestures without changing the character's saved data.
     val fields = PresencePresentation.stateFields(state).toMap()
     val recordedMood = fields["心情"].orEmpty()
     val useLiveMood = currentMood.isNotBlank() && (older || recordedMood.isBlank())
-    val mood = if (useLiveMood) currentMood else recordedMood
+    val usesPreviousMood = !useLiveMood && recordedMood.isBlank() && previousMood.isNotBlank()
+    val mood = when {
+        useLiveMood -> currentMood
+        usesPreviousMood -> previousMood
+        else -> recordedMood
+    }
     val status = fields["状态"].orEmpty()
     val gesture = fields["动作"].orEmpty()
     val voice = heartMoment?.innerThought.orEmpty()
@@ -429,7 +442,7 @@ private fun PresenceStateContent(
     ) {
         if (mood.isNotBlank()) {
             PresenceMoodCard(
-                if (older && !useLiveMood) "上次心情" else "心情",
+                if (usesPreviousMood || (older && !useLiveMood)) "上次心情" else "心情",
                 mood,
                 moodCause.takeIf { useLiveMood || currentMood == mood }.orEmpty()
                     .takeUnless { it == mood || (it.isNotBlank() && voice.contains(it)) }.orEmpty(),

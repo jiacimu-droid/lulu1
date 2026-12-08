@@ -373,6 +373,7 @@ fun QqStyleChatDetailScreen(
     var callVisible by remember { mutableStateOf(false) }
     var watchTogetherVisible by remember(conversationId) { mutableStateOf(false) }
     var presenceCharacterId by remember { mutableStateOf<String?>(null) }
+    var presenceMessageAnchor by remember { mutableStateOf<com.jiacimu.lulu.data.CompanionPresenceMessageAnchor?>(null) }
     var groupSettingsVisible by remember { mutableStateOf(false) }
     var mentionExpanded by remember { mutableStateOf(false) }
     LaunchedEffect(groupSettingsVisible) {
@@ -738,7 +739,7 @@ fun QqStyleChatDetailScreen(
                                     fallback = character.displayName.take(1).ifBlank { "露" },
                                     size = 42,
                                     modifier = Modifier.clickable {
-                                        CompanionPresenceStore.clearMessageAnchor()
+                                        presenceMessageAnchor = null
                                         presenceCharacterId = characterId
                                     },
                                 )
@@ -1062,7 +1063,7 @@ fun QqStyleChatDetailScreen(
                                         .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")) else null,
                                 repliedMessageContent = repliedPreview(message),
                                 onCharacterAvatarClick = {
-                                        CompanionPresenceStore.selectMessageAnchor(
+                                        presenceMessageAnchor = CompanionPresenceStore.messageAnchorFor(
                                             author.characterId, message.createdAt, message.id,
                                         )
                                         presenceCharacterId = author.characterId
@@ -1088,7 +1089,7 @@ fun QqStyleChatDetailScreen(
                             onCharacterAvatarClick = {
                                 // The same message-ID anchor as image bubbles:
                                 // this avatar opens THIS reply's recorded heart voice.
-                                CompanionPresenceStore.selectMessageAnchor(
+                                presenceMessageAnchor = CompanionPresenceStore.messageAnchorFor(
                                     author.characterId, message.createdAt, message.id,
                                 )
                                 presenceCharacterId = author.characterId
@@ -1249,8 +1250,9 @@ fun QqStyleChatDetailScreen(
 
     presenceCharacterId?.let { selectedCharacterId ->
         val selectedCharacter = characters[selectedCharacterId] ?: MigratedDomainStores.characters.get(selectedCharacterId)
-        QqAvatarPresenceDialog(selectedCharacterId, selectedCharacter.displayName) {
+        QqAvatarPresenceDialog(selectedCharacterId, selectedCharacter.displayName, presenceMessageAnchor) {
             presenceCharacterId = null
+            presenceMessageAnchor = null
         }
     }
 

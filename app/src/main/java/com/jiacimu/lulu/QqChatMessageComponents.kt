@@ -944,7 +944,12 @@ internal fun QqAvatar(label: String, size: Int, imageUri: String? = null, modifi
 
 /** Read the expensive history flows only while a presence dialog is visible. */
 @Composable
-internal fun QqAvatarPresenceDialog(characterId: String, characterName: String, onDismiss: () -> Unit) {
+internal fun QqAvatarPresenceDialog(
+    characterId: String,
+    characterName: String,
+    messageAnchor: com.jiacimu.lulu.data.CompanionPresenceMessageAnchor? = null,
+    onDismiss: () -> Unit,
+) {
     val presenceStates by CompanionPresenceStore.states.collectAsState()
     val presenceHistories by CompanionPresenceStore.histories.collectAsState()
     CompanionPresenceDialog(
@@ -952,6 +957,8 @@ internal fun QqAvatarPresenceDialog(characterId: String, characterName: String, 
         state = presenceStates[characterId],
         history = presenceHistories[characterId].orEmpty(),
         onDismiss = onDismiss,
+        characterIdOverride = characterId,
+        messageAnchor = messageAnchor,
     )
 }
 
