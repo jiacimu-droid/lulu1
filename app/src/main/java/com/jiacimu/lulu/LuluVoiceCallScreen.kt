@@ -16,7 +16,15 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.animation.core.*
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,14 +65,12 @@ import com.jiacimu.lulu.data.MigratedDomainStores
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
-import kotlin.math.abs
 
-private val CallInk: Color @Composable get() = MaterialTheme.colorScheme.onSurface
-private val CallMuted: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
-private val CallDanger: Color @Composable get() = MaterialTheme.colorScheme.error
-private val CallBlue: Color @Composable get() = MaterialTheme.colorScheme.primary
-private val CallGlass: Color @Composable get() = MaterialTheme.colorScheme.surface.copy(alpha = .96f)
-private val CallLine: Color @Composable get() = MaterialTheme.colorScheme.outline
+private val CallInk = Color(0xFF111318)
+private val CallMuted = Color(0xFF71717A)
+private val CallDanger = Color(0xFFD04444)
+private val CallBlue = CallInk
+private val CallLine = Color(0xFFE5E7EB)
 
 @Composable
 fun LuluVoiceCallScreen(
@@ -263,20 +269,24 @@ fun LuluVoiceCallScreen(
         }
     }
 
-    // Coalesce rapid subtitle updates, rather than restarting an animation on
-    // every partial ASR token. Full text and permanent transcripts are unchanged.
+    val callName = state.characterName.ifBlank { characterName }
+    val captionRows = remember(visibleCallMessages, state.playingTranscript, state.partialTranscript, callName) {
+        buildCallCaptionRows(visibleCallMessages, state.playingTranscript, state.partialTranscript, callName)
+    }
+    val latestCaptionRows by rememberUpdatedState(captionRows)
     LaunchedEffect(listState, state.callExperienceId, state.callStartedAt, activeConversationId, videoEnabled) {
         if (videoEnabled) return@LaunchedEffect
-        snapshotFlow { Triple(visibleCallMessages, state.partialTranscript, state.playingTranscript) }
-            .conflate().collect { (captions, partial, playing) ->
-                val rows = captions.size + (if (partial.isNotBlank()) 1 else 0) + (if (playing.isNotBlank()) 1 else 0)
-                if (rows > 0) {
-                    withFrameNanos { it }
-                    val last = listState.layoutInfo.totalItemsCount - 1
-                    if (last >= 0) listState.scrollToItem(minOf(rows, last))
+        snapshotFlow { latestCaptionRows }.conflate().collect { rows ->
+            if (rows.isNotEmpty() && !listState.isScrollInProgress) {
+                withFrameNanos { it }
+                val last = listState.layoutInfo.totalItemsCount - 1
+                if (last >= 0) {
+                    if (last - listState.firstVisibleItemIndex <= 5) listState.animateScrollToItem(last)
+                    else listState.scrollToItem(last)
                 }
-                delay(120L)
             }
+            delay(120L)
+        }
     }
     LaunchedEffect(state.phase) {
         if (state.phase == CallPhase.Ended) {
@@ -297,11 +307,7 @@ fun LuluVoiceCallScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.background),
-                    ),
-                ),
+                .background(Color.White),
         ) {
             if (videoEnabled) {
                 val avatar by AvatarController.states.collectAsState()
@@ -359,100 +365,57 @@ fun LuluVoiceCallScreen(
                     },
                 )
             } else {
-                Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                CallTopBar(
-                    onMinimize = onDismiss,
-                    connected = state.connected,
-                    sleepMode = state.sleepMode,
-                    onToggleSleep = LuluVoiceCallSession::toggleSleepMode,
-                    onOpenSettings = onOpenSettings,
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(onClick = {
-                        val nextMode = !videoEnabled
-                        LuluCallWindowController.setVideoMode(nextMode)
-                    }) {
-                        Icon(if (videoEnabled) Icons.Outlined.VideocamOff else Icons.Outlined.Videocam,
-                            contentDescription = null, modifier = Modifier.size(19.dp))
-                        Spacer(Modifier.width(7.dp))
-                        Text(if (videoEnabled) "返回语音画面" else "打开 Live2D 视频", fontSize = 13.sp)
-                    }
-                }
-                    Spacer(Modifier.height(14.dp))
-                    Box(contentAlignment = Alignment.Center) {
-                        Surface(modifier = Modifier.size(132.dp), shape = CircleShape,
-                            color = Color.White.copy(alpha = .45f),
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = .86f)),
-                            shadowElevation = 18.dp) {}
-                        Surface(modifier = Modifier.size(120.dp).clickable {
+                BoxWithConstraints(Modifier.fillMaxSize().background(Color.White)) {
+                    val heroHeight = maxHeight * .45f
+                    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+                    val animated = lifecycle.isAtLeast(Lifecycle.State.RESUMED) &&
+                        state.connected && (state.speaking || state.userSpeaking || state.replyActivity != null)
+                    CallEditorialPortrait(character.avatarUri, callName, animated,
+                        Modifier.fillMaxWidth().height(heroHeight),
+                        onClick = {
                             com.jiacimu.lulu.data.CompanionPresenceStore.clearMessageAnchor()
                             showPresence = true
-                        }, shape = RoundedCornerShape(34.dp), color = Color.White,
-                            border = BorderStroke(4.dp, Color.White), shadowElevation = 10.dp) {
-                            LuluProfileAvatar(imageUri = character.avatarUri,
-                                fallback = state.characterName.ifBlank { characterName }.take(1).ifBlank { "露" },
-                                size = 120)
-                        }
-                    }
-
-                Spacer(Modifier.height(14.dp))
-                Text(
-                    state.characterName.ifBlank { characterName },
-                    color = CallInk,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Black,
-                )
-                Spacer(Modifier.height(5.dp))
-                Text(
-                    when (state.phase) {
-                        CallPhase.Ready -> if (activeArchive == null) "请选择电话模型" else "准备拨打"
-                        CallPhase.Dialing -> "正在呼叫…"
-                        CallPhase.Connected -> formatCallDuration(state.elapsedSeconds)
-                        CallPhase.Ended -> "通话已结束"
-                        CallPhase.Idle -> ""
-                    },
-                    color = CallMuted,
-                    fontSize = 14.sp,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(8.dp))
-                if (state.connected) {
-                    val liveStatus = when {
-                        state.speaking -> state.replyActivity.orEmpty()
-                        state.userSpeaking -> "正在听你说话…"
-                        state.replyActivity != null -> state.replyActivity.orEmpty()
-                        state.microphoneMuted -> "麦克风已关闭"
-                        state.errorMessage.isNotBlank() -> "语音处理出错，可以重新收音"
-                        state.statusMessage.contains("识别") -> "正在识别你刚才说的话…"
-                        state.partialTranscript.isNotBlank() -> "已听到，等待语音结束…"
-                        state.listening -> "等待你说话"
-                        else -> "正在陪伴"
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically,
+                        })
+                    Column(
+                        modifier = Modifier.fillMaxSize().navigationBarsPadding()
+                            .padding(top = (heroHeight - 18.dp).coerceAtLeast(0.dp))
+                            .padding(horizontal = 20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Text(liveStatus, color = CallInk, fontSize = 13.sp, fontWeight = FontWeight.Medium,
-                            maxLines = 1)
-                    }
-                }
-                Spacer(Modifier.height(7.dp))
-                if (state.connected && state.inputMeterAvailable) {
-                    CallMicrophoneMeter(state)
-                }
-
+                        Text(callName, color = CallInk, fontSize = 23.sp,
+                            fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.height(4.dp))
+                        val liveStatus = when {
+                            state.speaking -> state.replyActivity?.takeIf { it.isNotBlank() } ?: "${callName}正在说话…"
+                            state.userSpeaking -> "正在听你说话…"
+                            state.replyActivity != null -> state.replyActivity.orEmpty()
+                            state.microphoneMuted -> "麦克风已关闭"
+                            state.errorMessage.isNotBlank() -> "语音处理出错"
+                            state.statusMessage.contains("识别") -> "正在识别你刚才说的话…"
+                            state.partialTranscript.isNotBlank() -> "已听到，等待语音结束…"
+                            state.listening -> "等待你说话"
+                            else -> "正在陪伴"
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text(when (state.phase) {
+                                CallPhase.Ready -> if (activeArchive == null) "请选择电话模型" else "准备拨打"
+                                CallPhase.Dialing -> "正在呼叫…"
+                                CallPhase.Connected -> formatCallDuration(state.elapsedSeconds)
+                                CallPhase.Ended -> "通话已结束"
+                                CallPhase.Idle -> ""
+                            }, style = TextStyle(fontFeatureSettings = "tnum"),
+                                color = CallMuted, fontSize = 12.sp, maxLines = 1)
+                            if (state.connected) {
+                                Text("·", color = CallMuted, fontSize = 12.sp)
+                                CallMicrophoneMeter(state, animated)
+                                Text("·", color = CallMuted, fontSize = 12.sp)
+                                Text(liveStatus, color = CallMuted, fontSize = 12.sp,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        Spacer(Modifier.height(5.dp))
                 if (state.errorMessage.isNotBlank()) Text(state.errorMessage, color = CallDanger, fontSize = 12.sp)
                 if (state.connected && state.errorMessage.isNotBlank()) {
                     TextButton(onClick = LuluVoiceCallSession::retryListening) {
@@ -463,8 +426,8 @@ fun LuluVoiceCallScreen(
                     Text("哄睡内容 · 只选一种，通话中可随时切换",
                         fontSize = 11.sp, color = CallMuted)
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         SleepGuidanceGuide.choices.forEach { focus ->
@@ -476,81 +439,26 @@ fun LuluVoiceCallScreen(
                         }
                     }
                 }
-                Spacer(Modifier.height(12.dp))
-
-                Box(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        shape = RoundedCornerShape(28.dp),
-                        color = CallGlass,
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = .9f)),
-                        shadowElevation = 8.dp,
-                    ) {
-                        Column(Modifier.fillMaxSize()) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(Icons.Outlined.Subtitles, null, tint = CallBlue, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(7.dp))
-                                Text("实时字幕", color = CallInk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                Spacer(Modifier.weight(1f))
-                            }
-                            HorizontalDivider(color = CallLine.copy(alpha = .7f))
-                            if (visibleCallMessages.isEmpty() && state.partialTranscript.isBlank() && state.playingTranscript.isBlank()) {
-                                Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                                    Text(
-                                        when (state.phase) {
-                                            CallPhase.Ready -> "接通后麦克风会自动打开\n像普通电话一样，直接说话就好"
-                                            CallPhase.Dialing -> "正在连接语音服务"
-                                            CallPhase.Connected -> if (state.sleepMode) "正在陪伴" else ""
-                                            else -> "通话字幕会显示在这里"
-                                        },
-                                        color = CallMuted,
-                                        fontSize = 14.sp,
-                                        lineHeight = 21.sp,
-                                        textAlign = TextAlign.Center,
-                                    )
-                                }
-                            } else {
-                                LazyColumn(
-                                    state = listState,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                                ) {
-                                    items(visibleCallMessages, key = { it.id }) { message ->
-                                        val mine = message.sender == LuluChatMessage.Sender.User
-                                        CallCaptionLines(
-                                            speaker = if (mine) "你" else state.characterName.ifBlank { characterName },
-                                            content = message.content, mine = mine,
-                                        )
-                                    }
-                                    if (state.playingTranscript.isNotBlank()) {
-                                        item(key = "playing-line") {
-                                            CallCaptionLines(
-                                                speaker = state.characterName.ifBlank { characterName },
-                                                content = state.playingTranscript,
-                                                mine = false, live = true,
-                                            )
-                                        }
-                                    }
-                                    if (state.partialTranscript.isNotBlank()) {
-                                        item(key = "partial-line") {
-                                            CallCaptionLines(speaker = "你", content = state.partialTranscript, mine = true, live = true)
-                                        }
-                                    }
-                                    item(key = "subtitle-bottom") { Spacer(Modifier.height(1.dp)) }
-                                }
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    if (captionRows.isEmpty()) {
+                        Text("等待对话开始…", color = Color(0xFFB4B4BB), fontSize = 13.sp,
+                            textAlign = TextAlign.Center)
+                    } else {
+                        LazyColumn(state = listState, modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterVertically),
+                            horizontalAlignment = Alignment.CenterHorizontally) {
+                            itemsIndexed(captionRows, key = { _, row -> row.id }) { index, row ->
+                                CallCaptionLine(row, captionRows.lastIndex - index)
                             }
                         }
+                        Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(12.dp)
+                            .background(Brush.verticalGradient(listOf(Color.White, Color.White.copy(alpha = 0f)))))
+                        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(12.dp)
+                            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0f), Color.White))))
                     }
                 }
-
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(8.dp))
                 when (state.phase) {
                     CallPhase.Ready -> {
                         FilledIconButton(
@@ -570,7 +478,7 @@ fun LuluVoiceCallScreen(
                             colors = IconButtonDefaults.filledIconButtonColors(
                                 containerColor = CallBlue,
                                 contentColor = Color.White,
-                                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                disabledContainerColor = Color(0xFFF3F4F6),
                             ),
                         ) {
                             Icon(Icons.Outlined.Call, "拨打电话", modifier = Modifier.size(30.dp))
@@ -593,11 +501,11 @@ fun LuluVoiceCallScreen(
                                     else -> Icons.Outlined.PhoneInTalk
                                 },
                                 label = state.audioRouteLabel,
-                                active = true,
+                                active = state.speakerEnabled,
                                 onClick = LuluVoiceCallSession::toggleSpeaker,
                             )
                             CallMicrophoneControl(state)
-                                                        CallControl(Icons.Outlined.CallEnd, "挂断", true, danger = true, onClick = LuluVoiceCallSession::endCall)
+                            CallControl(Icons.Outlined.CallEnd, "挂断", true, danger = true, onClick = LuluVoiceCallSession::endCall)
                         }
                     }
                     CallPhase.Ended -> {
@@ -608,9 +516,15 @@ fun LuluVoiceCallScreen(
                     }
                     CallPhase.Idle -> Spacer(Modifier.height(24.dp))
                 }
-                // Lift the three call controls clear of the navigation bar by giving
-                // them extra breathing room below (the caption panel yields this space).
-                Spacer(Modifier.height(if (state.phase == CallPhase.Connected) 42.dp else 16.dp))
+                        Spacer(Modifier.height(24.dp))
+                    }
+                    CallTopBar(
+                        onMinimize = onDismiss, connected = state.connected, sleepMode = state.sleepMode,
+                        onToggleSleep = LuluVoiceCallSession::toggleSleepMode, onOpenSettings = onOpenSettings,
+                        onVideo = { LuluCallWindowController.setVideoMode(true) },
+                        modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
                 }
             }
         }
@@ -654,92 +568,122 @@ fun LuluVoiceCallScreen(
 
 }
 
-@Composable
-private fun CallCaptionLines(speaker: String, content: String, mine: Boolean, live: Boolean = false) {
-    // Each *balanced subtitle bubble* gets its own speaker label.
-    // The layout groups short comma clauses before creating the next bubble;
-    // one model reply may naturally contain several labeled bubbles.
-    val bubbles = remember(content) { PhoneSubtitleLayout.lines(content) }
-    if (bubbles.isEmpty()) return
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        bubbles.forEach { bubble ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                Text(
-                    "$speaker：",
-                    color = if (mine) CallBlue else MaterialTheme.colorScheme.tertiary,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = if (live) 13.sp else 14.sp,
-                )
-                Text(
-                    bubble,
-                    modifier = Modifier.weight(1f),
-                    color = if (live) CallMuted else CallInk,
-                    fontSize = if (live) 14.sp else 15.sp,
-                    lineHeight = 23.sp,
-                )
-            }
+private data class EditorialCaption(val id: String, val prefix: String?, val text: String)
+
+/** Display grouping only: consecutive utterances from the same speaker share a label. */
+private fun buildCallCaptionRows(
+    messages: List<LuluChatMessage>, playing: String, partial: String, characterName: String,
+): List<EditorialCaption> = buildList {
+    var previousMine: Boolean? = null
+    fun appendCaption(id: String, content: String, mine: Boolean) {
+        PhoneSubtitleLayout.lines(content).forEachIndexed { index, line ->
+            val prefix = if (previousMine != mine) {
+                if (mine) "我：" else "$characterName："
+            } else null
+            add(EditorialCaption("$id-$index", prefix, line))
+            previousMine = mine
         }
+    }
+    messages.forEach { message ->
+        appendCaption("message-${message.id}", message.content, message.sender == LuluChatMessage.Sender.User)
+    }
+    if (playing.isNotBlank()) appendCaption("playing", playing, false)
+    if (partial.isNotBlank()) appendCaption("partial", partial, true)
+}
+
+@Composable
+private fun CallCaptionLine(row: EditorialCaption, age: Int) {
+    val size = when (age) { 0 -> 16; 1 -> 14; else -> 12 }
+    Text(row.prefix.orEmpty() + row.text, modifier = Modifier.fillMaxWidth(),
+        color = when (age) { 0 -> CallInk; 1 -> CallMuted; else -> Color(0xFF9CA3AF) },
+        fontSize = size.sp, fontWeight = if (age == 0) FontWeight.Medium else FontWeight.Normal,
+        lineHeight = (size + 8).sp, textAlign = TextAlign.Center)
+}
+
+@Composable
+private fun CallEditorialPortrait(
+    avatarUri: String?, name: String, animated: Boolean, modifier: Modifier, onClick: () -> Unit,
+) {
+    val context = LocalContext.current
+    val bitmap by produceState<android.graphics.Bitmap?>(null, avatarUri) {
+        value = null
+        value = withContext(Dispatchers.IO) {
+            avatarUri?.takeIf { it.isNotBlank() }?.let { loadLuluAvatarBitmap(context, it, preferPreview = false) }
+        }
+    }
+    val scale = if (animated && bitmap != null) {
+        val transition = rememberInfiniteTransition(label = "call portrait")
+        transition.animateFloat(1.03f, 1.06f,
+            infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breath")
+    } else null
+    Box(modifier.clipToBounds().background(Color.White).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center) {
+        val portrait = bitmap
+        if (portrait != null) {
+            Image(portrait.asImageBitmap(), contentDescription = "$name 的头像",
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    scaleX = scale?.value ?: 1.03f
+                    scaleY = scale?.value ?: 1.03f
+                }, contentScale = ContentScale.Crop, alignment = BiasAlignment(0f, -.65f))
+        } else Text(name.take(1), color = CallMuted.copy(alpha = .25f), fontSize = 64.sp)
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+            0f to Color.White.copy(alpha = .55f),
+            .289f to Color.White.copy(alpha = .06f),
+            .533f to Color.White.copy(alpha = 0f),
+            .778f to Color.White.copy(alpha = .45f),
+            .956f to Color.White.copy(alpha = .92f),
+            1f to Color.White,
+        )))
     }
 }
 
-/** The bars represent measured input PCM, NOT a decorative listening animation. */
 @Composable
-private fun CallMicrophoneMeter(state: LuluVoiceCallState) {
-    val level = if (state.microphoneMuted) 0f else state.inputLevel.coerceIn(0f, 1f)
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        Row(
-            modifier = Modifier.height(39.dp),
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            repeat(23) { index ->
-                val contour = (1f - abs(index - 11) / 15f).coerceIn(0.25f, 1f)
-                val measuredHeight = 4f + 34f * level * contour
-                Box(Modifier.width(5.dp).height(measuredHeight.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(if (state.microphoneMuted) CallMuted.copy(alpha = .2f)
-                        else if (level > .18f) CallBlue else CallMuted.copy(alpha = .48f)))
-            }
+private fun CallMicrophoneMeter(state: LuluVoiceCallState, animated: Boolean) {
+    val wave = if (animated && (state.speaking || state.replyActivity != null)) {
+        val transition = rememberInfiniteTransition(label = "call wave")
+        transition.animateFloat(0f, 1f,
+            infiniteRepeatable(tween(650, easing = LinearEasing), RepeatMode.Reverse), label = "wave")
+    } else null
+    Row(Modifier.height(13.dp), horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        repeat(3) { index ->
+            val level = if (animated && state.userSpeaking && !state.microphoneMuted)
+                state.inputLevel.coerceIn(0f, 1f) else 0f
+            Box(Modifier.width(2.dp).height(12.dp).graphicsLayer {
+                val activity = wave?.value ?: level
+                scaleY = .23f + .77f * activity * (if (index == 1) 1f else .65f)
+            }.clip(CircleShape).background(CallMuted))
         }
     }
 }
 
 @Composable
 private fun CallTopBar(
-    onMinimize: () -> Unit,
-    connected: Boolean,
-    sleepMode: Boolean,
-    onToggleSleep: () -> Unit,
-    onOpenSettings: (() -> Unit)?,
+    onMinimize: () -> Unit, connected: Boolean, sleepMode: Boolean,
+    onToggleSleep: () -> Unit, onOpenSettings: (() -> Unit)?, onVideo: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        FilledTonalIconButton(
-            onClick = onMinimize,
-            modifier = Modifier.size(42.dp),
-            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = Color.White.copy(alpha = .68f),
-                contentColor = CallInk,
-            ),
-        ) { Icon(Icons.Outlined.KeyboardArrowDown, "缩小通话") }
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        CallFrostButton(Icons.Outlined.KeyboardArrowDown, "缩小通话", null, onMinimize)
         Spacer(Modifier.weight(1f))
-        if (onOpenSettings != null) {
-            IconButton(onClick = onOpenSettings) {
-                Icon(Icons.Outlined.Settings, contentDescription = "通话中打开设置", tint = CallInk)
-            }
-        }
-        if (connected) {
-            TextButton(onClick = onToggleSleep) {
-                Icon(Icons.Outlined.NightsStay, contentDescription = null,
-                    tint = if (sleepMode) MaterialTheme.colorScheme.tertiary else CallMuted,
-                    modifier = Modifier.size(19.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(if (sleepMode) "结束哄睡" else "哄睡",
-                    color = if (sleepMode) MaterialTheme.colorScheme.tertiary else CallInk, fontSize = 13.sp)
-            }
+        CallFrostButton(Icons.Outlined.Videocam, "Live2D", "Live2D", onVideo)
+        if (connected) CallFrostButton(Icons.Outlined.NightsStay,
+            if (sleepMode) "结束哄睡" else "哄睡", if (sleepMode) "结束哄睡" else "哄睡", onToggleSleep)
+        if (onOpenSettings != null) CallFrostButton(Icons.Outlined.Settings, "设置", null, onOpenSettings)
+    }
+}
+
+@Composable
+private fun CallFrostButton(icon: androidx.compose.ui.graphics.vector.ImageVector,
+    description: String, label: String?, onClick: () -> Unit) {
+    Surface(onClick = onClick, shape = CircleShape, color = Color.White.copy(alpha = .78f),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = .9f)), shadowElevation = 1.dp) {
+        Row(Modifier.height(48.dp).widthIn(min = 48.dp).padding(horizontal = if (label == null) 0.dp else 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, description, tint = CallInk, modifier = Modifier.size(18.dp))
+            if (label != null) Text(label, color = CallInk, fontSize = 12.sp, maxLines = 1)
         }
     }
 }
@@ -748,14 +692,18 @@ private fun CallTopBar(
  * A short release grace lets STT receive the trailing syllable before capture shuts down. */
 @Composable
 private fun CallMicrophoneControl(state: LuluVoiceCallState) {
+    var pressed by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(if (pressed) .95f else 1f, label = "mic press")
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier = Modifier.size(68.dp)
                 .clip(CircleShape)
-                .background(if (state.microphoneMuted) Color.White.copy(alpha = .55f)
-                    else Color.White.copy(alpha = .92f))
+                .graphicsLayer { scaleX = scale; scaleY = scale }
+                .background(if (pressed) Color(0xFF30323A) else CallInk)
                 .pointerInput(Unit) {
                     detectTapGestures(onPress = {
+                        pressed = true
+                        try {
                         val releasedQuickly = withTimeoutOrNull(350L) { tryAwaitRelease() }
                         if (releasedQuickly != null) {
                             if (releasedQuickly) LuluVoiceCallSession.toggleMicrophone()
@@ -768,6 +716,7 @@ private fun CallMicrophoneControl(state: LuluVoiceCallState) {
                                 LuluVoiceCallSession.setMicrophoneMuted(true)
                             }
                         }
+                        } finally { pressed = false }
                     })
                 }
                 .semantics {
@@ -782,7 +731,7 @@ private fun CallMicrophoneControl(state: LuluVoiceCallState) {
             Icon(
                 if (state.microphoneMuted) Icons.Outlined.MicOff else Icons.Outlined.Mic,
                 contentDescription = if (state.microphoneMuted) "长按临时说话，轻点持续开麦" else "轻点关闭麦克风",
-                modifier = Modifier.size(28.dp), tint = CallInk,
+                modifier = Modifier.size(28.dp), tint = Color.White,
             )
         }
         Spacer(Modifier.height(6.dp))
@@ -800,18 +749,13 @@ private fun CallControl(
     onClick: () -> Unit,
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        FilledTonalIconButton(
-            onClick = onClick,
-            modifier = Modifier.size(68.dp),
-            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = when {
-                    danger -> CallDanger
-                    active -> Color.White.copy(alpha = .92f)
-                    else -> Color.White.copy(alpha = .55f)
-                },
-                contentColor = if (danger) Color.White else CallInk,
-            ),
-        ) { Icon(icon, label, modifier = Modifier.size(28.dp)) }
+        Surface(onClick = onClick, modifier = Modifier.size(56.dp), shape = CircleShape,
+            color = if (danger) CallDanger else if (active) Color(0xFFF3F4F6) else Color.White,
+            border = if (danger) null else BorderStroke(1.dp, if (active) Color(0xFFD1D5DB) else CallLine)) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(icon, label, modifier = Modifier.size(25.dp), tint = if (danger) Color.White else CallInk)
+            }
+        }
         Spacer(Modifier.height(6.dp))
         Text(label, color = CallMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
     }
