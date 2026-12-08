@@ -42,7 +42,7 @@
 | `app/src/main/java/com/jiacimu/lulu/CallTimeFacts.kt` | 92 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CallTimedHangupTiming.kt` | 14 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/CallVoiceConfiguration.kt` | 131 | 16 |
-| `app/src/main/java/com/jiacimu/lulu/CharacterCreateScreen.kt` | 353 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/CharacterCreateScreen.kt` | 361 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterDevelopmentSettings.kt` | 88 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterExecutionSettings.kt` | 320 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterExpressionPreferencesSettings.kt` | 30 | 0 |
@@ -53,7 +53,7 @@
 | `app/src/main/java/com/jiacimu/lulu/CharacterMusicSensingSettings.kt` | 84 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterRememberedThingsScreen.kt` | 721 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterSectionTabs.kt` | 33 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/CharacterSettingsScreenV2.kt` | 948 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/CharacterSettingsScreenV2.kt` | 960 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterWirelessDebuggingSettings.kt` | 142 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterWorldBookScreenV2.kt` | 718 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/ChatAutoVoicePlayback.kt` | 501 | 9 |
@@ -111,6 +111,8 @@
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsSongAudioMix.kt` | 223 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsSpeech.kt` | 306 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsSpeechSegments.kt` | 51 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/ElevenLabsVoiceCatalog.kt` | 109 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/ElevenLabsVoicePicker.kt` | 164 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/GroupChatRoundCoordinator.kt` | 108 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/GroupChatTurnPlanner.kt` | 111 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/IncomingCallAnswerPolicy.kt` | 18 | 1 |
@@ -146,7 +148,7 @@
 | `app/src/main/java/com/jiacimu/lulu/Live2DTouchZones.kt` | 42 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DVisualActionBus.kt` | 568 | 24 |
 | `app/src/main/java/com/jiacimu/lulu/LocalWhisperModels.kt` | 148 | 8 |
-| `app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt` | 979 | 5 |
+| `app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt` | 985 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/LuluAlipayDonationQr.kt` | 96 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluAppearanceScreen.kt` | 521 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluBackupScreen.kt` | 364 | 4 |
@@ -993,6 +995,7 @@
 | `app/src/test/java/com/jiacimu/lulu/ElevenLabsDirectSingingTest.kt` | 78 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ElevenLabsMusicTest.kt` | 151 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ElevenLabsRoleSongPipelineTest.kt` | 147 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/ElevenLabsVoiceCatalogTest.kt` | 70 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/GameInviteMessageParserTest.kt` | 97 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/GroupChatTurnPlannerTest.kt` | 332 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ListenTogetherPlaylistTest.kt` | 92 | 1 |
