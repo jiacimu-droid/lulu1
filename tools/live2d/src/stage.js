@@ -388,7 +388,7 @@ function applyProximityCameraPose(now = performance.now()) {
       faceRequest = null
     proximityCameraLease = null
   }
-  const geometry = faceGeometry?.(touchCalibration, now)
+  const geometry = active || framingMode === 'head' ? faceGeometry?.(touchCalibration, now) : null
   const isHead = framingMode === 'head' && geometry
   const zoom = isHead ? 1 + (frame.zoom - 1) * .18 : frame.zoom
   // Follow the actual face rather than enlarging around the torso pivot:

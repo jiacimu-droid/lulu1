@@ -7,7 +7,7 @@ export function normalizeFraming(value) {
 export function createFaceGeometry(model, profile) {
   const internal = model?.internalModel, core = internal?.coreModel?.getModel?.()
   const d = core?.drawables, parts = core?.parts
-  const ids = parts?.ids, parents = parts?.parentIndices, drawableParents = d?.parentPartIndices
+  const ids = parts?.ids, parents = parts?.parentIndices ?? parts?.parentPartIndices, drawableParents = d?.parentPartIndices
   const select = keys => {
     if (!Array.isArray(keys) || !ids || !drawableParents) return []
     const wanted = new Set(keys.slice(0,32).map(String))
@@ -26,7 +26,9 @@ export function createFaceGeometry(model, profile) {
     let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity
     for(const i of indices) {
       if(d?.opacities?.[i] <= .02) continue
-      const v=internal.getDrawableVertices?.(i), m=internal.localTransform
+      let v
+      try { v=internal.getDrawableVertices?.(i) } catch (_) { continue }
+      const m=internal.localTransform
       if(!v || !m) continue
       for(let j=0;j+1<v.length;j+=2) {
         const x=m.a*v[j]+m.c*v[j+1]+m.tx-model.pivot.x
@@ -48,7 +50,8 @@ export function createFaceGeometry(model, profile) {
     const u=eyes.length?average(eyes.map(z=>z.u)):mouth?.u??.5
     const v=eyes.length?(average(eyes.map(z=>z.v))+(mouth?.v??average(eyes.map(z=>z.v))+.09))/2:mouth?mouth.v-.045:.22
     const f=bounds(faceIds), hd=bounds(headIds)
-    const face=f?{x:f.x+f.width*.5,y:f.y+f.height*.53}: {x:w*u-pivot.x,y:h*v-pivot.y}
+    const face=eyes.length && mouth ? {x:w*u-pivot.x,y:h*v-pivot.y} :
+      f?{x:f.x+f.width*.5,y:f.y+f.height*.53}: {x:w*u-pivot.x,y:h*v-pivot.y}
     const hw=hd?.width??w*.55, hh=hd?.height??h*.36
     const head=hd?{x:hd.x+hw*.5,y:hd.y+hh*.5,width:hw,height:hh}:
       {x:face.x,y:face.y-hh*.15,width:hw,height:hh}
