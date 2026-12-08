@@ -17,7 +17,7 @@
 | `app/src/main/assets/wander/wandering.css` | 221 | 0 |
 | `app/src/main/cpp/cubism_native_probe.cpp` | 33 | 0 |
 | `app/src/main/cpp/whisper_jni.cpp` | 94 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/AutoLedger.kt` | 416 | 11 |
+| `app/src/main/java/com/jiacimu/lulu/AutoLedger.kt` | 430 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/AutomaticVoiceForeground.kt` | 67 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/AvatarController.kt` | 37 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/CallAudioInput.kt` | 266 | 3 |
@@ -29,6 +29,7 @@
 | `app/src/main/java/com/jiacimu/lulu/CallExternalResultPolicy.kt` | 44 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/CallHangupGracePolicy.kt` | 20 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/CallOpeningTurn.kt` | 31 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/CallRecognitionResilience.kt` | 50 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/CallReplyStream.kt` | 105 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/CallResponsibilityContext.kt` | 29 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/CallSilencePolicy.kt` | 60 | 5 |
@@ -64,7 +65,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ChatReplyTurnActions.kt` | 66 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ChatScrollFollowPolicy.kt` | 18 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ChatUnreadVisibilityEffect.kt` | 89 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/CloudConnectionSettings.kt` | 52 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/CloudConnectionSettings.kt` | 55 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CompanionPresenceDialog.kt` | 770 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ComposeFoundationCompat.kt` | 9 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ComposeSaveableCompat.kt` | 13 | 0 |
@@ -103,7 +104,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsDirectSinging.kt` | 119 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsModels.kt` | 33 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsMusic.kt` | 265 | 9 |
-| `app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt` | 368 | 14 |
+| `app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt` | 369 | 14 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsRoleSongPipeline.kt` | 310 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsSingingSvc.kt` | 204 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsSongAudioMix.kt` | 223 | 2 |
@@ -120,7 +121,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ListenTogetherRoom.kt` | 416 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/ListenTogetherSystemOverlay.kt` | 278 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt` | 656 | 24 |
-| `app/src/main/java/com/jiacimu/lulu/Live2DCallStage.kt` | 977 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/Live2DCallStage.kt` | 1061 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DCallVisionState.kt` | 80 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DConversationPerformance.kt` | 223 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DCreatorPreview.kt` | 69 | 0 |
@@ -178,7 +179,7 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluUsageLockSettingsSection.kt` | 15 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluVisionSettingsScreen.kt` | 121 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt` | 836 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt` | 2729 | 23 |
+| `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt` | 2744 | 23 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetDailyRole.kt` | 311 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetFrame.kt` | 112 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetRoleActions.kt` | 105 | 4 |
@@ -191,7 +192,7 @@
 | `app/src/main/java/com/jiacimu/lulu/MigratedChatHubScreenV2.kt` | 659 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/MigratedChatTopBarCompat.kt` | 39 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/MigratedFeatureScreens.kt` | 261 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/MigrationActivity.kt` | 351 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/MigrationActivity.kt` | 353 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/MigrationDesktopScreenV2.kt` | 692 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/MigrationRoutes.kt` | 106 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/MiniMaxAsrStreamAccumulator.kt` | 28 | 1 |
@@ -223,7 +224,7 @@
 | `app/src/main/java/com/jiacimu/lulu/PresenceGoalPresentation.kt` | 262 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/PresencePresentation.kt` | 66 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/ProactiveIncomingCallOverlay.kt` | 255 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt` | 564 | 7 |
+| `app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt` | 591 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatAnimatedGif.kt` | 43 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatBubble.kt` | 87 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatComposer.kt` | 495 | 2 |
@@ -439,7 +440,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/ChatTimingTrace.kt` | 43 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/ChatTurnConsistencyAutomation.kt` | 79 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/ChatUnreadStore.kt` | 124 | 6 |
-| `app/src/main/java/com/jiacimu/lulu/data/CloudTaskBridge.kt` | 139 | 10 |
+| `app/src/main/java/com/jiacimu/lulu/data/CloudTaskBridge.kt` | 221 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentAlarmTiming.kt` | 21 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentCallFeedback.kt` | 85 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentCallRetryPolicy.kt` | 83 | 6 |
@@ -521,8 +522,8 @@
 | `app/src/main/java/com/jiacimu/lulu/data/LegacyConversationMigration.kt` | 180 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/LegacyLuluBackupImporter.kt` | 551 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/LexiconMemoryContext.kt` | 77 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt` | 1791 | 22 |
-| `app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt` | 739 | 15 |
+| `app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt` | 1825 | 22 |
+| `app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt` | 809 | 15 |
 | `app/src/main/java/com/jiacimu/lulu/data/LocationAddressCache.kt` | 41 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/LuluAppPreferences.kt` | 103 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/LuluAppearance.kt` | 85 | 11 |
@@ -552,7 +553,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryRecallUsageStore.kt` | 131 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt` | 543 | 21 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemorySemanticConsolidation.kt` | 539 | 7 |
-| `app/src/main/java/com/jiacimu/lulu/data/MemorySourceIntegrityRuntime.kt` | 42 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/data/MemorySourceIntegrityRuntime.kt` | 27 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemorySupersessionAutomation.kt` | 235 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryValidityStore.kt` | 168 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryVectorCalibrationStore.kt` | 84 | 4 |
@@ -610,7 +611,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/RoleReadablePerformanceBridge.kt` | 24 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/SearchActionIntegrity.kt` | 45 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/SelfWorkshop.kt` | 207 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt` | 1350 | 24 |
+| `app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt` | 1378 | 24 |
 | `app/src/main/java/com/jiacimu/lulu/data/SpontaneousInnerVoiceGuide.kt` | 13 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/TimelineEvidence.kt` | 27 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/TimelineStatementOwnership.kt` | 92 | 3 |
@@ -832,8 +833,8 @@
 | `app/src/main/java/com/jiacimu/lulu/system/CommitmentAlarmDelivery.kt` | 224 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/system/CommitmentAlarmService.kt` | 106 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/system/Live2DPhoneMotionRepair.kt` | 78 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityEventBudget.kt` | 32 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt` | 3097 | 89 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityEventBudget.kt` | 102 | 14 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt` | 3151 | 89 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt` | 318 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt` | 518 | 15 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockAttempt.kt` | 52 | 5 |
@@ -960,6 +961,7 @@
 | `app/src/test/java/com/jiacimu/lulu/CallContractsTest.kt` | 284 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallExternalResultPolicyTest.kt` | 150 | 4 |
 | `app/src/test/java/com/jiacimu/lulu/CallHangupGracePolicyTest.kt` | 24 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/CallRecognitionResilienceTest.kt` | 51 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallResponsibilityContextTest.kt` | 40 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallSilencePolicyTest.kt` | 97 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallSpeechCallbackBoundaryTest.kt` | 28 | 1 |
@@ -1002,6 +1004,7 @@
 | `app/src/test/java/com/jiacimu/lulu/Live2DDialoguePlanTest.kt` | 198 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/Live2DFineTouchTest.kt` | 99 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/Live2DFrameStatsTest.kt` | 35 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/Live2DFrameVisibilityTest.kt` | 49 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/Live2DGpuSurfaceFrameCheckTest.kt` | 54 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/Live2DMobileTextureAdapterTest.kt` | 50 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/Live2DModelManifestAdapterTest.kt` | 125 | 1 |
@@ -1064,7 +1067,7 @@
 | `app/src/test/java/com/jiacimu/lulu/ScreenRecordViewerGeometryTest.kt` | 25 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeFailurePolicyTest.kt` | 20 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTranscriptStateTest.kt` | 30 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTransportTest.kt` | 332 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTransportTest.kt` | 360 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/SelfPrefaceHomeSummaryTest.kt` | 125 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/SelfThoughtNotebookTest.kt` | 41 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/SelfTodoCalendarTest.kt` | 179 | 15 |
@@ -1218,6 +1221,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/ChatLexiconRetryPolicyTest.kt` | 39 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ChatRowStorageTest.kt` | 86 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/ChatTimingTraceTest.kt` | 50 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/CloudTaskPollingTest.kt` | 52 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt` | 818 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CommitmentCallRetryPolicyTest.kt` | 139 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CommitmentDecisionProtocolTest.kt` | 155 | 1 |
@@ -1283,7 +1287,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryAuxiliaryIndexPolicyTest.kt` | 22 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryContextPolicyTest.kt` | 133 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryContinuityTest.kt` | 221 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/MemoryEvidenceCommitIntegrationTest.kt` | 255 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/data/MemoryEvidenceCommitIntegrationTest.kt` | 312 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryEvidenceSelectionTest.kt` | 250 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryExtractionCheckpointTest.kt` | 350 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryLifecycleIntegrationTest.kt` | 217 | 1 |
@@ -1314,7 +1318,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/PerceptionStimulusLedgerTest.kt` | 158 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/PerceptionStimulusTest.kt` | 53 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/PerceptionWakePlanStoreTest.kt` | 201 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/PerformanceAuditPersistenceTest.kt` | 246 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/PerformanceAuditPersistenceTest.kt` | 298 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/PersonalCharacterSettingsTest.kt` | 75 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/PersonalPlaceTest.kt` | 86 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/PhoneInnerVoicePerceptionTest.kt` | 121 | 1 |
@@ -1328,7 +1332,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/ProactiveIncomingCallHistoryTest.kt` | 94 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ProactiveMessageGateTest.kt` | 317 | 25 |
 | `app/src/test/java/com/jiacimu/lulu/data/ProactivePerceptionRecoveryPolicyTest.kt` | 26 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/ProactiveQuietDecisionTest.kt` | 656 | 3 |
+| `app/src/test/java/com/jiacimu/lulu/data/ProactiveQuietDecisionTest.kt` | 657 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/ProactiveSendAttributionTest.kt` | 327 | 11 |
 | `app/src/test/java/com/jiacimu/lulu/data/ProductionChatDiskTestFixture.kt` | 12 | 0 |
 | `app/src/test/java/com/jiacimu/lulu/data/PromptContextPolicyTest.kt` | 303 | 1 |
@@ -1471,7 +1475,7 @@
 | `app/src/test/java/com/jiacimu/lulu/study/TheaterProseRhythmTest.kt` | 18 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/study/TheaterSwipeDirectionTest.kt` | 23 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/study/TheaterWorldBookContextTest.kt` | 38 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/system/LuluAccessibilityEventBudgetTest.kt` | 34 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/system/LuluAccessibilityEventBudgetTest.kt` | 92 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluAmapLocationPolicyTest.kt` | 42 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluAppLockAttemptTest.kt` | 70 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluBackgroundPhoneArgumentPolicyTest.kt` | 148 | 1 |

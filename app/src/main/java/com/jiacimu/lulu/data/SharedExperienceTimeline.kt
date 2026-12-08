@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper
 import com.jiacimu.lulu.LuluRepositories
 import com.jiacimu.lulu.qqForwardContextText
 import com.jiacimu.lulu.recalledMessageIds
+import com.jiacimu.lulu.recalledMessageIdFromReceipt
 import com.jiacimu.lulu.core.MemoryEntry
 import com.jiacimu.lulu.core.MemoryKind
 import kotlinx.coroutines.CoroutineScope
@@ -126,6 +127,11 @@ object SharedExperienceTimeline {
             )
             return
         }
+        if (message.sender == LuluChatMessage.Sender.System) {
+            recalledMessageIdFromReceipt(message.content)?.let { bubbleId ->
+                invalidateRecalledGroupMemory(conversation.id, bubbleId)
+            }
+        }
         val speaker = when (message.sender) {
             LuluChatMessage.Sender.User -> group.userGroupNickname
             LuluChatMessage.Sender.Character -> {
@@ -147,6 +153,27 @@ object SharedExperienceTimeline {
                 triggerExtraction = triggerExtraction,
             )
         }
+    }
+
+    /** A group recall hides role-scoped projections without deleting the raw
+     * original. Find the actual witnesses at delivery, not today's members. */
+    @Synchronized
+    private fun invalidateRecalledGroupMemory(conversationId: String, bubbleId: String) {
+        val database = helper?.readableDatabase ?: return
+        val prefix = "$bubbleId:group:"
+        val ids = database.query("timeline_events", arrayOf("id", "character_id"),
+            "session_id = ? AND id >= ? AND id < ? AND (evidence_kind = ? OR source = ?)",
+            arrayOf(conversationId, prefix, prefix + "\uFFFF",
+                EventEvidenceKind.CharacterStatement.name, "owner-on-behalf"),
+            null, null, null).use { cursor ->
+            buildSet {
+                while (cursor.moveToNext()) {
+                    val id = cursor.getString(0)
+                    if (id == prefix + cursor.getString(1)) add(id)
+                }
+            }
+        }
+        LuluRepositories.memory.invalidateDerivedFromEvents(ids)
     }
 
     fun recordChatMessage(
@@ -594,7 +621,8 @@ object SharedExperienceTimeline {
     @Synchronized
     internal fun commitIfEvidenceUnchanged(characterId: String, expected: List<SharedTimelineEvent>, commit: () -> Unit): Boolean {
         if (expected.isEmpty() || expected.any { it.characterId != characterId }) return false
-        val live = eventsByIds(characterId, expected.map { it.id }).associateBy { it.id }
+        val live = withoutRecalledGroupSpeech(eventsByIds(characterId, expected.map { it.id }))
+            .associateBy { it.id }
         if (expected.any { live[it.id] != it }) return false
         commit()
         return true

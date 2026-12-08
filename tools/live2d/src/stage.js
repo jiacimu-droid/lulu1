@@ -70,7 +70,9 @@ let nativeCaptureErrorReported = false
 // Optional AndroidX WebMessage ArrayBuffer streaming bridge. JPEG bytes move
 // without evaluateJavascript polling, JSON escaping or Base64 inflation.
 let nativeStreamEnabled = false
-let nativeStreamBusy = false
+let nativeStreamFrame = null
+let nativeStreamGeneration = 0
+let nativeStageVisible = window.__luluNativeStageVisible !== false
 let nativeStreamTimer = null
 let nativeStreamLastFrameAt = 0
 let nativeStreamLastPostAt = 0
@@ -115,7 +117,7 @@ let mouth = 0
 let pcmAvailable = false
 let listening = false
 let thinking = false
-let paused = document.hidden
+let paused = document.hidden || !nativeStageVisible
 // Simulated body rhythm is separate from emotional expression choreography.
 let physicalState = { energy: 78, sleepPressure: 22 }
 function setBodyState(next) {
@@ -796,6 +798,7 @@ function ensureApp() {
     resolution: Math.min(2.2, window.devicePixelRatio || 1,
       Math.max(1, 1600 / Math.max(1, root.clientWidth, root.clientHeight))),
     autoDensity: true,
+    autoStart: !paused,
   })
   root.insertBefore(app.view, notice)
   drawSceneBackdrop()
@@ -1395,7 +1398,7 @@ function setPresentationMode(useMirror) {
 // at a throttled rate, never streamed to a server or exposed to the model.
 function drawNativeCapture(maxEdge = 960) {
   if (!app || !model || gpuLost || paused || document.hidden ||
-      !previewObserved) return null
+      !nativeStageVisible || !previewObserved) return null
   if (!nativeCaptureCanvas) {
     nativeCaptureCanvas = document.createElement('canvas')
     nativeCaptureContext = nativeCaptureCanvas.getContext('2d', { alpha: false })
@@ -1432,14 +1435,26 @@ function captureNativeFrame(maxEdge = 800) {
     return null
   }
 }
-function scheduleNativeStreamFrame(delay = 0) {
-  if (!nativeStreamEnabled || nativeStreamBusy) return
+function nativeStreamMayRun() {
+  return nativeStreamEnabled && nativeStageVisible && !paused && !document.hidden
+}
+function cancelNativeStreamTimer() {
   if (nativeStreamTimer !== null) clearTimeout(nativeStreamTimer)
+  nativeStreamTimer = null
+}
+function scheduleNativeStreamFrame(delay = 0) {
+  if (!nativeStreamMayRun() || nativeStreamFrame) return
+  cancelNativeStreamTimer()
   nativeStreamTimer = setTimeout(sendNativeStreamFrame, delay)
+}
+function finishNativeStreamFrame(frame, delay) {
+  if (nativeStreamFrame !== frame) return
+  nativeStreamFrame = null
+  scheduleNativeStreamFrame(delay)
 }
 function sendNativeStreamFrame() {
   nativeStreamTimer = null
-  if (!nativeStreamEnabled || nativeStreamBusy) return
+  if (!nativeStreamMayRun() || nativeStreamFrame) return
   const tickerTime = app?.ticker?.lastTime
   if (Number.isFinite(tickerTime) && tickerTime === nativeStreamLastTickerTime) {
     // The GPU hasn't finished another model frame. Don't repeatedly wake
@@ -1465,7 +1480,10 @@ function sendNativeStreamFrame() {
   }
   framePerf.copyCostMs += performance.now() - copyStartedAt
   framePerf.captures++
-  nativeStreamBusy = true
+  const frame = { generation: nativeStreamGeneration, posted: false }
+  nativeStreamFrame = frame
+  const mayPost = () => nativeStreamMayRun() && nativeStreamFrame === frame &&
+    frame.generation === nativeStreamGeneration
   if (Number.isFinite(tickerTime)) nativeStreamLastTickerTime = tickerTime
   nativeStreamLastFrameAt = performance.now()
   const encodingStartedAt = nativeStreamLastFrameAt
@@ -1473,43 +1491,34 @@ function sendNativeStreamFrame() {
     // Asynchronous JPEG encoding avoids a blocking toDataURL on every frame.
     canvas.toBlob(async blob => {
       framePerf.encodeCostMs += performance.now() - encodingStartedAt
-      if (!nativeStreamEnabled) { nativeStreamBusy = false; return }
-      if (!blob) {
-        nativeStreamBusy = false
-        scheduleNativeStreamFrame(160)
-        return
-      }
+      if (!mayPost()) { finishNativeStreamFrame(frame, 0); return }
+      if (!blob) { finishNativeStreamFrame(frame, 160); return }
       try {
         const bytes = await blob.arrayBuffer()
-        if (nativeStreamEnabled) {
-          // Android acknowledges AFTER decoding the frame. This backpressure
-          // bounds allocations and prevents rendering work piling up.
-          nativeStreamLastPostAt = performance.now()
-          bridge.postMessage(bytes)
-        } else {
-          nativeStreamBusy = false
-        }
+        if (!mayPost()) { finishNativeStreamFrame(frame, 0); return }
+        // Keep an already-posted frame outstanding until its own ACK even
+        // across hide/resume. A late ACK cannot complete a newer frame.
+        nativeStreamLastPostAt = performance.now()
+        frame.posted = true
+        bridge.postMessage(bytes)
       } catch (error) {
-        nativeStreamBusy = false
         if (!nativeStreamWarned) {
           nativeStreamWarned = true
           notify('error', '二进制 JPEG 发送失败：' + (error?.message || String(error)))
         }
-        scheduleNativeStreamFrame(250)
+        finishNativeStreamFrame(frame, 250)
       }
     }, 'image/jpeg', nativeStreamAckMeanMs > 90 ? 0.86 : 0.89)
   } catch (error) {
-    nativeStreamBusy = false
-    scheduleNativeStreamFrame(300)
+    finishNativeStreamFrame(frame, 300)
   }
 }
 function setNativeStreaming(enabled) {
-  nativeStreamEnabled = !!enabled
-  if (nativeStreamTimer !== null) clearTimeout(nativeStreamTimer)
-  nativeStreamTimer = null
-  // Reset in-flight state when the native layer switches back to the proven
-  // Base64 compatibility path.
-  nativeStreamBusy = false
+  const requested = !!enabled
+  if (nativeStreamEnabled === requested) return
+  nativeStreamEnabled = requested
+  cancelNativeStreamTimer()
+  nativeStreamGeneration++
   nativeStreamLastTickerTime = -1
   if (!nativeStreamEnabled) {
     // No hard 60 FPS ceiling on true GPU presentation: requestAnimationFrame
@@ -1523,9 +1532,10 @@ function setNativeStreaming(enabled) {
     return
   }
   bridge.onmessage = event => {
-    if (!nativeStreamEnabled) return
+    const frame = nativeStreamFrame
     const reply = String(event?.data || '')
-    if (reply.startsWith('next:')) {
+    if (!frame?.posted || !reply.startsWith('next:')) return
+    if (nativeStreamMayRun() && frame.generation === nativeStreamGeneration) {
       const maxEdge = Number(reply.substring(5))
       const ackMs = performance.now() - nativeStreamLastFrameAt
       framePerf.ackCostMs += Math.max(0,
@@ -1547,7 +1557,6 @@ function setNativeStreaming(enabled) {
           Math.max(760, Math.round(maxEdge)))
       }
     }
-    nativeStreamBusy = false
     // ACK already prevents accumulating work. The previous fixed 34ms
     // interval silently capped a healthy JPEG/Android bridge near 30 FPS,
     // even while Pixi was rendering at 45 FPS. Try ~45Hz only when the
@@ -1555,8 +1564,8 @@ function setNativeStreaming(enabled) {
     // automatically under codec/GPU pressure.
     const frameBudgetMs = nativeStreamAckMeanMs < 28 ? 22 :
       nativeStreamAckMeanMs < 40 ? 28 : 34
-    scheduleNativeStreamFrame(Math.max(0,
-      frameBudgetMs - (performance.now() - nativeStreamLastFrameAt)))
+    finishNativeStreamFrame(frame, frame.generation === nativeStreamGeneration ? Math.max(0,
+      frameBudgetMs - (performance.now() - nativeStreamLastFrameAt)) : 0)
   }
   notify('diagnostic', '已启用 Android WebMessage 二进制桥接（带解码回执）')
   scheduleNativeStreamFrame()
@@ -2219,11 +2228,26 @@ function motion(group, index, immediatePreview = false, source = 'character', op
     }
   }).catch(reportMotionFailure)
 }
-document.addEventListener('visibilitychange', () => {
-  const wasPaused = paused
-  setPaused(document.hidden)
-  if (wasPaused && !paused) notify('restore-call-playback')
-})
+function syncStageVisibility() {
+  const shouldPause = document.hidden || !nativeStageVisible
+  if (shouldPause === paused) return
+  if (shouldPause) {
+    cancelNativeStreamTimer()
+    // A JPEG already being encoded for the previous foreground epoch must
+    // not arrive as the first frame after a rapid stop/start.
+    nativeStreamGeneration++
+  }
+  setPaused(shouldPause)
+  if (!shouldPause) {
+    notify('restore-call-playback')
+    scheduleNativeStreamFrame()
+  }
+}
+function setNativeStageVisible(value) {
+  nativeStageVisible = !!value
+  syncStageVisibility()
+}
+document.addEventListener('visibilitychange', syncStageVisibility)
 function face(target, immediatePreview = false) {
   if (!model || !target || typeof target !== 'object') return
   if (!playing && !immediatePreview) {
@@ -2281,7 +2305,7 @@ function head(target, immediatePreview = false) {
   // imported model's authored idle/motion instead of oscillating forever.
   headRequestEndAt = Date.now() + 2800
 }
-window.LuluLive2D = { load, update, onPlaybackEvent, restoreCallPlayback, audioPosition, setPaused, perform, expression, motion, head, face, body, choreography, touch, setViewport, setPresentationMode, captureNativeFrame, setFramingMode, setNativeStreaming, setBodyState, setTouchCalibration, setCalibrationMode, calibrateTouch, clearTouchCalibration, setCalibrationSelection, resizeCalibrationZone }
+window.LuluLive2D = { load, update, onPlaybackEvent, restoreCallPlayback, audioPosition, setPaused, setNativeStageVisible, perform, expression, motion, head, face, body, choreography, touch, setViewport, setPresentationMode, captureNativeFrame, setFramingMode, setNativeStreaming, setBodyState, setTouchCalibration, setCalibrationMode, calibrateTouch, clearTouchCalibration, setCalibrationSelection, resizeCalibrationZone }
 if (window.__luluNativeViewport) {
   setViewport(window.__luluNativeViewport.width, window.__luluNativeViewport.height)
 }

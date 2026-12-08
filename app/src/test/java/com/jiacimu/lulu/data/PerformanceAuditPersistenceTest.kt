@@ -1,7 +1,11 @@
 package com.jiacimu.lulu.data
 
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,6 +49,7 @@ class PerformanceAuditPersistenceTest {
             streamedRequest = true,
             turnTraceId = "opaque-turn-test-7",
         )
+        withTimeout(5_000) { first.awaitPersistence() }
         val reloaded = LocalPerformanceRepository(app)
         val saved = reloaded.consoleRecords.first().first()
         assertEquals(70000L, saved.reportedInputTokens)
@@ -79,6 +84,7 @@ class PerformanceAuditPersistenceTest {
             cacheReported = false, outputReported = true,
             acpReply = AcpReplyDiagnostics(input = 100, cached = 0, submittedBytes = 840, reused = true),
         )
+        withTimeout(5_000) { repository.awaitPersistence() }
         val saved = LocalPerformanceRepository(app).consoleRecords.first().first { it.id == "test-acp-reply" }
         assertFalse(saved.cacheReported)
         assertTrue(saved.outputReported)
@@ -114,6 +120,7 @@ class PerformanceAuditPersistenceTest {
                     "读取响应/流式输出" to 2_600L,
                 ),
             )
+            withTimeout(5_000) { repository.awaitPersistence() }
             val saved = LocalPerformanceRepository(app)
             val console = saved.consoleRecords.first().single()
             assertEquals("api-call-1", console.id)
@@ -145,6 +152,7 @@ class PerformanceAuditPersistenceTest {
                 networkStages = listOf("等待响应头（中转站+模型）" to 38_000L),
                 failureStatus = "HTTP 400",
             )
+            withTimeout(5_000) { repository.awaitPersistence() }
             val reloaded = LocalPerformanceRepository(app)
             val stages = reloaded.timingRecords.first().filter { it.requestId == "rejected-call" }
             assertEquals(2, stages.size)
@@ -166,6 +174,7 @@ class PerformanceAuditPersistenceTest {
             val original = LocalPerformanceRepository(app)
             original.recordTiming("角色执行队列", 600L, "queue", traceId = "turn-1")
             original.recordTiming("消息到首条回复入库", 214779L, "legacy")
+            withTimeout(5_000) { original.awaitPersistence() }
             val saved = LocalPerformanceRepository(app).timingRecords.first()
             assertEquals("turn-1", saved.first { it.stage == "角色执行队列" }.traceId)
             assertEquals("", saved.first { it.stage == "消息到首条回复入库" }.traceId)
@@ -187,6 +196,7 @@ class PerformanceAuditPersistenceTest {
             first.recordModelHandoff("记忆有效性", "memory-mini")
             first.recordModelHandoff("记忆有效性", "memory-mini")
             first.recordModelHandoff("数字世界原住民每日规划", "resident-mini")
+            withTimeout(5_000) { first.awaitPersistence() }
             val saved = LocalPerformanceRepository(app).dailyRequestCounts.first()
             assertEquals(3, saved.sumOf { it.attempts })
             assertEquals(2, saved.single { it.source == "记忆有效性" }.attempts)
@@ -207,6 +217,7 @@ class PerformanceAuditPersistenceTest {
         val countBefore = first.usageRecords.first().size
         first.recordTiming("角色执行队列", 120_000, "角色=test；批次=7")
         first.recordTiming("消息到首条回复入库", 248_000, "会话=test；用户消息=user-7；回复=reply-7")
+        withTimeout(5_000) { first.awaitPersistence() }
         val reloaded = LocalPerformanceRepository(app)
         assertEquals(countBefore, reloaded.usageRecords.first().size)
         assertTrue(reloaded.consoleRecords.first().isEmpty())
@@ -234,6 +245,7 @@ class PerformanceAuditPersistenceTest {
             breakdown = emptyList(),
             promptMillis = 1, modelMillis = 1, totalMillis = 2,
         )
+        withTimeout(5_000) { repository.awaitPersistence() }
         val saved = LocalPerformanceRepository(app).consoleRecords.first().first()
         assertEquals(0, saved.auditVersion)
         assertNull(saved.reportedReasoningTokens)
@@ -241,5 +253,45 @@ class PerformanceAuditPersistenceTest {
         assertEquals(0, saved.textCharacters)
         assertEquals(0L, saved.requestBodyBytes)
         assertEquals("", saved.turnTraceId)
+    }
+
+    @Test fun oneTraceIsBatchedWithoutWaitingForSlowStorage() = runBlocking {
+        val persistenceBegan = CompletableDeferred<Unit>()
+        val unblock = java.util.concurrent.CountDownLatch(1)
+        val writes = java.util.Collections.synchronizedList(mutableListOf<String>())
+        // Queue all ten records before the writer can run, independent of scheduler load.
+        val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
+        val startWriter = java.util.concurrent.CountDownLatch(1)
+        executor.execute { startWriter.await() }
+        val dispatcher = executor.asCoroutineDispatcher()
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Job() + dispatcher)
+        try {
+            val repository = LocalPerformanceRepository(RuntimeEnvironment.getApplication(), scope, 100L) { json ->
+                writes.add(json)
+                persistenceBegan.complete(Unit)
+                check(unblock.await(5, java.util.concurrent.TimeUnit.SECONDS))
+                true
+            }
+            repository.clearTimings()
+            repeat(10) { phase -> repository.recordTiming("phase-$phase", 10, "", "trace-1") }
+            startWriter.countDown()
+            withTimeout(5_000) { persistenceBegan.await() }
+            assertEquals(1, writes.size)
+            assertEquals(10, org.json.JSONObject(writes.single()).getJSONArray("timings").length())
+            // A blocked disk write must not serialize the next request's recording.
+            withTimeout(1_000) { repository.recordTiming("after", 20, "", "trace-2") }
+            assertEquals("trace-2", repository.timingRecords.first().first().traceId)
+            unblock.countDown()
+            withTimeout(5_000) { repository.awaitPersistence() }
+            assertEquals(2, writes.size)
+            val saved = org.json.JSONObject(writes.last()).getJSONArray("timings")
+            assertEquals(11, saved.length())
+            assertEquals("trace-2", saved.getJSONObject(0).getString("traceId"))
+        } finally {
+            startWriter.countDown()
+            unblock.countDown()
+            scope.cancel()
+            dispatcher.close()
+        }
     }
 }

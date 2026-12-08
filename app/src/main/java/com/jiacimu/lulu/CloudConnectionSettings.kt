@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.jiacimu.lulu.data.CloudTaskBridge
+import com.jiacimu.lulu.data.CloudTaskPolling
 import kotlinx.coroutines.launch
 
 @Composable
@@ -26,6 +27,7 @@ internal fun CloudConnectionSettings() {
         Button(onClick = {
             runCatching { CloudTaskBridge.configure(url, token) }.onSuccess {
                 notice = "配置已保存"
+                jobs = CloudTaskBridge.tasks()
                 scope.launch {
                     runCatching { CloudTaskBridge.request("/health") }.onSuccess { notice = "服务可连接；声音账号需要在通话时验证" }
                         .onFailure { notice = it.message.orEmpty() }
@@ -35,7 +37,8 @@ internal fun CloudConnectionSettings() {
         if (notice.isNotBlank()) Text(notice)
         OutlinedButton(onClick = { scope.launch { CloudTaskBridge.refresh(); jobs = CloudTaskBridge.tasks() } }) { Text("刷新云端任务") }
         jobs.takeLast(15).asReversed().forEach { job ->
-            Text("${job.optString("kind")} · ${job.optString("status")}")
+            val status = job.optString("status")
+            Text("${job.optString("kind")} · ${if (status == CloudTaskPolling.WAITING_REAUTHORIZATION) "待重新授权" else status}")
             val error = job.optString("error").ifBlank { job.optString("connectionError") }
             if (error.isNotBlank()) Text(error)
             if (job.optString("status") == "succeeded") {

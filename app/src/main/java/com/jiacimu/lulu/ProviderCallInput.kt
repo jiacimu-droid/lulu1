@@ -23,13 +23,14 @@ internal class ProviderCallInput(private val context: Context, private val scope
     private val onPartial: (String) -> Unit, private val onText: (String, String?) -> Unit,
     private val onStatus: (String) -> Unit, private val onError: (String) -> Unit) {
     private val microphone = CallAudioInput(scope)
+    private val realtimeCapture = RealtimeCaptureOwner<ElevenLabsRealtimeStt>(microphone::stop)
     // Snapshot once per input instance; hot-switch creates a new instance after the utterance finishes.
     private val localModel = LocalWhisperModels.selected(context)
     private val acousticEnabled = context.getSharedPreferences("lulu_advanced_settings", 0)
         .getBoolean("call_acoustic_cues_enabled", true)
     private var realtimeAcoustics = VoiceAcousticAnalyzer()
     private var transcription: Job? = null
-    private var realtime: ElevenLabsRealtimeStt? = null
+    @Volatile private var realtime: ElevenLabsRealtimeStt? = null
     // The old realtime socket can finish an already spoken sentence while a
     // fresh microphone session opens after unmute. Audit/close by socket, never
     // accidentally close the newly opened recognizer.
@@ -38,6 +39,7 @@ internal class ProviderCallInput(private val context: Context, private val scope
     private fun closeRealtimeSession(running: ElevenLabsRealtimeStt? = realtime) {
         val target = running ?: return
         val started = realtimeStartedAtElapsed.remove(target) ?: return
+        realtimeCapture.release(target)
         if (realtime === target) realtime = null
         target.stop()
         val elapsed = (SystemClock.elapsedRealtime() - started).coerceAtLeast(0L)
@@ -203,7 +205,8 @@ internal class ProviderCallInput(private val context: Context, private val scope
             onError("请先配置 ElevenLabs API Key")
             return
         }
-        val recognizer = ElevenLabsRealtimeStt(
+        lateinit var recognizer: ElevenLabsRealtimeStt
+        recognizer = ElevenLabsRealtimeStt(
             scope = scope,
             apiKey = key,
             modelId = elevenModel,
@@ -226,7 +229,20 @@ internal class ProviderCallInput(private val context: Context, private val scope
             onPartial = { if (epoch == generation) onPartial(it) },
             onText = { if (epoch == generation) onText(it,
                 if (acousticEnabled) realtimeAcoustics.finish() else null) },
-            onError = { if (epoch == generation) onError(it) },
+            onError = { if (epoch == generation && realtime === recognizer) onError(it) },
+            onTerminalFailure = { message ->
+                if (epoch == generation) {
+                    // The transport can die after the call is already connected.
+                    // Stop its own mic before notifying the call state. An old
+                    // muted socket must not stop a newer capture after unmute.
+                    val ownedCapture = realtimeCapture.release(recognizer)
+                    closeRealtimeSession(recognizer)
+                    if (ownedCapture) {
+                        capturingVoice = false
+                        onError(message)
+                    }
+                }
+            },
             onProvisionalMuteResult = {
                 if (epoch == generation)
                     onStatus("麦克风已关闭：最终字幕未返回，已保留屏幕上识别的文字")
@@ -234,9 +250,19 @@ internal class ProviderCallInput(private val context: Context, private val scope
         )
         realtime = recognizer
         realtimeStartedAtElapsed[recognizer] = SystemClock.elapsedRealtime()
-        recognizer.start()
+        realtimeCapture.claim(recognizer)
         onStatus("${CallVoiceConfiguration.elevenSttLabel(elevenModel)} 已选择，正在连接实时识别…")
-        startRealtimeMicrophone(epoch, prefs, recognizer)
+        try {
+            recognizer.start()
+        } catch (failure: Exception) {
+            closeRealtimeSession(recognizer)
+            if (failure is CancellationException) throw failure
+            onError("无法启动 Scribe 实时识别，请重试")
+            return
+        }
+        realtimeCapture.whileOwned(recognizer) {
+            startRealtimeMicrophone(epoch, prefs, recognizer)
+        }
     }
 
     private fun startRealtimeMicrophone(
@@ -245,18 +271,19 @@ internal class ProviderCallInput(private val context: Context, private val scope
         recognizer: ElevenLabsRealtimeStt,
     ) {
         microphone.start(
-            accept = { epoch == generation && !capturePaused && accept() },
-            onReady = { if (epoch == generation) onReady() },
-            onLevel = { if (epoch == generation) onLevel(it) },
+            accept = { epoch == generation && !capturePaused && realtime === recognizer && accept() },
+            onReady = { if (epoch == generation && realtime === recognizer) onReady() },
+            onLevel = { if (epoch == generation && realtime === recognizer) onLevel(it) },
             onSpeech = {}, // Scribe transcript events own speech onset/end.
-            onFrame = { if (epoch == generation) {
+            onFrame = { if (epoch == generation && !capturePaused && realtime === recognizer) {
                 if (acousticEnabled) realtimeAcoustics.consume(it)
                 recognizer.audioFrame(it)
             } },
             onSegment = { _, _ -> },
             continuousFrames = true,
             onError = { message ->
-                if (epoch == generation) {
+                if (epoch == generation && realtimeCapture.release(recognizer)) {
+                    closeRealtimeSession(recognizer)
                     capturingVoice = false
                     onError(message)
                 }
@@ -327,9 +354,9 @@ internal class ProviderCallInput(private val context: Context, private val scope
         // 100 ms of SILENT PCM every few seconds, even during explicit mute.
         // Close the cloud ASR session as well as releasing AudioRecord.
         if (elevenPath == CallVoiceConfiguration.ElevenInputPath.CONTINUOUS_REALTIME) {
-            microphone.stop()
             capturingVoice = false
             val spokenSession = realtime
+            spokenSession?.let(realtimeCapture::release)
             spokenSession?.finishCaptureOnMute {
                 closeRealtimeSession(spokenSession)
             }
@@ -543,7 +570,7 @@ internal class ProviderCallInput(private val context: Context, private val scope
         generation++
         capturingVoice = false
         capturePaused = false
-        microphone.stop()
+        if (!usesServerVad) microphone.stop()
         closeRealtimeSession()
         realtimeStartedAtElapsed.keys.toList().forEach { closeRealtimeSession(it) }
         realtimeAcoustics.clear()

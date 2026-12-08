@@ -342,15 +342,28 @@ internal object AutoLedger {
             screenCard = ""
         }
     }
-    @Synchronized fun screen(context: Context, pkg: String, text: String, at: Long) {
-        if (!enabled(context)) { screenSignature = null; screenKey = null; screenQueued = false; return }
+    enum class ScreenRead { Receipt, Incomplete, Retry }
+
+    /** Refresh receipt continuity without re-parsing a recently verified, identical frame. */
+    @Synchronized fun repeatScreen(receipt: Boolean, at: Long): Boolean {
+        if (!receipt) {
+            leavePaymentScreen()
+            return true
+        }
+        if (screenKey == null || !screenQueued) return false
+        screenLastSeen = at
+        return true
+    }
+
+    @Synchronized fun screen(context: Context, pkg: String, text: String, at: Long): ScreenRead {
+        if (!enabled(context)) { screenSignature = null; screenKey = null; screenQueued = false; return ScreenRead.Retry }
         val receipt = AutoLedgerParser.parse(pkg, "", text, false)
         if (receipt == null) {
             if (at - lastScreenStatusAt > 5_000L && (text.contains("转账") || text.contains("红包") || text.contains("收款") || text.contains("支付成功"))) {
                 lastScreenStatusAt = at
                 lastStatus.value = "${AutoLedgerParser.app(pkg)} · 已读取页面，尚无明确到账/支付凭证"
             }
-            leavePaymentScreen(); return
+            leavePaymentScreen(); return ScreenRead.Incomplete
         }
         val signature = "$pkg|${receipt.kind}|${receipt.cents}|${receipt.category}"
         if (screenSignature != signature || screenKey == null ||
@@ -366,11 +379,12 @@ internal object AutoLedger {
         screenLastSeen = at
         if (receipt.merchant.isNotBlank()) screenMerchant = receipt.merchant
         if (receipt.cardLast4.isNotBlank()) screenCard = receipt.cardLast4
-        val key = screenKey ?: return
+        val key = screenKey ?: return ScreenRead.Retry
         if (!screenQueued) {
             screenQueued = queue.trySend(Pending(context.applicationContext, receipt, "screen", key, screenAt)).isSuccess
             lastStatus.value = if (screenQueued) "${receipt.app} · 已识别，正在保存" else "记账队列繁忙，等待重试"
         }
+        return if (screenQueued) ScreenRead.Receipt else ScreenRead.Retry
     }
     @Synchronized fun notification(context: Context, pkg: String, title: String, text: String, key: String, at: Long) {
         if (!enabled(context)) return

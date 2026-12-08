@@ -330,7 +330,8 @@ class ProactiveQuietDecisionTest {
 
     @Test fun leaseEndDecisionActuallyOffersUnfinishedWorkReviewBeforeSleep() {
         val renewal = onlineRenewalDecisionInstruction()
-        for (phrase in listOf("【五分钟短复盘", "未完成/未核实的责任",
+        // Role-authored wake times are no longer fixed to a five-minute heading.
+        for (phrase in listOf("【到点短复盘｜与普通在线决定共用，不额外调用模型】", "未完成/未核实的责任",
             "自己仍然持有的挂心", "之前真正排好的日程", "action/steps",
             "plan_personal_activity", "没有新变化时可以全部保留",
             "不能把「去看看」当作已经执行")) {
