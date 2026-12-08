@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T09:37:45.234176+00:00",
-  "commit": "ec9f41f32311cbc0d6801c509ba5c24368e7d450",
+  "generatedAt": "2026-12-08T09:47:48.117447+00:00",
+  "commit": "b216fb6f33e4100ee4acdb18d6ac283b987b6041",
   "branch": "main",
-  "sourceFingerprint": "2fc538b06d7f2600642627d672e781de1562a3ed69421a4d1617370724349f34",
+  "sourceFingerprint": "cd62b0771d2d8364184fd6bc6f5f5d730130c832a74b5789da6159f9304fab0d",
   "summary": {
     "files": 1573,
-    "lines": 354377,
+    "lines": 354420,
     "symbols": 5418
   },
   "symbolIndex": {
@@ -30806,8 +30806,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CompanionPresenceDialog.kt",
-      "lines": 770,
-      "sha256": "6ccd1f2a6402f9d7f013fc0b338e4b4f47d63f15cd8fadcdcc8795b67a0cf77b",
+      "lines": 813,
+      "sha256": "eab1f9473c9d9b3eefd31f9c0acd98d16604bde1ccbaff879b3858ebb06a8136",
       "symbols": []
     },
     {
