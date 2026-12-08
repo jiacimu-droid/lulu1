@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T09:36:54.136776+00:00",
-  "commit": "2403f0529f9f2ebda36120ca8979f8ddd3e69a52",
+  "generatedAt": "2026-12-08T09:37:45.234176+00:00",
+  "commit": "ec9f41f32311cbc0d6801c509ba5c24368e7d450",
   "branch": "main",
-  "sourceFingerprint": "75c2515676f72ab8f7dba167ec32c25e8b184db2eee341f9b03f1d4c3b70639c",
+  "sourceFingerprint": "2fc538b06d7f2600642627d672e781de1562a3ed69421a4d1617370724349f34",
   "summary": {
     "files": 1573,
-    "lines": 354392,
+    "lines": 354377,
     "symbols": 5418
   },
   "symbolIndex": {
@@ -30524,8 +30524,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterCreateScreen.kt",
-      "lines": 360,
-      "sha256": "b33df4ab4f230904723347830fdea85dc9a93d2f7631b0aa740bcc2487c6a83c",
+      "lines": 353,
+      "sha256": "e62c25fd18b3cfee441df5ed67ba7c9c813b0c5a06c3faf76d8801136f2c1a16",
       "symbols": [
         {
           "name": "saveCharacter",
@@ -30610,8 +30610,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterSettingsScreenV2.kt",
-      "lines": 956,
-      "sha256": "19313c0b54c6c994ae3a65eb4864976c05647bddc7341625fbbd14f25046692f",
+      "lines": 948,
+      "sha256": "1e73ba493e452c0cff49b3ab51de6f3e5bdf77ed52218c56dceeac193ee0984e",
       "symbols": [
         {
           "name": "CharacterSettingsScreenV2",
@@ -32906,7 +32906,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluOnboardingGuideScreen.kt",
       "lines": 856,
-      "sha256": "14608846bc5a471689514e13767e03ea2f84103554b550315e3785f6bd849548",
+      "sha256": "36bdd4424fc6ef1a0f0280438fafcf38c33c9f06f55e28245b5d7775870208bf",
       "symbols": []
     },
     {
@@ -44086,7 +44086,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
       "lines": 5229,
-      "sha256": "748b4671b8cde485c5f3753dfb8c7c1d3098f5644ace5b5b0850f3e581cf049c",
+      "sha256": "2ef41124581dd4533feeb65f1d6f89d7629d701fad8bec6c15de4a451c41abd4",
       "symbols": [
         {
           "name": "start",
