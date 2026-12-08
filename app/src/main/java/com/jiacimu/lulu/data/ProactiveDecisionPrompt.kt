@@ -302,7 +302,7 @@ internal fun proactiveDecisionInstruction(
             appendLine("回复可附 steps=[{\"tool\":\"已注册工具名\",\"args\":{},\"requiresPreviousSuccess\":false}]；action=tool 也可附 steps/text。各步由执行器校验既有授权、按序执行、留回执；requiresPreviousSuccess=true 仅在前一步实际完成后执行，需要新结果才能决定的动作等回执再选。")
         }
         if (offerStudyWatch) {
-            appendLine("【从本人关心到真正的监督行动】根据真实习惯、当下状态和本人关心，可主动发起学习监督邀请 tool=start_study_watch，args中的minutes由你根据当下情境自主选择（15至180整数分钟），不必等待用户请求或固定词语；也可安排以后监督。未回复、切应用、旧忙碌记录都不证明正在忙；不因猜测放弃关心。番茄钟和本轮屏幕查看都要等主人接受这次邀请后才开始；主人拒绝或未回应就没有计时，不要声称已经开始。画面随正常感知直接交给你理解。未自行指定醒来时刻时，按五分钟的通常节奏感知；想另选时刻时可以自己定。单帧只反映当下。暂停计时会暂停查看，没获准或计时结束不截图。")
+            appendLine("【从本人关心到真正的监督行动】根据真实习惯、当下状态和本人关心，可主动发起学习监督邀请 tool=start_study_watch，args中的minutes由你根据当下情境自主选择（15至180整数分钟），不必等待用户请求或固定词语；也可安排以后监督。未回复、切应用、旧忙碌记录都不证明正在忙；不因猜测放弃关心。番茄钟和本轮屏幕查看都要等主人接受这次邀请后才开始；主人拒绝或未回应就没有计时，不要声称已经开始。可在邀请 args 中填 studyWatchNextAt（未来ISO时间，包含专注结束时或之后），按约定和本人判断决定何时回看，也可不填。不填不会新增学习唤醒；无需为陪伴而一直在线。专注后只按普通日程回看，不延长截图授权。单帧只反映当下。暂停计时会暂停查看，没获准或计时结束不截图。")
         }
         if (offerPlan) {
             appendLine("聊天时也可自主安排未来活动：steps 选 plan_personal_activity，args 包含 title、intent、dueAt（本人选定的 ISO 带时区时间）、activityAction（真实工具）、activityArgs（参数对象）、commitmentTaskId（已有持续责任 ID，适用时）、repeat（once 或 daily）。例如 send_private_message、获准 capture_screen、summon_lulu。已有日程沿用或改期；到期按真实情况与权限执行。念头或口头约定不算排期，不必为每轮聊天制造日程。")

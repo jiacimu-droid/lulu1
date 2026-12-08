@@ -124,7 +124,7 @@ object CapabilityRegistry {
         "read_self_preface" to "查看用户（主人）本人保存在「自序」的资料，不是角色自己的日记或心事：read_self_preface(area=thoughts|values|wishes|todo；所思是用户日记，选date=today|yesterday|latest|YYYY-MM-DD或op=dates；所重/所愿为用户全部记录（想了解她、准备惊喜或寻找话题可主动读所愿），所行为用户今日待办、每日时间表及今日专注累计与时段；普通伴侣角色已可直接只读，无须额外屏幕授权；主人等本次结果须填reportToUser=true；只有实际工具回执才能说读到或失败，未经尝试不得说无权限)",
         "plan_personal_activity" to "安排自己的未来行动 plan_personal_activity(title,intent,dueAt,activityAction,activityArgs)",
         "reschedule_personal_activity" to "改期 reschedule_personal_activity(planId,expectedDueAt,dueAt,reason)",
-        "start_study_watch" to "发起学习监督邀请 start_study_watch(minutes=本人按情境选择的15至180整数分钟；主人接受后才启动番茄钟，拒绝或未回应就不会计时)",
+        "start_study_watch" to "发起学习监督邀请 start_study_watch(minutes=本人按情境选择的15至180整数分钟；studyWatchNextAt=可选，本人决定的未来ISO回看时间，可在专注结束后；主人接受后才启动番茄钟，拒绝或未回应就不会计时)",
         "verify_commitment" to "按真实来源核实约定 verify_commitment(taskId,completionEvidenceIds,verificationReason)",
         "cancel_personal_activity" to "取消不再想做的安排 cancel_personal_activity(planId,expectedDueAt,reason)",
         "get_battery" to "观察电量 get_battery()",
@@ -376,7 +376,7 @@ object CapabilityRegistry {
             appendLine("如果你本人决定了解主人是不是仍醒着、在学习或用手机，可基于已授权的实时屏幕证据自己作出判断；无回复不能证明睡着，单张截图也不能证明持续专注。")
             appendLine("仅在你明确选择发给主人时使用 capture_screen,args={\"sendToChat\":true,\"caption\":\"简短说明\"}；回执真实sentToChat=true才算发送。额外保存自己相册可单独选saveToAlbum=true，不选就不要声称已保存。")
             appendLine("【监督本机状态】" + com.jiacimu.lulu.system.LuluStudyWatch.decisionStatus(context, characterId))
-            appendLine("督学用 start_study_watch 发起一次学习监督邀请，分钟数由你按实际情境选择（15至180），没有固定默认值。主人接受后番茄钟才真正开始，这轮屏幕查看也同时获准；主人拒绝、超时未回应或邀请失效时不会先开番茄钟，不要声称已经开始计时。本机连邀请都无法发出（通知或无障碍不可用）时才会退化为单纯的专注计时。")
+            appendLine("督学用 start_study_watch 发起一次学习监督邀请，分钟数由你按实际情境选择（15至180），没有固定默认值。可同时选 studyWatchNextAt（未来ISO时刻，包括专注结束后）；不填写则不额外唤醒，学习期间可以自由下线。主人接受后番茄钟才真正开始，这轮屏幕查看也同时获准；主人拒绝、超时未回应或邀请失效时不会先开番茄钟，不要声称已经开始计时。本机连邀请都无法发出（通知或无障碍不可用）时才会退化为单纯的专注计时。")
             appendLine("summon_lulu 工具已注册=$summonRegistered；通知邀请获准=${summonRegistered && screen.summonAllowed(context)}；它只发送用户可点击的回到露露机通知。bring_lulu_front需单独授权=${screen.directReturnAllowed(context)}，执行后必须核对最新主屏才能称成功。")
             appendLine(com.jiacimu.lulu.system.LuluStrictMode.modelContext(context, characterId))
             appendLine("已获授权就直接执行，不要预先推诿或畏缩不作为；未见新画面前不凭猜测编造截图内容。")

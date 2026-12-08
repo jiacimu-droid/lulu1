@@ -271,12 +271,13 @@ class LuluStudyWatchTest {
         assertNull(LuluStudyWatch.active(context, "role-a", now - 1))
     }
 
-    @Test fun firstFrameWaitsFiveMinutesAndCanUseTheNormalPerceptionAtTheBoundary() {
+    @Test fun noImplicitFirstFrameOrFiveMinuteWake() {
         val start = 1_800_000_000_000L
         val session = JSONObject().put("startedAt", start).put("endsAt", start + 45 * 60_000L)
         assertFalse(LuluStudyWatch.mayCheckAt(session, start + 60_000L))
         assertFalse(LuluStudyWatch.mayCheckAt(session, start + 299_999L))
-        assertTrue(LuluStudyWatch.mayCheckAt(session, start + 300_000L))
+        assertFalse(LuluStudyWatch.mayCheckAt(session, start + 300_000L))
+        assertNull(LuluStudyWatch.nextCheckMillis(session))
     }
 
     @Test fun chosenWakeCanBeEarlierThanTheDefaultAndDoesNotDriftAfterAnotherPerception() {
@@ -290,8 +291,8 @@ class LuluStudyWatchTest {
 
         session.remove("nextCheckAt")
         session.put("lastCheckStartedAt", choice)
-        assertEquals(choice + 300_000L, LuluStudyWatch.nextCheckMillis(session))
-        assertEquals(choice + 420_000L, LuluStudyWatch.nextCheckMillis(session, choice + 120_000L))
+        assertNull(LuluStudyWatch.nextCheckMillis(session))
+        assertNull(LuluStudyWatch.nextCheckMillis(session, choice + 120_000L))
         assertNull(LuluStudyWatch.nextCheckMillis(session, start + 44 * 60_000L))
     }
 
@@ -321,15 +322,15 @@ class LuluStudyWatchTest {
         assertNull(LuluStudyWatch.requestSlotBlocker(context, now))
     }
 
-    @Test fun theLastClaimedFrameResetsTheDefaultGap() {
+    @Test fun aPreviousFrameDoesNotCreateAnotherWake() {
         val start = 1_800_000_000_000L
         val session = JSONObject().put("startedAt", start).put("endsAt", start + 45 * 60_000L)
             .put("lastCheckStartedAt", start + 7 * 60_000L)
         assertFalse(LuluStudyWatch.mayCheckAt(session, start + 11 * 60_000L))
-        assertTrue(LuluStudyWatch.mayCheckAt(session, start + 12 * 60_000L))
+        assertFalse(LuluStudyWatch.mayCheckAt(session, start + 12 * 60_000L))
     }
 
-    @Test fun queuedPerceptionUsesTheActualClaimTimeForTheNextDefaultCheck() {
+    @Test fun queuedPerceptionConsumesOnlyTheChosenTime() {
         val start = 1_800_000_000_000L
         val queuedAt = start + 5 * 60_000L
         val claimedAt = queuedAt + 4 * 60_000L
@@ -343,8 +344,36 @@ class LuluStudyWatchTest {
         assertFalse(session.has("nextCheckAt"))
         assertFalse(LuluStudyWatch.mayCheckAt(session, queuedAt + 5 * 60_000L))
         assertFalse(LuluStudyWatch.mayCheckAt(session, claimedAt + 299_999L))
-        assertEquals(claimedAt + 300_000L, LuluStudyWatch.nextCheckMillis(session))
-        assertTrue(LuluStudyWatch.mayCheckAt(session, claimedAt + 300_000L))
+        assertNull(LuluStudyWatch.nextCheckMillis(session))
+        assertFalse(LuluStudyWatch.mayCheckAt(session, claimedAt + 300_000L))
+    }
+
+    @Test fun chosenReviewAtOrAfterFocusEndIsNotAnExtendedScreenshotGrant() {
+        val start = Instant.parse("2026-12-08T04:00:00Z")
+        val end = start.plusSeconds(50 * 60L)
+        val later = start.plusSeconds(60 * 60L)
+        val session = JSONObject().put("startedAt", start.toEpochMilli()).put("endsAt", end.toEpochMilli())
+        assertTrue(LuluStudyWatch.validReviewTime(later, start))
+        assertFalse(LuluStudyWatch.validReviewTime(start, start))
+        assertFalse(LuluStudyWatch.isFollowUp(session, end.minusSeconds(1)))
+        assertTrue(LuluStudyWatch.isFollowUp(session, end))
+        assertTrue(LuluStudyWatch.isFollowUp(session, later))
+        session.put("nextCheckAt", later.toEpochMilli())
+        assertNull(LuluStudyWatch.nextCheckMillis(session))
+        assertFalse(LuluStudyWatch.mayCheckAt(session, later.toEpochMilli()))
+    }
+
+    @Test fun pendingInvitationRetainsRoleChosenTimeWithoutStartingTimer() {
+        val now = Instant.now()
+        val later = now.plusSeconds(3600)
+        prefs.edit().putString("study_watch_pending", JSONObject()
+            .put("id", "pending-choice").put("characterId", "role-a")
+            .put("at", now.toEpochMilli()).toString()).commit()
+        assertFalse(LuluStudyWatch.chooseNextCheck(context, "role-b", later, now))
+        assertTrue(LuluStudyWatch.chooseNextCheck(context, "role-a", later, now))
+        assertEquals(later.toEpochMilli(), JSONObject(prefs.getString("study_watch_pending", "{}"))
+            .getLong("nextCheckAt"))
+        assertFalse(prefs.contains("study_watch_active"))
     }
 
     @Test fun visionEvidenceIsStrictAndNeverAssumesUnknownAppIsDistraction() {
