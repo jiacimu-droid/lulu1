@@ -98,7 +98,7 @@ internal fun onlineRenewalDecisionInstruction(): String = """
     选择 sleep，未交接的责任（含仍需跟进的未定时任务）在 nextChecks 写 taskId、at、reason；挂心用真实 threadId（新挂心用 topicKey）和带时区偏移的 at、reason。别重复日程；只写心声不算排期。提醒已送达不代表她已入睡；拒接/结束的来电不是仍在响铃。需要则试合适能力或安排后续；明确拒绝就尊重，不借别的工具绕开拒绝。
     同轮可先用 steps 发消息、执行工具、回家再休眠。每项凭回执；休眠不传送，也可留在朋友家。不反复发同一句关心。
     不能因有挂心就被迫续时，也不能把时间到了当作所有挂心自动完成。仍想达成的目标沿 motiveId 写 reviewAfter 或 reviewEverySeconds；不需加密可设0、暂停或放下并说明。普通事项留待共享感知，不新增1分半/2分半补查；挂心 reviewSoon 为一分钟，目标频率可选60/300秒。动作完成不等于目标达成：响铃不等于醒，道歉不等于被原谅。未确认时可核实、行动或安排复议；有有效后续且无变化可休眠。
-    自适应开启时可选 nextPerceptionAt（未来带时区ISO，兼容 onlineDecision.nextWakeAt），continue 或 sleep 均生效，按个人意愿、习惯、用户近况和承诺选择；设定间隔和夜间作息是参考。角色无体力/困倦机制，可以不同步用户、通宵或提早醒来为约定准备；没有固定倍数或上限。真实消息、复查、日程与责任不受休眠阻挡。
+    每次感知可选 nextPerceptionAt（未来带时区ISO，兼容 onlineDecision.nextWakeAt），continue 或 sleep 均生效，按个人意愿、习惯、用户近况和承诺选择；不填且没有本人其他计划时，5分钟后再由本人决定。夜间作息是参考。角色无体力/困倦机制，可以不同步用户、通宵或提早醒来为约定准备；没有固定倍数或上限。真实消息、复查、日程与责任不受休眠阻挡。
     onlineDecision.choice 和 reason 均为必填，continue/sleep 由你本人选择；字段缺失时程序只会请你补正，不会替你选择。
 """.trimIndent()
 
@@ -265,7 +265,7 @@ internal fun proactiveDecisionInstruction(
         if (offered("digital_world_action")) {
             appendLine("如果主动建家具，选择 action=digital_world、worldAction=build_home_item、itemType、name、appearance、position；或选 tool=digital_world_action，将同样字段放入 args（steps 同理）。name 与 appearance 必填，缺项失败；只写在 reason/lifeScene/innerThought 不会建设。")
         }
-        appendLine("开启角色自适应时，每次普通感知都可直接在根对象填写 nextPerceptionAt（未来带时区ISO时间），不必下线或等五分钟结束，也不必选择额外工具。可以1分钟、50分钟、一小时、两小时或更久；未选时沿用当前默认节奏。若选择 sleep，同一字段就是休眠后的下一次普通醒来时间（兼容 onlineDecision.nextWakeAt）。用户间隔仅作参考，无固定倍数或最长时长；关闭则按用户基准。夜间睡觉与起床模板同样只是参考，可根据今天真实生活和已接受的承诺重新决定；真实日程与目标复查不受此限制。")
+        appendLine("每次普通感知都可直接在根对象填写 nextPerceptionAt（未来带时区ISO时间），不必下线或等五分钟结束，也不必选择额外工具。可以1分钟、50分钟、一小时、两小时或更久；没有任何本人计划时，5分钟后再感知并由你重新决定。若选择 sleep，同一字段就是休眠后的下一次普通醒来时间（兼容 onlineDecision.nextWakeAt）。系统不替你计算普通感知间隔，无固定倍数或最长时长。夜间睡觉与起床模板同样只是参考，可根据今天真实生活和已接受的承诺重新决定；真实日程与目标复查不受此限制。")
         if (directPrivateChat && selectedTools != null && "go_offline" !in selectedTools) {
             appendLine("【本轮即时休眠】确已无事可续且对方意愿适合结束时，可同轮填 onlineDecision={\"choice\":\"sleep\",\"reason\":\"本人真实理由\",\"nextChecks\":[]} 立即下线；否则省略。")
         } else {
