@@ -49,6 +49,16 @@ class PhoneMicSegmentPolicyTest {
             isFinal = true, muted = false, acceptsNewAudio = false))
     }
 
+    @Test fun stationaryLoudNoiseDoesNotKeepReopeningTheMicrophoneTurn() {
+        assertFalse(PhoneMicSegmentPolicy.canStartSpeech(700.0, 195.0, false, 0))
+        assertTrue(PhoneMicSegmentPolicy.canStartSpeech(700.0, 195.0, false, 2))
+        assertTrue(PhoneMicSegmentPolicy.canStartSpeech(115.0, 195.0, true, 1))
+        var floor = 40.0
+        repeat(20) { floor = PhoneMicSegmentPolicy.learnIdleNoise(700.0, floor, 195f, 0, 5) }
+        assertTrue(floor > 680.0)
+        assertTrue(PhoneMicSegmentPolicy.startThreshold(195f, floor) > 700.0)
+    }
+
     @Test fun aLongNaturalExplanationAllowsBreathingPauses() {
         assertEquals(1450, PhoneMicSegmentPolicy.silenceMs(10, 500))
         assertEquals(1900, PhoneMicSegmentPolicy.silenceMs(22, 500))

@@ -554,7 +554,10 @@ fun LuluMigrationRootAppV2(
                     if (startupReady) {
                     // Drawn above every route, including Theater, Games and Study.
                     LuluAppearanceTheme(LuluAppearanceCatalog.builtIns.first(), scope = "Phone") {
-                        InAppCallRuntimeOverlay()
+                        InAppCallRuntimeOverlay(onOpenSettings = {
+                            LuluCallWindowController.minimize()
+                            if (route != MigrationRoute.Settings) pushRoute(MigrationRoute.Settings)
+                        })
                     }
 
                     // Frequent timer ticks are scoped to the overlay itself,
@@ -705,7 +708,7 @@ private fun PomodoroRuntimeOverlay(
  * phase in the root used to recompose unrelated scrollable pages during calls.
  */
 @Composable
-private fun InAppCallRuntimeOverlay() {
+private fun InAppCallRuntimeOverlay(onOpenSettings: () -> Unit) {
     val currentCall by LuluVoiceCallSession.state.collectAsState()
     val callExpanded by LuluCallWindowController.expanded.collectAsState()
     LuluCallFloatingWindow(modifier = Modifier.fillMaxSize())
@@ -715,6 +718,7 @@ private fun InAppCallRuntimeOverlay() {
             characterId = currentCall.characterId,
             characterName = currentCall.characterName,
             onDismiss = LuluCallWindowController::minimize,
+            onOpenSettings = onOpenSettings,
         )
     }
 }

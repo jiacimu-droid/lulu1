@@ -1366,7 +1366,7 @@ internal object LuluVoiceCallSession {
                     val partial = systemPartialCandidate.trim()
                     val spoken = SystemSpeechTurnPolicy.bestFinal(partial, primary)
                     systemPartialCandidate = ""
-                    if (spoken.isNotBlank()) interruptSystemReplyForSpeech()
+                    if (PhoneTranscriptEvidence.isConfirmedSpeech(spoken)) interruptSystemReplyForSpeech()
                     if (spoken.isBlank()) {
                         mutableState.update { it.copy(listening = false, partialTranscript = systemUtteranceBuffer) }
                         if (systemUtteranceBuffer.isBlank()) scheduleSleepContinuation()
@@ -1408,7 +1408,8 @@ internal object LuluVoiceCallSession {
                             noteCallUserActivity()
                             sleepContinuationJob?.cancel()
                         }
-                        interruptSystemReplyForSpeech()
+                        // Interim hypotheses can be hallucinated from fan noise.
+                        // Only a finalized user turn may supersede the reply.
                     }
                     mutableState.update {
                         it.copy(partialTranscript = PhoneTranscriptAssembler.combine(
@@ -1606,7 +1607,7 @@ internal object LuluVoiceCallSession {
         if (!current.connected || (!opening && !autonomousSleep && !autonomousSilence && ((current.microphoneMuted && !allowWhileMuted) || current.opening)) ||
             (autonomousSleep && (!current.sleepMode || confirmedSpeechInProgress() || current.thinking ||
                 current.speaking || speechQueue?.hasPendingAudio == true || current.opening))) return
-        if (autonomousSilence && ((current.sleepMode && externalToolResult == null) || userSpeechInProgress || current.thinking ||
+        if (autonomousSilence && ((current.sleepMode && externalToolResult == null) || confirmedSpeechInProgress() || current.thinking ||
             current.speaking || speechQueue?.hasPendingAudio == true || current.opening)) return
         // If the owner speaks or types before the 950ms touch batch expires,
         // include that real contact in this same paid user turn, not a later one.
@@ -2336,7 +2337,8 @@ internal object LuluVoiceCallSession {
                     userSpeechInProgress = false
                     providerSpeechStartedMillis = 0L
                     if (scribeRealtime) providerRecognitionPendingUntilMillis = SystemClock.elapsedRealtime() + 5_000L
-                    mutableState.update { it.copy(userSpeaking = false) }
+                    mutableState.update { it.copy(userSpeaking = false,
+                        statusMessage = if (it.thinking) it.statusMessage else "正在识别你的语音…") }
                 }
             },
             onPartial = { text -> if (sameSession()) {
@@ -2362,11 +2364,12 @@ internal object LuluVoiceCallSession {
                         noteCallUserActivity()
                         sleepContinuationJob?.cancel()
                     }
-                    interruptSystemReplyForSpeech(confirmedCloudSpeech = true)
+                    // Do not cancel an in-flight reply on provisional cloud text.
+                    // onText owns the final, echo-checked interruption.
                 }
                 if (!isEcho && safeCapture) mutableState.update {
                     it.copy(partialTranscript = if (PhoneTranscriptEvidence.isConfirmedSpeech(candidate)) text else "",
-                        userSpeaking = PhoneTranscriptEvidence.isConfirmedSpeech(candidate))
+                        userSpeaking = userSpeechInProgress && PhoneTranscriptEvidence.isConfirmedSpeech(candidate))
                 }
             } },
             onText = { text, acousticNote ->
@@ -2396,7 +2399,8 @@ internal object LuluVoiceCallSession {
                         handleUserSpeech(text, allowWhileMuted = true, acousticNote = acousticNote)
                     }
                     if (isEcho || !safeCapture || !PhoneTranscriptEvidence.isConfirmedSpeech(text)) mutableState.update {
-                        it.copy(partialTranscript = "", userSpeaking = false)
+                        it.copy(partialTranscript = "", userSpeaking = false,
+                            statusMessage = if (it.thinking) it.statusMessage else "等待你说话")
                     }
                 }
             },

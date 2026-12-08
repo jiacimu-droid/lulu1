@@ -34,6 +34,17 @@ internal object PhoneMicSegmentPolicy {
         rms >= softSpeechThreshold(threshold, ambientRms) &&
             rms >= ambientRms + 24.0 && changingFrames >= 1
 
+    /** Loud but stationary room noise must not repeatedly open speech turns.
+     * Learn a steady floor even when it exceeds the configured start gate. */
+    fun learnIdleNoise(rms: Double, ambientRms: Double, threshold: Float,
+        changingFrames: Int, steadyFrames: Int): Double =
+        if (rms < softSpeechThreshold(threshold, ambientRms) ||
+            (steadyFrames >= 3 && changingFrames == 0)) ambientRms * 0.75 + rms * 0.25
+        else ambientRms
+
+    fun canStartSpeech(rms: Double, startGate: Double, softOnset: Boolean,
+        changingFrames: Int): Boolean = softOnset || (rms >= startGate && changingFrames > 0)
+
     /** Once a very quiet voice is acquired, the high fixed threshold must not
      * be reused to treat every one of its syllables as silence. */
     fun softVoiceQuietThreshold(ambientRms: Double, peakRms: Double): Double =
