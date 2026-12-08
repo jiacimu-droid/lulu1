@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T16:57:34.251589+00:00",
-  "commit": "3dfbf119082de516faf40763b6252100983520a3",
+  "generatedAt": "2026-12-08T16:58:33.323062+00:00",
+  "commit": "9e7cab4fed2cc94ca7c1bacb955a94eabe0da17f",
   "branch": "main",
-  "sourceFingerprint": "5e88d1b30c03801279afdc50610290e65563fde2b5f6e2a108799f7c40c46ca0",
+  "sourceFingerprint": "320819241e9792c7e85b2bdfca159347d523252f6f996b56aa03c15c27cb579c",
   "summary": {
-    "files": 1576,
-    "lines": 355119,
-    "symbols": 5431
+    "files": 1579,
+    "lines": 355488,
+    "symbols": 5433
   },
   "symbolIndex": {
     "compatible": [
@@ -552,6 +552,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/MiniTheaterLibrary.kt",
         "line": 286
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/ElevenLabsVoiceCatalogTest.kt",
+        "line": 39
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/LocalModelRequestSchedulerTest.kt",
@@ -1289,7 +1293,7 @@
     "saveCharacter": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CharacterCreateScreen.kt",
-        "line": 71
+        "line": 72
       }
     ],
     "requestProfileAutofill": [
@@ -2209,7 +2213,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt",
-        "line": 712
+        "line": 718
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCommunitySupportScreen.kt",
@@ -4211,13 +4215,13 @@
     "LuluMemorySettingsScreen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt",
-        "line": 699
+        "line": 705
       }
     ],
     "LuluImageSettingsScreen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt",
-        "line": 790
+        "line": 796
       }
     ],
     "valid": [
@@ -24966,6 +24970,12 @@
         "line": 18
       }
     ],
+    "ElevenLabsVoiceCatalogTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/ElevenLabsVoiceCatalogTest.kt",
+        "line": 16
+      }
+    ],
     "GameInviteMessageParserTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/GameInviteMessageParserTest.kt",
@@ -30586,12 +30596,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterCreateScreen.kt",
-      "lines": 353,
-      "sha256": "e62c25fd18b3cfee441df5ed67ba7c9c813b0c5a06c3faf76d8801136f2c1a16",
+      "lines": 361,
+      "sha256": "f0631fa3e0b24517e2ff7d5b8b721cac42ffd6ea9bcba9c83ab442aaa6a5ce66",
       "symbols": [
         {
           "name": "saveCharacter",
-          "line": 71
+          "line": 72
         }
       ]
     },
@@ -30672,8 +30682,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterSettingsScreenV2.kt",
-      "lines": 948,
-      "sha256": "1e73ba493e452c0cff49b3ab51de6f3e5bdf77ed52218c56dceeac193ee0984e",
+      "lines": 960,
+      "sha256": "94725f1e98eaec85923131ce18beace7086c6b39ab66d1788d21299aa6d98509",
       "symbols": [
         {
           "name": "CharacterSettingsScreenV2",
@@ -31685,6 +31695,18 @@
       ]
     },
     {
+      "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsVoiceCatalog.kt",
+      "lines": 109,
+      "sha256": "bb4c23e1bc394d851831409a460464db24ea1ac8f2e2fc40f17767e2b6218537",
+      "symbols": []
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsVoicePicker.kt",
+      "lines": 164,
+      "sha256": "346b6dcfe541ccb26acbf6e9a3cbb2c72583a0f46de194da4a36e4daf4d8552d",
+      "symbols": []
+    },
+    {
       "path": "app/src/main/java/com/jiacimu/lulu/GroupChatRoundCoordinator.kt",
       "lines": 108,
       "sha256": "5062d5682a691f078cb0e8a02919ebc4ca8cee9377fcce9e248c5a311a50020e",
@@ -32529,8 +32551,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt",
-      "lines": 979,
-      "sha256": "c9d541dd66985e5ba719f4f46d980a535fcf8e04c17e37ef0b766e56e8486694",
+      "lines": 985,
+      "sha256": "ad4a570202c7dae91084ab8b84b7892af74baa725bbe46d901d79b1a700e7b70",
       "symbols": [
         {
           "name": "LuluVoiceSettingsScreen",
@@ -32542,15 +32564,15 @@
         },
         {
           "name": "LuluMemorySettingsScreen",
-          "line": 699
+          "line": 705
         },
         {
           "name": "save",
-          "line": 712
+          "line": 718
         },
         {
           "name": "LuluImageSettingsScreen",
-          "line": 790
+          "line": 796
         }
       ]
     },
@@ -54572,6 +54594,21 @@
         {
           "name": "ElevenLabsRoleSongPipelineTest",
           "line": 18
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/ElevenLabsVoiceCatalogTest.kt",
+      "lines": 70,
+      "sha256": "9296c52c4839a0263df2fee61e6a914fae7ead393e8d5eff810c403595c2e5f3",
+      "symbols": [
+        {
+          "name": "ElevenLabsVoiceCatalogTest",
+          "line": 16
+        },
+        {
+          "name": "enqueue",
+          "line": 39
         }
       ]
     },
