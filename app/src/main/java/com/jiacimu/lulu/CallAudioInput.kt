@@ -69,6 +69,7 @@ internal class CallAudioInput(private val scope: CoroutineScope) {
                 val preRoll = ArrayDeque<ByteArray>()
                 var previousRms = 0.0
                 var changingFrames = 0
+                var idleSteadyFrames = 0
                 var quietVoice = false
                 var active = false
                 var silentFrames = 0
@@ -135,18 +136,21 @@ internal class CallAudioInput(private val scope: CoroutineScope) {
                         // Freeze the ambient baseline when speech first rises.
                         // Otherwise a whispered syllable is immediately learned
                         // as "background" and no utterance is ever sent to V2.
-                        if (rms < PhoneMicSegmentPolicy.softSpeechThreshold(threshold, ambientRms))
-                            ambientRms = ambientRms * 0.86 + rms * 0.14
                         val variation = abs(rms - previousRms)
                         changingFrames = if (variation >= maxOf(12.0, ambientRms * 0.12))
                             (changingFrames + 2).coerceAtMost(6)
                         else (changingFrames - 1).coerceAtLeast(0)
+                        idleSteadyFrames = if (variation < maxOf(12.0, rms * 0.10)) idleSteadyFrames + 1 else 0
+                        ambientRms = PhoneMicSegmentPolicy.learnIdleNoise(rms, ambientRms, threshold,
+                            changingFrames, idleSteadyFrames)
                         val softOnset = PhoneMicSegmentPolicy.softSpeechOnset(
                             rms, ambientRms, threshold, changingFrames)
                         previousRms = rms
-                        loudFrames = if (rms >= startGate || softOnset) loudFrames + 1 else 0
+                        loudFrames = if (PhoneMicSegmentPolicy.canStartSpeech(rms, startGate,
+                            softOnset, changingFrames)) loudFrames + 1 else 0
                         if (loudFrames < PhoneMicSegmentPolicy.onsetFrames(rms, startGate)) continue
                         active = true
+                        idleSteadyFrames = 0
                         quietVoice = rms < startGate
                         utteranceFrames = 0
                         peakRms = rms
@@ -206,6 +210,9 @@ internal class CallAudioInput(private val scope: CoroutineScope) {
                             rollingVariation = 0.0
                             steadyFrames = 0
                             quietVoice = false
+                            changingFrames = 0
+                            idleSteadyFrames = 0
+                            previousRms = rms
                         }
                         // At max duration preserve VAD state; the next frame
                         // belongs to the same utterance, without a lost pre-roll.

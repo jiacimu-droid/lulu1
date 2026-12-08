@@ -72,6 +72,7 @@ fun LuluVoiceCallScreen(
     characterId: String,
     characterName: String,
     onDismiss: () -> Unit,
+    onOpenSettings: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val state by LuluVoiceCallSession.state.collectAsState()
@@ -371,6 +372,7 @@ fun LuluVoiceCallScreen(
                     connected = state.connected,
                     sleepMode = state.sleepMode,
                     onToggleSleep = LuluVoiceCallSession::toggleSleepMode,
+                    onOpenSettings = onOpenSettings,
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -433,7 +435,9 @@ fun LuluVoiceCallScreen(
                         state.microphoneMuted -> "麦克风已关闭"
                         state.errorMessage.isNotBlank() -> "语音处理出错，可以重新收音"
                         state.statusMessage.contains("识别") -> "正在识别你刚才说的话…"
-                        else -> "正在听你说话"
+                        state.partialTranscript.isNotBlank() -> "已听到，等待语音结束…"
+                        state.listening -> "等待你说话"
+                        else -> "正在陪伴"
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -710,6 +714,7 @@ private fun CallTopBar(
     connected: Boolean,
     sleepMode: Boolean,
     onToggleSleep: () -> Unit,
+    onOpenSettings: (() -> Unit)?,
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         FilledTonalIconButton(
@@ -721,6 +726,11 @@ private fun CallTopBar(
             ),
         ) { Icon(Icons.Outlined.KeyboardArrowDown, "缩小通话") }
         Spacer(Modifier.weight(1f))
+        if (onOpenSettings != null) {
+            IconButton(onClick = onOpenSettings) {
+                Icon(Icons.Outlined.Settings, contentDescription = "通话中打开设置", tint = CallInk)
+            }
+        }
         if (connected) {
             TextButton(onClick = onToggleSleep) {
                 Icon(Icons.Outlined.NightsStay, contentDescription = null,
