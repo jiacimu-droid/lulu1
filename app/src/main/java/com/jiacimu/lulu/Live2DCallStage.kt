@@ -457,7 +457,7 @@ internal fun Live2DCallStage(characterId: String, modelUrl: String, speaking: Bo
     }
 
     LaunchedEffect(stage, framingMode) {
-        val mode = if (framingMode == "portrait") "portrait" else "full"
+        val mode = framingMode.takeIf { it in setOf("full", "portrait", "head") } ?: "full"
         stage.evaluateJavascript(
             "window.__luluFramingMode=${JSONObject.quote(mode)};" +
                 "window.LuluLive2D && window.LuluLive2D.setFramingMode(window.__luluFramingMode)",

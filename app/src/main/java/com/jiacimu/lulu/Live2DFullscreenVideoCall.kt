@@ -498,7 +498,7 @@ internal fun Live2DFullscreenVideoCall(
                 contentAlignment = Alignment.Center) {
                 Live2DCreatorPreview(
                     file = creatorPreview,
-                    portraitFraming = framingMode == "portrait",
+                    portraitFraming = framingMode != "full",
                     modifier = Modifier.fillMaxSize(),
                     fallback = {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -698,6 +698,11 @@ internal fun Live2DFullscreenVideoCall(
                         expanded = videoMenuExpanded,
                         onDismissRequest = { videoMenuExpanded = false },
                     ) {
+                        DropdownMenuItem(
+                            text = { Text(if (framingMode == "head") "✓ 头部特写" else "头部特写") },
+                            onClick = { framingMode = "head"; videoMenuExpanded = false },
+                            leadingIcon = { Icon(Icons.Outlined.Face, null) },
+                        )
                         DropdownMenuItem(
                             text = { Text(if (framingMode == "portrait") "✓ 半身近景" else "半身近景") },
                             onClick = {

@@ -39,7 +39,10 @@ export function createSkinInteraction(profile, available = new Set()) {
     const contact=ease(t,p.contactIn)*(1-ease(t,p.contactOut))
     const pucker=ease(t,p.puckerIn)*(1-ease(t,p.puckerOut))*
       clamp(finite(p.puckerBase)+finite(p.puckerContactGain)*contact)
-    return {face:{eyeOpen:clamp(pair(p.eyeOpen,close)),eyeSmile:clamp(pair(p.eyeSmile,close)),
+    const press = ease(t,p.lipPressIn)*(1-ease(t,p.lipPressOut))
+    return {lipOpen:clamp(finite(p.lipOpenGain)*pucker*(1-press)),
+      lipShrug:clamp(finite(p.lipShrugGain)*press*pucker),
+      face:{eyeOpen:clamp(pair(p.eyeOpen,close)),eyeSmile:clamp(pair(p.eyeSmile,close)),
       smile:Math.max(-1,Math.min(1,pair(p.smile,pucker))),pout:clamp(pair(p.pout,pucker)),
       jawOpen:clamp(finite(p.jawOpen))},pucker}
   }
