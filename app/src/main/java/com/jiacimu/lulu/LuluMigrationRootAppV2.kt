@@ -670,7 +670,9 @@ private fun PomodoroRuntimeOverlay(
 ) {
     val pomodoroCompanion by PomodoroCompanionSessions.store.state.collectAsState()
     val soundContext = LocalContext.current
-    LaunchedEffect(pomodoroCompanion.countdownRunning, pomodoroCompanion.countdownEndAtEpochMillis) {
+    val background by CompanionSystemMiniWindows.background.collectAsState()
+    LaunchedEffect(background, pomodoroCompanion.countdownRunning, pomodoroCompanion.countdownEndAtEpochMillis) {
+        if (background) return@LaunchedEffect
         while (PomodoroCompanionSessions.store.state.value.countdownRunning) {
             delay(500)
             if (PomodoroCompanionSessions.syncCountdownClock()) break
@@ -680,7 +682,8 @@ private fun PomodoroRuntimeOverlay(
             }
         }
     }
-    LaunchedEffect(pomodoroCompanion.countUpRunning, pomodoroCompanion.countUpAnchorEpochMillis) {
+    LaunchedEffect(background, pomodoroCompanion.countUpRunning, pomodoroCompanion.countUpAnchorEpochMillis) {
+        if (background) return@LaunchedEffect
         while (PomodoroCompanionSessions.store.state.value.countUpRunning) {
             delay(1_000)
             PomodoroCompanionSessions.syncCountUpClock()
@@ -688,7 +691,7 @@ private fun PomodoroRuntimeOverlay(
     }
     val active = pomodoroCompanion.activeSessionId.isNotBlank() &&
         !pomodoroCompanion.completionHandled
-    if (active && !focusVisible) {
+    if (active && !focusVisible && !background) {
         PomodoroMiniWindow(
             companion = pomodoroCompanion,
             onOpen = onOpen,
@@ -711,6 +714,8 @@ private fun PomodoroRuntimeOverlay(
 private fun InAppCallRuntimeOverlay(onOpenSettings: () -> Unit) {
     val currentCall by LuluVoiceCallSession.state.collectAsState()
     val callExpanded by LuluCallWindowController.expanded.collectAsState()
+    val background by CompanionSystemMiniWindows.background.collectAsState()
+    if (background) return
     LuluCallFloatingWindow(modifier = Modifier.fillMaxSize())
     if (callExpanded && currentCall.hasSession && currentCall.phase != CallPhase.Ended) {
         LuluVoiceCallScreen(
