@@ -14,6 +14,36 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [33])
 class OnlineChatExperienceTest {
+    @Test fun authoredOnlineTimeReplacesFiveMinuteBoundaryAndFreshMessageCanOverride() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        initializeStores(context)
+        CompanionOnlineStore.initialize(context)
+        val role = MigratedDomainStores.characters.create("自主感知时间").characterId
+        ProactivePerceptionPolicyStore.update(role) { it.copy(enabled = true, adaptiveFrequency = true) }
+        val now = java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS)
+        CompanionOnlineStore.wakeCharacter(role, CompanionOnlineReason.NewActivity, "test", false, now)
+        val old = CompanionOnlineStore.states.value.getValue(role).onlineUntil
+        val chosen = now.plusSeconds(3600)
+        assertEquals(now.plusSeconds(300), old)
+        assertTrue(CompanionOnlineStore.chooseOnlineReviewAt(role, old.toEpochMilli(), chosen, now))
+        assertEquals(chosen, CompanionOnlineStore.authoredOnlineReviewAt(role))
+        assertFalse(CompanionOnlineStore.claimOnlineExpiry(role, old.toEpochMilli(), now.plusSeconds(300)))
+        CompanionOnlineStore.recordActivity(role, now.plusSeconds(10))
+        assertEquals(chosen, CompanionOnlineStore.authoredOnlineReviewAt(role))
+        assertEquals(chosen.plusSeconds(900), ordinaryAfterAuthoredOnlineReview(old, chosen))
+        val incoming = now.plusSeconds(60)
+        CompanionOnlineStore.wakeCharacter(role, CompanionOnlineReason.NewActivity, "新消息", false, incoming)
+        assertNull(CompanionOnlineStore.authoredOnlineReviewAt(role))
+        assertEquals(incoming.plusSeconds(300), CompanionOnlineStore.states.value.getValue(role).onlineUntil)
+        assertFalse(CompanionOnlineStore.chooseOnlineReviewAt(role, chosen.toEpochMilli(),
+            now.plusSeconds(7200), incoming))
+        val next = CompanionOnlineStore.states.value.getValue(role).onlineUntil
+        val earlier = incoming.plusSeconds(60)
+        assertTrue(CompanionOnlineStore.chooseOnlineReviewAt(role, next.toEpochMilli(), earlier, incoming))
+        assertEquals(earlier, CompanionOnlineStore.authoredOnlineReviewAt(role))
+        assertTrue(perceptionOutputGuide(true, false).contains("nextPerceptionAt"))
+    }
+
     @Test fun concisePrivateOutputStillRequiresTheCompleteDecision() {
         val prompt = perceptionOutputGuide(true, false, concisePrivateReply = true)
         assertTrue(prompt.contains("一到几句"))

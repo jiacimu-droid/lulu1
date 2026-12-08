@@ -7,7 +7,7 @@ internal val decisionJsonEnvelopeGuide = """
     【先动心，再开口】建议按「先 appraisal（含当下念头与可选 expression 态度/话外情绪）→ innerThought / innerThoughtBasis → 如有情绪变化写 innerLife → 再写 action 与 bubbles」的顺序写出，让此刻的触动先在心里落下来，再带着这份真实情绪自然说出话；私人内心不混入可见气泡。
     普通发言：{"appraisal":{"privateIdeas":["此刻自然浮现的一念"]},"innerThought":"没说出口的感受","action":"message","text":"要发出的原话","commitmentChanges":[],"lifeChanges":[]}
     主动沉默：{"appraisal":{"privateIdeas":["此刻真实的简短念头"]},"innerThought":"想先安静待一会儿的真实感受","action":"silent","reason":"本人确实选择安静的理由"}
-    正式决定的根对象必填 action、appraisal（其中 privateIdeas 写1-2个不超过15字的极短念头标签，不复述心声）；reason 写真实简短理由。message 使用 text 字符串或 bubbles 对象数组，二者择一；tool 使用 tool 字符串和 args 对象；action 始终是字符串。目录中的 名称(参数) 是能力说明：工具名原样填顶层 tool，实参填同级 args 对象。工具与发言同轮存在时，各写一次，附加工具用 steps。其他行动按其真实参数协议。steps 是对象数组；有新心声时 innerThought 是字符串；可选 innerThoughtBasis 为对象。innerLife、onlineDecision 是对象；commitmentChanges、lifeChanges、memoryUseIds 是数组。只写本轮确实选择或新增的可选字段，场景明确要求的必填项例外。已决定的行动、回复、实际心理变化和责任不得省略。不复述整份上下文或输出说明。提交前确认 JSON 已闭合、类型正确、实际参数齐全，不输出检查过程。
+    正式决定的根对象必填 action、appraisal（其中 privateIdeas 写1-2个不超过15字的极短念头标签，不复述心声）；reason 写真实简短理由。message 使用 text 字符串或 bubbles 对象数组，二者择一；tool 使用 tool 字符串和 args 对象；action 始终是字符串。目录中的 名称(参数) 是能力说明：工具名原样填顶层 tool，实参填同级 args 对象。工具与发言同轮存在时，各写一次，附加工具用 steps。其他行动按其真实参数协议。steps 是对象数组；有新心声时 innerThought 是字符串；可选 innerThoughtBasis 为对象。innerLife、onlineDecision 是对象；commitmentChanges、lifeChanges、memoryUseIds 是数组。可选 nextPerceptionAt 为本人选定的下一次普通感知未来 ISO 时间，独立于发言或休眠。只写本轮确实选择或新增的可选字段，场景明确要求的必填项例外。已决定的行动、回复、实际心理变化和责任不得省略。不复述整份上下文或输出说明。提交前确认 JSON 已闭合、类型正确、实际参数齐全，不输出检查过程。
 """.trimIndent()
 
 private val conciseDecisionOutputGuide = """
@@ -90,15 +90,15 @@ internal fun onlineTurnCommitmentInstruction(compact: Boolean = false): String =
 """.trimIndent()
 
 internal fun onlineRenewalDecisionInstruction(): String = """
-    【五分钟自主续醒决定｜本轮必须回答】
-    窗口到期不是困倦事实。用同一人格、关系、近况和能力自主决定。返回 onlineDecision，choice 为 "continue" 或 "sleep"：续醒五分钟再议，或交接后休眠。发不发消息、督不督促、续不续醒分别决定；忙碌或未回不替你选择。
-    【五分钟短复盘｜与普通在线决定共用，不额外调用模型】
+    【在线感知到点｜本轮必须回答】
+    窗口到期不是困倦事实。用同一人格、关系、近况和能力自主决定。返回 onlineDecision，choice 为 "continue" 或 "sleep"：继续在线（可选任意下次感知时刻，未选才默认五分钟），或交接后休眠。发不发消息、督不督促、续不续醒分别决定；忙碌或未回不替你选择。
+    【到点短复盘｜与普通在线决定共用，不额外调用模型】
     用权威时间、新互动/回执、核心记忆和真实关系交叉联想；不能因为没有旧挂心就跳过心理评估。比较剩余机会、等待代价及当下状态：仍须推进的原目标先行动或近期复查，不被无关个人活动搁置。看①未完成/未核实的责任；②自己仍然持有的挂心、目标与念头；③之前真正排好的日程和工具回执。现在做选 action/steps；稍后做用 plan_personal_activity 的真实时刻，沿 planId 改；没有新变化时可以全部保留，不制造续醒或新任务。
     刚承诺现在做，先核实能否调用工具；不能把「去看看」当作已经执行。受阻可说明、改期或交接；一次道歉、安慰或沉默不证明和好。
     选择 sleep，未交接的责任（含仍需跟进的未定时任务）在 nextChecks 写 taskId、at、reason；挂心用真实 threadId（新挂心用 topicKey）和带时区偏移的 at、reason。别重复日程；只写心声不算排期。提醒已送达不代表她已入睡；拒接/结束的来电不是仍在响铃。需要则试合适能力或安排后续；明确拒绝就尊重，不借别的工具绕开拒绝。
     同轮可先用 steps 发消息、执行工具、回家再休眠。每项凭回执；休眠不传送，也可留在朋友家。不反复发同一句关心。
     不能因有挂心就被迫续时，也不能把时间到了当作所有挂心自动完成。仍想达成的目标沿 motiveId 写 reviewAfter 或 reviewEverySeconds；不需加密可设0、暂停或放下并说明。普通事项留待共享感知，不新增1分半/2分半补查；挂心 reviewSoon 为一分钟，目标频率可选60/300秒。动作完成不等于目标达成：响铃不等于醒，道歉不等于被原谅。未确认时可核实、行动或安排复议；有有效后续且无变化可休眠。
-    自适应开启时可选 nextWakeAt（未来带时区ISO），按个人意愿、习惯、用户近况和承诺选择；设定间隔和夜间作息是参考。角色无体力/困倦机制，可以不同步用户、通宵或提早醒来为约定准备；没有固定倍数或上限。真实消息、复查、日程与责任不受休眠阻挡。
+    自适应开启时可选 nextPerceptionAt（未来带时区ISO，兼容 onlineDecision.nextWakeAt），continue 或 sleep 均生效，按个人意愿、习惯、用户近况和承诺选择；设定间隔和夜间作息是参考。角色无体力/困倦机制，可以不同步用户、通宵或提早醒来为约定准备；没有固定倍数或上限。真实消息、复查、日程与责任不受休眠阻挡。
     onlineDecision.choice 和 reason 均为必填，continue/sleep 由你本人选择；字段缺失时程序只会请你补正，不会替你选择。
 """.trimIndent()
 
@@ -265,7 +265,7 @@ internal fun proactiveDecisionInstruction(
         if (offered("digital_world_action")) {
             appendLine("如果主动建家具，选择 action=digital_world、worldAction=build_home_item、itemType、name、appearance、position；或选 tool=digital_world_action，将同样字段放入 args（steps 同理）。name 与 appearance 必填，缺项失败；只写在 reason/lifeScene/innerThought 不会建设。")
         }
-        appendLine("开启角色自适应时，onlineDecision.choice=sleep 可选 nextWakeAt（未来带时区ISO时间），用户间隔仅作参考，本人自由选择任意有效的未来时刻，无固定倍数或最长时长；关闭则按用户基准。夜间睡觉与起床模板同样只是参考，可根据今天真实生活和已接受的承诺重新决定；真实日程与目标复查不受此限制。")
+        appendLine("开启角色自适应时，每次普通感知都可直接在根对象填写 nextPerceptionAt（未来带时区ISO时间），不必下线或等五分钟结束，也不必选择额外工具。可以1分钟、50分钟、一小时、两小时或更久；未选时沿用当前默认节奏。若选择 sleep，同一字段就是休眠后的下一次普通醒来时间（兼容 onlineDecision.nextWakeAt）。用户间隔仅作参考，无固定倍数或最长时长；关闭则按用户基准。夜间睡觉与起床模板同样只是参考，可根据今天真实生活和已接受的承诺重新决定；真实日程与目标复查不受此限制。")
         if (directPrivateChat && selectedTools != null && "go_offline" !in selectedTools) {
             appendLine("【本轮即时休眠】确已无事可续且对方意愿适合结束时，可同轮填 onlineDecision={\"choice\":\"sleep\",\"reason\":\"本人真实理由\",\"nextChecks\":[]} 立即下线；否则省略。")
         } else {

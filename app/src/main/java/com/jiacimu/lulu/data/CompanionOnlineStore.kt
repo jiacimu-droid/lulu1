@@ -25,6 +25,7 @@ enum class CompanionOnlineReason {
     ScheduledCommitment,
     SelfChosenExtension,
     SelfChosenSleep,
+    SelfChosenTimedReview,
 }
 
 data class CompanionOnlineState(
@@ -488,7 +489,10 @@ object CompanionOnlineStore {
             val previous = mutableStates.value[characterId]
                 ?: CompanionOnlineState(characterId, now, CompanionOnlineReason.NewActivity)
             EmbodiedBodyRuntime.onPresenceWake(characterId, mutableStates.value[characterId], now)
-            val updated = previous.copy(
+            // A completed tool must not overwrite an authored attention appointment.
+            val keepChosenTime = previous.reason == CompanionOnlineReason.SelfChosenTimedReview &&
+                previous.onlineUntil.isAfter(now) && !CompanionPresenceStore.isInCall(characterId)
+            val updated = if (keepChosenTime) previous else previous.copy(
                 onlineUntil = maxOf(previous.onlineUntil, now.plus(onlineDuration)),
                 reason = CompanionOnlineReason.NewActivity,
             )
@@ -870,9 +874,41 @@ object CompanionOnlineStore {
             true
         }
 
+    /** One role-authored attention appointment using the existing durable expiry clock. */
+    internal fun chooseOnlineReviewAt(characterId: String, expectedUntilMs: Long,
+        requested: Instant, now: Instant = Instant.now()): Boolean {
+        val chosen = validAuthoredWakeAt(ProactivePerceptionPolicyStore.get(characterId), now, requested)
+            ?: return false
+        val saved = synchronized(lock) {
+            val current = mutableStates.value[characterId] ?: return@synchronized false
+            if (prefs == null || characterId.startsWith("resident:") ||
+                current.onlineUntil.toEpochMilli() != expectedUntilMs ||
+                current.reason == CompanionOnlineReason.SelfChosenSleep ||
+                CompanionPresenceStore.isInCall(characterId) ||
+                isExpiryReviewRunning(characterId)) return@synchronized false
+            val revised = mutableStates.value + (characterId to current.copy(
+                onlineUntil = chosen, reason = CompanionOnlineReason.SelfChosenTimedReview))
+            if (prefs?.edit()?.putString(KEY_STATES, encodeStates(revised))?.commit() != true)
+                return@synchronized false
+            mutableStates.value = revised
+            workDeferredExpiries.remove(characterId)
+            scheduleLifePulseLocked(characterId)
+            scheduleExpiryLocked(characterId)
+            true
+        }
+        if (saved) appContext?.let(ProactivePerceptionScheduler::scheduleNextDue)
+        return saved
+    }
+
+    internal fun authoredOnlineReviewAt(characterId: String): Instant? =
+        mutableStates.value[characterId]?.takeIf {
+            it.reason == CompanionOnlineReason.SelfChosenTimedReview &&
+                ProactivePerceptionPolicyStore.get(characterId).adaptiveFrequency
+        }?.onlineUntil
+
     /** Apply ONLY the character's own 'continue' decision, never a timer heuristic. */
     fun extendByOwnChoice(characterId: String, expectedUntilMs: Long, reason: String,
-                          now: Instant = Instant.now()): Boolean = synchronized(lock) {
+                          now: Instant = Instant.now(), nextReviewAt: Instant? = null): Boolean = synchronized(lock) {
         val current = mutableStates.value[characterId] ?: return@synchronized false
         if (reason.isBlank() || current.onlineUntil.toEpochMilli() != expectedUntilMs ||
             mutableExpiryReviews.value[characterId] != expectedUntilMs ||
@@ -883,11 +919,16 @@ object CompanionOnlineStore {
         // The expiry decision itself has a live generation lease: that
         // doesn't mean its old five-minute deadline was actually renewed.
         if (current.onlineUntil.isAfter(now)) return@synchronized false
+        val chosen = validAuthoredWakeAt(ProactivePerceptionPolicyStore.get(characterId), now, nextReviewAt)
         EmbodiedBodyRuntime.onPresenceWake(characterId, current, now)
-        mutableStates.value = mutableStates.value + (characterId to current.copy(
-            onlineUntil = now.plus(onlineDuration),
-            reason = CompanionOnlineReason.SelfChosenExtension,
+        val revised = mutableStates.value + (characterId to current.copy(
+            onlineUntil = chosen ?: now.plus(onlineDuration),
+            reason = if (chosen != null) CompanionOnlineReason.SelfChosenTimedReview
+                else CompanionOnlineReason.SelfChosenExtension,
         ))
+        if (chosen != null && prefs?.edit()?.putString(KEY_STATES, encodeStates(revised))?.commit() != true)
+            return@synchronized false
+        mutableStates.value = revised
         persistLocked()
         scheduleLifePulseLocked(characterId)
         scheduleExpiryLocked(characterId)
@@ -965,7 +1006,7 @@ object CompanionOnlineStore {
                     scope.launch {
                         runCatching {
                             ProactivePerceptionRuntime.runDueCycle(
-                                context, trigger = "五分钟在线到期，自主决定继续醒着或休眠",
+                                context, trigger = "在线感知到点，自主决定继续醒着或休眠",
                                 targetCharacterId = characterId, force = true,
                                 preserveOffline = true, onlineExpiryAtMillis = until.toEpochMilli(),
                             )
