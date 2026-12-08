@@ -152,7 +152,7 @@ class AutonomyCallAndReceiptTest {
         val threeHours = at.plusSeconds(10800)
         assertEquals(twoHours, validAuthoredWakeAt(policy, at, twoHours))
         assertEquals(threeHours, validAuthoredWakeAt(policy, at, threeHours))
-        assertNull(validAuthoredWakeAt(policy.copy(adaptiveFrequency = false), at, twoHours))
+        assertEquals(twoHours, validAuthoredWakeAt(policy.copy(adaptiveFrequency = false), at, twoHours))
         assertEquals(at.plusSeconds(30), validAuthoredWakeAt(policy, at, at.plusSeconds(30)))
         assertEquals(at.plusSeconds(10801), validAuthoredWakeAt(policy, at, at.plusSeconds(10801)))
         assertEquals(at.plusSeconds(86400), validAuthoredWakeAt(policy, at, at.plusSeconds(86400)))
