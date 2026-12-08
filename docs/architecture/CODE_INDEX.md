@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`95aa0b8782d95c1ac6b3dba7c08de1f4029c94af`
+- 基准提交：`22d74b787cdfb629dfe71fa5899d7bf0f3b17880`
 - 分支：`main`
 - 已索引文件：1573
-- 已索引代码/文本行：354532
+- 已索引代码/文本行：354589
 - 已发现符号：5420
 
 | 文件 | 行数 | 符号数 |
@@ -630,7 +630,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/WakeGoalVerification.kt` | 34 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/WakeMusicCoordinator.kt` | 124 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/WebSearchProvider.kt` | 225 | 9 |
-| `app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt` | 261 | 14 |
+| `app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt` | 283 | 14 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldBookJsonImporter.kt` | 139 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldEconomyChatReceipt.kt` | 25 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldFirstExplorationMemory.kt` | 154 | 9 |
@@ -1403,7 +1403,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/WakeGoalVerificationTest.kt` | 35 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WakeMusicCoordinatorTest.kt` | 23 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WanxiangCharacterContinuityTest.kt` | 197 | 5 |
-| `app/src/test/java/com/jiacimu/lulu/data/WorkshopHtmlWorksTest.kt` | 246 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/data/WorkshopHtmlWorksTest.kt` | 281 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorldBookFolderRepositoryTest.kt` | 366 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorldBookJsonImporterTest.kt` | 141 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorldInteractionRegressionTest.kt` | 190 | 1 |
