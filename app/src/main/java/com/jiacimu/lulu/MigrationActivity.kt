@@ -100,6 +100,7 @@ class MigrationActivity : ComponentActivity() {
         VoiceWakeHandoff.activityVisible = true
         // The in-app Compose card replaces the Android overlay on return.
         ListenTogetherSystemOverlay.dismiss()
+        CompanionSystemMiniWindows.dismiss()
         if (StartupFailureRecovery.recovering || !runtimeInitialized) return
         VoiceWakeHandoff.consumeIfVisible(this)
         resumePeripheral("角色前台感知检查") {
@@ -145,6 +146,15 @@ class MigrationActivity : ComponentActivity() {
         // Android "display over apps" permission.
         ListenTogetherSystemOverlay.present(applicationContext)
         super.onPause()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations && !isFinishing && runtimeInitialized && !StartupFailureRecovery.recovering) {
+            resumePeripheral("跨应用电话与专注小窗") {
+                CompanionSystemMiniWindows.present(applicationContext)
+            }
+        }
     }
 
     override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
