@@ -487,22 +487,34 @@ fun CharacterSettingsScreenV2(
                     CharacterV2Switch(title = "自动播放语音", checked = autoPlayVoice) { enabled ->
                         CharacterVoicePreferenceStore.setEnabled(characterId, enabled)
                     }
-                    val voiceProvider = context.getSharedPreferences("lulu_advanced_settings", Context.MODE_PRIVATE)
-                        .getString("tts_provider", "system").orEmpty()
+                    val voiceProvider = rememberVoiceSetting("tts_provider", "system")
                     var editableVoiceId by remember(characterId, voiceProvider) {
                         mutableStateOf(CharacterVoicePreferenceStore.playbackVoiceId(characterId).orEmpty())
                     }
-                    OutlinedTextField(
-                        value = editableVoiceId,
-                        onValueChange = {
-                            editableVoiceId = it
-                            CharacterVoicePreferenceStore.setPlaybackVoiceId(characterId, it)
-                        },
-                        label = { Text("音色 ID") },
-                        placeholder = { Text("当前服务商：" + CallVoiceConfiguration.label(voiceProvider)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth().keepFocusedFieldVisible(),
-                    )
+                    if (voiceProvider == "elevenlabs") {
+                        key(characterId) {
+                            ElevenLabsVoicePicker(
+                                "角色声线", rememberVoiceSetting("eleven_api_key"), editableVoiceId,
+                                onSelected = {
+                                    CharacterVoicePreferenceStore.setRealtimeVoiceId(characterId, it)
+                                    editableVoiceId = it
+                                },
+                                inheritedLabel = "使用默认声线",
+                            )
+                        }
+                    } else {
+                        OutlinedTextField(
+                            value = editableVoiceId,
+                            onValueChange = {
+                                editableVoiceId = it
+                                CharacterVoicePreferenceStore.setPlaybackVoiceId(characterId, it)
+                            },
+                            label = { Text("音色 ID") },
+                            placeholder = { Text("当前服务商：" + CallVoiceConfiguration.label(voiceProvider)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth().keepFocusedFieldVisible(),
+                        )
+                    }
 
                 }
             }

@@ -329,7 +329,7 @@ fun LuluVoiceSettingsScreen(onBack: () -> Unit) {
                     prefs.edit().putString("eleven_api_key", it.trim()).apply()
                 }, "配音、Scribe 和 Eleven Music 共用", password = true)
                 Spacer(Modifier.height(10.dp))
-                AdvancedTextField("默认 Voice ID", elevenVoice, { elevenVoice = it }, "填写选择的声线 ID")
+                ElevenLabsVoicePicker("默认声线", elevenKey, elevenVoice, { elevenVoice = it })
                 if (!ElevenLabsModels.dialogue(elevenModel)) {
                     TextButton(onClick = { providerAdvancedOpen = !providerAdvancedOpen }) {
                         Text(if (providerAdvancedOpen) "收起高级参数" else "更多参数 · 稳定性 / 相似度")
@@ -663,10 +663,16 @@ fun LuluVoiceSettingsScreen(onBack: () -> Unit) {
                     selectedVoiceRole = it
                 }
                 Spacer(Modifier.height(10.dp))
-                AdvancedTextField("哄睡 Voice ID", sleepVoiceId, {
-                    sleepVoiceId = it
-                    CharacterVoicePreferenceStore.setSleepVoiceId(selectedVoiceRole, it)
-                }, "该角色哄睡时用的 ElevenLabs Voice ID")
+                key(selectedVoiceRole) {
+                    ElevenLabsVoicePicker("哄睡声线", elevenKey, sleepVoiceId, { voice ->
+                        CharacterVoicePreferenceStore.setSleepVoiceId(selectedVoiceRole, voice)
+                        sleepVoiceId = voice
+                        if (voice.isBlank() && sleepVoiceEnabled) {
+                            CharacterVoicePreferenceStore.setSleepVoiceEnabled(selectedVoiceRole, false)
+                            sleepVoiceEnabled = false
+                        }
+                    }, inheritedLabel = "沿用平时声线")
+                }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("哄睡时切换这条声线", modifier = Modifier.weight(1f),
                         color = AdvancedInk, fontSize = 14.sp)
