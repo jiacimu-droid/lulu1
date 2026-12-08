@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T08:20:11.295317+00:00",
-  "commit": "bf2399d50c3c13d90d0b772df107f6461985110c",
+  "generatedAt": "2026-12-08T09:25:47.993385+00:00",
+  "commit": "54217ae1e883272efc521b54a4b77867d177a010",
   "branch": "main",
-  "sourceFingerprint": "18fabf230753a86a1b2a10580f43baecdcc92255607db68155ad53f809125fc6",
+  "sourceFingerprint": "efa431a9665873c76e8d7f2c0149b27cabf69ed96112a6886169201308de3be5",
   "summary": {
     "files": 1573,
-    "lines": 354410,
+    "lines": 354432,
     "symbols": 5418
   },
   "symbolIndex": {
@@ -50155,8 +50155,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroMiniWindow.kt",
-      "lines": 181,
-      "sha256": "00cbc5287585850d689d72443e795243b7993db618d534de665f68e7b3db6094",
+      "lines": 203,
+      "sha256": "2819ee919bf18c972da50129c63c4c278cdfa866b7a736b2f0f14f1bb47fdd28",
       "symbols": []
     },
     {
