@@ -30,6 +30,11 @@ internal class LuluAppLockNotice(private val service: AccessibilityService) {
     private var lastNoticeAt = 0L
     private val remove = Runnable { dismiss() }
 
+    private companion object {
+        const val NOTICE_DURATION_MS = 2_000L
+        const val REPEAT_SUPPRESSION_MS = 6_500L
+    }
+
     private fun appearance(): com.jiacimu.lulu.data.LuluAppearance {
         LuluAppearanceStore.initialize(service)
         LuluCssStore.initialize(service)
@@ -42,7 +47,7 @@ internal class LuluAppLockNotice(private val service: AccessibilityService) {
         val now = SystemClock.uptimeMillis()
         // Repeated BACK/HOME retries and overlay-generated window events
         // must not remove and recreate the very same card.
-        if (lastNotice == key && (card != null || now - lastNoticeAt < 6500L)) return
+        if (lastNotice == key && (card != null || now - lastNoticeAt < REPEAT_SUPPRESSION_MS)) return
         dismiss()
         lastNotice = key
         lastNoticeAt = now
@@ -124,9 +129,9 @@ internal class LuluAppLockNotice(private val service: AccessibilityService) {
         }
         runCatching { windowManager.addView(view, params) }.onSuccess {
             card = view
-            handler.postDelayed(remove, 6500L)
+            handler.postDelayed(remove, NOTICE_DURATION_MS)
         }.onFailure {
-            Toast.makeText(service, "应用已锁定 · $detail", Toast.LENGTH_LONG).show()
+            Toast.makeText(service, "应用已锁定 · $detail", Toast.LENGTH_SHORT).show()
         }
     }
 
