@@ -1973,8 +1973,8 @@ function preferredExpression(name) {
   if (scoreIsPreview) return name
   if (!name || touchExpressionCategory(name) !== 'heart') return name
   // Keep the surrounding authored motion/voice beat intact. Never turn a
-  // missing star exp3 into the disliked heart eyes (including preview and
-  // queued TTS performance cues); use a real calm alternative or no exp3.
+  // missing star exp3 into the disliked heart eyes in automatic performance
+  // or queued TTS cues; use a real calm alternative or no exp3.
   return touchExpressionNames.find(n => touchExpressionCategory(n) === 'star') ||
     touchExpressionNames.find(n => touchExpressionCategory(n) === 'blush') ||
     touchExpressionNames.find(n => touchExpressionCategory(n) === 'smile') || null

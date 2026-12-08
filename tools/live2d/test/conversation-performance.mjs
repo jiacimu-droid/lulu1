@@ -1266,4 +1266,10 @@ assert.equal(bridge.playing, false,
   bridge.wolfRigActive = false
 }
 
+// Exact manual auditions must not substitute the selected expression.
+bridge.scoreIsPreview = true
+assert.equal(bridge.preferredExpression('heart'), 'heart')
+bridge.scoreIsPreview = false
+assert.equal(bridge.preferredExpression('heart'), 'star')
+
 console.log('Live2D ordinary conversation performance, audio timing, cancellation, authored motion and low-FPS clock passed')

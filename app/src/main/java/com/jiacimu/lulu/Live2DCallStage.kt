@@ -439,6 +439,7 @@ internal fun Live2DCallStage(characterId: String, modelUrl: String, speaking: Bo
                 JSONObject(calibrationPrefs.getString(modelUrl, "{}") ?: "{}")
             }.getOrDefault(JSONObject())
             saved.remove(calibrationRegion)
+            if (calibrationRegion == "neck") saved.remove("throat")
             calibrationPrefs.edit().putString(modelUrl, saved.toString()).apply()
             stage.evaluateJavascript(
                 "window.LuluLive2D && window.LuluLive2D.clearTouchCalibration(" +
