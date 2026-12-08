@@ -1233,4 +1233,37 @@ assert.equal(bridge.playing, false,
   bridge.wolfRigActive = false
 }
 
+// A 2.5-second render stall must not skip the silent kiss contact.
+// Normal slow frames advance at their actual cadence, and both facial
+// and camera sampling use the same accumulated visible-frame time.
+{
+  const lease = { startedAt: 1000, lastFrameAt: 1000, elapsedMs: 0 }
+  assert.equal(bridge.advanceProximityClock(lease, 1066), 66)
+  assert.equal(bridge.advanceProximityClock(lease, 3566), 166)
+  assert.equal(bridge.proximityElapsed(lease, 5000), 166,
+    'wall time between draws cannot consume the unseen contact')
+  assert.equal(bridge.advanceProximityClock(lease, 3633), 233)
+  assert.equal(bridge.advanceProximityClock(lease, 3633), 233,
+    'two samples in one frame cannot advance the clock twice')
+  let now = 3633
+  for (let i = 0; i < 20; i++) {
+    now += 67
+    bridge.advanceProximityClock(lease, now)
+  }
+  assert.ok(screenProximityFrame(WOLF_KISS_MOTION_INDEX, lease.elapsedMs).zoom > 2,
+    'recovered frames still reach the contact close-up')
+  for (let i = 0; i < 50; i++) {
+    now += 67
+    bridge.advanceProximityClock(lease, now)
+  }
+  assert.equal(screenProximityFrame(WOLF_KISS_MOTION_INDEX, lease.elapsedMs).finished, true)
+  const loaded = []
+  bridge.wolfRigActive = true
+  bridge.warmKissMotion({ internalModel: { motionManager: {
+    loadMotion: (group, index) => { loaded.push([group, index]); return Promise.resolve() },
+  } } })
+  assert.deepEqual(loaded, [['LuluWolf', 48]], 'warmup loads the verified clip without playing it')
+  bridge.wolfRigActive = false
+}
+
 console.log('Live2D ordinary conversation performance, audio timing, cancellation, authored motion and low-FPS clock passed')
