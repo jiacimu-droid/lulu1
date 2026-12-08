@@ -124,7 +124,9 @@ internal fun onlineHandoffAfterActionRepair(
     correction: OnlineActionRepairHandoff,
     onlyFixingActionFields: Boolean,
 ): OnlineActionRepairHandoff =
-    if (onlyFixingActionFields || original.choice.isNotBlank()) original else correction
+    if (onlyFixingActionFields || original.choice.isNotBlank()) original
+    else correction.copy(nextWakeAt = original.nextWakeAt ?: correction.nextWakeAt,
+        studyWatchNextAt = original.studyWatchNextAt ?: correction.studyWatchNextAt)
 
 /** Both private replies and background perception share one role lane.
  * Bound a stalled conversation request; do not let an idle bridge hold later bubbles. */
@@ -783,6 +785,12 @@ object ProactivePerceptionRuntime {
                         trigger.startsWith("角色自己刚完成") ||
                         trigger.startsWith("居民小事到了") ||
                         trigger.startsWith("强烈情绪的后续整理")
+                    // A stale routine job cannot buy another empty observation before the chosen time.
+                    if (lowUrgencyLifeReview && onlineExpiryAtMillis == 0L &&
+                        !explicitUserWake && requiredInteractionEvidenceId.isNullOrBlank() &&
+                        onlineRevision == null && requiredDuePlanId.isBlank() &&
+                        !immediateResponsibility && motiveReviewId.isBlank() &&
+                        CompanionOnlineStore.authoredOnlineReviewAt(characterId)?.isAfter(now) == true) continue
                     if (lowUrgencyLifeReview && onlineExpiryAtMillis == 0L && !preserveOffline) {
                         val previousAt = prefs.getLong("last_evaluation_$characterId", 0L)
                         val eligibleAt = previousAt + automaticReviewGap(
@@ -1017,16 +1025,21 @@ object ProactivePerceptionRuntime {
             authoredAt > 0L && anchor.toEpochMilli() <= authoredAt &&
             prefs.getLong("authored_wake_base_$characterId", -1L) == policy.baseIntervalMinutes &&
             authoredDue > authoredAt) Instant.ofEpochMilli(authoredDue) else null
-        val ordinaryDue = if (authored != null) authored
+        val ordinaryFallback = if (authored != null) authored
         else deferPastQuietHours(anchor.plus(Duration.ofMinutes(interval)),
             policy, allowTemplate = offline)
+        // The exact authored online expiry already owns its worker.
+        val ordinaryDue = ordinaryAfterAuthoredOnlineReview(ordinaryFallback,
+            CompanionOnlineStore.authoredOnlineReviewAt(characterId))
         val requestedSelfDue = if (offline)
             RoleDayScheduleStore.nextSelfDirectedWakeAt(context, characterId, now) else null
         val studyDue = studyWakeAt(context, characterId, now, policy, lastEvaluation?.toEpochMilli() ?: 0L)
-        val chosenDue = studyDue ?: if (authored != null)
+        val nonStudyDue = if (authored != null)
             listOfNotNull(ordinaryDue, requestedSelfDue).minOrNull()!!
         else chooseAutonomousWakeTime(ordinaryDue, requestedSelfDue, interval)
-        val eligibleSelfDue = requestedSelfDue?.takeIf { studyDue == null && it == chosenDue }
+        val chosenDue = if (authored != null || CompanionOnlineStore.authoredOnlineReviewAt(characterId) != null)
+            listOfNotNull(nonStudyDue, studyDue).minOrNull()!! else studyDue ?: nonStudyDue
+        val eligibleSelfDue = requestedSelfDue?.takeIf { it == chosenDue && studyDue != chosenDue }
         // Reconcile the old personal-only plans on upgrade, without rerolling
         // a stable chosen deadline on every foreground clock check.
         val signature = "${policy.normalized()}:${ZoneId.systemDefault().id}:self-directed=${eligibleSelfDue ?: "none"}:study=${studyDue ?: "none"}:authored=${authored ?: "none"}:v9"
@@ -1271,6 +1284,7 @@ object ProactivePerceptionRuntime {
         }
         if (batchSuperseded()) return deferSupersededDecision()
         val awakeReflection = CompanionOnlineStore.isOnline(characterId, now)
+        val onlineDeadlineAtDecision = CompanionOnlineStore.states.value[characterId]?.onlineUntil?.toEpochMilli()
         val awakeObservationId = (if (awakeReflection) "online-awareness" else "background-awareness") +
             "-$characterId-${now.toEpochMilli()}"
         fun phase(label: String) {
@@ -1995,6 +2009,9 @@ object ProactivePerceptionRuntime {
                     appendLine(onlineTurnLifeInstruction(compact = compactCommitmentGuide))
                 }
                 appendLine(ProactivePerceptionPolicyStore.get(characterId).rhythmContext())
+                 CompanionOnlineStore.authoredOnlineReviewAt(characterId)?.let {
+                     appendLine("本人已选定下一次普通在线感知=$it；没有新变化不必额外提前复查。")
+                 }
                 if (onlineExpiryAtMillis > 0L) {
                     appendLine(onlineRenewalDecisionInstruction())
                     if (onlineUnread.messageIds.isEmpty() && observedWorld.isEmpty() &&
@@ -2940,6 +2957,7 @@ object ProactivePerceptionRuntime {
             )
             val keptAwake = wantsMoreTime && CompanionOnlineStore.extendByOwnChoice(
                 characterId, onlineExpiryAtMillis, decision.onlineChoiceReason, Instant.now(),
+                nextReviewAt = decision.nextWakeAt,
             )
             if (keptAwake) prefs.edit()
                 .putString("last_online_extension_reason_$characterId", decision.onlineChoiceReason)
@@ -2954,7 +2972,7 @@ object ProactivePerceptionRuntime {
             CompanionPresenceStore.recordPerceptionAttempt(
                 characterId,
                 when {
-                    keptAwake -> "自主决定再在线五分钟 · ${decision.onlineChoiceReason.take(90)}"
+                    keptAwake -> "自主决定下次在线感知=${CompanionOnlineStore.states.value[characterId]?.onlineUntil} · ${decision.onlineChoiceReason.take(90)}"
                     newerWindow -> "旧到期判断已被更新的在线状态取代"
                     settleSleepAfterActions ->
                         "本人选择休眠，正在落实本轮动作与后续复查"
@@ -3931,6 +3949,30 @@ object ProactivePerceptionRuntime {
                     "本轮即时休眠选择未落实：需要完成责任交接或等待当前通话结束。",
                     Instant.now())
             } else saveStudyCheckAfterSleep(Instant.now())
+        }
+        // A normal turn may choose its next attention time without choosing sleep.
+        // Apply after actual delivery and never overwrite a newer owner turn.
+        if (onlineExpiryAtMillis == 0L && decision.onlineChoice != "sleep" &&
+            decision.nextWakeAt != null && !batchSuperseded() && groupSourcesCurrent() &&
+            OnlineChatBatchStore.userBubbleVersion(characterId) == initialModelBubbleVersion &&
+            (onlineUnread.text.isBlank() || execution.deliveredReply || decision.action == Action.SILENT)) {
+            val current = CompanionOnlineStore.states.value[characterId]
+            if (current != null && (current.onlineUntil.toEpochMilli() == onlineDeadlineAtDecision ||
+                    current.reason == CompanionOnlineReason.NewActivity)) {
+                val at = Instant.now()
+                if (CompanionOnlineStore.chooseOnlineReviewAt(characterId, current.onlineUntil.toEpochMilli(),
+                        decision.nextWakeAt, at)) {
+                    CompanionPresenceStore.recordPerceptionAttempt(characterId,
+                        "本人已安排下次普通感知：${decision.nextWakeAt}", at)
+                }
+            }
+        }
+        if (decision.onlineChoice != "sleep" && decision.studyWatchNextAt != null &&
+            !batchSuperseded() && groupSourcesCurrent() &&
+            OnlineChatBatchStore.userBubbleVersion(characterId) == initialModelBubbleVersion &&
+            (onlineUnread.text.isBlank() || execution.deliveredReply || decision.action == Action.SILENT)) {
+            com.jiacimu.lulu.system.LuluStudyWatch.chooseNextCheck(appContext, characterId,
+                decision.studyWatchNextAt, Instant.now())
         }
         // Only receipts generated by this exact primary/ordered action may
         // join the immediate continuation. Historical/replayed results and
@@ -5074,8 +5116,11 @@ object ProactivePerceptionRuntime {
             onlineChoiceReason = json.optJSONObject("onlineDecision")?.optString("reason")
                 ?.trim()?.take(220).orEmpty(),
             onlineNextChecks = json.optJSONObject("onlineDecision")?.optJSONArray("nextChecks"),
-            nextWakeAt = json.optJSONObject("onlineDecision")?.optString("nextWakeAt")
-                ?.trim()?.takeIf(String::isNotBlank)?.let { runCatching { Instant.parse(it) }.getOrNull() },
+            nextWakeAt = sequenceOf(json.optString("nextPerceptionAt"),
+                json.optJSONObject("onlineDecision")?.optString("nextPerceptionAt").orEmpty(),
+                json.optJSONObject("onlineDecision")?.optString("nextWakeAt").orEmpty())
+                .map(String::trim).filter(String::isNotBlank)
+                .mapNotNull { runCatching { Instant.parse(it) }.getOrNull() }.firstOrNull(),
             studyWatchNextAt = json.optJSONObject("onlineDecision")?.optString("studyWatchNextAt")
                 ?.trim()?.takeIf(String::isNotBlank)?.let { runCatching { Instant.parse(it) }.getOrNull() },
             lifeSceneTitle = json.optString("lifeSceneTitle").trim().take(70),
@@ -5207,6 +5252,11 @@ internal fun adaptivePerceptionMultiplier(
     return (jitter.coerceIn(0.85, 1.15) * engagement).coerceIn(0.3, 3.0)
 }
 
+
+/** Avoid competing with the exact expiry; the existing 15-minute delivery
+ * grace only backs up a missed Android wake, not an extra model cadence. */
+internal fun ordinaryAfterAuthoredOnlineReview(ordinary: Instant, chosen: Instant?): Instant =
+    chosen?.let { maxOf(ordinary, it.plusSeconds(15 * 60L)) } ?: ordinary
 
 /** A role's own ordinary sleep deadline never cancels real events or duties. */
 internal fun validAuthoredWakeAt(policy: ProactivePerceptionPolicy, now: Instant, requested: Instant?): Instant? {

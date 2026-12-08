@@ -692,7 +692,7 @@ object ProactivePerceptionScheduler {
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setInitialDelay((untilMillis - System.currentTimeMillis() + 100L).coerceAtLeast(0L), TimeUnit.MILLISECONDS)
             .setInputData(Data.Builder()
-                .putString("trigger", "五分钟在线到期，自主决定继续醒着或休眠")
+                .putString("trigger", "在线感知到点，自主决定继续醒着或休眠")
                 .putString("characterId", characterId)
                 .putBoolean("force", true)
                 .putBoolean("preserveOffline", true)
