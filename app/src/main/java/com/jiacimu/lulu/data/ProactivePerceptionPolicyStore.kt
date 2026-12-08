@@ -37,9 +37,8 @@ data class ProactivePerceptionPolicy(
     fun rhythmContext(): String {
         fun clock(minutes: Int) = "%02d:%02d".format(minutes / 60, minutes % 60)
         val night = if (quietHoursEnabled) "${clock(quietStartMinutesOfDay)} 至 ${clock(quietEndMinutesOfDay)}" else "未设置"
-        return "【作息】普通感知参考间隔=${baseIntervalMinutes}分钟；夜间作息=$night；角色自适应=$adaptiveFrequency。" +
-            if (adaptiveFrequency) "这些是习惯模板而非命令。角色没有精力或疲劳机制，睡觉只是生活习惯。结合真实的当日生活、已知用户作息变化、个人兴趣和承诺，自选何时休息、继续清醒或醒来；可以早睡、晚睡、通宵、延迟起床或提前起床。用户作息未知就不猜，不要求与用户同步。约定照常履行。"
-            else "未开启自适应，普通感知和夜间时段沿用户设置；明确消息和正式责任仍独立处理。"
+        return "【作息】夜间作息=$night。本人选择下一次感知时间；没有任何本人计划时5分钟后重新决定，系统不推算普通间隔。角色没有精力或疲劳机制，睡觉只是生活习惯。真实消息、约定和本人日程独立处理。" +
+            if (enforcesQuietHours) "主人已明确开启固定夜间静默时段，仍遵守该设置。" else "夜间模板仅供参考，可根据真实生活自主决定。"
     }
 
     fun intervalMinutes(adaptiveMultiplier: Double = 1.0): Long =
