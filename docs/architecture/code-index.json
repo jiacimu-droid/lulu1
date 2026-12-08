@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T08:06:51.688895+00:00",
-  "commit": "9fda3e5bb5f0e226ef02c8c4b7d52b8e68ac634b",
+  "generatedAt": "2026-12-08T08:20:11.295317+00:00",
+  "commit": "bf2399d50c3c13d90d0b772df107f6461985110c",
   "branch": "main",
-  "sourceFingerprint": "5f06f6ab0d716d4b25f78f26050715e52b6284b830b435df73c8152dd2ed31df",
+  "sourceFingerprint": "18fabf230753a86a1b2a10580f43baecdcc92255607db68155ad53f809125fc6",
   "summary": {
     "files": 1573,
-    "lines": 354400,
+    "lines": 354410,
     "symbols": 5418
   },
   "symbolIndex": {
@@ -31865,7 +31865,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DCallStage.kt",
       "lines": 1062,
-      "sha256": "eaa1e1b1a5d6bf3b808e68587e9bd874252d4bbcc7e909edc90f7a80a44cef6f",
+      "sha256": "3839ab3e2e02787c890c24d2afad494a4bb7762123527284a7dc84683edece68",
       "symbols": [
         {
           "name": "currentEpoch",
@@ -32005,8 +32005,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DFullscreenVideoCall.kt",
-      "lines": 1003,
-      "sha256": "4d39ff0a9bd4312f1819573cb3f80f5d864e68f7b01620a26970a61215bbe1fc",
+      "lines": 1008,
+      "sha256": "10355ba9e92b5e8e062de7a4144af64ff12b4e4f18cb1066b559b84debabdab6",
       "symbols": [
         {
           "name": "toggleSelfCamera",
@@ -32140,8 +32140,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DPreviewPlaygroundDialog.kt",
-      "lines": 649,
-      "sha256": "06a446a0e54d792164f768d6654be10c3d9332fd43c427076f06d660964290b6",
+      "lines": 654,
+      "sha256": "a224154645f8a43ce38fe920385bb781ac9b936f6c68726b62cbc79a472ffff2",
       "symbols": [
         {
           "name": "playMotion",
