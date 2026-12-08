@@ -372,6 +372,11 @@ internal fun Live2DPreviewPlaygroundContent(characterId: String, initialSection:
                     onDismissRequest = { menuExpanded = false },
                 ) {
                     DropdownMenuItem(
+                        text = { Text(if (framingMode == "head") "✓ 头部特写" else "头部特写") },
+                        onClick = { framingMode = "head"; menuExpanded = false },
+                        leadingIcon = { Icon(Icons.Outlined.Face, null) },
+                    )
+                    DropdownMenuItem(
                         text = { Text(if (framingMode == "portrait") "✓ 半身近景" else "半身近景") },
                         onClick = {
                             framingMode = "portrait"

@@ -1,5 +1,6 @@
 import { installPhysicsFrameControl } from './physics-frame-control.mjs'
 import { createSkinInteraction } from './skin-interaction.mjs'
+import { normalizeFraming, createFaceGeometry, headFramingScale, faceCameraPose } from './face-framing.mjs'
 // Render-only adapter. Character cognition, call control and audio remain in Android.
 import * as PIXI from 'pixi.js'
 import { isScenePixel, hasAvatarPixels } from './scene-pixels.mjs'
@@ -108,7 +109,8 @@ function recordRenderTick(costMs, now) {
     framePerf.encodeCostMs = framePerf.ackCostMs = 0
 }
 // Full body for diagnostics; video calls may request a closer waist-up view.
-let framingMode = window.__luluFramingMode === 'portrait' ? 'portrait' : 'full'
+let framingMode = normalizeFraming(window.__luluFramingMode)
+let faceGeometry = null
 let gpuLost = false
 let gpuMaxTexture = 0
 let textureDetails = ''
@@ -344,12 +346,17 @@ function fit() {
   // preprocess textures or alter the original author-supplied assets.
   // In portrait view the top of the model remains in shot, while the lower
   // half is intentionally below the visible viewport.
-  const isPortrait = framingMode === 'portrait'
+  model.anchor.set(.5, .5)
+  const geometry = faceGeometry?.(touchCalibration, performance.now())
+  const isHead = framingMode === 'head' && geometry
+  const isPortrait = framingMode !== 'full'
   const heightTarget = viewHeight * (isPortrait ? 2.13 : 1.02)
   const widthTarget = viewWidth * (isPortrait ? 2.40 : .92)
-  model.scale.set(Math.min(widthTarget / originalWidth, heightTarget / originalHeight))
-  model.anchor.set(.5, .5)
-  model.position.set(viewWidth / 2, viewHeight * (isPortrait ? 1.00 : .49))
+  const scale = isHead ? headFramingScale(viewWidth, viewHeight, geometry.head) :
+    Math.min(widthTarget / originalWidth, heightTarget / originalHeight)
+  model.scale.set(scale)
+  model.position.set(isHead ? viewWidth/2-geometry.head.x*scale : viewWidth/2,
+    isHead ? viewHeight*.48-geometry.head.y*scale : viewHeight*(isPortrait?1.00:.49))
   cameraBasePose = {
     model, width: viewWidth, height: viewHeight,
     scale: model.scale.x, x: model.position.x, y: model.position.y,
@@ -381,10 +388,18 @@ function applyProximityCameraPose(now = performance.now()) {
       faceRequest = null
     proximityCameraLease = null
   }
-  const zoom = frame.zoom
+  const geometry = faceGeometry?.(touchCalibration, now)
+  const isHead = framingMode === 'head' && geometry
+  const zoom = isHead ? 1 + (frame.zoom - 1) * .18 : frame.zoom
   // Follow the actual face rather than enlarging around the torso pivot:
   // eye center for neutral proximity, lips for an explicitly chosen kiss.
   model.scale.set(base.scale * zoom)
+  if (geometry && active && !frame.finished) {
+    const closeness = Math.max(0, Math.min(1, (frame.zoom-1)/Math.max(.01, active.peakZoom-1)))
+    const pose=faceCameraPose(base,geometry.face,zoom,closeness,.50)
+    model.position.set(pose.x,pose.y)
+    return
+  }
   const nuzzle = active && !active.handoff &&
     active.index === WOLF_KISS_MOTION_INDEX
     ? kissNuzzleFrame(elapsed) : null
@@ -441,7 +456,7 @@ function warmKissMotion(target) {
   } catch (_) { /* normal playback will report a real load failure */ }
 }
 function setFramingMode(nextMode) {
-  framingMode = nextMode === 'portrait' ? 'portrait' : 'full'
+  framingMode = normalizeFraming(nextMode)
   if (app && model) {
     fit()
     app.render()
@@ -754,9 +769,15 @@ function applyFinalParameters(core, deltaMs) {
   // The wolf's modeled lip narrowing is independent from ParamMouthForm:
   // a smile-shaped mouth with closed eyes still looks like a zoomed photo.
   // During audible speech TTS retains authority over lip articulation.
-  if (kissFrame && !audibleMouth && skinSpeechProfile?.parameters.width &&
-      hasParameter(core, skinSpeechProfile.parameters.width))
-    setParameter(core, skinSpeechProfile.parameters.width, skinLipWidthGain * kissFrame.pucker)
+  if (kissFrame && !playing && skinSpeechProfile?.parameters) {
+    // Final ownership of the silent kiss, after the speech mouth smoother.
+    const ids=skinSpeechProfile.parameters
+    for(const [id,value] of [[ids.width,skinLipWidthGain*kissFrame.pucker],
+      [ids.funnel,kissFrame.face.pout],[ids.open,kissFrame.lipOpen??0],
+      [ids.jaw,kissFrame.face.jawOpen],[ids.shrug,kissFrame.lipShrug??0]]) {
+      if(id && hasParameter(core,id))setParameter(core,id,value)
+    }
+  }
   motionTransition.capture(core, core.getModel?.()?.parameters?.ids || [])
 }
 function installFinalParameterControl(loadedModel) {
@@ -964,6 +985,7 @@ async function load(modelURL) {
       proximityCameraLease = null
       pendingPostSpeechKiss = null
       cameraBasePose = null
+      faceGeometry = null
     }
     // A new moc3 has different parameter indices and visual state.
     // Neither a prior call's eye/pose interpolation nor its queued speech
@@ -1007,6 +1029,7 @@ async function load(modelURL) {
       return
     }
     model = loaded
+    faceGeometry = createFaceGeometry(loaded, importedRig?.faceFraming)
     // A matching parameter signature alone never activates another skin's calibration.
     if (importedRig && (!importedRig.requiredParameters ||
         Array.isArray(importedRig.requiredParameters) && importedRig.requiredParameters.every(id =>
