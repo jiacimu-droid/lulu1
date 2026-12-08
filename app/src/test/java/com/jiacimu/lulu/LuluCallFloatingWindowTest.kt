@@ -1,5 +1,7 @@
 package com.jiacimu.lulu
 
+import com.jiacimu.lulu.study.PomodoroCompanionPreferences
+import com.jiacimu.lulu.study.PomodoroTimerMode
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -35,6 +37,17 @@ class LuluCallFloatingWindowTest {
         LuluCallWindowController.setVideoMode(false)
         assertFalse(LuluCallWindowController.videoRequested.value)
         LuluCallWindowController.minimize()
+    }
+
+    @Test fun independentFocusRemainsVisibleWhilePausedAndDisappearsWhenEnded() {
+        val idle = PomodoroCompanionPreferences()
+        assertFalse(shouldShowSystemFocus(idle))
+        val active = idle.copy(activeSessionId = "focus-one", countdownRunning = true)
+        assertTrue(shouldShowSystemFocus(active))
+        assertTrue(shouldShowSystemFocus(active.copy(countdownRunning = false)))
+        assertTrue(shouldShowSystemFocus(active.copy(timerMode = PomodoroTimerMode.CountUp,
+            countdownRunning = false, countUpRunning = true)))
+        assertFalse(shouldShowSystemFocus(active.copy(completionHandled = true)))
     }
 
 }
