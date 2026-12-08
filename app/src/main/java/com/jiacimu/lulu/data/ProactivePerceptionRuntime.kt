@@ -1042,7 +1042,7 @@ object ProactivePerceptionRuntime {
         val eligibleSelfDue = requestedSelfDue?.takeIf { it == chosenDue && studyDue != chosenDue }
         // Reconcile the old personal-only plans on upgrade, without rerolling
         // a stable chosen deadline on every foreground clock check.
-        val signature = "${policy.normalized()}:${ZoneId.systemDefault().id}:self-directed=${eligibleSelfDue ?: "none"}:study=${studyDue ?: "none"}:authored=${authored ?: "none"}:v9"
+        val signature = "${policy.normalized()}:${ZoneId.systemDefault().id}:self-directed=${eligibleSelfDue ?: "none"}:study=${studyDue ?: "none"}:authored=${authored ?: "none"}:online-review=${CompanionOnlineStore.authoredOnlineReviewAt(characterId) ?: "none"}:v10"
         val plan = PerceptionWakePlanStore.resolve(characterId, anchor, signature) {
             val selectedMinutes = Duration.between(anchor, chosenDue).toMinutes().coerceAtLeast(1L)
             PerceptionWakePlan(characterId, anchor, chosenDue, selectedMinutes, signature)
