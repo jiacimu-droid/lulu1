@@ -312,8 +312,9 @@
 | `app/src/main/java/com/jiacimu/lulu/WorldHomeEditor.kt` | 96 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt` | 152 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/WorldLifeEpisodeReader.kt` | 276 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/WorldReceiptGiftArt.kt` | 80 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/WorldSceneDepthArt.kt` | 43 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt` | 909 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt` | 937 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/XhsShareToRoleDialog.kt` | 115 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ActorBackgroundSnapshotPolicy.kt` | 66 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ActorSceneWirePolicy.kt` | 48 | 4 |
@@ -1096,6 +1097,7 @@
 | `app/src/test/java/com/jiacimu/lulu/WorldExplorationContractsTest.kt` | 97 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/WorldHomeEditorTest.kt` | 88 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/WorldLifeEpisodeParagraphsTest.kt` | 82 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/WorldReceiptGiftArtTest.kt` | 37 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/ActorBackgroundSnapshotPolicyTest.kt` | 85 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/ActorSceneWirePolicyTest.kt` | 74 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/CharacterChatModelSelectionTest.kt` | 191 | 1 |
