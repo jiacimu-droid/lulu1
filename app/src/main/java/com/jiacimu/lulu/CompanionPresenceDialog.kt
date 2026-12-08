@@ -2,6 +2,7 @@ package com.jiacimu.lulu
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
@@ -36,7 +37,6 @@ import kotlinx.coroutines.flow.conflate
 import com.jiacimu.lulu.data.*
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @Composable
 internal fun CompanionPresenceDialog(
@@ -102,6 +102,12 @@ internal fun CompanionPresenceDialog(
                 past = built
                 historyLoaded = true
             }
+    }
+    val liveFeeling = remember(characterId, mindRevision, now, messageAnchor) {
+        if (messageAnchor != null) null else {
+            val emotion = CharacterInnerLifeStore.snapshot(characterId).optJSONObject("emotion")
+            emotion?.takeIf { CharacterInnerLifeStore.emotionInfluence(it, now) != null }
+        }
     }
     val latestHeartMoment = PresenceHistoryPresentation.latestVoice(
         displayState, displayHistory, messageAnchored = messageAnchor != null,
@@ -178,12 +184,17 @@ internal fun CompanionPresenceDialog(
                     if (selectedTab == 0) {
                         item(key = "current") {
                             if (displayState == null) {
-                                Text(
-                                    if (messageAnchor == null) "还没有留下心情或心声。"
-                                    else "这条消息没有绑定独立的状态快照。若当时有心声，可在「心声历史」查看。",
-                                    color = Color(0xFF8C888C), fontSize = 14.sp,
-                                    modifier = Modifier.padding(vertical = 18.dp),
-                                )
+                                val mood = liveFeeling?.optString("feeling").orEmpty()
+                                if (mood.isNotBlank()) {
+                                    PresenceMoodCard("心情", mood, liveFeeling?.optString("cause").orEmpty())
+                                } else {
+                                    Text(
+                                        if (messageAnchor == null) "还没有留下心声"
+                                        else "这条消息没有留下独立心声",
+                                        color = Color(0xFF8C888C), fontSize = 13.sp,
+                                        modifier = Modifier.padding(vertical = 10.dp),
+                                    )
+                                }
                             } else {
                                 // One editorial surface, not a bordered card around
                                 // a second shaded heart-voice card.
@@ -191,18 +202,19 @@ internal fun CompanionPresenceDialog(
                                     modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 12.dp),
                                     verticalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
-                                    if (messageAnchor == null &&
-                                        displayState.updatedAt.isBefore(now.minus(Duration.ofMinutes(15)))) {
+                                    val older = messageAnchor == null &&
+                                        displayState.updatedAt.isBefore(now.minus(Duration.ofMinutes(15)))
+                                    if (older) {
                                         val recordedAt = displayState.updatedAt.atZone(ZoneId.systemDefault())
                                             .format(DateTimeFormatter.ofPattern("MM-dd HH:mm"))
-                                        Text(
-                                            "最近一次状态记录：$recordedAt。之后尚无新的状态快照，旧心情、动作和心声不代表现在；可在「心声历史」查看。",
-                                            color = Color(0xFF8C888C), fontSize = 13.sp,
-                                            lineHeight = 21.sp,
-                                        )
-                                    } else {
-                                        PresenceStateContent(displayState, latestHeartMoment, latestReflectionMoment)
+                                        Text("上次记录 · $recordedAt", color = Color(0xFF8C888C), fontSize = 11.sp)
                                     }
+                                    PresenceStateContent(
+                                        displayState, latestHeartMoment, latestReflectionMoment,
+                                        older = older,
+                                        currentMood = liveFeeling?.optString("feeling").orEmpty(),
+                                        moodCause = liveFeeling?.optString("cause").orEmpty(),
+                                    )
                                     if (messageAnchor == null) {
                                         TextButton(
                                             onClick = { deleteCurrentConfirm = true },
@@ -213,11 +225,13 @@ internal fun CompanionPresenceDialog(
                                 }
                             }
                         }
+                        if (messageAnchor == null) item(key = "current-thoughts") {
+                            PresenceLifeThreads(characterId, now)
+                        }
                         if (messageAnchor == null) item(key = "vitals") {
                             CharacterVitalsPanel(characterId, now, mindRevision)
                         }
-                        if (messageAnchor == null) item(key = "current-thoughts") {
-                            PresenceLifeThreads(characterId, now)
+                        if (messageAnchor == null) item(key = "learning-plans") {
                             CharacterLearningPlans(characterId)
                         }
                         if (messageAnchor == null) item(key = "character-perception") {
@@ -392,11 +406,16 @@ private fun PresenceStateContent(
     state: CompanionPresenceState,
     heartMoment: CompanionPresenceState?,
     reflectionMoment: CompanionPresenceState?,
+    older: Boolean = false,
+    currentMood: String = "",
+    moodCause: String = "",
 ) {
     // The same source of truth as the other projections: deduplicate mood,
     // ongoing state and gestures without changing the character's saved data.
     val fields = PresencePresentation.stateFields(state).toMap()
-    val mood = fields["心情"].orEmpty()
+    val recordedMood = fields["心情"].orEmpty()
+    val useLiveMood = currentMood.isNotBlank() && (older || recordedMood.isBlank())
+    val mood = if (useLiveMood) currentMood else recordedMood
     val status = fields["状态"].orEmpty()
     val gesture = fields["动作"].orEmpty()
     val voice = heartMoment?.innerThought.orEmpty()
@@ -409,13 +428,14 @@ private fun PresenceStateContent(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         if (mood.isNotBlank()) {
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("心情", fontSize = 11.sp, color = Color(0xFFA09AA0))
-                Text(mood, fontSize = 19.sp, lineHeight = 27.sp,
-                    fontWeight = FontWeight.Medium, color = Color(0xFF292529))
-            }
+            PresenceMoodCard(
+                if (older && !useLiveMood) "上次心情" else "心情",
+                mood,
+                moodCause.takeIf { useLiveMood || currentMood == mood }.orEmpty()
+                    .takeUnless { it == mood || (it.isNotBlank() && voice.contains(it)) }.orEmpty(),
+            )
         }
-        if (status.isNotBlank() || gesture.isNotBlank()) {
+        if (!older && (status.isNotBlank() || gesture.isNotBlank())) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 PresenceMomentLine("状态", status)
                 PresenceMomentLine(PresencePresentation.gestureLabel(state), gesture)
@@ -424,7 +444,7 @@ private fun PresenceStateContent(
         if (voice.isNotBlank()) {
             val time = heartMoment!!.updatedAt.atZone(ZoneId.systemDefault())
                 .format(DateTimeFormatter.ofPattern("MM-dd HH:mm"))
-            val label = if (heartMoment.updatedAt == state.updatedAt) "心声" else "心声 · " + time
+            val label = if (!older && heartMoment.updatedAt == state.updatedAt) "心声" else "心声 · " + time
             Column(
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(13.dp),
@@ -447,14 +467,15 @@ private fun PresenceStateContent(
         }
         if (voice.isBlank() && reflection.isNotBlank()) {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text("想法", color = Color(0xFF928D92), fontSize = 11.sp)
+                Text(if (older) "上次的想法" else "想法", color = Color(0xFF928D92), fontSize = 11.sp)
                 reflection.lines().filter(String::isNotBlank).forEach { thought ->
                     Text(thought, fontSize = 13.sp, lineHeight = 22.sp,
                         color = Color(0xFF514E52))
                 }
             }
         }
-        if (fields.isEmpty() && voice.isBlank() && reflection.isBlank()) {
+        if (mood.isBlank() && (older || (status.isBlank() && gesture.isBlank())) &&
+            voice.isBlank() && reflection.isBlank()) {
             Text("这一刻还没有留下状态或心声。",
                 color = Color(0xFF8C888C), fontSize = 14.sp)
         }
@@ -682,87 +703,109 @@ private fun PresenceLifeThreads(characterId: String, now: Instant) {
 }
 
 @Composable
+private fun PresenceMoodCard(label: String, mood: String, cause: String) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = Color(0xFFF5F4F2),
+        shape = RoundedCornerShape(19.dp),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(label, fontSize = 11.sp, color = Color(0xFF777279))
+            Text(mood, fontSize = 19.sp, lineHeight = 27.sp,
+                fontWeight = FontWeight.Medium, color = Color(0xFF292529))
+            if (cause.isNotBlank()) {
+                Text(cause, fontSize = 14.sp, lineHeight = 22.sp, color = Color(0xFF59555A))
+            }
+        }
+    }
+}
+
+/** UI-only projection: do not expose model-context evidence or simulated body descriptions. */
+private fun DriveReading.personalDetail(): String {
+    if (!evidenceKnown || kind == DriveKind.FOOD || kind == DriveKind.DRINK) return ""
+    val own = basis.substringBefore("；另外的生活线索：")
+    return when {
+        own.startsWith("本人上次自评（") -> own.substringAfter("）：", "").trim()
+        own.startsWith("本人上次自评；") -> own.substringAfter("；目标=", "")
+            .substringBefore("；状态=").trim()
+        else -> ""
+    }
+}
+
+@Composable
 private fun CharacterVitalsPanel(characterId: String, now: Instant, revision: Long) {
-    val mind = CharacterInnerLifeStore.snapshot(characterId)
-    val feeling = mind.optJSONObject("emotion")
-    val influence = CharacterInnerLifeStore.emotionInfluence(feeling, now)
-    val parallelFeelings = CharacterInnerLifeStore.concurrentEmotionHistory(mind, now)
-    // The revision is read so the Composable refreshes when a new emotion is stored.
-    val updatedRevision = revision
     var expanded by remember(characterId) { mutableStateOf(true) }
+    var selectedDrive by remember(characterId) { mutableStateOf<DriveKind?>(null) }
+    var drives by remember(characterId) { mutableStateOf<List<DriveReading>?>(null) }
+    LaunchedEffect(characterId, revision, now, expanded) {
+        if (expanded) {
+            drives = withContext(Dispatchers.IO) {
+                DigitalLifeDriveContext.readings(characterId,
+                    MigratedDomainStores.characters.get(characterId).displayName, now)
+            }
+        }
+    }
     Column(Modifier.fillMaxWidth().padding(horizontal = 5.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        verticalArrangement = Arrangement.spacedBy(3.dp)) {
         HorizontalDivider(color = Color(0xFFEAE6E5), thickness = 1.dp)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("内在欲求与情绪", Modifier.weight(1f), fontSize = 14.sp,
+            Text("内在欲求", Modifier.weight(1f), fontSize = 17.sp,
                 fontWeight = FontWeight.Medium, color = Color(0xFF292529))
-            TextButton(onClick = { expanded = !expanded }) {
-                Text(if (expanded) "收起" else "展开", fontSize = 12.sp)
+            TextButton(onClick = {
+                expanded = !expanded
+                if (!expanded) selectedDrive = null
+            }) {
+                Text(if (expanded) "收起" else "展开", fontSize = 12.sp, color = Color(0xFF777279))
             }
         }
         if (expanded) {
-            Text("欲求线索与本人自评 · 非心理实测", fontSize = 11.sp, color = Color(0xFF9C969B))
-            var drives by remember(characterId) { mutableStateOf<List<DriveReading>?>(null) }
-            LaunchedEffect(characterId, revision, now) {
-                drives = withContext(Dispatchers.IO) {
-                    DigitalLifeDriveContext.readings(characterId,
-                        MigratedDomainStores.characters.get(characterId).displayName, now)
-                }
-            }
             val currentDrives = drives
             if (currentDrives == null) {
-                Text("正在读取角色欲求状态…", fontSize = 11.sp, color = Color(0xFF888188))
+                Text("读取中…", fontSize = 12.sp, color = Color(0xFF777279))
             } else if (currentDrives.isEmpty()) {
-                Text("尚未启用数字生活；请在角色设置中开启后查看欲求读数。", fontSize = 12.sp, color = Color(0xFF888188))
+                Text("暂无记录", fontSize = 12.sp, color = Color(0xFF777279))
             } else {
                 currentDrives.forEach { drive ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(drive.kind.label, Modifier.width(68.dp), fontSize = 12.sp, color = Color(0xFF625E62))
-                        if (drive.evidenceKnown) {
-                            LinearProgressIndicator(progress = { drive.value.toFloat().coerceIn(0f, 1f) },
-                                modifier = Modifier.weight(1f).height(5.dp),
-                                color = Color(0xFF9B91A6), trackColor = Color(0xFFEAE8E7))
-                        } else Spacer(Modifier.weight(1f))
-                        Text(if (drive.evidenceKnown) (drive.value * 100).toInt().toString() else "未知", Modifier.width(32.dp), fontSize = 12.sp,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.End)
-                        Spacer(Modifier.width(12.dp))
+                    key(drive.kind) {
+                        val detail = drive.personalDetail()
+                        val open = selectedDrive == drive.kind && detail.isNotBlank()
+                        val rowModifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                            .then(if (detail.isNotBlank()) Modifier.clickable {
+                                selectedDrive = if (open) null else drive.kind
+                            } else Modifier)
+                        Row(rowModifier, verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(drive.kind.label, Modifier.width(76.dp), fontSize = 13.sp,
+                                color = Color(0xFF514E52))
+                            if (drive.evidenceKnown) {
+                                LinearProgressIndicator(
+                                    progress = { drive.value.toFloat().coerceIn(0f, 1f) },
+                                    modifier = Modifier.weight(1f).height(5.dp),
+                                    color = Color(0xFF9B91A6), trackColor = Color(0xFFEAE8E7),
+                                )
+                            } else Spacer(Modifier.weight(1f))
+                            Text(if (drive.evidenceKnown) (drive.value * 100).toInt().toString() else "未知",
+                                Modifier.width(34.dp), fontSize = 12.sp,
+                                color = Color(0xFF514E52),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                            Box(Modifier.width(14.dp), contentAlignment = Alignment.Center) {
+                                if (detail.isNotBlank()) {
+                                    Text(if (open) "−" else "+", fontSize = 14.sp, color = Color(0xFF777279))
+                                }
+                            }
+                        }
+                        if (open) {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 5.dp),
+                                color = Color(0xFFF5F4F2),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Text(detail, Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+                                    fontSize = 13.sp, lineHeight = 21.sp, color = Color(0xFF59555A))
+                            }
+                        }
                     }
-                    Text(drive.basis, fontSize = 10.sp, color = Color(0xFF898189))
                 }
-                Text("生活线索与本人自评仅供参考，未知不等于没有欲望；不强制触发行动。",
-                    fontSize = 10.sp, color = Color(0xFFA19AA1))
-            }
-            HorizontalDivider(color = Color(0xFFEAE6E5), thickness = 1.dp)
-            Text("角色主观情绪 · 不是对你的情绪判定", fontSize = 11.sp, color = Color(0xFF9C969B))
-            if (influence == null && parallelFeelings.isEmpty()) {
-                Text("暂无有效情绪记录；愉悦方向和唤醒度不能虚构。",
-                    fontSize = 12.sp, color = Color(0xFF888188))
-            } else if (influence != null) {
-                Text(feeling?.optString("feeling").orEmpty() + " · 影响" + influence.impact,
-                    fontSize = 13.sp, color = Color(0xFF292529))
-                influence.valence?.let {
-                    Text("愉悦方向：" + String.format(Locale.ROOT, "%+.0f", it * 100) + " / 100",
-                        fontSize = 12.sp, color = Color(0xFF625E62))
-                }
-                influence.arousal?.let {
-                    Text("唤醒方向：" + String.format(Locale.ROOT, "%+.0f", it * 100) + " / 100",
-                        fontSize = 12.sp, color = Color(0xFF625E62))
-                }
-                Text("影响强度 " + String.format(Locale.ROOT, "%.2f", influence.remainingStrength) +
-                    " / " + influence.initialStrength + " · " + influence.elapsedMinutes + " 分钟前开始",
-                    fontSize = 11.sp, color = Color(0xFF878087))
-                feeling?.optString("cause")?.takeIf(String::isNotBlank)?.let {
-                    Text("当时缘由：" + it.take(110), fontSize = 11.sp, color = Color(0xFF878087))
-                }
-                feeling?.optString("evidenceId")?.takeIf(String::isNotBlank)?.let {
-                    Text("来源 ID：" + it.take(70), fontSize = 10.sp, color = Color(0xFFA19AA1))
-                }
-            }
-            parallelFeelings.forEach { (reaction, remaining) ->
-                Text(reaction.optString("feeling") + " · 影响" + remaining.impact,
-                    fontSize = 13.sp, color = Color(0xFF292529))
-                Text("缘由：" + reaction.optString("cause").take(110) + " · " + remaining.elapsedMinutes + " 分钟前开始",
-                    fontSize = 11.sp, color = Color(0xFF878087))
             }
         }
     }
