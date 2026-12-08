@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T01:41:30.802470+00:00",
-  "commit": "1bd24e14f106ee0548bb3243e44bcf73a2cebb70",
+  "generatedAt": "2026-12-08T04:26:13.836966+00:00",
+  "commit": "03bd24d7acd6ccc93d2ffae1eb15745b7fd2c24a",
   "branch": "main",
-  "sourceFingerprint": "b656179184a1feeac41669a6b0218625c7cdddc2171983a36cd290edba28828a",
+  "sourceFingerprint": "a115beac3853798027471abaf74ba7b3c4c7f04305e6de95359945acb2ee4cbd",
   "summary": {
     "files": 1569,
-    "lines": 353302,
+    "lines": 353394,
     "symbols": 5390
   },
   "symbolIndex": {
@@ -349,7 +349,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
-        "line": 481
+        "line": 537
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/LuluCloudBackupTest.kt",
@@ -451,7 +451,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
-        "line": 198
+        "line": 200
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterScreenShareTest.kt",
@@ -907,7 +907,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
-        "line": 498
+        "line": 559
       }
     ],
     "dispatch": [
@@ -9281,7 +9281,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
-        "line": 254
+        "line": 266
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/system/LuluStrictModeTest.kt",
@@ -9859,7 +9859,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
-        "line": 106
+        "line": 108
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/PhoneSleepPromptMode.kt",
@@ -9999,7 +9999,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 1121
+        "line": 1122
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingBackgroundBridge.kt",
@@ -13761,7 +13761,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
-        "line": 143
+        "line": 145
       }
     ],
     "sentinelArchive": [
@@ -17371,37 +17371,37 @@
     "canBegin": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 912
+        "line": 913
       }
     ],
     "completeFromReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 930
+        "line": 931
       }
     ],
     "markDue": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 981
+        "line": 982
       }
     ],
     "dueContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 1080
+        "line": 1081
       }
     ],
     "RoleScheduleWakeWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 1128
+        "line": 1129
       }
     ],
     "canResume": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 1145
+        "line": 1146
       }
     ],
     "locationGlobal": [
@@ -23203,43 +23203,43 @@
     "decisionStatus": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
-        "line": 150
+        "line": 152
       }
     ],
     "proactiveOpportunity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
-        "line": 188
+        "line": 190
       }
     ],
     "focusTimerChanged": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
-        "line": 383
+        "line": 436
       }
     ],
     "restoreNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
-        "line": 398
+        "line": 452
       }
     ],
     "recordCheck": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
-        "line": 522
+        "line": 584
       }
     ],
     "LuluStudyWatchReceiver": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
-        "line": 539
+        "line": 601
       }
     ],
     "LuluStudyWatchWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
-        "line": 550
+        "line": 612
       }
     ],
     "pulseInterval": [
@@ -36669,7 +36669,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
       "lines": 483,
-      "sha256": "bccf30691ef5250040fef329dee2dd5189626fbfc6c8f2650bc1842fe4e7da57",
+      "sha256": "870537689ac2e544b666486017b60e9df52de4daa65fdaf3db50a55237b75401",
       "symbols": [
         {
           "name": "Capability",
@@ -43725,7 +43725,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
       "lines": 325,
-      "sha256": "a6d178e02bd4683f97c1e7a2905eda006d131e61456d874b55966790832422e3",
+      "sha256": "8d26f4d3d64558bcd9a7218b00799f82314974db2042178a2da579ef4cf9b7c2",
       "symbols": [
         {
           "name": "offered",
@@ -44726,8 +44726,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-      "lines": 1344,
-      "sha256": "0a363eaea80db850480b6f3f61d89ddfd8293f93cb8f117b3475f938ac8d6051",
+      "lines": 1345,
+      "sha256": "bdc019b375a25706b231bb936b2200fd38a0aa35e561566da27b60b15512a426",
       "symbols": [
         {
           "name": "RoleDayPlan",
@@ -44799,31 +44799,31 @@
         },
         {
           "name": "canBegin",
-          "line": 912
+          "line": 913
         },
         {
           "name": "completeFromReceipt",
-          "line": 930
+          "line": 931
         },
         {
           "name": "markDue",
-          "line": 981
+          "line": 982
         },
         {
           "name": "dueContext",
-          "line": 1080
+          "line": 1081
         },
         {
           "name": "clearCharacter",
-          "line": 1121
+          "line": 1122
         },
         {
           "name": "RoleScheduleWakeWorker",
-          "line": 1128
+          "line": 1129
         },
         {
           "name": "canResume",
-          "line": 1145
+          "line": 1146
         }
       ]
     },
@@ -45060,7 +45060,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
       "lines": 886,
-      "sha256": "3f9cc3815bda3560ee0fb3d49180950b13a0aa6c720b79048073fc56c22e282b",
+      "sha256": "32dc813b09bb9c6d557a50743eef71f468eb6c891a14a90e8455b35a7cfbb1ce",
       "symbols": [
         {
           "name": "completed",
@@ -52043,60 +52043,60 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
-      "lines": 558,
-      "sha256": "df89ebc5d930e9a99dd3c7e558963cf3f01b3dadd0ea23818b0882505bc86aa2",
+      "lines": 620,
+      "sha256": "2bb08eb0b47cb60063e5d6ac01a8e68c24a965270d6f1edcf1607f8c325903ac",
       "symbols": [
         {
           "name": "active",
-          "line": 106
+          "line": 108
         },
         {
           "name": "canObserve",
-          "line": 143
+          "line": 145
         },
         {
           "name": "decisionStatus",
-          "line": 150
+          "line": 152
         },
         {
           "name": "proactiveOpportunity",
-          "line": 188
+          "line": 190
         },
         {
           "name": "request",
-          "line": 198
+          "line": 200
         },
         {
           "name": "resolve",
-          "line": 254
+          "line": 266
         },
         {
           "name": "focusTimerChanged",
-          "line": 383
+          "line": 436
         },
         {
           "name": "restoreNotification",
-          "line": 398
+          "line": 452
         },
         {
           "name": "stop",
-          "line": 481
+          "line": 537
         },
         {
           "name": "context",
-          "line": 498
+          "line": 559
         },
         {
           "name": "recordCheck",
-          "line": 522
+          "line": 584
         },
         {
           "name": "LuluStudyWatchReceiver",
-          "line": 539
+          "line": 601
         },
         {
           "name": "LuluStudyWatchWorker",
-          "line": 550
+          "line": 612
         }
       ]
     },
@@ -61594,8 +61594,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/system/LuluStudyWatchTest.kt",
-      "lines": 411,
-      "sha256": "7bcfc5cd130ed1762727e5fc22d31054f87fc39674f5d358a11b903f99bd5d60",
+      "lines": 440,
+      "sha256": "0ce50e913d7c29a41ab6f495eac533e463834d5a9913ff9ee57a518189c4f420",
       "symbols": [
         {
           "name": "LuluStudyWatchTest",
