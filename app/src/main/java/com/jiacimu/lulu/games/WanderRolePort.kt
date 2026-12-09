@@ -267,7 +267,19 @@ class WanderRolePort(context: Context) {
             }.toMap()
         } else emptyMap()
         if (options.isNotEmpty()) facts.put("眼下可走的路线", JSONObject(options))
-        val instruction = if (bedroomScene)
+        val requestedVisuals = data.optJSONArray("visuals")
+        val visuals = if (speaker == "companion" && data.optBoolean("voiceForeground") &&
+            requestedVisuals != null && requestedVisuals.length() <= VISUAL_LABELS.size) {
+            (0 until requestedVisuals.length()).map { requestedVisuals.optString(it) }.filter(VISUAL_LABELS::containsKey).toSet()
+        } else emptySet()
+        if (visuals.isNotEmpty()) facts.put("可选的身体表达", JSONObject(VISUAL_LABELS.filterKeys(visuals::contains)))
+        val instruction = if (visuals.isNotEmpty()) {
+            val situation = if (isArrival) "你们已在现场相遇。可以按自己当下的意愿招呼、只做动作、只说话或都不做。" else
+                "接玩家此刻的原话。按自己的意愿说话、做身体表达或保持安静。"
+            "你是 App 原角色，正在《与你漫游》现场。$situation 不代说，不声称动作或出发已经发生。" +
+            """只输出 JSON：{"speech":"想说的话或空字符串","visual":null,"actionId":null}。""" +
+            "visual 只能选此刻确实想做的已提供身体表达，或留空；actionId 只能选已提供的路线，或留空。"
+        } else if (bedroomScene)
             "这是两人同处卧室的场景开场。只输出你此刻想说的自己的话，不代说、不虚构已发生的动作。"
         else if (isArrival)
             "这是你与玩家真正在现场会合时的第一句话。以 App 原角色的身份自然开口，只说自己的短台词。不代玩家说话、不编造此前对白，不输出动作。"
@@ -303,20 +315,26 @@ class WanderRolePort(context: Context) {
                     ).getOrThrow()
                 }
                 val raw = reply.text.trim()
-                val parsed = if (options.isEmpty()) null else runCatching {
+                val structured = options.isNotEmpty() || visuals.isNotEmpty()
+                val parsed = if (!structured) null else runCatching {
                     JSONObject(raw.removePrefix("```json").removePrefix("```").removeSuffix("```").trim())
                 }.getOrNull()
                 val words = (if (parsed != null) parsed.optString("speech")
-                    else if (options.isNotEmpty() && (raw.startsWith("{") || raw.startsWith("```"))) "" else raw).trim().take(500)
+                    else if (structured && (raw.startsWith("{") || raw.startsWith("```"))) "" else raw).trim().take(500)
                 val action = parsed?.optString("actionId")?.takeIf(options::containsKey)
+                val visual = parsed?.optString("visual")?.takeIf(visuals::contains)
+                val quiet = visuals.isNotEmpty() && parsed != null && parsed.opt("speech") is String && words.isBlank() &&
+                    (parsed.isNull("visual") || parsed.optString("visual").isBlank()) &&
+                    (parsed.isNull("actionId") || parsed.optString("actionId").isBlank())
                 if (!foreground || voiceEpoch != epoch) fail("你已离开这段对话。")
                 else if (!localResident && role !in MigratedDomainStores.characters.settings.value) fail("这位角色已被移除。")
-                else if (words.isBlank()) fail("角色这轮没有说话。")
+                else if (words.isBlank() && visual == null && !quiet) fail("角色这轮没有说话。")
                 else {
-                    val result = JSONObject().put("speech", words).put("actionId", action)
+                    val result = JSONObject().put("speech", words).put("actionId", action).put("visual", visual)
+                    if (quiet) result.put("quiet", true)
                     // Offer only this accepted companion line; listening is a
                     // separate foreground user action, not a new model turn.
-                    if (speaker == "companion" && data.optBoolean("voiceForeground")) {
+                    if (words.isNotBlank() && speaker == "companion" && data.optBoolean("voiceForeground")) {
                         val line = VoiceLine(role, data.optString("session"), UUID.randomUUID().toString(), words)
                         voiceLine = line
                         result.put("voiceReceipt", line.token)
@@ -771,6 +789,7 @@ class WanderRolePort(context: Context) {
         const val FIRST_LANTERN = "在《与你漫游》中，角色按自己选定的路线抵达鸟居人行道，与玩家一起把「第一盏为你留的灯」写进纪念册。"
         val SESSION = Regex("[0-9]{10,16}-[a-z0-9]{1,8}")
         val TEA_NODE = Regex("[A-Za-z0-9_-]{1,96}")
+        val VISUAL_LABELS = mapOf("wave" to "挥手招呼", "smile" to "轻轻微笑、抬眼", "sad" to "眉头微蹙、低下头")
         val WANDER_RESIDENTS=setOf("xiaohua","xiaoyan","ximen","yeyan")
         val ROAM_ACTIONS=setOf("wait","follow","roam0","roam1","roam2")
         val ACTIONS=setOf("wait","follow","west","east","gate","street","end")
