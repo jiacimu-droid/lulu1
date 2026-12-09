@@ -31,9 +31,10 @@ class CallSilencePolicyTest {
             due(silence = 10 * 60_000L, reflection = 299_999L))
     }
 
-    @Test fun highFrequencyUsesOneMinuteAndDefaultUsesFiveWithoutIntermediateCadence() {
-        assertTrue(due(reflection = 60_000L, pulse = 60))
-        assertFalse(due(reflection = 59_999L, pulse = 60))
+    @Test fun oldPulseSettingCannotOverrideFiveMinuteFallback() {
+        assertFalse(due(reflection = 60_000L, pulse = 60))
+        assertFalse(due(reflection = 299_999L, pulse = 60))
+        assertTrue(due(reflection = 300_000L, pulse = 60))
         assertFalse(due(reflection = 120_000L, pulse = 300))
         assertTrue(due(reflection = 300_000L, pulse = 300))
     }
