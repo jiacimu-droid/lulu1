@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`57001179cc8156769f06d6205d76d6242714c795`
+- 基准提交：`d13d407f25d347c925492e3ea327c6a3d5603a29`
 - 分支：`main`
 - 已索引文件：1580
-- 已索引代码/文本行：356173
+- 已索引代码/文本行：356213
 - 已发现符号：5445
 
 | 文件 | 行数 | 符号数 |
@@ -178,7 +178,7 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluUpdateNotesDialog.kt` | 38 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluUsageLockSettingsSection.kt` | 15 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluVisionSettingsScreen.kt` | 121 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt` | 780 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt` | 820 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt` | 2748 | 23 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetDailyRole.kt` | 311 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetFrame.kt` | 112 | 0 |
