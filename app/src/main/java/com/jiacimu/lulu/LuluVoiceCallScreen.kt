@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.animation.core.*
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.Lifecycle
@@ -46,6 +45,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
@@ -57,7 +57,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import com.jiacimu.lulu.ai.LuluAiServices
 import com.jiacimu.lulu.ai.ModelUsage
 import com.jiacimu.lulu.data.LuluChatMessage
@@ -365,20 +367,23 @@ fun LuluVoiceCallScreen(
                     },
                 )
             } else {
-                BoxWithConstraints(Modifier.fillMaxSize().background(Color.White)) {
+                CallEditorialStatusBar()
+                BoxWithConstraints(Modifier.fillMaxSize().background(Color.White).statusBarsPadding()) {
+                    // Keep controls above the photograph instead of covering its subject.
+                    val toolbarHeight = 64.dp
                     val heroHeight = maxHeight * .45f
                     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
                     val animated = lifecycle.isAtLeast(Lifecycle.State.RESUMED) &&
                         state.connected && (state.speaking || state.userSpeaking || state.replyActivity != null)
                     CallEditorialPortrait(character.avatarUri, callName, animated,
-                        Modifier.fillMaxWidth().height(heroHeight),
+                        Modifier.fillMaxWidth().padding(top = toolbarHeight).height(heroHeight),
                         onClick = {
                             com.jiacimu.lulu.data.CompanionPresenceStore.clearMessageAnchor()
                             showPresence = true
                         })
                     Column(
                         modifier = Modifier.fillMaxSize().navigationBarsPadding()
-                            .padding(top = (heroHeight - 18.dp).coerceAtLeast(0.dp))
+                            .padding(top = toolbarHeight + heroHeight + 4.dp)
                             .padding(horizontal = 20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -522,7 +527,7 @@ fun LuluVoiceCallScreen(
                         onMinimize = onDismiss, connected = state.connected, sleepMode = state.sleepMode,
                         onToggleSleep = LuluVoiceCallSession::toggleSleepMode, onOpenSettings = onOpenSettings,
                         onVideo = { LuluCallWindowController.setVideoMode(true) },
-                        modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding()
+                        modifier = Modifier.align(Alignment.TopCenter)
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     )
                 }
@@ -600,6 +605,29 @@ private fun CallCaptionLine(row: EditorialCaption, age: Int) {
         lineHeight = (size + 8).sp, textAlign = TextAlign.Center)
 }
 
+/** Scope status bar styling to the voice dialog; restore it when switching to video. */
+@Composable
+private fun CallEditorialStatusBar() {
+    val view = LocalView.current
+    val window = (view.parent as? DialogWindowProvider)?.window ?: return
+    DisposableEffect(window, view) {
+        val controller = WindowCompat.getInsetsController(window, view)
+        val oldLight = controller.isAppearanceLightStatusBars
+        val oldColor = window.statusBarColor
+        val oldContrast = if (android.os.Build.VERSION.SDK_INT >= 29) window.isStatusBarContrastEnforced else null
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        controller.isAppearanceLightStatusBars = true
+        if (android.os.Build.VERSION.SDK_INT >= 29) window.isStatusBarContrastEnforced = false
+        onDispose {
+            window.statusBarColor = oldColor
+            controller.isAppearanceLightStatusBars = oldLight
+            if (android.os.Build.VERSION.SDK_INT >= 29 && oldContrast != null) {
+                window.isStatusBarContrastEnforced = oldContrast
+            }
+        }
+    }
+}
+
 @Composable
 private fun CallEditorialPortrait(
     avatarUri: String?, name: String, animated: Boolean, modifier: Modifier, onClick: () -> Unit,
@@ -613,27 +641,39 @@ private fun CallEditorialPortrait(
     }
     val scale = if (animated && bitmap != null) {
         val transition = rememberInfiniteTransition(label = "call portrait")
-        transition.animateFloat(1.03f, 1.06f,
+        transition.animateFloat(.985f, 1f,
             infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breath")
     } else null
-    Box(modifier.clipToBounds().background(Color.White).clickable(onClick = onClick),
+    BoxWithConstraints(modifier.clipToBounds().background(Color.White).clickable(onClick = onClick),
         contentAlignment = Alignment.Center) {
         val portrait = bitmap
         if (portrait != null) {
-            Image(portrait.asImageBitmap(), contentDescription = "$name 的头像",
-                modifier = Modifier.fillMaxSize().graphicsLayer {
-                    scaleX = scale?.value ?: 1.03f
-                    scaleY = scale?.value ?: 1.03f
-                }, contentScale = ContentScale.Crop, alignment = BiasAlignment(0f, -.65f))
+            // Fit the entire source, including square and tall portraits. The edge fade
+            // follows the actual fitted image, not the larger hero container.
+            val ratio = portrait.width.toFloat() / portrait.height.toFloat()
+            val fittedWidth = minOf(maxWidth, maxHeight * ratio)
+            val fittedHeight = minOf(maxHeight, maxWidth / ratio)
+            Box(Modifier.width(fittedWidth).height(fittedHeight).graphicsLayer {
+                scaleX = scale?.value ?: 1f
+                scaleY = scale?.value ?: 1f
+            }) {
+                Image(portrait.asImageBitmap(), contentDescription = "$name 的头像",
+                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                // Only soften the outermost edges; never wash out the central face.
+                Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+                    0f to Color.White,
+                    .035f to Color.Transparent,
+                    .94f to Color.Transparent,
+                    1f to Color.White,
+                )))
+                Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
+                    0f to Color.White,
+                    .035f to Color.Transparent,
+                    .965f to Color.Transparent,
+                    1f to Color.White,
+                )))
+            }
         } else Text(name.take(1), color = CallMuted.copy(alpha = .25f), fontSize = 64.sp)
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-            0f to Color.White.copy(alpha = .55f),
-            .289f to Color.White.copy(alpha = .06f),
-            .533f to Color.White.copy(alpha = 0f),
-            .778f to Color.White.copy(alpha = .45f),
-            .956f to Color.White.copy(alpha = .92f),
-            1f to Color.White,
-        )))
     }
 }
 
