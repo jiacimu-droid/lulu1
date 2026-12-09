@@ -19,7 +19,7 @@ internal object PhoneMicSegmentPolicy {
 
     /** Room-noise-adaptive start and stop levels; no remote VAD model/API. */
     fun startThreshold(configured: Float, ambientRms: Double): Double =
-        maxOf(configured.toDouble(), ambientRms * 1.15)
+        maxOf(configured.toDouble(), ambientRms * 1.35 + 24.0)
 
     /**
      * Quiet handset/headset mics can stay below a fixed 195-RMS threshold.
@@ -27,12 +27,12 @@ internal object PhoneMicSegmentPolicy {
      * a minimum delta from ambient. It is not a transcript or a speaker ID.
      */
     fun softSpeechThreshold(configured: Float, ambientRms: Double): Double =
-        maxOf(55.0, minOf(configured * 0.70, ambientRms * 1.30 + 20.0))
+        maxOf(55.0, configured * 0.30, minOf(configured * 0.70, ambientRms * 1.45 + 24.0))
 
     fun softSpeechOnset(rms: Double, ambientRms: Double,
         threshold: Float, changingFrames: Int): Boolean =
         rms >= softSpeechThreshold(threshold, ambientRms) &&
-            rms >= ambientRms + 24.0 && changingFrames >= 1
+            rms >= ambientRms + maxOf(32.0, ambientRms * 0.30) && changingFrames >= 2
 
     /** Loud but stationary room noise must not repeatedly open speech turns.
      * Learn a steady floor even when it exceeds the configured start gate. */
@@ -49,6 +49,13 @@ internal object PhoneMicSegmentPolicy {
      * be reused to treat every one of its syllables as silence. */
     fun softVoiceQuietThreshold(ambientRms: Double, peakRms: Double): Double =
         maxOf(26.0, ambientRms * 1.32, peakRms * 0.40)
+
+    /** Higher local threshold means less sensitivity on both recognition paths. */
+    fun realtimeVadThreshold(configured: Float): Double {
+        val value = configured.coerceIn(80f, 1200f)
+        return if (value <= 195f) 0.35 + (value - 80f) / 115.0 * 0.15
+        else 0.5 + (value - 195f) / 1005.0 * 0.35
+    }
 
     /** A logarithmic *real PCM* level used only for the visible mic meter. */
     fun displayLevel(rms: Double): Float = if (rms < 12.0) 0f else
