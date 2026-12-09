@@ -1,6 +1,7 @@
 package com.jiacimu.lulu.games
 
 import android.content.Context
+import com.jiacimu.lulu.CallSpeechPcmEnvelope
 import com.jiacimu.lulu.LuluSpeechEngine
 import com.jiacimu.lulu.VoicePerformance
 import com.jiacimu.lulu.VoiceSynthesisPolicy
@@ -67,6 +68,7 @@ class WanderRolePort(context: Context) {
         val previous = playing
         playing = null
         if (previous != null) {
+            detachVoiceMotion()
             engine?.stop()
             previous.answer(JSONObject().put("cancelled", true))
         }
@@ -81,7 +83,12 @@ class WanderRolePort(context: Context) {
         }
     }
 
-    private fun listen(line: VoiceLine, answer: (JSONObject) -> Unit) {
+    private fun detachVoiceMotion() {
+        engine?.onPlaybackPosition = null
+        engine?.onPlaybackState = null
+    }
+
+    private fun listen(line: VoiceLine, answer: (JSONObject) -> Unit, progress: ((JSONObject) -> Unit)? = null) {
         if (playing != null) {
             answer(JSONObject().put("error", "这句正在播放或准备声音。"))
             return
@@ -94,15 +101,43 @@ class WanderRolePort(context: Context) {
         playing = job
         try {
             val output = engine ?: LuluSpeechEngine(appContext).also { engine = it }
+            val provider = appContext.getSharedPreferences("lulu_advanced_settings", Context.MODE_PRIVATE)
+                .getString("tts_provider", "system").orEmpty()
+            val envelope = if (progress != null && provider in setOf("elevenlabs", "minimax", "moss"))
+                CallSpeechPcmEnvelope(24_000) else null
+            var audible = false
+            var lastFrameMs = -70L
+            detachVoiceMotion()
+            if (envelope != null && progress != null) {
+                output.onPlaybackState = { active ->
+                    scope.launch {
+                        if (playing === job && foreground && !closed) audible = active
+                    }
+                }
+                output.onPlaybackPosition = { elapsed ->
+                    scope.launch {
+                        if (playing === job && foreground && !closed && audible && elapsed in 0L..60000L &&
+                            elapsed - lastFrameMs >= 70L) {
+                            val level = envelope.levelAt(elapsed)
+                            if (level != null) {
+                                lastFrameMs = elapsed
+                                progress(JSONObject().put("kind", "voiceLevel").put("ms", elapsed).put("level", level))
+                            }
+                        }
+                    }
+                }
+            }
             output.speak(
                 text = VoicePerformance.forPlayback(appContext, line.words),
                 scope = scope,
                 voiceIdOverride = CharacterVoicePreferenceStore.playbackVoiceId(line.role),
                 source = "wander_role_voice",
+                onPcmFrame = { bytes, offset, length -> envelope?.append(bytes, offset, length) },
                 onFinished = {
                     scope.launch {
                         if (playing !== job || closed) return@launch
                         playing = null
+                        detachVoiceMotion()
                         if (output.lastPlaybackSucceeded) job.answer(JSONObject().put("played", true))
                         else job.answer(JSONObject().put("error", "这句没能播出来，字幕还在。"))
                     }
@@ -112,12 +147,14 @@ class WanderRolePort(context: Context) {
                 kotlinx.coroutines.delay(52_000)
                 if (playing === job) {
                     playing = null
+                    detachVoiceMotion()
                     output.stop()
                     job.answer(JSONObject().put("error", "声音没能及时播放，字幕还在。"))
                 }
             }
         } catch (_: Exception) {
             playing = null
+            detachVoiceMotion()
             engine?.stop()
             answer(JSONObject().put("error", "这句没能播出来，字幕还在。"))
         }
@@ -338,8 +375,9 @@ class WanderRolePort(context: Context) {
             if (kind == "stopVoice") {
                 if (playing?.line === line) cancelVoice(clear = false)
                 answer(JSONObject().put("cancelled", true))
-            } else if (foreground && role in roster) listen(line, ::answer)
-            else error("游戏不在前台或角色已切换，字幕还在。")
+            } else if (foreground && role in roster) {
+                listen(line, ::answer, if (data.optBoolean("mouthSync")) ::answer else null)
+            } else error("游戏不在前台或角色已切换，字幕还在。")
             return
         }
         if (role !in roster) { error("找不到所选角色"); return }
