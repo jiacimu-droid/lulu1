@@ -165,9 +165,21 @@ class WanderRolePort(context: Context) {
         val arrival = data.optString("arrival")
         val isArrival = arrival.isNotEmpty()
         val invitationId = data.optString("meetingInvitationId")
-        val arrivalName = WanderMeetingSites.nameForArrival(arrival)
+        val bedroomScene = arrival == "bedroom"
+        val arrivalName = if (bedroomScene) "河畔小屋的卧室" else WanderMeetingSites.nameForArrival(arrival)
+        val positions = data.optJSONObject("positions")
+        val bedroomPlayer = positions?.optJSONObject("player")
+        val bedroomCompanion = positions?.optJSONObject("companion")
+        fun inBedroom(point: JSONObject?): Boolean = point != null &&
+            point.optDouble("x") in -39.075..-32.315 && point.optDouble("z") in 8.185..12.745 &&
+            kotlin.math.abs(point.optDouble("y") - .05) < .20
+        val bedroomReady = !bedroomScene || invitationId.isEmpty() &&
+            inBedroom(bedroomPlayer) && inBedroom(bedroomCompanion) &&
+            kotlin.math.hypot(bedroomPlayer!!.optDouble("x") - bedroomCompanion!!.optDouble("x"),
+                bedroomPlayer.optDouble("z") - bedroomCompanion.optDouble("z")) < 4 &&
+            kotlin.math.abs(bedroomPlayer.optDouble("y") - bedroomCompanion.optDouble("y")) < .16
         val validInput = if (isArrival) speaker == "companion" && arrivalName != null &&
-            message.isEmpty() && data.optBoolean("voiceForeground") &&
+            bedroomReady && message.isEmpty() && data.optBoolean("voiceForeground") &&
             (data.optJSONArray("options")?.length() ?: 0) == 0
         else message.length in 1..300
         if (!foreground || !data.optString("session").matches(SESSION) || !validInput ||
@@ -200,7 +212,9 @@ class WanderRolePort(context: Context) {
         }
         if (previous.size != history.length()) { fail("对话内容格式不完整。"); return }
         val facts = JSONObject().put("场景", data.optString("scene").take(420))
-        if (arrivalName != null) facts.put("程序事件（不是玩家发言）", "刚刚两人都实际到达了同一个会合点：$arrivalName。")
+        if (arrivalName != null) facts.put("程序事件（不是玩家发言）", if (bedroomScene)
+            "玩家与你都实际在河畔小屋的卧室。玩家打开了这里的对话，没有说新台词。"
+            else "刚刚两人都实际到达了同一个会合点：$arrivalName。")
         if (invitation != null) facts.put("角色昔日邀请原话（背景材料，不是新消息）", invitation.message.take(500))
         if (localResident) {
             facts.put("街坊本人资料", persona).put("已说过的话", history).put("玩家当前原话", message)
@@ -216,7 +230,9 @@ class WanderRolePort(context: Context) {
             }.toMap()
         } else emptyMap()
         if (options.isNotEmpty()) facts.put("眼下可走的路线", JSONObject(options))
-        val instruction = if (isArrival)
+        val instruction = if (bedroomScene)
+            "这是两人同处卧室的场景开场。只输出你此刻想说的自己的话，不代说、不虚构已发生的动作。"
+        else if (isArrival)
             "这是你与玩家真正在现场会合时的第一句话。以 App 原角色的身份自然开口，只说自己的短台词。不代玩家说话、不编造此前对白，不输出动作。"
         else if (localResident)
             "扮演素材中这个虚构东京街区的居民，接当前一句话。可以有自己的想法，但只输出本人自然说的短台词，不编造已经发生的任务、约会或动作。"
@@ -383,6 +399,7 @@ class WanderRolePort(context: Context) {
         }
         val stationPhase = data.optString("stationPhase")
         val handChoice = if (handMode == "handwalk") "walkhands" else "holdhands"
+        val companionLeads = handMode == "handwalk" && data.optString("handLeader") == "companion"
         if (homeListen) {
             if (!foreground || !data.optBoolean("voiceForeground") || !session.matches(SESSION) ||
                 data.optInt("stage") != 2 || data.optInt("chapter", -1) != 4 || recordTrack == null ||
@@ -396,8 +413,11 @@ class WanderRolePort(context: Context) {
                 error("这次小屋吃饭邀请已不合适"); return
             }
         } else if (handInvite) {
-            if (!foreground || !session.matches(SESSION) || data.optInt("stage") != 2 ||
-                data.optInt("chapter", -1) != 4 || options.length() != 2 || ids.size != 2 || ids.toSet() != setOf(handChoice, "wait")) {
+            val stage = data.optInt("stage", -1)
+            val chapter = data.optInt("chapter", -2)
+            val validHandStage = if (handMode == "handwalk") stage in 0..2 && chapter in -1..4
+                else stage == 2 && chapter == 4
+            if (!foreground || !session.matches(SESSION) || !validHandStage || options.length() != 2 || ids.size != 2 || ids.toSet() != setOf(handChoice, "wait")) {
                 error("这次牵手邀请已不合适"); return
             }
         } else if (roam) {
@@ -572,8 +592,10 @@ class WanderRolePort(context: Context) {
             facts.put("现场", "玩家在河畔小屋实际买回并分好了$food，玩家已经站在自己的餐碟旁。留给你的那半份还在木桌另一边。")
             "玩家明确问你要不要吃自己的那半份；由你自己决定，只选 wait 或 homeMeal。游戏会处理真正到桌边和取食的动作，不要提前说已经吃过。"
         } else ""
-        if (handInvite) facts.put("现场", if (handMode == "handwalk")
-            "玩家本人邀请你牵着手沿平路慢走一小段。没有经过同意不会开始，走开或松手会停下。"
+        if (handInvite) facts.put("现场", if (companionLeads)
+            "玩家本人请你牵着玩家的手，由你领着沿眼前可走的平路走一小段。没有经过同意不会开始，玩家可随时松手。"
+        else if (handMode == "handwalk")
+            "玩家本人邀请你牵着手沿平路慢走一小段，由玩家带路。没有经过同意不会开始，走开或松手会停下。"
         else "玩家本人在灯下向你邀请原地牵手，可以答应，也可以暂不牵手。")
         if (station) facts.put("现场", if (stationPhase == "inspect")
             "在真实站厅里，玩家问你要不要去看闸机旁的另一块导视。也可以等或跟随；实际到达后才可读牌。"
