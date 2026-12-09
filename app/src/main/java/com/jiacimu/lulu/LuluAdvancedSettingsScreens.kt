@@ -93,6 +93,24 @@ fun LuluVoiceSettingsScreen(onBack: () -> Unit) {
     }
     var elevenVoice by remember { mutableStateOf(prefs.getString("eleven_voice_id", "").orEmpty()) }
     var elevenModel by remember { mutableStateOf(prefs.getString("eleven_tts_model", ElevenLabsModels.DEFAULT).orEmpty().trim().ifBlank { ElevenLabsModels.DEFAULT }) }
+    var remoteElevenModels by remember(elevenKey) { mutableStateOf<List<Pair<String, String>>?>(null) }
+    var modelListNotice by remember(elevenKey) { mutableStateOf("") }
+    var refreshElevenModels by remember { mutableIntStateOf(0) }
+    LaunchedEffect(provider, elevenKey, refreshElevenModels) {
+        if (provider == "elevenlabs" && elevenKey.isNotBlank()) {
+            modelListNotice = "正在读取官方模型列表…"
+            remoteElevenModels = null
+            kotlinx.coroutines.delay(700)
+            try {
+                remoteElevenModels = ElevenLabsModels.fetchChoices(elevenKey)
+                modelListNotice = "官方列表已同步：${remoteElevenModels?.size ?: 0} 个配音模型；具体声线和输出格式仍需试听"
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                modelListNotice = "模型列表同步失败：${error.message.orEmpty().take(120)}；保留已有选择"
+            }
+        }
+    }
     var elevenStability by remember { mutableFloatStateOf(prefs.getFloat("eleven_stability", .5f)) }
     var elevenSimilarity by remember { mutableFloatStateOf(prefs.getFloat("eleven_similarity", .75f)) }
     var testingVoice by remember { mutableStateOf(false) }
@@ -316,11 +334,14 @@ fun LuluVoiceSettingsScreen(onBack: () -> Unit) {
         }
         if (provider == "elevenlabs") item {
             SettingsSectionCard("ElevenLabs · 配音") {
+                val modelOptions = remoteElevenModels ?: ElevenLabsSpeechModels.map { (name, id) ->
+                    "$name（未验证）" to id
+                }
                 AdvancedChoiceField(
                     label = "语音模型",
                     value = elevenModel,
-                    options = if (ElevenLabsSpeechModels.any { it.second == elevenModel }) ElevenLabsSpeechModels
-                        else listOf("已保存的模型" to elevenModel) + ElevenLabsSpeechModels,
+                    options = if (modelOptions.any { it.second == elevenModel }) modelOptions
+                        else listOf("已保存的模型（未在官方列表确认）" to elevenModel) + modelOptions,
                     onSelected = { elevenModel = it; prefs.edit().putString("eleven_tts_model", it).apply() },
                 )
                 Spacer(Modifier.height(10.dp))
@@ -329,6 +350,10 @@ fun LuluVoiceSettingsScreen(onBack: () -> Unit) {
                     prefs.edit().putString("eleven_api_key", it.trim()).apply()
                 }, "配音、Scribe 和 Eleven Music 共用", password = true)
                 Spacer(Modifier.height(10.dp))
+                TextButton(onClick = { refreshElevenModels++ }, enabled = elevenKey.isNotBlank()) {
+                    Text("刷新官方模型列表")
+                }
+                if (modelListNotice.isNotBlank()) Text(modelListNotice, color = AdvancedMuted, fontSize = 12.sp)
                 ElevenLabsVoicePicker("默认声线", elevenKey, elevenVoice, { elevenVoice = it })
                 if (!ElevenLabsModels.dialogue(elevenModel)) {
                     TextButton(onClick = { providerAdvancedOpen = !providerAdvancedOpen }) {
@@ -352,7 +377,23 @@ fun LuluVoiceSettingsScreen(onBack: () -> Unit) {
                         testingVoice = false
                     }
                 }, modifier = Modifier.fillMaxWidth(), enabled = enabled && !testingVoice && elevenKey.isNotBlank() && elevenVoice.isNotBlank()) {
-                    Text(if (testingVoice) "正在试听" else "试听当前声音")
+                    Text(if (testingVoice) "正在试听" else "试听默认声线（电话 PCM 线路）")
+                }
+                Text("测试角色实际通话音色", color = AdvancedInk, fontSize = 14.sp)
+                AdvancedChoiceField(label = "测试角色", value = selectedVoiceRole, options = voiceRoleOptions,
+                    onSelected = { selectedVoiceRole = it })
+                OutlinedButton(onClick = {
+                    saveVoiceSettings(); testingVoice = true; voiceNotice = "正在使用角色电话声线测试…"
+                    val voice = CharacterVoicePreferenceStore.callVoiceId(selectedVoiceRole, sleepVoiceEnabled)
+                    scope.launch {
+                        speechEngine.previewElevenLabs("你好，这是电话实时语音测试。", voice)
+                            .onSuccess { voiceNotice = "角色电话 PCM 音频已返回并播放完成" }
+                            .onFailure { voiceNotice = it.message.orEmpty() }
+                        testingVoice = false
+                    }
+                }, modifier = Modifier.fillMaxWidth(), enabled = enabled && !testingVoice && elevenKey.isNotBlank() &&
+                    (elevenVoice.isNotBlank() || CharacterVoicePreferenceStore.callVoiceId(selectedVoiceRole, sleepVoiceEnabled) != null)) {
+                    Text(if (testingVoice) "正在试听" else if (sleepVoiceEnabled) "测试角色哄睡声线" else "测试角色电话声线")
                 }
                 if (voiceNotice.isNotBlank()) Text(voiceNotice, color = AdvancedMuted, fontSize = 12.sp)
             }
