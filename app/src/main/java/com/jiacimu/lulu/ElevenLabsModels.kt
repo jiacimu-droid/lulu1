@@ -16,6 +16,39 @@ internal object ElevenLabsModels {
         "Multilingual v2 · 自然稳定" to "eleven_multilingual_v2",
         "Turbo v2.5 · 旧版兼容" to "eleven_turbo_v2_5",
     )
+    /** The account catalogue is metadata only; listing does not synthesize speech. */
+    suspend fun fetchChoices(key: String): List<Pair<String, String>> =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            require(key.isNotBlank()) { "请先填写 ElevenLabs API Key" }
+            val connection = (java.net.URL("https://api.elevenlabs.io/v1/models").openConnection()
+                as java.net.HttpURLConnection).apply {
+                requestMethod = "GET"
+                instanceFollowRedirects = false
+                connectTimeout = 12_000
+                readTimeout = 12_000
+                setRequestProperty("xi-api-key", key.trim())
+                setRequestProperty("Accept", "application/json")
+            }
+            try {
+                val status = connection.responseCode
+                check(status in 200..299) { "模型列表 HTTP $status（未验证当前模型）" }
+                parseChoices(connection.inputStream.bufferedReader().use { it.readText() })
+            } finally { connection.disconnect() }
+        }
+
+    internal fun parseChoices(raw: String): List<Pair<String, String>> {
+        val array = JSONArray(raw)
+        return (0 until array.length()).mapNotNull { i ->
+            val row = array.optJSONObject(i) ?: return@mapNotNull null
+            val id = row.optString("model_id").trim()
+            if (!id.matches(Regex("[A-Za-z0-9_-]{1,128}")) ||
+                !row.optBoolean("can_do_text_to_speech")) return@mapNotNull null
+            val name = choices.firstOrNull { it.second == id }?.first
+                ?: row.optString("name").ifBlank { id }
+            name to id
+        }.distinctBy { it.second }
+    }
+
     fun websocket(model: String) = model == "eleven_v4_turbo" || model == "eleven_v3_conversational"
     fun dialogue(model: String) = model.startsWith("eleven_v4") || model.startsWith("eleven_v3")
     fun httpPath(model: String, voice: String) = if (dialogue(model)) "/v1/text-to-dialogue/stream"

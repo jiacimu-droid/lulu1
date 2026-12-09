@@ -117,7 +117,7 @@ internal class LuluSpeechEngine(context: Context) {
             }
         } else if (prefs.getString("tts_provider", "system") == "elevenlabs") {
             scope.launch {
-                runCatching { elevenSpeech.speak(text, voiceIdOverride ?: resolveCharacterVoiceId(text),
+                runCatching { elevenSpeech.speak(text, voiceIdOverride,
                     onStarted = { if (requestGeneration == playbackGeneration) onPlaybackState?.invoke(true) },
                     recordingTarget = recordingTarget, source = source,
                     onPcmFrame = onPcmFrame,
@@ -273,11 +273,11 @@ internal class LuluSpeechEngine(context: Context) {
         return null
     }
 
-    suspend fun previewElevenLabs(text: String): Result<Unit> = runCatching {
+    suspend fun previewElevenLabs(text: String, voiceId: String? = null): Result<Unit> = runCatching {
         stop()
         lastPlaybackSucceeded = false
         val generation = ++playbackGeneration
-        val complete = elevenSpeech.speak(text, null, onStarted = { onPlaybackState?.invoke(true) }, source = "voice_preview")
+        val complete = elevenSpeech.speak(text, voiceId, onStarted = { onPlaybackState?.invoke(true) }, source = "voice_preview")
         check(generation == playbackGeneration && complete) { "试听已取消或播放未完成" }
         finishPlayback(true)
     }.onFailure { onPlaybackState?.invoke(false) }

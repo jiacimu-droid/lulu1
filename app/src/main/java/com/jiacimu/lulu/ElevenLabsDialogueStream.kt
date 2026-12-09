@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** Adapts TTD WebSocket audio to the same streamed PCM/MP3 reader as HTTP. */
-internal class ElevenLabsDialogueStream(key: String, model: String, voice: String, text: String, format: String) : InputStream() {
+internal class ElevenLabsDialogueStream(key: String, model: String, voice: String, text: String, format: String, source: String = "unknown") : InputStream() {
     private data class Frame(val bytes: ByteArray? = null, val error: String? = null)
     // Network bursts can contain >128 tiny PCM frames before AudioTrack catches up.
     // The per-segment 20 MiB byte limit bounds the audio held in this queue.
@@ -25,6 +25,7 @@ internal class ElevenLabsDialogueStream(key: String, model: String, voice: Strin
     private val socket: WebSocket
 
     init {
+        val spokenText = text
         val request = Request.Builder()
             .url("wss://api.elevenlabs.io/v1/text-to-dialogue/stream-input?model_id=$model&output_format=$format")
             .header("xi-api-key", key).build()
@@ -42,7 +43,8 @@ internal class ElevenLabsDialogueStream(key: String, model: String, voice: Strin
                 runCatching {
                     val event = JSONObject(text)
                     if (event.has("error")) {
-                        finish("ElevenLabs 实时发声失败，请检查模型权限、声线和余额", webSocket)
+                        finish(ElevenLabsSpeechDiagnostics.failure(null, event.toString(), model, voice, format,
+                            "/v1/text-to-dialogue/stream-input", source, key, spoken = spokenText), webSocket)
                         return
                     }
                     val bytes = decodeAudio(event)
@@ -58,7 +60,9 @@ internal class ElevenLabsDialogueStream(key: String, model: String, voice: Strin
                 }.onFailure { finish("ElevenLabs 返回无法解析的音频事件", webSocket) }
             }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                finish("ElevenLabs 实时发声连接失败${response?.code?.let { " HTTP $it" }.orEmpty()}", webSocket)
+                val raw = runCatching { response?.peekBody(4096)?.string().orEmpty() }.getOrDefault("")
+                finish(ElevenLabsSpeechDiagnostics.failure(response?.code, raw, model, voice, format,
+                    "/v1/text-to-dialogue/stream-input", source, key, spokenText), webSocket)
             }
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
                 if (!ended.get()) finish("ElevenLabs 音频流提前断开", webSocket)

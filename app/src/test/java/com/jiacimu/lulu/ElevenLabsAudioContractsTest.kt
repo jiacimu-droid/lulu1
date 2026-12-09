@@ -12,6 +12,31 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
 class ElevenLabsAudioContractsTest {
+    @Test fun catalogOnlyOffersSpeechModelsAndDeduplicates() {
+        val models = ElevenLabsModels.parseChoices("""[
+          {"model_id":"eleven_flash_v2_5","can_do_text_to_speech":true},
+          {"model_id":"scribe_v2","can_do_text_to_speech":false},
+          {"model_id":"eleven_flash_v2_5","can_do_text_to_speech":true},
+          {"model_id":"future_tts","name":"Future voice","can_do_text_to_speech":true}
+        ]""")
+        assertEquals(listOf("eleven_flash_v2_5", "future_tts"), models.map { it.second })
+    }
+
+    @Test fun voiceResolutionUsesExplicitRoleOrGlobalDefaultAndDiagnosticsRetainReason() {
+        assertEquals("role", ElevenLabsSpeechDiagnostics.resolveVoice(" role ", "default"))
+        assertEquals("default", ElevenLabsSpeechDiagnostics.resolveVoice(null, " default "))
+        assertEquals("default", ElevenLabsSpeechDiagnostics.resolveVoice(" ", "default"))
+        val error = ElevenLabsSpeechDiagnostics.failure(404,
+            """{"detail":{"status":"voice_not_found","message":"missing abcdef123456 secret-key"}}""",
+            "eleven_v3", "abcdef123456", "pcm_24000", "/v1/text-to-dialogue/stream",
+            "phone_direct", "secret-key", "private speech")
+        assertTrue(error.contains("404"))
+        assertTrue(error.contains("voice_not_found"))
+        assertTrue(error.contains("pcm_24000"))
+        assertFalse(error.contains("secret-key"))
+        assertFalse(error.contains("abcdef123456"))
+    }
+
     @Test fun finalFrameWithoutAudioDoesNotProduceGarbagePcm() {
         assertNull(ElevenLabsDialogueStream.decodeAudio(org.json.JSONObject("""{"audio":null,"is_final":true}""")))
         assertNull(ElevenLabsDialogueStream.decodeAudio(org.json.JSONObject("""{"is_final":true}""")))
