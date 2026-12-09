@@ -60,7 +60,7 @@ internal class ElevenLabsRealtimeStt(
     private val transcript = ScribeRealtimeTranscriptState()
     private var worker: Job? = null
     private var turnDelay: Job? = null
-    private var stalledV3Commit: Job? = null
+    private var stalledCommit: Job? = null
     private var socket: WebSocket? = null
     private val lastWireSendAt = AtomicLong(SystemClock.elapsedRealtime())
     private val sentPcmBytes = AtomicLong(0L)
@@ -113,7 +113,7 @@ internal class ElevenLabsRealtimeStt(
                             turnDelay?.cancel()
                             if (!muteFinishing.get()) {
                                 onSpeech()
-                                scheduleStalledV3Commit()
+                                scheduleStalledCommit()
                             }
                             onPartial(synchronized(lock) { transcript.preview(partial) })
                             // Mute can arrive before the final server commit; allow
@@ -124,7 +124,7 @@ internal class ElevenLabsRealtimeStt(
                     "committed_transcript" -> {
                         val committed = event.optString("text").trim()
                         if (committed.isNotBlank()) dispatch {
-                            stalledV3Commit?.cancel()
+                            stalledCommit?.cancel()
                             val rendered = synchronized(lock) { transcript.commit(committed) }
                             // Short speech can be committed without a preceding partial.
                             if (!muteFinishing.get()) onSpeech()
@@ -213,7 +213,7 @@ internal class ElevenLabsRealtimeStt(
         onMuteDrained = onDrained
         muteHadSpeechEvidence = hasPendingUtterance
         turnDelay?.cancel()
-        stalledV3Commit?.cancel()
+        stalledCommit?.cancel()
         if (!hasCapturedAudio && !muteHadSpeechEvidence) {
             finishMuteDrain()
             return
@@ -252,15 +252,14 @@ internal class ElevenLabsRealtimeStt(
         finished?.invoke()
     }
 
-    /** Turn prediction normally commits at the server. If it fails to commit
+    /** VAD and turn prediction normally commit at the server. If either fails to commit
      * despite an unchanged transcript beyond its configured VAD silence,
      * explicitly flush the segment through the documented manual commit path.
      * Repeated keepalive partials do not restart this watchdog. Never submit
      * provisional words to the character during normal open-mic listening. */
-    private fun scheduleStalledV3Commit() {
-        if (modelId != CallVoiceConfiguration.SCRIBE_V3_LIVE) return
-        stalledV3Commit?.cancel()
-        stalledV3Commit = scope.launch(Dispatchers.Main) {
+    private fun scheduleStalledCommit() {
+        stalledCommit?.cancel()
+        stalledCommit = scope.launch(Dispatchers.Main) {
             delay(endSilenceMs.coerceIn(1_450, 3_000).toLong() + 1_400L)
             if (!closed.get() && active() && !muteFinishing.get() &&
                 synchronized(lock) { transcript.hasUncommittedPartial() }) {
@@ -319,7 +318,7 @@ internal class ElevenLabsRealtimeStt(
     fun stop() {
         if (!closed.compareAndSet(false, true)) return
         turnDelay?.cancel()
-        stalledV3Commit?.cancel()
+        stalledCommit?.cancel()
         muteFinishJob?.cancel()
         outgoing.close()
         worker?.cancel()
