@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`621c9efca3cc8b58b816f989ea8934936869f4ad`
+- 基准提交：`8dbf92f89e8697887d0095ec39602bb8433cf350`
 - 分支：`main`
 - 已索引文件：1579
-- 已索引代码/文本行：355472
-- 已发现符号：5434
+- 已索引代码/文本行：355494
+- 已发现符号：5435
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -29,7 +29,7 @@
 | `app/src/main/java/com/jiacimu/lulu/CallRecognitionResilience.kt` | 50 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/CallReplyStream.kt` | 105 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/CallResponsibilityContext.kt` | 36 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/CallSilencePolicy.kt` | 60 | 5 |
+| `app/src/main/java/com/jiacimu/lulu/CallSilencePolicy.kt` | 61 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/CallSpeechCallbackBoundary.kt` | 20 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/CallSpeechPcmEnvelope.kt` | 47 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/CallSpeechPcmLevel.kt` | 25 | 1 |
@@ -179,7 +179,7 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluUsageLockSettingsSection.kt` | 15 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluVisionSettingsScreen.kt` | 121 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt` | 780 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt` | 2747 | 23 |
+| `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt` | 2748 | 23 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetDailyRole.kt` | 311 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetFrame.kt` | 112 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetRoleActions.kt` | 105 | 4 |
@@ -423,7 +423,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterRelationalInitiative.kt` | 228 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterRelationshipPreferences.kt` | 143 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterRuntime.kt` | 287 | 14 |
-| `app/src/main/java/com/jiacimu/lulu/data/CharacterSceneCadence.kt` | 43 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/data/CharacterSceneCadence.kt` | 45 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt` | 578 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterSocialActionOpportunities.kt` | 76 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterSocialRelationship.kt` | 439 | 15 |
@@ -975,7 +975,7 @@
 | `app/src/test/java/com/jiacimu/lulu/CallHangupGracePolicyTest.kt` | 24 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallRecognitionResilienceTest.kt` | 51 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallResponsibilityContextTest.kt` | 48 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/CallSilencePolicyTest.kt` | 97 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/CallSilencePolicyTest.kt` | 104 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallSpeechCallbackBoundaryTest.kt` | 28 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallSpeechPcmEnvelopeTest.kt` | 51 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallSpeechPcmLevelTest.kt` | 18 | 1 |
@@ -1217,7 +1217,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterRecordArchitectureTest.kt` | 746 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterRelationalInitiativeTest.kt` | 79 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterRelationshipAuthorityTest.kt` | 76 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/CharacterSceneCadenceTest.kt` | 53 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/CharacterSceneCadenceTest.kt` | 55 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterScreenShareTest.kt` | 174 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntimeTest.kt` | 368 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterSocialActionOpportunitiesTest.kt` | 230 | 1 |
@@ -1404,7 +1404,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/UserMessageFavoritesTest.kt` | 648 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/UserRoutinePatternsTest.kt` | 184 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/VirtualPhoneTurnHandoffTest.kt` | 21 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/WakeActionPlannerTest.kt` | 130 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/WakeActionPlannerTest.kt` | 139 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WakeCommitmentParserTest.kt` | 55 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WakeGoalVerificationTest.kt` | 35 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WakeMusicCoordinatorTest.kt` | 23 | 1 |

@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-09T01:30:03.655505+00:00",
-  "commit": "621c9efca3cc8b58b816f989ea8934936869f4ad",
+  "generatedAt": "2026-12-09T01:33:34.258605+00:00",
+  "commit": "8dbf92f89e8697887d0095ec39602bb8433cf350",
   "branch": "main",
-  "sourceFingerprint": "7d71af7da74eb35974c51b9ab6dc59cea22e6280e293e37e12e9f0dac0d4e297",
+  "sourceFingerprint": "48b05499e735d5d7ef32dd6ce259632065d71bd4cc429d4c7cfb19b3f5870add",
   "summary": {
     "files": 1579,
-    "lines": 355472,
-    "symbols": 5434
+    "lines": 355494,
+    "symbols": 5435
   },
   "symbolIndex": {
     "compatible": [
@@ -855,7 +855,7 @@
     "context": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CallSilencePolicy.kt",
-        "line": 48
+        "line": 49
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SleepNarrativeStore.kt",
@@ -5289,7 +5289,7 @@
     "LuluVoiceCallService": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 2597
+        "line": 2598
       }
     ],
     "LuluWidgetDailyWorker": [
@@ -11530,6 +11530,12 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterRuntime.kt",
         "line": 276
+      }
+    ],
+    "phoneSilenceReviewMillis": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSceneCadence.kt",
+        "line": 25
       }
     ],
     "latestConsideration": [
@@ -30401,8 +30407,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CallSilencePolicy.kt",
-      "lines": 60,
-      "sha256": "c8a7e3821949d06f07b3bdf25ad64d073667240888344d50c63200f85aa02e01",
+      "lines": 61,
+      "sha256": "515331ff7fbd589bf6311b567b119de0b342b96a35ac374ce612ed5525645228",
       "symbols": [
         {
           "name": "shouldRecoverStuckCapture",
@@ -30422,7 +30428,7 @@
         },
         {
           "name": "context",
-          "line": 48
+          "line": 49
         }
       ]
     },
@@ -33333,8 +33339,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-      "lines": 2747,
-      "sha256": "17cfa1318a0234c284d7e3c7c96f34b5dabfa4b2e7ae7d2faf0c96b7fb1fa44c",
+      "lines": 2748,
+      "sha256": "89c8df8f6146de85ea0cdcb2dedbd97408554c428887422b35f4f6c2b26414b0",
       "symbols": [
         {
           "name": "scheduleDeferredMedia",
@@ -33426,7 +33432,7 @@
         },
         {
           "name": "LuluVoiceCallService",
-          "line": 2597
+          "line": 2598
         }
       ]
     },
@@ -39035,9 +39041,14 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSceneCadence.kt",
-      "lines": 43,
-      "sha256": "c2d21a5000c9530ab4c680533591266fc6d4a580b56a26fa4c3b9f29723bd887",
-      "symbols": []
+      "lines": 45,
+      "sha256": "81ebb30d642af31e21c6cd366eb151dcd5f72869c31f21c7328cf39468c355bf",
+      "symbols": [
+        {
+          "name": "phoneSilenceReviewMillis",
+          "line": 25
+        }
+      ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt",
@@ -45730,7 +45741,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WakeActionPlanner.kt",
       "lines": 181,
-      "sha256": "01c2c20f1dc8ce87ec9112dbc33163980497516b1f3be2eb7b015e7eb9dfc946",
+      "sha256": "36e0d3f8a918e4472d83879d5211f84424da2140ee189521d44b64181e483de4",
       "symbols": [
         {
           "name": "Cue",
@@ -54285,8 +54296,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/CallSilencePolicyTest.kt",
-      "lines": 97,
-      "sha256": "80d23a2f3663ba070761ab39f0eefbc99700a898836e445b48e5e6523170e551",
+      "lines": 104,
+      "sha256": "acc8ed3d3f46fa6245cdb6a0430c65049586a2d6494d010eeb35f0db5b2a287f",
       "symbols": [
         {
           "name": "CallSilencePolicyTest",
@@ -57491,8 +57502,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterSceneCadenceTest.kt",
-      "lines": 53,
-      "sha256": "69802d24da1be6abc4cef4cab390a5c5547429171e93b8f8b00946d419eb6ba9",
+      "lines": 55,
+      "sha256": "568836e0e6681addd8b9be2637581180e8dc023eb8f2110f442143ed951584ce",
       "symbols": [
         {
           "name": "CharacterSceneCadenceTest",
@@ -60495,8 +60506,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/WakeActionPlannerTest.kt",
-      "lines": 130,
-      "sha256": "bd6b419272c499b6640c3be1e4bdc331ea7825e11bcde9d55c6534d647d08d8b",
+      "lines": 139,
+      "sha256": "c7783de4ed826d89745820509331316d67ae4faf59a8522f02faceb2261e5e64",
       "symbols": [
         {
           "name": "WakeActionPlannerTest",
