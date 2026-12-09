@@ -761,7 +761,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt",
-        "line": 126
+        "line": 119
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallSoundEngine.kt",
@@ -907,7 +907,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2646
+        "line": 2648
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -1293,7 +1293,7 @@
     "saveCharacter": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CharacterCreateScreen.kt",
-        "line": 72
+        "line": 68
       }
     ],
     "requestProfileAutofill": [
@@ -1317,19 +1317,19 @@
     "CharacterSettingsScreenV2": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CharacterSettingsScreenV2.kt",
-        "line": 81
+        "line": 80
       }
     ],
     "persistDefinition": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CharacterSettingsScreenV2.kt",
-        "line": 220
+        "line": 219
       }
     ],
     "setPerceptionEnabled": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CharacterSettingsScreenV2.kt",
-        "line": 231
+        "line": 230
       }
     ],
     "CharacterWorldBookScreenV2": [
@@ -1567,7 +1567,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt",
-        "line": 69
+        "line": 64
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
@@ -4051,7 +4051,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt",
-        "line": 46
+        "line": 40
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameWorldEngine.kt",
@@ -6117,7 +6117,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt",
-        "line": 38
+        "line": 35
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/HealthRolePerception.kt",
@@ -7231,7 +7231,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt",
-        "line": 89
+        "line": 84
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/MiniTheaterLibrary.kt",
@@ -9643,7 +9643,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1939
+        "line": 1941
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SleepCallContinuationPolicyTest.kt",
@@ -10083,7 +10083,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 644
+        "line": 646
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
@@ -10519,37 +10519,37 @@
     "needsPostOnlineReflection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 618
+        "line": 620
       }
     ],
     "backedBy": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 659
+        "line": 661
       }
     ],
     "authoredReaction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 861
+        "line": 863
       }
     ],
     "interactionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1223
+        "line": 1225
       }
     ],
     "groundingContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1386
+        "line": 1388
       }
     ],
     "completed": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1949
+        "line": 1951
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
@@ -10571,13 +10571,13 @@
     "axis": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2097
+        "line": 2099
       }
     ],
     "key": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2117
+        "line": 2119
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DevelopmentEvidence.kt",
@@ -10595,7 +10595,7 @@
     "compactContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2472
+        "line": 2474
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
@@ -11531,7 +11531,7 @@
     "phoneSilenceReviewMillis": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSceneCadence.kt",
-        "line": 25
+        "line": 27
       }
     ],
     "latestConsideration": [
@@ -16429,31 +16429,25 @@
     "PerceptionIntervalUnit": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt",
-        "line": 9
+        "line": 8
       }
     ],
     "ProactivePerceptionPolicy": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt",
-        "line": 14
+        "line": 13
       }
     ],
     "rhythmContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt",
-        "line": 36
-      }
-    ],
-    "intervalMinutes": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt",
-        "line": 43
+        "line": 33
       }
     ],
     "ProactivePerceptionPolicyStore": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt",
-        "line": 58
+        "line": 53
       }
     ],
     "shouldDeferAutomatedTurn": [
@@ -16495,73 +16489,73 @@
     "batchSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1228
+        "line": 1223
       }
     ],
     "deferSupersededDecision": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1233
+        "line": 1228
       }
     ],
     "phase": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1249
+        "line": 1244
       }
     ],
     "groupSourcesCurrent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1290
+        "line": 1285
       }
     ],
     "affordances": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1469
+        "line": 1464
       }
     ],
     "addBackground": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1592
+        "line": 1587
       }
     ],
     "recordDeliveryTiming": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 2048
+        "line": 2043
       }
     ],
     "saveStudyCheckAfterSleep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3506
+        "line": 3501
       }
     ],
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3984
+        "line": 3979
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4187
+        "line": 4182
       }
     ],
     "finishOriginalReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4236
+        "line": 4231
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 5153
+        "line": 5148
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -30596,12 +30590,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterCreateScreen.kt",
-      "lines": 361,
-      "sha256": "f0631fa3e0b24517e2ff7d5b8b721cac42ffd6ea9bcba9c83ab442aaa6a5ce66",
+      "lines": 346,
+      "sha256": "5628894d748a0551d761317c89895f72d1f256178e88981679bb6407d409ace5",
       "symbols": [
         {
           "name": "saveCharacter",
-          "line": 72
+          "line": 68
         }
       ]
     },
@@ -30682,20 +30676,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterSettingsScreenV2.kt",
-      "lines": 960,
-      "sha256": "94725f1e98eaec85923131ce18beace7086c6b39ab66d1788d21299aa6d98509",
+      "lines": 946,
+      "sha256": "c363b59ec3a173e5c44f135bcf4d4f42cb573c7d5d10f25444c61a45ca2bbfa7",
       "symbols": [
         {
           "name": "CharacterSettingsScreenV2",
-          "line": 81
+          "line": 80
         },
         {
           "name": "persistDefinition",
-          "line": 220
+          "line": 219
         },
         {
           "name": "setPerceptionEnabled",
-          "line": 231
+          "line": 230
         }
       ]
     },
@@ -37996,8 +37990,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-      "lines": 2827,
-      "sha256": "b4fac6b62febf07adad1a290af968a28cebc26430b83efdaf889e35136df2b9a",
+      "lines": 2829,
+      "sha256": "c60d8c1b11c0a73a96f0d8acb5a1d3d4cdb9800995924eb7c701a8f2ad317fe5",
       "symbols": [
         {
           "name": "CharacterInnerLifeStore",
@@ -38009,51 +38003,51 @@
         },
         {
           "name": "needsPostOnlineReflection",
-          "line": 618
+          "line": 620
         },
         {
           "name": "invalidateEvidence",
-          "line": 644
+          "line": 646
         },
         {
           "name": "backedBy",
-          "line": 659
+          "line": 661
         },
         {
           "name": "authoredReaction",
-          "line": 861
+          "line": 863
         },
         {
           "name": "interactionContext",
-          "line": 1223
+          "line": 1225
         },
         {
           "name": "groundingContext",
-          "line": 1386
+          "line": 1388
         },
         {
           "name": "eligible",
-          "line": 1939
+          "line": 1941
         },
         {
           "name": "completed",
-          "line": 1949
+          "line": 1951
         },
         {
           "name": "axis",
-          "line": 2097
+          "line": 2099
         },
         {
           "name": "key",
-          "line": 2117
+          "line": 2119
         },
         {
           "name": "compactContext",
-          "line": 2472
+          "line": 2474
         },
         {
           "name": "context",
-          "line": 2646
+          "line": 2648
         }
       ]
     },
@@ -39029,12 +39023,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSceneCadence.kt",
-      "lines": 45,
-      "sha256": "81ebb30d642af31e21c6cd366eb151dcd5f72869c31f21c7328cf39468c355bf",
+      "lines": 47,
+      "sha256": "cecb0aafd6b3b4484d11c954901aba7f24b964fd4966fb1e647d885a6f044a5c",
       "symbols": [
         {
           "name": "phoneSilenceReviewMillis",
-          "line": 25
+          "line": 27
         }
       ]
     },
@@ -44174,48 +44168,44 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt",
-      "lines": 187,
-      "sha256": "0abcbb2c32d639abb6bb45197a6e2c1c09c02f17831cd8f3735114587de15abc",
+      "lines": 177,
+      "sha256": "740cde0fb9ade97e3e85971288dfbf3c8f1d5964829456e9061591f4621f7232",
       "symbols": [
         {
           "name": "PerceptionIntervalUnit",
-          "line": 9
+          "line": 8
         },
         {
           "name": "ProactivePerceptionPolicy",
-          "line": 14
+          "line": 13
         },
         {
           "name": "rhythmContext",
-          "line": 36
+          "line": 33
         },
         {
           "name": "clock",
-          "line": 38
-        },
-        {
-          "name": "intervalMinutes",
-          "line": 43
+          "line": 35
         },
         {
           "name": "normalized",
-          "line": 46
+          "line": 40
         },
         {
           "name": "ProactivePerceptionPolicyStore",
-          "line": 58
+          "line": 53
         },
         {
           "name": "initialize",
-          "line": 69
+          "line": 64
         },
         {
           "name": "get",
-          "line": 89
+          "line": 84
         },
         {
           "name": "update",
-          "line": 126
+          "line": 119
         }
       ]
     },
@@ -44236,8 +44226,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 5236,
-      "sha256": "34bb6894d4615f45561ac8e0a0fb009e62152ea624e3b36d4f9201d823b2b6fc",
+      "lines": 5231,
+      "sha256": "21cf5cd92c13e4a18a7fa72ff7b248d8d73bd87838872049e7657e3cfb45bd07",
       "symbols": [
         {
           "name": "start",
@@ -44277,51 +44267,51 @@
         },
         {
           "name": "batchSuperseded",
-          "line": 1228
+          "line": 1223
         },
         {
           "name": "deferSupersededDecision",
-          "line": 1233
+          "line": 1228
         },
         {
           "name": "phase",
-          "line": 1249
+          "line": 1244
         },
         {
           "name": "groupSourcesCurrent",
-          "line": 1290
+          "line": 1285
         },
         {
           "name": "affordances",
-          "line": 1469
+          "line": 1464
         },
         {
           "name": "addBackground",
-          "line": 1592
+          "line": 1587
         },
         {
           "name": "recordDeliveryTiming",
-          "line": 2048
+          "line": 2043
         },
         {
           "name": "saveStudyCheckAfterSleep",
-          "line": 3506
+          "line": 3501
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3984
+          "line": 3979
         },
         {
           "name": "awaitsReadReply",
-          "line": 4187
+          "line": 4182
         },
         {
           "name": "finishOriginalReceipt",
-          "line": 4236
+          "line": 4231
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 5153
+          "line": 5148
         }
       ]
     },
@@ -54082,8 +54072,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/CallSilencePolicyTest.kt",
-      "lines": 104,
-      "sha256": "acc8ed3d3f46fa6245cdb6a0430c65049586a2d6494d010eeb35f0db5b2a287f",
+      "lines": 105,
+      "sha256": "3b761a92e78846effd43f252bd8b3c4e2bf7c22f47334118a6e7538a1bae7307",
       "symbols": [
         {
           "name": "CallSilencePolicyTest",
@@ -57280,8 +57270,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterSceneCadenceTest.kt",
-      "lines": 55,
-      "sha256": "568836e0e6681addd8b9be2637581180e8dc023eb8f2110f442143ed951584ce",
+      "lines": 53,
+      "sha256": "240cc7bf71cad4b355a02639d27b89503566beb9650f99dc49c01ed3358b33e9",
       "symbols": [
         {
           "name": "CharacterSceneCadenceTest",
@@ -59034,8 +59024,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/PerceptionWakePlanStoreTest.kt",
-      "lines": 201,
-      "sha256": "9dd31a62ca5f21a0b443f291796046929beafe28538569741afc305ace79a09d",
+      "lines": 214,
+      "sha256": "4623f5ebb2c58e43fb701e4de70594257e52b7248b6c3037beb57ccfd0d3d0c6",
       "symbols": [
         {
           "name": "PerceptionWakePlanStoreTest",
