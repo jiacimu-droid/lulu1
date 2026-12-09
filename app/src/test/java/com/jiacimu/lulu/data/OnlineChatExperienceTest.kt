@@ -1593,7 +1593,10 @@ class OnlineChatExperienceTest {
 
         val privatePrompt = privateConversationInstruction("你刚才在笑什么", "")
         assertTrue(privatePrompt.contains("appraisal 与 innerThought 简短真实"))
-        assertTrue(CharacterExpressionGuide.subtextPrinciples.contains("直接长在选词和语气里"))
+        val spoken = CharacterExpressionGuide.subtextPrinciples.lineSequence()
+            .single { it.startsWith("【活人口语】") }
+        assertTrue(spoken.contains("用自己的选词、语气与停顿承载情绪"))
+        assertTrue(spoken.contains("不复制台词、reason、工具参数或回执"))
 
         val full = proactiveDecisionInstruction("vivid-role", directPrivateChat = true)
         assertTrue(full.contains("【私聊】"))

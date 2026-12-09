@@ -56494,8 +56494,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterAccountabilityContextTest.kt",
-      "lines": 72,
-      "sha256": "241322b167b1ecd2b4ff9a2d9eeee9ab3b1d9ea0b5adcc69e1aa601d695337bc",
+      "lines": 79,
+      "sha256": "07f9367136ebfca3d32f1b809ad3025b1f44e461c7570014743c86595e738cdb",
       "symbols": [
         {
           "name": "CharacterAccountabilityContextTest",
@@ -59060,8 +59060,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-      "lines": 1616,
-      "sha256": "208b4f0abdde2794674a94a33c1586fe19b22c1833770aa00d0118079b558e91",
+      "lines": 1619,
+      "sha256": "0d4ae7c7f5210b42cc9074a12370ed299e5ebc0383e0f30f3efaa1dca1dcc013",
       "symbols": [
         {
           "name": "OnlineChatExperienceTest",
