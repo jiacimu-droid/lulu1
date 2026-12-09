@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-09T08:09:29.177759+00:00",
-  "commit": "55945dfc0b66645ddfbd03d3a5cf5e498ee44420",
+  "generatedAt": "2026-12-09T10:07:29.596697+00:00",
+  "commit": "ac6086e72e747e6b7f34feb2cbb37ebc96294c1b",
   "branch": "game",
-  "sourceFingerprint": "b202dacfde63f3ba9f8de1b32669e71950b429114cc474c17445e409c8a90dbb",
+  "sourceFingerprint": "1beafb284785320b0e127e9b5c5223c39082b26b1c19e2fe3ec0151f2ddaf51a",
   "summary": {
-    "files": 1567,
-    "lines": 352740,
-    "symbols": 5437
+    "files": 1542,
+    "lines": 348586,
+    "symbols": 5401
   },
   "symbolIndex": {
     "compatible": [
@@ -126,10 +126,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseChapterSummaryV5.kt",
         "line": 45
-      },
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 27
       }
     ],
     "sms": [
@@ -457,7 +453,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 298
+        "line": 335
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheater.kt",
@@ -1895,7 +1891,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 721
+        "line": 759
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
@@ -7238,10 +7234,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StarWishTheaterGenerationWorker.kt",
         "line": 313
-      },
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 30
       }
     ],
     "cell": [
@@ -15222,14 +15214,6 @@
       {
         "path": "app/src/main/java/com/wangzan101/mika/core/adb/Spake2.kt",
         "line": 60
-      },
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 22
-      },
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 60
       }
     ],
     "removeMemory": [
@@ -18364,10 +18348,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/design/LuluCssPaint.kt",
         "line": 188
-      },
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 58
       }
     ],
     "dimension": [
@@ -19099,7 +19079,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 74
+        "line": 76
       }
     ],
     "setListener": [
@@ -20877,53 +20857,53 @@
     "WanderRolePort": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 30
+        "line": 31
       }
     ],
     "setMeetingInvitation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 33
+        "line": 34
       }
     ],
     "fail": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 131
+        "line": 168
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 157
+        "line": 194
       }
     ],
     "inBedroom": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 173
+        "line": 210
       }
     ],
     "answer": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 302
+        "line": 339
       }
     ],
     "error": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 303
+        "line": 340
       }
     ],
     "lights": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 473
+        "line": 511
       }
     ],
     "scenePosition": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 539
+        "line": 577
       }
     ],
     "stepped": [
@@ -20982,10 +20962,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
         "line": 1006
-      },
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 16
       }
     ],
     "disconnect": [
@@ -24198,10 +24174,6 @@
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellDisplayMain.kt",
         "line": 89
-      },
-      {
-        "path": "preview/arcade/RulesPreview.kt",
-        "line": 81
       }
     ],
     "userOfTopApp": [
@@ -29896,168 +29868,6 @@
       {
         "path": "scripts/test_timeline_migration.py",
         "line": 8
-      }
-    ],
-    "Relic": [
-      {
-        "path": "preview/arcade/RulesPreview.kt",
-        "line": 10
-      }
-    ],
-    "arcadeRequest": [
-      {
-        "path": "preview/arcade/browser/BrowserEntry.kt",
-        "line": 8
-      }
-    ],
-    "arcadeSave": [
-      {
-        "path": "preview/arcade/browser/BrowserEntry.kt",
-        "line": 11
-      }
-    ],
-    "arcadeRestore": [
-      {
-        "path": "preview/arcade/browser/BrowserEntry.kt",
-        "line": 14
-      }
-    ],
-    "Random": [
-      {
-        "path": "preview/arcade/browser/JavaCompat.kt",
-        "line": 6
-      }
-    ],
-    "nextInt": [
-      {
-        "path": "preview/arcade/browser/JavaCompat.kt",
-        "line": 12
-      }
-    ],
-    "UUID": [
-      {
-        "path": "preview/arcade/browser/JavaCompat.kt",
-        "line": 26
-      }
-    ],
-    "randomUUID": [
-      {
-        "path": "preview/arcade/browser/JavaCompat.kt",
-        "line": 28
-      }
-    ],
-    "keys": [
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 28
-      }
-    ],
-    "opt": [
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 31
-      }
-    ],
-    "getString": [
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 32
-      },
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 68
-      }
-    ],
-    "getInt": [
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 33
-      },
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 67
-      }
-    ],
-    "getLong": [
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 34
-      }
-    ],
-    "getBoolean": [
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 35
-      }
-    ],
-    "getJSONObject": [
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 36
-      },
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 64
-      }
-    ],
-    "getJSONArray": [
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 37
-      }
-    ],
-    "optJSONObject": [
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 38
-      },
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 65
-      }
-    ],
-    "optJSONArray": [
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 40
-      }
-    ],
-    "optString": [
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 42
-      },
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 70
-      }
-    ],
-    "optInt": [
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 44
-      },
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 69
-      }
-    ],
-    "optLong": [
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 45
-      }
-    ],
-    "optBoolean": [
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 46
-      }
-    ],
-    "JSONArray": [
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 54
       }
     ]
   },
@@ -49567,56 +49377,56 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-      "lines": 742,
-      "sha256": "57eb3fdb5552365cdcc39a19afdc579e0457e66a8157bcbcf2007adbfdd350fa",
+      "lines": 780,
+      "sha256": "b13c508691933124f012d1b30cca6f8c5a0af922964fdbc08dd8664f68b391e0",
       "symbols": [
         {
           "name": "WanderRolePort",
-          "line": 30
+          "line": 31
         },
         {
           "name": "setMeetingInvitation",
-          "line": 33
+          "line": 34
         },
         {
           "name": "setForeground",
-          "line": 74
+          "line": 76
         },
         {
           "name": "fail",
-          "line": 131
+          "line": 168
         },
         {
           "name": "fail",
-          "line": 157
+          "line": 194
         },
         {
           "name": "inBedroom",
-          "line": 173
+          "line": 210
         },
         {
           "name": "request",
-          "line": 298
+          "line": 335
         },
         {
           "name": "answer",
-          "line": 302
+          "line": 339
         },
         {
           "name": "error",
-          "line": 303
+          "line": 340
         },
         {
           "name": "lights",
-          "line": 473
+          "line": 511
         },
         {
           "name": "scenePosition",
-          "line": 539
+          "line": 577
         },
         {
           "name": "close",
-          "line": 721
+          "line": 759
         }
       ]
     },
@@ -62231,304 +62041,6 @@
       "path": "scripts/verify_phone_apk_bytecode.py",
       "lines": 51,
       "sha256": "806f854cc76660caf95351c425e7144823da3e0ee0987dbd2ccc08f6d8222319",
-      "symbols": []
-    },
-    {
-      "path": "preview/ASSET_ORIGINS.md",
-      "lines": 4,
-      "sha256": "9c95d5447ed5004472f69af6ba708079f892b36825e583058f1f15e28fc11ce8",
-      "symbols": []
-    },
-    {
-      "path": "preview/WORLD_ASSETS.md",
-      "lines": 24,
-      "sha256": "4cd75d11a80f68e306f7f03559a3f1384d32c315df445897b9d11a5bd913dfd9",
-      "symbols": []
-    },
-    {
-      "path": "preview/app.js",
-      "lines": 54,
-      "sha256": "f1970a23411084fb2da03eef1f0f47a4bd105349f13f7444c66bd2f5c34e830d",
-      "symbols": []
-    },
-    {
-      "path": "preview/arcade/DESIGN.md",
-      "lines": 60,
-      "sha256": "064247d13aeb24b32aa1c64017de29cf3ba63c5c7b3012675bcc268e0c855e11",
-      "symbols": []
-    },
-    {
-      "path": "preview/arcade/RulesPreview.kt",
-      "lines": 86,
-      "sha256": "30d05957fa0b958a66421d5440730d95c0676834950dc64d7df42ce01c965003",
-      "symbols": [
-        {
-          "name": "Relic",
-          "line": 10
-        },
-        {
-          "name": "main",
-          "line": 81
-        }
-      ]
-    },
-    {
-      "path": "preview/arcade/arcade.css",
-      "lines": 412,
-      "sha256": "912ecd16cb9687dde808b555800933618dd9b7dd82b6629852b8d642fff1dd4c",
-      "symbols": []
-    },
-    {
-      "path": "preview/arcade/arcade.js",
-      "lines": 1102,
-      "sha256": "78e8b1e85df97d2ce89321b2980d50aea28effefb5021c18788f86a7f97cad9e",
-      "symbols": []
-    },
-    {
-      "path": "preview/arcade/art/create_assets.py",
-      "lines": 303,
-      "sha256": "cb7ddcbba3032543707b8a09cb1dbed8f8f6dc885368ba251032266a624b581a",
-      "symbols": []
-    },
-    {
-      "path": "preview/arcade/browser/BrowserEntry.kt",
-      "lines": 16,
-      "sha256": "185c93cfe1a8f282a0744effdb3f400280a5bcb164fa6b2f9933367e5918c20d",
-      "symbols": [
-        {
-          "name": "arcadeRequest",
-          "line": 8
-        },
-        {
-          "name": "arcadeSave",
-          "line": 11
-        },
-        {
-          "name": "arcadeRestore",
-          "line": 14
-        }
-      ]
-    },
-    {
-      "path": "preview/arcade/browser/JavaCompat.kt",
-      "lines": 34,
-      "sha256": "1a3993f01c68a27b88ec3029cdba1d28eb504a0f2f88700c609922a5061dae1a",
-      "symbols": [
-        {
-          "name": "Random",
-          "line": 6
-        },
-        {
-          "name": "nextInt",
-          "line": 12
-        },
-        {
-          "name": "UUID",
-          "line": 26
-        },
-        {
-          "name": "randomUUID",
-          "line": 28
-        }
-      ]
-    },
-    {
-      "path": "preview/arcade/browser/Json.kt",
-      "lines": 73,
-      "sha256": "1f5cdaa0087c2d7705623de2393de8b191707a02aa0fb6c350168c6400eed946",
-      "symbols": [
-        {
-          "name": "JSONObject",
-          "line": 16
-        },
-        {
-          "name": "put",
-          "line": 22
-        },
-        {
-          "name": "has",
-          "line": 27
-        },
-        {
-          "name": "keys",
-          "line": 28
-        },
-        {
-          "name": "get",
-          "line": 30
-        },
-        {
-          "name": "opt",
-          "line": 31
-        },
-        {
-          "name": "getString",
-          "line": 32
-        },
-        {
-          "name": "getInt",
-          "line": 33
-        },
-        {
-          "name": "getLong",
-          "line": 34
-        },
-        {
-          "name": "getBoolean",
-          "line": 35
-        },
-        {
-          "name": "getJSONObject",
-          "line": 36
-        },
-        {
-          "name": "getJSONArray",
-          "line": 37
-        },
-        {
-          "name": "optJSONObject",
-          "line": 38
-        },
-        {
-          "name": "optJSONArray",
-          "line": 40
-        },
-        {
-          "name": "optString",
-          "line": 42
-        },
-        {
-          "name": "optInt",
-          "line": 44
-        },
-        {
-          "name": "optLong",
-          "line": 45
-        },
-        {
-          "name": "optBoolean",
-          "line": 46
-        },
-        {
-          "name": "JSONArray",
-          "line": 54
-        },
-        {
-          "name": "length",
-          "line": 58
-        },
-        {
-          "name": "put",
-          "line": 60
-        },
-        {
-          "name": "getJSONObject",
-          "line": 64
-        },
-        {
-          "name": "optJSONObject",
-          "line": 65
-        },
-        {
-          "name": "getInt",
-          "line": 67
-        },
-        {
-          "name": "getString",
-          "line": 68
-        },
-        {
-          "name": "optInt",
-          "line": 69
-        },
-        {
-          "name": "optString",
-          "line": 70
-        }
-      ]
-    },
-    {
-      "path": "preview/arcade/browser/design.css",
-      "lines": 7,
-      "sha256": "0ab0e0b8fb575efc1fd6e10a8d3f0b4d4eebc895fbe9febac645591f8d5ddaf5",
-      "symbols": []
-    },
-    {
-      "path": "preview/arcade/chest-show.js",
-      "lines": 568,
-      "sha256": "3a90805bfadaad86aea90852cb6eafea4b1f8151da7b85ca6abb4973b80fef20",
-      "symbols": []
-    },
-    {
-      "path": "preview/arcade/index.html",
-      "lines": 184,
-      "sha256": "eac4aeadb285f5bab6a55ac079a54060885cb2d1c33eb1e6c34976db70274a2b",
-      "symbols": []
-    },
-    {
-      "path": "preview/arcade/relic-map.js",
-      "lines": 519,
-      "sha256": "0b25ed0128af57857546dd46a059fd99b38d3c98bc2fcbc56f6c2566901ddafe",
-      "symbols": []
-    },
-    {
-      "path": "preview/compare.html",
-      "lines": 52,
-      "sha256": "bacc02b70501d73cf0886ccbff94678d17b73a57e6c620b98091f9d0d4aa5ab4",
-      "symbols": []
-    },
-    {
-      "path": "preview/index.html",
-      "lines": 101,
-      "sha256": "0b81c31992efbf1896c6fc72f7fb3f3f5b2fadd9cb04d18f381335045140eb90",
-      "symbols": []
-    },
-    {
-      "path": "preview/play.html",
-      "lines": 173,
-      "sha256": "eabd4544616b695601f5cbb04e70e26a9ca2c2ec512c6a0070da4a634393f038",
-      "symbols": []
-    },
-    {
-      "path": "preview/styles.css",
-      "lines": 2,
-      "sha256": "a99241980f29c223ceea1fedef6d6a262fb90b72c274202e02ac4d5434ab8148",
-      "symbols": []
-    },
-    {
-      "path": "preview/world-art-catalog.js",
-      "lines": 10,
-      "sha256": "5d73773f28b869856bf51af3a3a9bb54a9380c7f0f70062685173a83b4e437cc",
-      "symbols": []
-    },
-    {
-      "path": "preview/world-core.js",
-      "lines": 112,
-      "sha256": "574a46920a069c942b0cb62ed1cc88d140f3d06782c47ce4be726ac099aca2d2",
-      "symbols": []
-    },
-    {
-      "path": "preview/world-joystick.js",
-      "lines": 25,
-      "sha256": "682197b9622f9ae40303f0677ed8c9dfc3689b8749d5b8cfed8c799d633b5c4f",
-      "symbols": []
-    },
-    {
-      "path": "preview/worlds.css",
-      "lines": 72,
-      "sha256": "f87d60caf46dd1faca2621777ec733cd78ca74ec810ad72a0a39cda115b8f0b3",
-      "symbols": []
-    },
-    {
-      "path": "preview/worlds.html",
-      "lines": 21,
-      "sha256": "65ff3cfe3a0d19c01bd2db427b1570fe7446777361c1c76d87e77d8680f5258d",
-      "symbols": []
-    },
-    {
-      "path": "preview/worlds.js",
-      "lines": 178,
-      "sha256": "012020565a77aa003d2717b031657b43085bcd90577afe2ae7cde5dae98c8f00",
       "symbols": []
     }
   ]

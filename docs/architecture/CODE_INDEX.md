@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`55945dfc0b66645ddfbd03d3a5cf5e498ee44420`
+- 基准提交：`ac6086e72e747e6b7f34feb2cbb37ebc96294c1b`
 - 分支：`game`
-- 已索引文件：1567
-- 已索引代码/文本行：352740
-- 已发现符号：5437
+- 已索引文件：1542
+- 已索引代码/文本行：348586
+- 已发现符号：5401
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -791,7 +791,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/WanderMeetingSites.kt` | 32 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/games/WanderModelExport.java` | 117 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/WanderPackStore.java` | 171 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt` | 742 | 12 |
+| `app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt` | 780 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/games/WorldFollowPath.kt` | 56 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt` | 304 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/games/YachtMatchSnapshot.kt` | 95 | 3 |
@@ -1550,28 +1550,3 @@
 | `scripts/generate_code_index.py` | 33 | 0 |
 | `scripts/test_timeline_migration.py` | 28 | 1 |
 | `scripts/verify_phone_apk_bytecode.py` | 51 | 0 |
-| `preview/ASSET_ORIGINS.md` | 4 | 0 |
-| `preview/WORLD_ASSETS.md` | 24 | 0 |
-| `preview/app.js` | 54 | 0 |
-| `preview/arcade/DESIGN.md` | 60 | 0 |
-| `preview/arcade/RulesPreview.kt` | 86 | 2 |
-| `preview/arcade/arcade.css` | 412 | 0 |
-| `preview/arcade/arcade.js` | 1102 | 0 |
-| `preview/arcade/art/create_assets.py` | 303 | 0 |
-| `preview/arcade/browser/BrowserEntry.kt` | 16 | 3 |
-| `preview/arcade/browser/JavaCompat.kt` | 34 | 4 |
-| `preview/arcade/browser/Json.kt` | 73 | 27 |
-| `preview/arcade/browser/design.css` | 7 | 0 |
-| `preview/arcade/chest-show.js` | 568 | 0 |
-| `preview/arcade/index.html` | 184 | 0 |
-| `preview/arcade/relic-map.js` | 519 | 0 |
-| `preview/compare.html` | 52 | 0 |
-| `preview/index.html` | 101 | 0 |
-| `preview/play.html` | 173 | 0 |
-| `preview/styles.css` | 2 | 0 |
-| `preview/world-art-catalog.js` | 10 | 0 |
-| `preview/world-core.js` | 112 | 0 |
-| `preview/world-joystick.js` | 25 | 0 |
-| `preview/worlds.css` | 72 | 0 |
-| `preview/worlds.html` | 21 | 0 |
-| `preview/worlds.js` | 178 | 0 |
