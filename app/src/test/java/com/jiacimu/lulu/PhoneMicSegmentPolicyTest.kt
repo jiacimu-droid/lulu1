@@ -59,6 +59,17 @@ class PhoneMicSegmentPolicyTest {
         assertTrue(PhoneMicSegmentPolicy.startThreshold(195f, floor) > 700.0)
     }
 
+    @Test fun sensitivityAppliesToBothLocalAndRealtimeRecognition() {
+        assertEquals(0.5, PhoneMicSegmentPolicy.realtimeVadThreshold(195f), 0.0001)
+        assertTrue(PhoneMicSegmentPolicy.realtimeVadThreshold(80f) < 0.5)
+        assertTrue(PhoneMicSegmentPolicy.realtimeVadThreshold(1200f) > 0.5)
+        assertFalse(PhoneMicSegmentPolicy.softSpeechOnset(115.0, 30.0, 1200f, 3))
+        assertFalse(PhoneMicSegmentPolicy.softSpeechOnset(115.0, 30.0, 195f, 1))
+        assertFalse(PhoneMicSegmentPolicy.softSpeechOnset(780.0, 700.0, 195f, 3))
+        assertTrue(PhoneMicSegmentPolicy.startThreshold(195f, 700.0) > 780.0)
+        assertTrue(PhoneMicSegmentPolicy.softSpeechOnset(115.0, 30.0, 195f, 3))
+    }
+
     @Test fun aLongNaturalExplanationAllowsBreathingPauses() {
         assertEquals(1450, PhoneMicSegmentPolicy.silenceMs(10, 500))
         assertEquals(1900, PhoneMicSegmentPolicy.silenceMs(22, 500))
