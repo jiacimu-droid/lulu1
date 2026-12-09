@@ -30,6 +30,19 @@ class MemoryContextPolicyTest {
         assertFalse(requestsImmediateMemory("不是很喜欢这个口味"))
         assertTrue(requestsImmediateMemory("记住我过敏，千万别忘"))
         assertTrue(requestsImmediateMemory("以后不要再这样称呼我"))
+        assertTrue(requestsImmediateMemory("你帮我记一下这件事情"))
+        assertTrue(requestsImmediateMemory("请把这件事放在心上"))
+        assertTrue(requestsImmediateMemory("你记下来吧"))
+    }
+
+    @Test fun bothDecisionProtocolsDistinguishMemoryConcernAndUserTodo() {
+        val rule = CharacterDecisionProtocol.rememberingAndConcern
+        assertTrue(CharacterDecisionProtocol.runtimePrinciples.contains(rule))
+        assertTrue(CharacterDecisionProtocol.causalPrinciples.contains(rule))
+        assertTrue(rule.contains("appraisal.pendingConcerns"))
+        assertTrue(rule.contains("也可只有记忆而无挂心"))
+        assertTrue(rule.contains("主人的所行是主人的待办"))
+        assertTrue(rule.contains("是否使用工具、关注或行动仍由本人决定"))
     }
 
     @Test fun eachCharactersAuthoredMemoryLensIsBriefAndNotAnEventSource() {

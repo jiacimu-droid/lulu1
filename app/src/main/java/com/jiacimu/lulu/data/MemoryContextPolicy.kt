@@ -50,7 +50,7 @@ internal fun shouldFlushPendingMemoryTail(
  * These are scheduling hints only; the model judges meaning in full context.
  */
 internal fun requestsImmediateMemory(text: String): Boolean = listOf(
-    "记住", "记着", "别忘", "不要忘", "很重要", "以后", "从今", "过敏",
+    "记住", "记着", "记一下", "记一记", "记下来", "放在心上", "别忘", "不要忘", "很重要", "以后", "从今", "过敏",
     "不要再", "别再", "改成", "改了", "纠正", "其实我是",
     "叫我", "喊我", "称呼我", "这个称呼", "这种叫法",
 ).any(text::contains)
