@@ -116,9 +116,12 @@ internal fun CommitmentTask.isBedtimeResponsibility(): Boolean {
         (text.contains("监督") && text.contains("睡觉"))
 }
 
+internal fun CommitmentTask.retainsUnverifiedResponsibility(): Boolean =
+    isWakeResponsibility() || promiseKind in setOf("responsibility", "long_term_supervision")
+
 internal fun CommitmentTask.resultWindowEnd(): Instant? = dueAt?.let { at ->
     when {
-        isWakeResponsibility() -> at.plusSeconds(30L * 60)
+        retainsUnverifiedResponsibility() -> null
         isBedtimeResponsibility() -> {
             val ordinaryEnd = at.plusSeconds(90L * 60)
             val zone = timezone?.let { runCatching { ZoneId.of(it) }.getOrNull() }
@@ -134,7 +137,7 @@ internal fun CommitmentTask.resultWindowEnd(): Instant? = dueAt?.let { at ->
 }
 
 internal fun CommitmentTask.boundResultReview(requested: Instant, now: Instant): Instant? {
-    val urgent = isWakeResponsibility() || isBedtimeResponsibility()
+    val urgent = isBedtimeResponsibility() && !retainsUnverifiedResponsibility()
     val capped = if (urgent) minOf(requested, now.plusSeconds(5L * 60)) else requested
     val at = resultWindowEnd()?.let { minOf(capped, it.minusSeconds(1)) } ?: capped
     return at.takeIf { it.isAfter(now.plusSeconds(5)) }

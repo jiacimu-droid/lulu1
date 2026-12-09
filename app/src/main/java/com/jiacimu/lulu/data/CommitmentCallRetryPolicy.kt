@@ -1,8 +1,7 @@
 package com.jiacimu.lulu.data
 
-/** Backoff is bounded: no continuous dialing and no infinite automatic calls. */
+/** Space out independent decisions; an unfinished wake goal has no attempt-count limit. */
 internal object CommitmentCallRetryPolicy {
-    const val MAX_WAKE_CALL_ATTEMPTS = 3
 
     /** First round honors the already promised channel. Later contact is
      * exclusively the role's choice, checked against actual call permissions.
@@ -21,16 +20,9 @@ internal object CommitmentCallRetryPolicy {
         else -> ""
     }
 
-    /**
-     * Live call: the call itself remains open. Revisit the unconfirmed wake
-     * goal after five minutes, with at most three separately model-chosen
-     * wake rounds. The final callback only observes the result.
-     */
-    fun nextInCallWakeReviewSeconds(attempt: Int): Long? = when (attempt) {
-        1, 2 -> 5L * 60L
-        3 -> 150L
-        else -> null
-    }
+    /** Fallback review interval only if the role did not select one. */
+    fun nextInCallWakeReviewSeconds(attempt: Int): Long? =
+        if (attempt > 0) 5L * 60L else null
 
     /** Defer a scheduled retry while the previous spoken round is unfinished. */
     fun shouldDeferInCallWakeDecision(
@@ -39,32 +31,21 @@ internal object CommitmentCallRetryPolicy {
     ): Boolean = followUpKind == "retry" && inCall &&
         (thinking || speaking || opening)
 
-    /** Rounds 1/2 lead to another role decision; after round 3 we only verify.
-     * The alarm is one durable callback, never a batch of automatic ringing. */
-    fun followUpKindForWakeRound(attempt: Int, alarmCreated: Boolean): String = when {
-        !alarmCreated -> ""
-        attempt in 1 until MAX_WAKE_CALL_ATTEMPTS -> "retry"
-        else -> "verification"
-    }
+    /** Each scheduled wake follow-up is a new role decision. */
+    fun followUpKindForWakeRound(attempt: Int, alarmCreated: Boolean): String =
+        if (alarmCreated && attempt > 0) "retry" else ""
 
 
     fun isFinalCheck(task: CommitmentTask, attempt: Int, callsEnabled: Boolean): Boolean =
         when {
-            task.isWakeResponsibility() -> attempt > MAX_WAKE_CALL_ATTEMPTS
+            task.isWakeResponsibility() -> false
             task.deliveryAction == "start_call" -> attempt > 1
             else -> false
         }
 
-    /** Last callback is observation-only; it must never dial again. */
+    /** Missing role timing gets a review, not an automatic replay of the old action. */
     fun nextDelaySeconds(task: CommitmentTask, attempt: Int, callsEnabled: Boolean): Long? = when {
-        task.isWakeResponsibility() && (task.deliveryAction == "start_call" || callsEnabled) ->
-            when (attempt) {
-                1, 2 -> 5L * 60
-                3 -> 150L
-                else -> null
-            }
-        task.isWakeResponsibility() && !callsEnabled ->
-            if (attempt == 1) 5L * 60 else null
+        task.isWakeResponsibility() -> nextInCallWakeReviewSeconds(attempt)
         task.deliveryAction == "start_call" ->
             if (attempt == 1) 150L else null
         else -> null

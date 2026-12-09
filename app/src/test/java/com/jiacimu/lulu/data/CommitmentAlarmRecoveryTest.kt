@@ -290,9 +290,9 @@ class CommitmentAlarmRecoveryTest {
         writeAlarm(task)
         CommitmentAlarmDelivery.execute(context, "alarm", "系统任务补偿")
         val expired = current(task)
-        assertEquals(CommitmentTaskStatus.Expired, expired.status)
+        assertEquals(CommitmentTaskStatus.Blocked, expired.status)
         assertEquals(task.dueAt, expired.dueAt)
-        assertFalse(expired.needsUnverifiedCommitmentRecoveryCandidate(Instant.now()))
+        assertTrue(expired.needsUnverifiedCommitmentRecoveryCandidate(Instant.now()))
         assertNull(expired.linkedAlarmId)
         assertNotNull(expired.lastAlarmReceivedAt)
         assertNull(ProactiveIncomingCallStore.pending.value)
@@ -358,7 +358,7 @@ class CommitmentAlarmRecoveryTest {
         assertEquals(reopened.revision, current(task).revision)
     }
 
-    @Test fun legacyMissedWakeOutsideTheResultWindowStaysArchived() {
+    @Test fun legacyMissedWakeOutsideTheOldResultWindowRemainsActionable() {
         val now = Instant.now()
         val task = saveTask(now.minusSeconds(3600))
         val expired = CommitmentTaskStore.update(task.id) { it.copy(
@@ -366,8 +366,9 @@ class CommitmentAlarmRecoveryTest {
             lastActionResult = "系统回调迟于约定超过两分钟；未补拨，目标完成情况仍未知",
         ) }!!
         CommitmentTaskStore.reconcileAfterRestart(now)
-        assertEquals(expired, current(task))
-        assertFalse(current(task).needsUnverifiedCommitmentRecoveryCandidate(now))
+        assertEquals(CommitmentTaskStatus.Blocked, current(task).status)
+        assertEquals(expired.dueAt, current(task).dueAt)
+        assertTrue(current(task).needsUnverifiedCommitmentRecoveryCandidate(now))
         assertNull(ProactiveIncomingCallStore.pending.value)
     }
 

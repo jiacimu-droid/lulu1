@@ -87,7 +87,7 @@ class WakeActionPlannerTest {
             true, false)
         assertEquals(WakeActionPlanner.Cue.WAIT, model.cue)
         assertEquals(WakeActionPlanner.Contact.WAIT, model.contact)
-        assertEquals(300L, model.reviewAfterSeconds)
+        assertEquals(420L, model.reviewAfterSeconds)
         val sooner = WakeActionPlanner.parseChoice(
             """{"cue":"wait","contact":"wait","reviewAfterSeconds":240}""", true, false)
         assertEquals(240L, sooner.reviewAfterSeconds)
@@ -96,7 +96,7 @@ class WakeActionPlannerTest {
             """{"cue":"ring","contact":"call","reviewAfterSeconds":1400}""",
             true, false)
         assertEquals(WakeActionPlanner.Contact.CALL, call.contact)
-        assertNull(call.reviewAfterSeconds)
+        assertEquals(1400L, call.reviewAfterSeconds)
         val message = WakeActionPlanner.parseChoice(
             """{"cue":"speak","contact":"message","openingLine":"起床啦"}""",
             false, false)
