@@ -809,34 +809,6 @@ fun CharacterSettingsScreenV2(
 }
 
 @Composable
-internal fun CharacterV2IntervalRow(
-    value: String,
-    unit: PerceptionIntervalUnit,
-    onValueChange: (String) -> Unit,
-    onUnitChange: (PerceptionIntervalUnit) -> Unit,
-) {
-    var draft by remember(value) { mutableStateOf(value) }
-    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        Text("感知时间间隔", fontWeight = FontWeight.SemiBold)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                value = draft,
-                onValueChange = { text ->
-                    val clean = text.filter(Char::isDigit).take(3)
-                    draft = clean
-                    if (clean.isNotBlank()) onValueChange(clean)
-                },
-                singleLine = true,
-                modifier = Modifier.weight(1f).keepFocusedFieldVisible(),
-            )
-            PerceptionIntervalUnit.entries.forEach { option ->
-                FilterChip(selected = unit == option, onClick = { onUnitChange(option) }, label = { Text(option.label) })
-            }
-        }
-    }
-}
-
-@Composable
 internal fun CharacterV2TimeRow(label: String, minutesOfDay: Int, onChange: (Int) -> Unit) {
     val context = LocalContext.current
     val hour = minutesOfDay / 60
