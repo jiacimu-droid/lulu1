@@ -254,6 +254,7 @@ class LocalMemoryRepository internal constructor(
                 source = "记忆", title = "重要信息即时记忆", maxTokens = 3_200,
                 contextMode = CompanionContextMode.Isolated, streamResponse = true,
                 connectionOverride = extractionConnection(),
+                readTimeoutMillis = MEMORY_EXTRACTION_HTTP_DEADLINE_MILLIS,
             )
             val response = readExtractionResult(result, characterId, context)
             val parsed = response.updates.filter { update ->
@@ -446,7 +447,7 @@ class LocalMemoryRepository internal constructor(
             streamResponse = true,
             maxTokens = (1_200 + evidenceView.turnCount.coerceAtMost(20) * 270).coerceIn(3_200, 8_000),
             contextMode = CompanionContextMode.Isolated,
-            readTimeoutMillis = 180_000,
+            readTimeoutMillis = MEMORY_EXTRACTION_HTTP_DEADLINE_MILLIS,
             connectionOverride = extractionConnection(),
         )
         return readExtractionResult(result, characterId, evidenceView.visibleSources)
@@ -1623,6 +1624,10 @@ private data class MemoryStoreState(
     val deletedMemoryKeys: Set<String> = emptySet(),
     val deletedMemoryIds: Map<String, Set<String>> = emptyMap(),
 )
+
+// At or below the transport's short-request threshold, this is a total
+// HTTP deadline, not an idle SSE read timeout renewed by each event.
+internal const val MEMORY_EXTRACTION_HTTP_DEADLINE_MILLIS = 120_000
 
 private data class DeferredMemoryExtraction(val failures: Int, val retryAt: Instant)
 

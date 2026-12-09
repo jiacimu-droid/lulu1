@@ -357,6 +357,8 @@ class LocalPerformanceRepository internal constructor(
         networkStages: List<Pair<String, Long>> = emptyList(),
         failureStatus: String = "失败",
         requestBodyBytes: Long = 0L,
+        errorDetails: String? = null,
+        requestUrl: String? = null,
     ) {
         val now = System.currentTimeMillis()
         val stages = networkStages.map { (stage, duration) ->
@@ -369,9 +371,14 @@ class LocalPerformanceRepository internal constructor(
             requestId = requestId, model = model, source = source, provider = provider,
             status = failureStatus, requestBodyBytes = requestBodyBytes.coerceAtLeast(0L))
         update { current ->
-            val error = PerformanceErrorRecord(source = source, title = title,
-                message = "模型=$model；服务=$provider；状态=$failureStatus；trace=$traceId；request=$requestId",
-                durationMillis = durationMillis.coerceAtLeast(0L))
+            val summary = "模型=$model；服务=$provider；状态=$failureStatus；trace=$traceId；request=$requestId"
+            val error = PerformanceErrorRecord(
+                source = source,
+                title = if (!errorDetails.isNullOrBlank() && model.isNotBlank()) "$title · $model" else title,
+                message = if (errorDetails.isNullOrBlank()) summary else "$errorDetails\n$summary",
+                requestUrl = requestUrl,
+                durationMillis = durationMillis.coerceAtLeast(0L),
+            )
             current.copy(timings = (stages + current.timings).take(TIMING_RECORD_LIMIT),
                 errors = (listOf(error) + current.errors).take(ERROR_RECORD_LIMIT))
         }
