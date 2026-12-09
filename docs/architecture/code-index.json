@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-09T10:07:29.596697+00:00",
-  "commit": "ac6086e72e747e6b7f34feb2cbb37ebc96294c1b",
+  "generatedAt": "2026-12-09T11:04:46.665481+00:00",
+  "commit": "d806f9a5d75c1e8b23002334dae61b8df46e92f9",
   "branch": "game",
-  "sourceFingerprint": "1beafb284785320b0e127e9b5c5223c39082b26b1c19e2fe3ec0151f2ddaf51a",
+  "sourceFingerprint": "bf10c479728b277e5a28e090feec0613cb7fa759873d646a456010041662717e",
   "summary": {
     "files": 1542,
-    "lines": 348586,
+    "lines": 348645,
     "symbols": 5401
   },
   "symbolIndex": {
@@ -453,7 +453,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 335
+        "line": 353
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheater.kt",
@@ -1891,7 +1891,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 759
+        "line": 777
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
@@ -20885,25 +20885,25 @@
     "answer": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 339
+        "line": 357
       }
     ],
     "error": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 340
+        "line": 358
       }
     ],
     "lights": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 511
+        "line": 529
       }
     ],
     "scenePosition": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 577
+        "line": 595
       }
     ],
     "stepped": [
@@ -49377,8 +49377,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-      "lines": 780,
-      "sha256": "b13c508691933124f012d1b30cca6f8c5a0af922964fdbc08dd8664f68b391e0",
+      "lines": 799,
+      "sha256": "cf21b5567d0dc71300bb18c220a4487292eec2eef7e829c312935f25e4c5a20c",
       "symbols": [
         {
           "name": "WanderRolePort",
@@ -49406,27 +49406,27 @@
         },
         {
           "name": "request",
-          "line": 335
+          "line": 353
         },
         {
           "name": "answer",
-          "line": 339
+          "line": 357
         },
         {
           "name": "error",
-          "line": 340
+          "line": 358
         },
         {
           "name": "lights",
-          "line": 511
+          "line": 529
         },
         {
           "name": "scenePosition",
-          "line": 577
+          "line": 595
         },
         {
           "name": "close",
-          "line": 759
+          "line": 777
         }
       ]
     },
