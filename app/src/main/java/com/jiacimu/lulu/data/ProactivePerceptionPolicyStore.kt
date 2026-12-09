@@ -5,7 +5,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONObject
-import kotlin.math.roundToLong
 
 enum class PerceptionIntervalUnit(val label: String) {
     Minutes("分钟"),
@@ -20,16 +19,14 @@ data class ProactivePerceptionPolicy(
     val rememberedQuietHoursEnabled: Boolean = false,
     val quietStartMinutesOfDay: Int = 23 * 60,
     val quietEndMinutesOfDay: Int = 7 * 60,
-    val intervalValue: Int = 2,
-    /** Price-aware autonomous thinking cadence while online; incoming events are independent. */
+    // @LOCKED-LOGIC [L-10] Legacy fields remain readable for upgrades only; never select a cadence.
+    val intervalValue: Int = 5,
+    /** Legacy persisted field; ordinary perception has only the five-minute fallback. */
     val onlinePulseSeconds: Int = CharacterSceneCadence.PRIVATE_ONLINE_PULSE_SECONDS,
-    val intervalUnit: PerceptionIntervalUnit = PerceptionIntervalUnit.Hours,
+    val intervalUnit: PerceptionIntervalUnit = PerceptionIntervalUnit.Minutes,
 ) {
     val baseIntervalMinutes: Long
-        get() = when (intervalUnit) {
-            PerceptionIntervalUnit.Minutes -> intervalValue.toLong()
-            PerceptionIntervalUnit.Hours -> intervalValue.toLong() * 60L
-        }.coerceAtLeast(1L)
+        get() = CharacterSceneCadence.PRIVATE_ONLINE_PULSE_SECONDS.toLong() / 60L
 
     /** When adaptive is on, the configured night window is a reference, not a veto. */
     val enforcesQuietHours: Boolean get() = quietHoursEnabled && !adaptiveFrequency
@@ -41,14 +38,12 @@ data class ProactivePerceptionPolicy(
             if (enforcesQuietHours) "主人已明确开启固定夜间静默时段，仍遵守该设置。" else "夜间模板仅供参考，可根据真实生活自主决定。"
     }
 
-    fun intervalMinutes(adaptiveMultiplier: Double = 1.0): Long =
-        (baseIntervalMinutes * adaptiveMultiplier.coerceIn(0.1, 10.0)).roundToLong().coerceAtLeast(1L)
-
     fun normalized(): ProactivePerceptionPolicy = copy(
         quietStartMinutesOfDay = quietStartMinutesOfDay.coerceIn(0, 24 * 60 - 1),
         quietEndMinutesOfDay = quietEndMinutesOfDay.coerceIn(0, 24 * 60 - 1),
-        intervalValue = intervalValue.coerceIn(1, 999),
-        onlinePulseSeconds = if (onlinePulseSeconds == 60) 60 else 300,
+        intervalValue = 5,
+        intervalUnit = PerceptionIntervalUnit.Minutes,
+        onlinePulseSeconds = CharacterSceneCadence.PRIVATE_ONLINE_PULSE_SECONDS,
         adaptiveFrequency = if (enabled) adaptiveFrequency else false,
         quietHoursEnabled = if (enabled) quietHoursEnabled else false,
     )
@@ -106,8 +101,6 @@ object ProactivePerceptionPolicyStore {
                 adaptiveFrequency = false,
                 rememberedAdaptiveFrequency = false,
                 quietHoursEnabled = true,
-                intervalValue = 24,
-                intervalUnit = PerceptionIntervalUnit.Hours,
             )
         }
         return ProactivePerceptionPolicy(
@@ -173,11 +166,8 @@ object ProactivePerceptionPolicyStore {
                         rememberedQuietHoursEnabled = item.optBoolean("rememberedQuietHoursEnabled", quiet),
                         quietStartMinutesOfDay = item.optInt("quietStartMinutesOfDay", 23 * 60),
                         quietEndMinutesOfDay = item.optInt("quietEndMinutesOfDay", 7 * 60),
-                        intervalValue = item.optInt("intervalValue", 2),
-                        onlinePulseSeconds = item.optInt("onlinePulseSeconds", 300),
-                        intervalUnit = runCatching {
-                            PerceptionIntervalUnit.valueOf(item.optString("intervalUnit", PerceptionIntervalUnit.Hours.name))
-                        }.getOrDefault(PerceptionIntervalUnit.Hours),
+                        // Retired intervalValue/intervalUnit/onlinePulseSeconds are intentionally
+                        // ignored on load; preserve the role's actual authored wake elsewhere.
                     ).normalized(),
                 )
             }
