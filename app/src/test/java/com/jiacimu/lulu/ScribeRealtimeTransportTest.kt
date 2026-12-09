@@ -301,6 +301,37 @@ class ScribeRealtimeTransportTest {
         }
     }
 
+    @Test fun stalledV2PartialRequestsManualServerCommitWithoutPrematureModelTurn() {
+        val wire = FakeWire()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+        val turns = mutableListOf<String>()
+        val recognizer = ElevenLabsRealtimeStt(scope, "test-key", { true }, {}, {},
+            modelId = CallVoiceConfiguration.SCRIBE_V2_REALTIME,
+            onPartial = {}, onText = { turns += it }, onError = { fail(it) },
+            socketFactory = wire)
+        try {
+            recognizer.start()
+            wire.receive("partial_transcript", "字幕先到了")
+            pumpUntil { recognizer.hasPendingUtterance }
+            wire.receive("partial_transcript", "字幕先到了") // Keepalive is not new speech.
+            shadowOf(Looper.getMainLooper()).idleFor(4, TimeUnit.SECONDS)
+            var flush: JSONObject? = null
+            repeat(4) {
+                val packet = wire.packets.poll(1, TimeUnit.SECONDS) ?: return@repeat
+                val candidate = JSONObject(packet)
+                if (candidate.optBoolean("commit")) flush = candidate
+            }
+            assertNotNull("Stalled v2 partial should request a server commit", flush)
+            assertTrue("Client may not send partial words to character", turns.isEmpty())
+            wire.receive("committed_transcript", "字幕先到了")
+            pumpUntil { turns.isNotEmpty() }
+            assertEquals(listOf("字幕先到了"), turns)
+        } finally {
+            recognizer.stop()
+            scope.cancel()
+        }
+    }
+
     @Test fun remoteCloseDeliversTerminalCaptureReleaseExactlyOnce() {
         val wire = FakeWire()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
