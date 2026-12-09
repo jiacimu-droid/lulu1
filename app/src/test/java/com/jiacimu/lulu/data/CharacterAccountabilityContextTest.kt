@@ -62,7 +62,14 @@ class CharacterAccountabilityContextTest {
         assertTrue(guide.contains("从自己的性格、脾气、兴趣和真实关系出发"))
         assertTrue(guide.contains("行动成败以真实回执为准"))
         assertTrue(guide.contains("复杂问题、多项需求可充分讲清"))
-        assertTrue(guide.contains("选词和语气里"))
+        // Protect the guidance, not the wording of a previous editorial draft.
+        val spoken = guide.lineSequence().single { it.startsWith("【活人口语】") }
+        assertTrue(spoken.contains("用自己的选词、语气与停顿承载情绪"))
+        assertTrue(spoken.contains("没说出口的私人念头留在心声"))
+        assertTrue(spoken.contains("按本人习惯"))
+        val subtext = guide.lineSequence().single { it.startsWith("2. 潜台词：") }
+        assertTrue(subtext.contains("不为制造反差而假装嫌弃"))
+        assertTrue(subtext.contains("或曲解拒绝"))
         val autonomous = CharacterExpressionGuide.channelNote(CharacterSpeechChannel.AUTONOMOUS)
         assertTrue(autonomous.contains("发自内心想分享再发"))
         assertTrue(autonomous.contains("区分朋友圈、私聊和日记体裁"))
