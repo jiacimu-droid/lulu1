@@ -251,7 +251,7 @@ object ProactivePerceptionRuntime {
         if (wakeAt != null) {
             editor.putLong("authored_wake_chosen_$characterId", at.toEpochMilli())
                 .putLong("authored_wake_due_$characterId", wakeAt.toEpochMilli())
-                .putLong("authored_wake_base_$characterId", policy.baseIntervalMinutes)
+                .remove("authored_wake_base_$characterId")
         } else {
             editor.remove("authored_wake_chosen_$characterId").remove("authored_wake_due_$characterId")
                 .remove("authored_wake_base_$characterId")
@@ -767,9 +767,7 @@ object ProactivePerceptionRuntime {
                                 CommitmentTaskStore.snapshot(characterId), now,
                                 hasIndependentEvidence = independentEvidence)) continue
                         val due = dueAtFor(appContext, conversation, policy, prefs, now)
-                        val focusClock = com.jiacimu.lulu.system.LuluStudyWatch.active(appContext, characterId, now.toEpochMilli()) != null
-                        val readyBy = if (focusClock) now else now.plusSeconds(15)
-                        if (!independentEvidence && due.isAfter(readyBy)) continue
+                        if (!independentEvidence && due.isAfter(now)) continue
                         if (!explicitUserWake &&
                             isQuietNow(policy, now.atZone(ZoneId.systemDefault()).toLocalTime())) continue
                     }
@@ -783,29 +781,26 @@ object ProactivePerceptionRuntime {
                         trigger.startsWith("角色自己刚完成") ||
                         trigger.startsWith("居民小事到了") ||
                         trigger.startsWith("强烈情绪的后续整理")
-                    // A stale routine job cannot buy another empty observation before the chosen time.
+                    // @LOCKED-LOGIC [L-10] Routine jobs share the chosen ordinary clock.
+                    // Real events, explicit reviews and the existing expiry worker are independent.
                     if (lowUrgencyLifeReview && onlineExpiryAtMillis == 0L &&
                         !explicitUserWake && requiredInteractionEvidenceId.isNullOrBlank() &&
                         onlineRevision == null && requiredDuePlanId.isBlank() &&
                         !immediateResponsibility && motiveReviewId.isBlank() &&
-                        CompanionOnlineStore.authoredOnlineReviewAt(characterId)?.isAfter(now) == true) continue
-                    if (lowUrgencyLifeReview && onlineExpiryAtMillis == 0L && !preserveOffline) {
+                        requiredToolReceipt == null) {
                         val previousAt = prefs.getLong("last_evaluation_$characterId", 0L)
-                        val eligibleAt = previousAt + automaticReviewGap(
-                            appContext, characterId, now, policy.onlinePulseSeconds * 1_000L)
-                        val nowMs = now.toEpochMilli()
-                        if (previousAt > 0L && nowMs < eligibleAt) {
-                            // Online has its own pulse/expiry clock. Re-enqueueing a
-                            // deferred worker here can wake alongside the expiry
-                            // decision and pay for the very same empty observation.
-                            if (!trigger.startsWith("在线持续感知")) {
-                                ProactivePerceptionScheduler.scheduleCoalescedLifeReview(
-                                    appContext, characterId, eligibleAt - nowMs + 250L,
-                                    onlineOnly = false,
-                                    eligibleAtMillis = eligibleAt,
-                                    preserveOffline = preserveOffline,
-                                )
-                            }
+                        val authoredAt = prefs.getLong("authored_wake_chosen_$characterId", 0L)
+                        val authoredDue = prefs.getLong("authored_wake_due_$characterId", 0L)
+                        val offlineChoice = if (sleeping && authoredAt > 0L &&
+                            previousAt <= authoredAt && authoredDue > authoredAt)
+                            Instant.ofEpochMilli(authoredDue) else null
+                        val chosen = CompanionOnlineStore.authoredOnlineReviewAt(characterId)
+                            ?: offlineChoice
+                        val eligibleAt = chosen ?: dueAtFor(appContext, conversation, policy, prefs, now)
+                        if (eligibleAt.isAfter(now)) {
+                            // The durable ordinary/expiry clock already owns the future slot.
+                            // Do not enqueue a second paid coalesced life-review clock.
+                            ProactivePerceptionScheduler.scheduleNextDue(appContext)
                             continue
                         }
                     }
@@ -1036,12 +1031,12 @@ object ProactivePerceptionRuntime {
             deferPastQuietHours(now, policy) else deferPastQuietHours(at, policy)
     }
 
-    /** Personal appointments never compete with a default five-minute wake. */
+    /** @LOCKED-LOGIC [L-10] The default is only used without any authored appointment. */
     internal fun chooseOrdinaryPerceptionDue(
         anchor: Instant, authored: Instant?, selfDue: Instant?, studyDue: Instant?,
         onlineReview: Instant?,
     ): Instant = listOfNotNull(authored, selfDue, studyDue, onlineReview).minOrNull()
-        ?: anchor.plusSeconds(5 * 60L)
+        ?: anchor.plusSeconds(CharacterSceneCadence.PRIVATE_ONLINE_PULSE_SECONDS.toLong())
 
     internal fun deferPastQuietHours(time: Instant, policy: ProactivePerceptionPolicy,
         allowTemplate: Boolean = false, zone: ZoneId = ZoneId.systemDefault()): Instant {
