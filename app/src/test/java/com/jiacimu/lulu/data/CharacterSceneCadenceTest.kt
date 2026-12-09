@@ -21,6 +21,8 @@ class CharacterSceneCadenceTest {
     }
 
     @Test fun phoneSilenceMayReobserveButNeverForcesSpeechOrInterruptsARealTurn() {
+        assertEquals(60_000L, CharacterSceneCadence.phoneSilenceReviewMillis(60))
+        assertEquals(300_000L, CharacterSceneCadence.phoneSilenceReviewMillis(300))
         assertTrue(CallSilencePolicy.shouldReflect(
             true, false, false, false,
             CharacterSceneCadence.PHONE_MIN_USER_SILENCE_MS,

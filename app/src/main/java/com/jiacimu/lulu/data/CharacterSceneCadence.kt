@@ -19,9 +19,11 @@ internal object CharacterSceneCadence {
     /** A connected phone can think again during genuine silence without speaking. */
     const val PHONE_MIN_USER_SILENCE_MS = 60_000L
     const val PHONE_MIN_AUDIO_GAP_MS = 45_000L
-    // One ordinary connected-call silence cadence, including a wake-up call.
-    // Five-minute later pulses missed ordinary conversation and wake follow-up.
-    const val PHONE_SILENCE_REVIEW_MS = 2 * 60_000L
+    // No separate 90-second or two-minute perception cadence. An authored
+    // responsibility review overrides this default, as in other scenes.
+    const val PHONE_SILENCE_REVIEW_MS = PRIVATE_ONLINE_PULSE_SECONDS * 1000L
+    fun phoneSilenceReviewMillis(onlinePulseSeconds: Int): Long =
+        if (onlinePulseSeconds == 60) 60_000L else PHONE_SILENCE_REVIEW_MS
     const val PHONE_FAILURE_BACKOFF_MS = 10 * 60_000L
 
     /**

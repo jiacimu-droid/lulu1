@@ -106,6 +106,15 @@ class WakeActionPlannerTest {
         assertEquals(WakeActionPlanner.Cue.RING, fallback.cue)
     }
 
+    @Test fun exactAuthoredWakeReviewAcceptsOneFiveSixTwentyAndThirtyMinutes() {
+        for (seconds in listOf(60L, 300L, 360L, 1200L, 1800L, 3600L)) {
+            val choice = WakeActionPlanner.parseChoice(
+                """{"cue":"wait","contact":"wait","reviewAfterSeconds":$seconds}""", true, true)
+            assertEquals(seconds, choice.reviewAfterSeconds)
+        }
+        assertNull(WakeActionPlanner.parseChoice("""{"cue":"wait","reviewAfterSeconds":0}""", true, true).reviewAfterSeconds)
+    }
+
     @Test fun firstPromisedRingUsesAnExplicitSystemFallbackForConflictingModelChoice() {
         val conflicting = WakeActionPlanner.parseChoice(
             """{"cue":"wait","contact":"call","reason":"想先观察"}""", true, true)

@@ -33,6 +33,7 @@ internal object CallSilencePolicy {
         connected: Boolean, sleepMode: Boolean, busy: Boolean,
         userSpeaking: Boolean, sinceUserActivityMillis: Long,
         sinceAudioMillis: Long, sinceReflectionMillis: Long, failures: Int,
+        onlinePulseSeconds: Int = com.jiacimu.lulu.data.CharacterSceneCadence.PRIVATE_ONLINE_PULSE_SECONDS,
     ): Boolean {
         if (!connected || sleepMode || busy || userSpeaking) return false
         // Normal and scheduled wake-up calls share the SAME perception clock.
@@ -40,7 +41,7 @@ internal object CallSilencePolicy {
         // quiet; only persistent errors impose a safety backoff.
         val interval = if (failures >= 3)
             com.jiacimu.lulu.data.CharacterSceneCadence.PHONE_FAILURE_BACKOFF_MS
-        else com.jiacimu.lulu.data.CharacterSceneCadence.PHONE_SILENCE_REVIEW_MS
+        else com.jiacimu.lulu.data.CharacterSceneCadence.phoneSilenceReviewMillis(onlinePulseSeconds)
         return sinceUserActivityMillis >= com.jiacimu.lulu.data.CharacterSceneCadence.PHONE_MIN_USER_SILENCE_MS &&
             sinceAudioMillis >= com.jiacimu.lulu.data.CharacterSceneCadence.PHONE_MIN_AUDIO_GAP_MS &&
             sinceReflectionMillis >= interval
