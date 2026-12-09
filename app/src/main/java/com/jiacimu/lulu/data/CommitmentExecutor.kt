@@ -11,6 +11,7 @@ import java.time.Instant
  * promised incoming call, but never on an outcome review, repeated contact or
  * ordinary non-wake call. This is a device reliability rule, not a new role
  * decision or another scheduled responsibility. */
+// @LOCKED-LOGIC [L-03] 首次实际叫醒执行与结果复查分离。
 internal fun shouldStartIndependentWakeAlarm(task: CommitmentTask, sameCall: Boolean): Boolean =
     task.isWakeResponsibility() && !sameCall &&
         task.deliveryAction in setOf("start_call", "alarm_only") &&
@@ -240,6 +241,7 @@ internal object CommitmentExecutor {
                     }.isSuccess else false
             // A posted notification is NOT proof that an alarm stream played.
             val delivered = waiting || playing || connectedWakeQueued || localRing
+            // @LOCKED-LOGIC [L-02] 优先角色明确选定的复查时间，默认值仅在缺失时使用。
             val reviewSeconds = if (wake) selected.reviewAfterSeconds ?: CommitmentCallRetryPolicy.nextInCallWakeReviewSeconds(attempt)
                 else 10L * 60L
             // Even an audio failure remains an unfulfilled wake duty and gets a
@@ -410,6 +412,7 @@ internal object CommitmentExecutor {
             }
             // Do not equate ringing/speaking with the goal "user awake".
             // Only outstanding goals receive a bounded follow-up after 5min.
+            // @LOCKED-LOGIC [L-02] 角色自主指定复查间隔，五分钟只作缺省。
             val delaySeconds = selected.reviewAfterSeconds ?: CommitmentCallRetryPolicy.nextInCallWakeReviewSeconds(attempt)
             val nextAlarm = delaySeconds?.let { seconds ->
                 LuluAlarmSystem.create(
@@ -445,6 +448,7 @@ internal object CommitmentExecutor {
         }
         // The role may wait, or a chosen contact may be unavailable. Neither
         // situation authorizes an automatic alternative call/message.
+        // @LOCKED-LOGIC [L-02] 安静或执行受阻不取消原责任，应保留后续复查。
         if (wake && action.isBlank()) {
             val seconds = selected.reviewAfterSeconds
                 ?: CommitmentCallRetryPolicy.nextDelaySeconds(claimedTask, attempt, callsEnabled)
@@ -500,6 +504,8 @@ internal object CommitmentExecutor {
         val musicResult = plannedMusic
 
         val reviewOnly = !wake && result.success && (deliveryNotificationShown || useCall)
+        // @LOCKED-LOGIC [L-01] 叫醒结果未确认时仍保留责任；不得将尝试当成完成。
+        // @LOCKED-LOGIC [L-02] 复查沿用角色决定，不设置叫醒专属固定周期。
         val afterSeconds = if (reviewOnly) 10L * 60L
             else if (result.success && (deliveryNotificationShown || useCall))
                 if (wake) selected.reviewAfterSeconds
