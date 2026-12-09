@@ -210,6 +210,7 @@ internal class ProviderCallInput(private val context: Context, private val scope
             scope = scope,
             apiKey = key,
             modelId = elevenModel,
+            vadThreshold = PhoneMicSegmentPolicy.realtimeVadThreshold(prefs.getFloat("voice_vad_threshold", 195f)),
             active = { epoch == generation },
             onSpeech = {
                 // Delayed server events for an already muted utterance must
