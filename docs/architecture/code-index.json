@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-09T03:56:33.049199+00:00",
-  "commit": "fb86d1160d82092aafe87d733003f2ab6fef7cf4",
+  "generatedAt": "2026-12-09T04:26:53.766802+00:00",
+  "commit": "57001179cc8156769f06d6205d76d6242714c795",
   "branch": "main",
-  "sourceFingerprint": "7c5061c4243cd02806a506daa40b779dd4d4e0afe32f46c165f9fc9a2e395a04",
+  "sourceFingerprint": "ec15134751ebcbe7c9f7982ad491a62bf6462c688d835a79c0e2bc87324bf259",
   "summary": {
     "files": 1580,
-    "lines": 356163,
+    "lines": 356173,
     "symbols": 5445
   },
   "symbolIndex": {
@@ -56699,8 +56699,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterAccountabilityContextTest.kt",
-      "lines": 72,
-      "sha256": "241322b167b1ecd2b4ff9a2d9eeee9ab3b1d9ea0b5adcc69e1aa601d695337bc",
+      "lines": 79,
+      "sha256": "07f9367136ebfca3d32f1b809ad3025b1f44e461c7570014743c86595e738cdb",
       "symbols": [
         {
           "name": "CharacterAccountabilityContextTest",
@@ -59273,8 +59273,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-      "lines": 1616,
-      "sha256": "208b4f0abdde2794674a94a33c1586fe19b22c1833770aa00d0118079b558e91",
+      "lines": 1619,
+      "sha256": "0d4ae7c7f5210b42cc9074a12370ed299e5ebc0383e0f30f3efaa1dca1dcc013",
       "symbols": [
         {
           "name": "OnlineChatExperienceTest",
