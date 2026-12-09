@@ -12,11 +12,14 @@ internal object CallResponsibilityContext {
         render(CommitmentTaskStore.snapshot(characterId), characterId, taskId, now)
 
     /** A scheduled review owns the quiet period, rather than the generic two-minute poll. */
+    // @LOCKED-LOGIC [L-02] 已登记的复查拥有等待区间，不被通用轮询插队。
     internal fun waitingForWakeReview(tasks: List<CommitmentTask>, characterId: String, taskId: String?, now: Instant): Boolean =
         tasks.any { it.id == taskId && it.characterId == characterId && it.status.isActive() &&
             it.isWakeResponsibility() && it.linkedAlarmId != null &&
             it.followUpKind in setOf("retry", "verification") && it.nextCheckAt?.isAfter(now) == true }
 
+    // @LOCKED-LOGIC [L-02] 角色自主复查，暂时安静不放弃责任。
+    // @LOCKED-LOGIC [L-03] 通话过程中不得把叫醒偷换成哄睡或安静陪伴。
     internal fun render(tasks: List<CommitmentTask>, characterId: String,
         taskId: String?, now: Instant): String {
         val task = tasks.firstOrNull { it.id == taskId && it.characterId == characterId &&

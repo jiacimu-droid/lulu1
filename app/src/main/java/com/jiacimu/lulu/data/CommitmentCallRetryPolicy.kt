@@ -6,6 +6,7 @@ internal object CommitmentCallRetryPolicy {
     /** First round honors the already promised channel. Later contact is
      * exclusively the role's choice, checked against actual call permissions.
      * Empty means no outbound contact, not an invitation to auto-redial. */
+    // @LOCKED-LOGIC [L-03] 首次真实履约，后续联系由角色选择并遵守实际授权。
     fun wakeContactAction(
         attempt: Int, originalDeliveryAction: String,
         contact: WakeActionPlanner.Contact?, callsEnabled: Boolean,
@@ -21,6 +22,7 @@ internal object CommitmentCallRetryPolicy {
     }
 
     /** Fallback review interval only if the role did not select one. */
+    // @LOCKED-LOGIC [L-02] 五分钟仅是未提供复查时机的默认值，不是强制周期。
     fun nextInCallWakeReviewSeconds(attempt: Int): Long? =
         if (attempt > 0) 5L * 60L else null
 
@@ -36,6 +38,7 @@ internal object CommitmentCallRetryPolicy {
         if (alarmCreated && attempt > 0) "retry" else ""
 
 
+    // @LOCKED-LOGIC [L-01] 叫醒没有最大尝试次数或最终自动检查轮次。
     fun isFinalCheck(task: CommitmentTask, attempt: Int, callsEnabled: Boolean): Boolean =
         when {
             task.isWakeResponsibility() -> false

@@ -7,6 +7,8 @@ import java.time.Instant
  * Delivering a ringtone or talking is a recorded *attempt*; only clear user
  * confirmation can finish the wake-up goal. Silence is not proof of sleep.
  */
+// @LOCKED-LOGIC [L-01] 未确认醒来不得结案。
+// @LOCKED-LOGIC [L-03] 仅真实用户确认完成，不能撤销未来尚未到期的叫醒。
 internal object WakeGoalVerification {
     /** Only confirm an already due or attempted wake-up; do not cancel future alarms. */
     internal fun eligibleToComplete(task: CommitmentTask, now: Instant): Boolean =

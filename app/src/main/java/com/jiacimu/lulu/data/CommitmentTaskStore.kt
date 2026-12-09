@@ -37,6 +37,7 @@ object CommitmentTaskStore {
     /** Close stale occurrences without claiming success or deleting receipts.
      * Use the original due time, not a repeatedly postponed verification time. */
     @Synchronized
+    // @LOCKED-LOGIC [L-01] 过期清理不得关闭未核实的叫醒责任。
     internal fun reconcileExpiredResponsibilities(now: Instant = Instant.now()) {
         mutableTasks.value.toList().forEach { task ->
             if (task.isStaleTimedOccurrence(now) &&
