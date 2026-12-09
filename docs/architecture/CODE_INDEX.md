@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`94b0f2b57ff7300ad75ce55a63478377e6e61bdb`
+- 基准提交：`46641b563467ffb11fa18ce1d870d77880ec5181`
 - 分支：`main`
 - 已索引文件：1580
-- 已索引代码/文本行：356494
-- 已发现符号：5450
+- 已索引代码/文本行：356515
+- 已发现符号：5451
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -145,7 +145,7 @@
 | `app/src/main/java/com/jiacimu/lulu/Live2DTouchZones.kt` | 42 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DVisualActionBus.kt` | 568 | 24 |
 | `app/src/main/java/com/jiacimu/lulu/LocalWhisperModels.kt` | 148 | 8 |
-| `app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt` | 1026 | 5 |
+| `app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt` | 1035 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/LuluAlipayDonationQr.kt` | 96 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluAppearanceScreen.kt` | 521 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluBackupScreen.kt` | 364 | 4 |
@@ -169,7 +169,7 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluResidentManagementScreen.kt` | 228 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluSettingsHomeScreen.kt` | 329 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluSettingsScreen.kt` | 514 | 6 |
-| `app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt` | 607 | 6 |
+| `app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt` | 619 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/LuluStrictModeSettingsScreen.kt` | 157 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluStyledDropdownCompat.kt` | 98 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetConfigActivity.kt` | 196 | 4 |
