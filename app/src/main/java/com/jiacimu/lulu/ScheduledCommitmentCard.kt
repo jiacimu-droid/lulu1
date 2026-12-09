@@ -82,10 +82,10 @@ import java.time.format.DateTimeFormatter
         CommitmentTaskStatus.NeedsClarification -> "待明确"
         CommitmentTaskStatus.Scheduled -> "已安排"
         CommitmentTaskStatus.Running -> "执行中"
-        CommitmentTaskStatus.WaitingForFeedback -> if (task.dueAt == null) "持续跟进" else "等待反馈"
+        CommitmentTaskStatus.WaitingForFeedback -> if (task.dueAt == null) "持续跟进" else if (task.retainsUnverifiedResponsibility() && task.dueAt.isBefore(Instant.now())) "待完成" else "等待反馈"
         CommitmentTaskStatus.Completed -> "已完成"
         CommitmentTaskStatus.Cancelled -> "已取消"
-        CommitmentTaskStatus.Blocked -> "执行受阻"
+        CommitmentTaskStatus.Blocked -> if (task.retainsUnverifiedResponsibility()) "待完成 · 执行受阻" else "执行受阻"
         CommitmentTaskStatus.Expired -> "已过期"
     }
     val done = task.status in setOf(CommitmentTaskStatus.Completed, CommitmentTaskStatus.Cancelled)
@@ -94,7 +94,7 @@ import java.time.format.DateTimeFormatter
     val time = displayDueAt?.atZone(ZoneId.systemDefault())
     val nextReview = task.nextCheckAt
         ?.takeIf { displayDueAt == task.dueAt && task.linkedAlarmId != null &&
-            task.followUpKind == "verification" && task.status == CommitmentTaskStatus.WaitingForFeedback }
+            task.followUpKind in setOf("verification", "retry") && task.status.isActive() }
         ?.atZone(ZoneId.systemDefault())
     val method = when (task.deliveryAction) {
         "start_call" -> "角色来电"
@@ -114,6 +114,9 @@ import java.time.format.DateTimeFormatter
                 Text(task.goal, fontSize = 15.sp, lineHeight = 22.sp,
                     fontWeight = FontWeight.Medium, color = Color(0xFF262629))
                 ScheduleStatusChip(label, warning = problem, complete = done)
+                if (task.lastActionResult.contains("标题沿用旧文字，未随时间一起更新")) {
+                    Text("实际执行时间以左侧为准", fontSize = 12.sp, color = Color(0xFF7A7A7E))
+                }
                 if (task.repeat == "daily" && (nextDaily != null || time != null)) {
                     val upcoming = nextDaily ?: time!!
                     Text("下次每日执行 · " + upcoming.format(DateTimeFormatter.ofPattern("M月d日 HH:mm")),
