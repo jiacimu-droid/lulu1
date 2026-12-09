@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-09T02:21:17.579719+00:00",
-  "commit": "b08a468b471e4e099ad3dbb2d6ff7659c9fc598d",
+  "generatedAt": "2026-12-09T02:42:24.251088+00:00",
+  "commit": "ee3dff7539cc663123b698e8535d678205016355",
   "branch": "main",
-  "sourceFingerprint": "cd7649f05503b228a8fa624f506be2a5eb731b4af07962fb89d27a5a9b34feb8",
+  "sourceFingerprint": "9dec5558489e5c001650ab0b81c687689aa4ff4ed9c8d8a5470a481336baecc1",
   "summary": {
     "files": 1579,
-    "lines": 355487,
+    "lines": 355459,
     "symbols": 5434
   },
   "symbolIndex": {
@@ -30688,8 +30688,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterSettingsScreenV2.kt",
-      "lines": 946,
-      "sha256": "c363b59ec3a173e5c44f135bcf4d4f42cb573c7d5d10f25444c61a45ca2bbfa7",
+      "lines": 918,
+      "sha256": "7ce003ab95f2c21c7449b7e86a06990aa3ebd479c17b5fa8d134813434e262ba",
       "symbols": [
         {
           "name": "CharacterSettingsScreenV2",
