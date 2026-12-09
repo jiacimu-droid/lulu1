@@ -27,6 +27,14 @@ class CallResponsibilityContextTest {
         assertTrue(CallSilencePolicy.context(60_000L, true).contains("reply 或 silent"))
     }
 
+    @Test fun scheduledWakeReviewSuppressesGenericQuietPollingUntilRoleSelectedTime() {
+        val waiting = task.copy(linkedAlarmId = "review", followUpKind = "retry", nextCheckAt = now.plusSeconds(900))
+        assertTrue(CallResponsibilityContext.waitingForWakeReview(listOf(waiting), "a", "wake", now))
+        assertFalse(CallResponsibilityContext.waitingForWakeReview(listOf(waiting), "a", "wake", now.plusSeconds(900)))
+        assertFalse(CallResponsibilityContext.waitingForWakeReview(listOf(waiting.copy(status = CommitmentTaskStatus.Completed)), "a", "wake", now))
+        assertFalse(CallResponsibilityContext.waitingForWakeReview(listOf(waiting), "b", "wake", now))
+    }
+
     @Test fun completedCancelledFutureOrForeignTasksCannotKeepDrivingThisCall() {
         assertEquals("", render(task.copy(status = CommitmentTaskStatus.Completed)))
         assertEquals("", render(task.copy(status = CommitmentTaskStatus.Cancelled)))

@@ -2524,7 +2524,10 @@ internal object LuluVoiceCallSession {
                     mutableState.update { it.copy(userSpeaking = false,
                         statusMessage = "语音识别尚未返回，可继续讲话或重试收音") }
                 }
-                if (CallSilencePolicy.shouldReflect(current.connected, current.sleepMode,
+                if (!CallResponsibilityContext.waitingForWakeReview(
+                        com.jiacimu.lulu.data.CommitmentTaskStore.tasks.value, current.characterId,
+                        current.incomingCommitmentTaskId, java.time.Instant.now()) &&
+                    CallSilencePolicy.shouldReflect(current.connected, current.sleepMode,
                         current.thinking || current.speaking || current.opening ||
                             speechQueue?.hasPendingAudio == true ||
                             providerRecognitionPendingUntilMillis > clock,
