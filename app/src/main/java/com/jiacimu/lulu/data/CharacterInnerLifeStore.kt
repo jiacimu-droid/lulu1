@@ -500,8 +500,10 @@ object CharacterInnerLifeStore {
 
     /** Coalesce recovery with this person's existing wake cadence, never one loop per wish. */
     private fun nextMotiveReviewAt(role: String, state: JSONObject, now: Instant): Instant {
-        val interval = ProactivePerceptionPolicyStore.get(role).baseIntervalMinutes
-        val ordinary = now.plusSeconds(interval * 60L)
+        // @LOCKED-LOGIC [L-10] Fallback is coalesced with the ordinary clock, not a new loop.
+        val ordinary = PerceptionWakePlanStore.plans.value[role]?.dueAt
+            ?.takeIf { it.isAfter(now) }
+            ?: now.plusSeconds(CharacterSceneCadence.PRIVATE_ONLINE_PULSE_SECONDS.toLong())
         val shared = CharacterMotiveState.active(state.optJSONArray("motives")).mapNotNull {
             runCatching { Instant.parse(it.optString("fallbackReviewAt")) }.getOrNull()
                 ?.takeIf { at -> at.isAfter(now) }

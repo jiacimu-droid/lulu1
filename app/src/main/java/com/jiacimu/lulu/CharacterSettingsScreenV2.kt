@@ -54,7 +54,6 @@ import com.jiacimu.lulu.data.RoleDayScheduleStore
 import com.jiacimu.lulu.ai.ScopedModelSelections
 import com.jiacimu.lulu.ai.LuluAiServices
 import com.jiacimu.lulu.data.MigratedDomainStores
-import com.jiacimu.lulu.data.PerceptionIntervalUnit
 import com.jiacimu.lulu.data.ProactivePerceptionPolicyStore
 import com.jiacimu.lulu.data.UserProfileContext
 import com.jiacimu.lulu.design.LuluColors
@@ -449,19 +448,6 @@ fun CharacterSettingsScreenV2(
                     }
                     if (perceptionPolicy.enabled) {
                         Text("本人自选醒来时间；未安排时 5 分钟后重新决定。", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                        Text("在线思考间隔", color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelMedium)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf(60 to "1 分钟", 300 to "5 分钟").forEach { (seconds, label) ->
-                                FilterChip(
-                                    selected = perceptionPolicy.onlinePulseSeconds == seconds,
-                                    onClick = {
-                                        ProactivePerceptionPolicyStore.update(characterId) { it.copy(onlinePulseSeconds = seconds) }
-                                    },
-                                    label = { Text(label) },
-                                )
-                            }
-                        }
                     }
                     if (perceptionPolicy.enabled) wakePlans[characterId]?.let { plan ->
                         Text("下次预计醒来 · ${plan.dueAt.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("MM-dd HH:mm"))} · 本轮 ${plan.intervalMinutes} 分钟",

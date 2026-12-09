@@ -26,7 +26,6 @@ import com.jiacimu.lulu.data.CharacterProfileSchema
 import com.jiacimu.lulu.data.CharacterVoicePreferenceStore
 import com.jiacimu.lulu.data.DigitalLifeProfileStore
 import com.jiacimu.lulu.data.MigratedDomainStores
-import com.jiacimu.lulu.data.PerceptionIntervalUnit
 import com.jiacimu.lulu.data.ProactivePerceptionPolicyStore
 import com.jiacimu.lulu.data.UserProfileContext
 
@@ -51,9 +50,6 @@ internal fun CharacterCreateScreen(
     var perceptionEnabled by rememberSaveable { mutableStateOf(true) }
     var adaptiveFrequency by rememberSaveable { mutableStateOf(true) }
     var quietHours by rememberSaveable { mutableStateOf(false) }
-    var intervalValue by rememberSaveable { mutableIntStateOf(2) }
-    var intervalUnit by rememberSaveable { mutableStateOf(PerceptionIntervalUnit.Hours) }
-    var onlinePulseSeconds by rememberSaveable { mutableIntStateOf(300) }
     var quietStartMinutesOfDay by rememberSaveable { mutableIntStateOf(23 * 60) }
     var quietEndMinutesOfDay by rememberSaveable { mutableIntStateOf(7 * 60) }
     var proactiveCalls by rememberSaveable { mutableStateOf(false) }
@@ -114,9 +110,6 @@ internal fun CharacterCreateScreen(
                     rememberedAdaptiveFrequency = adaptiveFrequency,
                     quietHoursEnabled = perceptionEnabled && quietHours,
                     rememberedQuietHoursEnabled = quietHours,
-                    intervalValue = intervalValue,
-                    intervalUnit = intervalUnit,
-                    onlinePulseSeconds = onlinePulseSeconds,
                     quietStartMinutesOfDay = quietStartMinutesOfDay,
                     quietEndMinutesOfDay = quietEndMinutesOfDay,
                 )
@@ -283,14 +276,6 @@ internal fun CharacterCreateScreen(
                             enabled = perceptionEnabled) { quietHours = it }
                         if (perceptionEnabled) {
                             Text("本人自选醒来时间；未安排时 5 分钟后重新决定。")
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { onlinePulseSeconds = 60 }) {
-                                    Text(if (onlinePulseSeconds == 60) "✓ 1分钟" else "1分钟")
-                                }
-                                OutlinedButton(onClick = { onlinePulseSeconds = 300 }) {
-                                    Text(if (onlinePulseSeconds == 300) "✓ 5分钟" else "5分钟")
-                                }
-                            }
                             if (quietHours) {
                                 CharacterV2TimeRow("参考入睡时间", quietStartMinutesOfDay) {
                                     quietStartMinutesOfDay = it

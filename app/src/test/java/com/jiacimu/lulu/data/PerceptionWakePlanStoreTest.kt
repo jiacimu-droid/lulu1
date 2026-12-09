@@ -173,6 +173,13 @@ class PerceptionWakePlanStoreTest {
 
     @Test fun noChoiceMeansFiveMinutesButAnyAuthoredTimeWins() {
         val five = anchor.plusSeconds(300)
+        val minute = anchor.plusSeconds(60)
+        val fifty = anchor.plusSeconds(50 * 60L)
+        for (chosen in listOf(minute, fifty, anchor.plusSeconds(72 * 3600L))) {
+            assertEquals(chosen, ProactivePerceptionRuntime.chooseOrdinaryPerceptionDue(
+                anchor, chosen, null, null, null))
+            assertEquals(chosen, validAuthoredWakeAt(ProactivePerceptionPolicy(), anchor, chosen))
+        }
         val hour = anchor.plusSeconds(3600)
         val distant = anchor.plusSeconds(11 * 3600)
         assertEquals(five, ProactivePerceptionRuntime.chooseOrdinaryPerceptionDue(
@@ -189,12 +196,18 @@ class PerceptionWakePlanStoreTest {
 
     @Test fun onlineThinkingCadenceIsIndependentOfBackgroundTimingAndNeverFastByAccident() {
         val defaultPolicy = ProactivePerceptionPolicy()
-        assertEquals(120L, defaultPolicy.baseIntervalMinutes)
+        assertEquals(5L, defaultPolicy.baseIntervalMinutes)
         assertEquals(300, defaultPolicy.onlinePulseSeconds)
         assertEquals(300, defaultPolicy.copy(onlinePulseSeconds = 300).normalized().onlinePulseSeconds)
         assertEquals(300, defaultPolicy.copy(onlinePulseSeconds = 150).normalized().onlinePulseSeconds)
-        assertEquals(60, defaultPolicy.copy(onlinePulseSeconds = 60).normalized().onlinePulseSeconds)
+        assertEquals(300, defaultPolicy.copy(onlinePulseSeconds = 60).normalized().onlinePulseSeconds)
         assertEquals(300, defaultPolicy.copy(onlinePulseSeconds = 3_600).normalized().onlinePulseSeconds)
-        assertEquals(120L, defaultPolicy.copy(onlinePulseSeconds = 300).baseIntervalMinutes)
+        assertEquals(5L, defaultPolicy.copy(onlinePulseSeconds = 300).baseIntervalMinutes)
+        val old = defaultPolicy.copy(intervalValue = 2, intervalUnit = PerceptionIntervalUnit.Hours,
+            onlinePulseSeconds = 60).normalized()
+        assertEquals(5, old.intervalValue)
+        assertEquals(PerceptionIntervalUnit.Minutes, old.intervalUnit)
+        assertEquals(5L, old.baseIntervalMinutes)
+        assertEquals(300, old.onlinePulseSeconds)
     }
 }

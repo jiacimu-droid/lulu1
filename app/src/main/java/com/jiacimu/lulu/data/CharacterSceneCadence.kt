@@ -14,6 +14,7 @@ package com.jiacimu.lulu.data
  */
 internal object CharacterSceneCadence {
     /** User messages wake immediately; quiet foreground chat remains alive for a window. */
+    // @LOCKED-LOGIC [L-10] Sole unchosen ordinary perception fallback, all scenes.
     const val PRIVATE_ONLINE_PULSE_SECONDS = 300
 
     /** A connected phone can think again during genuine silence without speaking. */
@@ -22,8 +23,9 @@ internal object CharacterSceneCadence {
     // No separate 90-second or two-minute perception cadence. An authored
     // responsibility review overrides this default, as in other scenes.
     const val PHONE_SILENCE_REVIEW_MS = PRIVATE_ONLINE_PULSE_SECONDS * 1000L
-    fun phoneSilenceReviewMillis(onlinePulseSeconds: Int): Long =
-        if (onlinePulseSeconds == 60) 60_000L else PHONE_SILENCE_REVIEW_MS
+    // Old callers may still pass a saved pulse setting; it is not an authored choice.
+    fun phoneSilenceReviewMillis(@Suppress("UNUSED_PARAMETER") onlinePulseSeconds: Int): Long =
+        PHONE_SILENCE_REVIEW_MS
     const val PHONE_FAILURE_BACKOFF_MS = 10 * 60_000L
 
     /**
@@ -39,6 +41,6 @@ internal object CharacterSceneCadence {
      * user message. Model chooses action, thought, speech OR silence.
      * Leave time for the user's own typing and in-flight model requests.
      */
-    const val MEETING_INITIAL_IDLE_MS = 9_000L
-    const val MEETING_QUIET_DECISION_MS = 60_000L
+    const val MEETING_INITIAL_IDLE_MS = PRIVATE_ONLINE_PULSE_SECONDS * 1000L
+    const val MEETING_QUIET_DECISION_MS = PRIVATE_ONLINE_PULSE_SECONDS * 1000L
 }

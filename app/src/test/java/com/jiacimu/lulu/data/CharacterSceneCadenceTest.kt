@@ -10,18 +10,16 @@ import org.junit.Test
  * A scheduled observation can resolve to action, thought, speech or silence.
  */
 class CharacterSceneCadenceTest {
-    @Test fun privateWindowDoesNotShareTheFasterMeetingOrGameClock() {
+    @Test fun ordinaryPerceptionSharesFiveMinuteFallbackAcrossScenes() {
         assertEquals(300, CharacterSceneCadence.PRIVATE_ONLINE_PULSE_SECONDS)
         assertEquals(CharacterSceneCadence.PRIVATE_ONLINE_PULSE_SECONDS,
             ProactivePerceptionPolicy().onlinePulseSeconds)
-        assertTrue(CharacterSceneCadence.MEETING_INITIAL_IDLE_MS <
-            CharacterSceneCadence.MEETING_QUIET_DECISION_MS)
-        assertTrue(CharacterSceneCadence.MEETING_QUIET_DECISION_MS <
-            CharacterSceneCadence.PRIVATE_ONLINE_PULSE_SECONDS * 1000L)
+        assertEquals(300_000L, CharacterSceneCadence.MEETING_INITIAL_IDLE_MS)
+        assertEquals(300_000L, CharacterSceneCadence.MEETING_QUIET_DECISION_MS)
     }
 
     @Test fun phoneSilenceMayReobserveButNeverForcesSpeechOrInterruptsARealTurn() {
-        assertEquals(60_000L, CharacterSceneCadence.phoneSilenceReviewMillis(60))
+        assertEquals(300_000L, CharacterSceneCadence.phoneSilenceReviewMillis(60))
         assertEquals(300_000L, CharacterSceneCadence.phoneSilenceReviewMillis(300))
         assertTrue(CallSilencePolicy.shouldReflect(
             true, false, false, false,
