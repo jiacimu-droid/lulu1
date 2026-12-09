@@ -15,6 +15,8 @@
 | L-08 | `app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt`；`app/src/main/java/com/jiacimu/lulu/data/CharacterExpressionGuide.kt`；`app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt`；`app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt`；`app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt`；`app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt` | **提示词只能提供事实、人物自身材料、现场、能力、协议及必要执行边界，不得夹带统一人格或预设行为答案**。不把示例写成必选台词，不强制情绪、态度、语气、话题、亲密程度、回复长度或联系频率，不用功能专属提示覆盖人设。不通过表达改写、结构补正、失败兜底偷换原角色选择；执行失败如实反馈，由同一角色决定下一步。用户定义的人设、本人真实经历与当前主观判断自然决定表达及行动。 | 解决角色因提示词变成统一助手、失去自己性格或被迫做/不做某事的问题。 |
 | L-09 | `app/src/main/java/com/jiacimu/lulu/data/CharacterRuntime.kt`；`app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt`；`app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt`；`app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt`；[统一人物契约](docs/architecture/UNIFIED_CHARACTER_CONTRACT.md) | **所有场景是同一角色、同一人格、同一连续记忆及因果主循环**：感知真实事实→本人理解/思考→自主选择→真实执行→独立回执→本人继续感知与成长。私聊、电话、视频、后台、游戏、漫游、群聊、阅读、朋友圈等只适配现场与媒介，不另造人格或影子决定器。程序负责结构、事实、权限、真实能力、物理规则、数据隔离、去重、真实回执与技术故障，不替本人决定主观意义、情绪、意愿或策略；授权撤回/用户停止和现实执行边界不属于人为人格限制，不能以自主性为由绕过。已接受的责任仍按 L-01 至 L-05 真实跟进、完成或自主取消，不预设角色必须接受责任。 | 自主权属于角色，执行事实属于程序；不同场景保持完整的人格连续性。 |
 
+| L-10 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt`；`app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt`；`app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt`；`app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt`；`app/src/main/java/com/jiacimu/lulu/data/PerceptionWakePlanStore.kt`；`app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt`；`app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt`；学习监督、电话及所有普通感知调用方 | **角色普通自主感知唯一系统默认间隔为 5 分钟**，仅当角色没有选择下一次普通感知时间、也没有相关本人有效安排时采用。角色每次感知可自主选择任意有效未来时间（1分钟、5分钟、50分钟、数小时或更久均可），在线/休眠、白天/夜间、学习/哄睡/叫醒或其他场景均同一原则；其决定原样持久化并执行，不由系统固定倍数、上下限、强制高频/低频档位、默认1分钟、默认2小时或固定轮询提前/延后覆盖。选了50分钟时不能因5分钟默认窗口在期间额外调用模型；选了1分钟也不能强制拖到5分钟。只有真实新消息、独立已登记日程/责任复查、用户明确触发等有效独立事件才可按原机制触发，不属于普通默认感知；尊重用户主动关闭感知及实际权限/平台限制，技术检查/恢复不得另造付费感知周期。 | 用户明确纠正此前默认1分钟或双默认档位的说法：唯一默认5分钟，其余间隔由角色自己决定。 |
+
 ## 执行约束
 
 - 通用责任契约 L-01/L-02/L-04/L-05 优先适用于所有当前及未来责任模块；旧的仅叫醒锁定标记和专用实现不是其他责任的豁免条款。既有未符合新契约的源码是待修缺陷，不能为了“锁定现状”保留错误行为。
@@ -28,9 +30,13 @@
 - 角色契约 L-06 至 L-09 适用于所有当前与未来角色、场景、功能提示、模型路由、Decision、召回、工具注册、表达层及后台调度；任何现有冲突均是缺陷，不因既有实现、成本优化或新增功能而获豁免。
 - 涉及角色行为或提示词的改动需验证：不同人设面对同一事实可以作不同选择；同一角色跨场景保持人格与经历连续；角色可以行动/不行动、使用/不使用工具；执行器没有偷换原决定。不得用固定模型台词或仅通过编译冒充真实人格验证。
 
+- L-10 取代所有旧文档、设置默认值、迁移、提示词及代码中关于普通感知默认1分钟、默认2小时、高低频双默认档位的冲突规定；L-02 的责任复查与 L-10 保持一致。五分钟不是最低/最高间隔、强制在线时长或定期额外模型调用。
+
 ## 已知实现冲突（待修复，不是例外）
 
 - `CommitmentTask.kt` 的 `retainsUnverifiedResponsibility` 仍仅识别叫醒及两种 promiseKind；`resultWindowEnd` 对部分督睡和其他定时轮次保留 90 分钟/4 小时/24 小时窗口；`boundResultReview` 仍可能夹限复查；`recentDailyOutcomeContext` 有 16 小时历史展示窗口。须区分有限展示与持久未完成责任，修复所有责任的自动失效及复查截断。
 - `CommitmentTaskStore.kt` 仍有历史每日复查 24 小时清理、旧轮次保留限制和漏回调归档分支；不得让这些分支清除未完成责任。必须区分旧闹钟投递失效与责任取消，并保留旧轮次待核实状态。
 - `CommitmentDecisionProtocol.kt`、`CommitmentReviewSchedule.kt`、通用责任提示及执行器须统一取消自动时效/次数上限；`CommitmentTaskApplier.kt` 的 cancel 回执当前统一写作用户取消，须区分角色自主取消与用户取消并保存真实原因。学习监督的截图授权边界继续保留，不得以授权到期自动结束责任。
 - 修复应补充多种责任、缺失旧分类、长时间未完成、跨日/每日轮次、角色自主复查与显式取消的回归，保留真实授权及单次执行限制；现有旧规则测试必须按用户本次明确授权的契约修订，不能简单删除断言。
+
+- L-10 审计：`ProactiveDecisionPrompt.kt` 与 `ProactivePerceptionRuntime.chooseOrdinaryPerceptionDue` 已体现无本人计划时5分钟及自选未来时间；但 `ProactivePerceptionPolicyStore.kt` 仍有 legacy 2小时 baseInterval 与保留60秒 onlinePulse 的归一化，`CharacterInnerLifeStore.kt` 仍读取 baseInterval 计算恢复候选，运行时还有 onlinePulse 和60秒相关门控。须逐调用链确认并消除会实际造成独立普通感知偏离 L-10 的旧默认；技术防重/独立真实事件不盲目删除。回归应验证无安排=5分钟、本人1/50分钟/更久原样、在线与休眠一致、期间无默认插队、真实独立事件不被吞掉。
