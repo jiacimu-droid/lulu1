@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-09T02:36:47.052179+00:00",
-  "commit": "98f8bd36b571d093fe23d18ac65c5dffc6920375",
+  "generatedAt": "2026-12-09T04:04:51.999437+00:00",
+  "commit": "77f8db3b797f3bf4983d95661140bf756f182f9f",
   "branch": "game",
-  "sourceFingerprint": "ee0b59373534d3e466f26df32bdd4e70f9a2c6dde0f8fd049e38fe46b165c68d",
+  "sourceFingerprint": "51715b3600e4c0c9333c5511535c1e9260a7f0970e49359db2c429723109923f",
   "summary": {
-    "files": 1566,
-    "lines": 352010,
-    "symbols": 5425
+    "files": 1567,
+    "lines": 352708,
+    "symbols": 5437
   },
   "symbolIndex": {
     "compatible": [
@@ -457,7 +457,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 282
+        "line": 298
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheater.kt",
@@ -1895,7 +1895,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 677
+        "line": 699
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
@@ -20896,28 +20896,34 @@
         "line": 157
       }
     ],
+    "inBedroom": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
+        "line": 173
+      }
+    ],
     "answer": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 286
+        "line": 302
       }
     ],
     "error": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 287
+        "line": 303
       }
     ],
     "lights": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 446
+        "line": 466
       }
     ],
     "scenePosition": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 509
+        "line": 529
       }
     ],
     "stepped": [
@@ -30726,8 +30732,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterSettingsScreenV2.kt",
-      "lines": 947,
-      "sha256": "c2c008df8e79a0a62b403868a85c6ce7bbea98810afef2158593edb95955bda7",
+      "lines": 919,
+      "sha256": "4edec58d00fb91fad92f779fef141c40b0157f319db5cfa74e309f4c19bd7f4c",
       "symbols": [
         {
           "name": "CharacterSettingsScreenV2",
@@ -37479,8 +37485,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-      "lines": 217,
-      "sha256": "ab9da59c988347ad1ed8745cfbeb9e51dab017018d36b4bfaad5eb3c519d5220",
+      "lines": 218,
+      "sha256": "4eecb8d5349a44c44469fb8c48b10770f87932bec19601c60e8dbc6e16787b90",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -40016,8 +40022,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-      "lines": 2342,
-      "sha256": "19bff87be0bf992df88da7022d604345e602c1693c08f5779ceeaf213422587e",
+      "lines": 2350,
+      "sha256": "bb03f2d00871a75691ae70ca3e0a41cf7301b5ec622455380e27141b8b08839e",
       "symbols": [
         {
           "name": "asJson",
@@ -49561,8 +49567,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-      "lines": 698,
-      "sha256": "14f1b549fe55884beff02f2fa3f04905c45576fb00df5ff795de87b0407be62a",
+      "lines": 720,
+      "sha256": "76b701ff8e636ecc3e3988977bb2c0dad100e9c54d54bc0ee4ed5e7ae1adae19",
       "symbols": [
         {
           "name": "WanderRolePort",
@@ -49585,28 +49591,32 @@
           "line": 157
         },
         {
+          "name": "inBedroom",
+          "line": 173
+        },
+        {
           "name": "request",
-          "line": 282
+          "line": 298
         },
         {
           "name": "answer",
-          "line": 286
+          "line": 302
         },
         {
           "name": "error",
-          "line": 287
+          "line": 303
         },
         {
           "name": "lights",
-          "line": 446
+          "line": 466
         },
         {
           "name": "scenePosition",
-          "line": 509
+          "line": 529
         },
         {
           "name": "close",
-          "line": 677
+          "line": 699
         }
       ]
     },

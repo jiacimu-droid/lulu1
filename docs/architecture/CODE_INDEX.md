@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`98f8bd36b571d093fe23d18ac65c5dffc6920375`
+- 基准提交：`77f8db3b797f3bf4983d95661140bf756f182f9f`
 - 分支：`game`
-- 已索引文件：1566
-- 已索引代码/文本行：352010
-- 已发现符号：5425
+- 已索引文件：1567
+- 已索引代码/文本行：352708
+- 已发现符号：5437
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -53,7 +53,7 @@
 | `app/src/main/java/com/jiacimu/lulu/CharacterMusicSensingSettings.kt` | 84 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterRememberedThingsScreen.kt` | 854 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterSectionTabs.kt` | 33 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/CharacterSettingsScreenV2.kt` | 947 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/CharacterSettingsScreenV2.kt` | 919 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterWirelessDebuggingSettings.kt` | 142 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterWorldBookScreenV2.kt` | 718 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/ChatAutoVoicePlayback.kt` | 501 | 9 |
@@ -791,7 +791,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/WanderMeetingSites.kt` | 32 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/games/WanderModelExport.java` | 117 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/WanderPackStore.java` | 171 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt` | 698 | 11 |
+| `app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt` | 720 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/games/WorldFollowPath.kt` | 56 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt` | 304 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/games/YachtMatchSnapshot.kt` | 95 | 3 |
