@@ -39,6 +39,11 @@ internal object MemoryValidityStore {
     fun isActive(memoryId: String): Boolean =
         memoryId !in supersededBy && memoryId !in equivalentBy && memoryId !in prunedReason
 
+    /** An equivalent summary does not revoke access to its original evidence. */
+    @Synchronized
+    fun isValidRawSource(memoryId: String): Boolean =
+        memoryId !in supersededBy && memoryId !in prunedReason
+
     /** Supersession is not equivalence. Old records may only re-enter a historical lookup. */
     @Synchronized
     fun isRecallable(memoryId: String, historical: Boolean): Boolean =
@@ -58,13 +63,22 @@ internal object MemoryValidityStore {
     fun equivalenceSnapshot(): Map<String, String> = equivalentBy.toMap()
 
     /** Equivalent wording is not a change of fact. Keep old evidence separate. */
+    fun markEquivalent(redundantIds: Collection<String>, keeperId: String) =
+        markEquivalent(redundantIds.associateWith { keeperId })
+
     @Synchronized
-    fun markEquivalent(redundantIds: Collection<String>, keeperId: String) {
-        val ids = redundantIds.map(String::trim).filter { it.isNotBlank() && it != keeperId }.distinct()
-        if (ids.isEmpty() || keeperId.isBlank()) return
-        equivalentBy = equivalentBy + ids.associateWith { keeperId }
-        ids.forEach(MemoryEmbeddingIndex::removeMemory)
-        persist()
+    fun markEquivalent(replacements: Map<String, String>) {
+        val clean = replacements.filter { (old, keeper) -> old.isNotBlank() && keeper.isNotBlank() && old != keeper }
+        if (clean.isEmpty()) return
+        val previous = equivalentBy
+        equivalentBy = previous + clean
+        try {
+            persist()
+        } catch (error: Exception) {
+            equivalentBy = previous
+            throw error
+        }
+        clean.keys.forEach(MemoryEmbeddingIndex::removeMemory)
     }
 
     /** Hide genuinely obsolete or trivial clutter from ordinary recall while preserving raw evidence. */

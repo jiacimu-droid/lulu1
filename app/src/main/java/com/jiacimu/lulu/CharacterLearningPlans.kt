@@ -53,7 +53,7 @@ internal fun CharacterLearningRetryButton(characterId: String, goalId: String) {
     val status = goal?.optString("status").orEmpty()
     var busy by remember(characterId, goalId) { mutableStateOf(false) }
     var error by remember(characterId, goalId) { mutableStateOf("") }
-    if (goal == null || status == "dropped") return
+    if (goal == null || status == "dropped" || !CharacterLearningAgenda.hasLearningValue(goal)) return
     Column {
         TextButton(enabled = !busy && status != "running", onClick = {
             busy = true
@@ -63,9 +63,7 @@ internal fun CharacterLearningRetryButton(characterId: String, goalId: String) {
                     val result = withContext(Dispatchers.IO) {
                         if (status == "paused") CharacterLearningAgenda.update(characterId, goalId) {
                             require(it.optString("status") == "paused") { "状态已变化，请查看最新进展" }
-                            it.put("status", if (it.optString("materialId").isBlank()) "planned"
-                                else if (!CharacterLearningLedger.hasInsight(characterId, it.optString("materialId"))) "research"
-                                else "practice")
+                            it.put("status", CharacterLearningAgenda.statusForMaterial(characterId, it))
                         }
                         val args = CharacterLearningAgenda.prepareUserRetry(characterId, goalId)
                         JSONObject(ToolRouter.execute(context.applicationContext, characterId, "learn_topic", args,
@@ -92,6 +90,7 @@ internal fun CharacterLearningRetryButton(characterId: String, goalId: String) {
                 busy || status == "running" -> "正在探索"
                 status == "paused" -> "恢复探索"
                 status == "failed" -> "再试一次"
+                status in setOf("applicable", "practice") -> "复习材料"
                 else -> "继续探索"
             })
         }

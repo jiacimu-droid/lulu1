@@ -186,6 +186,26 @@ class MemorySemanticConsolidationTest {
             characterId = "other"))).isEmpty())
     }
 
+    @Test fun datedMentionsOfTheSameLongTermAgreementReachDailyAndPaidDeduplication() {
+        val firstAt = Instant.parse("2026-11-01T08:00:00Z")
+        val a = com.jiacimu.lulu.core.MemoryEntry(
+            "agreement-a", "role", "两人有长期约定：每周日一起读书。",
+            com.jiacimu.lulu.core.MemoryKind.Fact, "timeline-events:statement-a",
+            firstAt, firstAt, 8, true, true, subject = "两人", slot = "长期约定")
+        val b = a.copy(id = "agreement-b", content = "两人的长期约定：每周日一起读书！",
+            source = "timeline-events:statement-b", occurredAt = firstAt.plusSeconds(86_400))
+        val paraphrase = b.copy(id = "agreement-c", content = "两人的长期约定：每周日一起看书。",
+            source = "timeline-events:statement-c")
+        val differentDay = b.copy(id = "agreement-d", content = "两人的长期约定：每周六一起读书。")
+        assertTrue(memoriesEquivalentForMaintenance(a, b))
+        assertFalse(memoriesEquivalentForMaintenance(a, paraphrase))
+        assertFalse(memoriesEquivalentForMaintenance(a, differentDay))
+        assertTrue(MemorySemanticConsolidation.paidReviewPairs(listOf(a, differentDay)).isEmpty())
+        assertEquals(b, MemorySemanticConsolidation.safeKeeperForEquivalentGroup(listOf(a, b)))
+        assertEquals(1, MemorySemanticConsolidation.paidReviewPairs(listOf(a, paraphrase)).size)
+        assertTrue(MemorySemanticConsolidation.safeKeeperForEquivalentGroup(listOf(a, paraphrase)) != null)
+    }
+
     @Test fun paidPairsDoNotRebuyComparisonForSeparateExperiences() {
         val at = Instant.parse("2026-11-10T08:00:00Z")
         val a = com.jiacimu.lulu.core.MemoryEntry(

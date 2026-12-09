@@ -1206,6 +1206,8 @@ class CompanionModelGateway(
                     "最近共同时间线（按证据类型理解，表达内容不自动等于客观经历）：\n$it"
                 }.orEmpty()
             }
+            // The ledger renders verified goal strategies alongside its existing
+            // topical learning recall, in the same volatile section and request.
             val learningSection = if (fullContext)
                 listOf(unifiedMemory.understandingContext,
                     com.jiacimu.lulu.data.CharacterLearningAgenda.prompt(characterId,

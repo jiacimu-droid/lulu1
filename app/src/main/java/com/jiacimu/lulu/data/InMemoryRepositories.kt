@@ -130,6 +130,19 @@ class InMemoryLexiconRepository : LexiconRepository {
         }
     }
 
+    internal fun deleteLifeMemory(characterId: String, id: String): Boolean {
+        var removed = false
+        mutate { current ->
+            val entry = current.firstOrNull {
+                it.characterId == characterId && it.id == id &&
+                    it.section in setOf(LexiconSection.Life, LexiconSection.Concern)
+            } ?: return@mutate current
+            removed = true
+            current - entry
+        }
+        return removed
+    }
+
     /**
      * Active commitment-backed promise entries are always placed before ordinary recent entries.
      * Callers may still apply a display/token limit, but an old live responsibility can no longer

@@ -139,6 +139,47 @@ class MemoryContinuityTest {
             secondEpisode.copy(id = "another-episode", source = "timeline-events:tea-other")))
     }
 
+    @Test fun writeAndDailyMaintenanceDeduplicateDatedCoreFactsAndRetainEvidence() = runBlocking {
+        val context = RuntimeEnvironment.getApplication() as Context
+        val repository = LocalMemoryRepository().apply { initialize(context) }
+        MemoryValidityStore.initialize(context)
+        SharedExperienceTimeline.initialize(context)
+        val at = Instant.parse("2026-11-01T03:00:00Z")
+        fun agreement(id: String, event: String, content: String, at: Instant): MemoryEntry {
+            SharedExperienceTimeline.record(event, "role", "私聊", "用户", content, at,
+                triggerExtraction = false, evidenceKind = EventEvidenceKind.UserStatement)
+            val revision = SharedExperienceTimeline.eventsByIds("role", listOf(event)).single().revision
+            return memory(id, content, "timeline-events:$event").copy(
+                tier = MemoryTier.Core, subject = "双方", slot = "长期约定", occurredAt = at,
+                sourceRevisions = mapOf(event to revision),
+            )
+        }
+        val first = agreement("core-a", "core-event-a", "双方的长期约定：每周日一起读书。", at)
+        val second = agreement("core-b", "core-event-b", "双方有长期约定：每周日一起读书！", at.plusSeconds(86_400))
+        repository.save(first)
+        repository.upsert(second)
+        assertEquals(setOf("core-event-a", "core-event-b"), repository.snapshot("role").single().sourceIds().toSet())
+        assertEquals(second.occurredAt, repository.snapshot("role").single().occurredAt)
+
+        val inspection = memory("review", "结果复查：实际效果仍未确认，无达标证据").copy(tier = MemoryTier.Core)
+        repository.save(inspection)
+        assertFalse(repository.snapshot("role").single { it.id == inspection.id }.isCoreMemory())
+        repository.togglePinned(inspection.id)
+        assertFalse(repository.snapshot("role").single { it.id == inspection.id }.isCoreMemory())
+
+        repository.replaceAll(listOf(first, second, inspection))
+        assertEquals(listOf(second.id), CoreMemoryDelivery.distinctCore(listOf(first, second)).map { it.id })
+        assertEquals(1, repository.maintain("role"))
+        assertEquals(second.id, MemoryValidityStore.equivalenceSnapshot()[first.id])
+        val archived = repository.snapshot("role").single { it.id == first.id }
+        assertEquals(listOf("core-event-a"), archived.sourceIds())
+        assertEquals(first.sourceRevisions, archived.sourceRevisions)
+        assertEquals(listOf("core-event-a"), repository.equivalentSourceIds("role", second.id))
+        assertFalse(repository.snapshot("role").single { it.id == inspection.id }.isCoreMemory())
+        assertTrue(repository.allowsRawRecall(SharedExperienceTimeline.eventsByIds("role", archived.sourceIds()).single()))
+        assertEquals(0, repository.maintain("role"))
+    }
+
     @Test fun oppositePreferencesAreNeverMergedByTextSimilarity() = runBlocking {
         val context = RuntimeEnvironment.getApplication() as Context
         val repository = LocalMemoryRepository().apply { initialize(context) }

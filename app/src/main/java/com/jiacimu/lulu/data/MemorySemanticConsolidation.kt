@@ -22,6 +22,7 @@ import org.json.JSONObject
 import java.time.Duration
 import java.time.Instant
 import java.security.MessageDigest
+import java.text.Normalizer
 
 /** A durable audit of an attempt. This is workflow metadata, not a second memory store. */
 internal enum class MemoryReviewPhase { Idle, Waiting, Running, Partial, Completed, Skipped, Failed, Interrupted }
@@ -219,7 +220,7 @@ internal object MemorySemanticConsolidation {
         val totalRecords = allMemories.size
         // Checkpoints are per candidate pair and exact revisions, not offsets in
         // a mutable whole-library list. New memories only add new comparisons.
-        val reviewedKey = "reviewedPairsV3:$characterId"
+        val reviewedKey = "reviewedPairsV4:$characterId"
         val allPairs = paidReviewPairs(activeFacts)
         val activeKeys = allPairs.mapTo(hashSetOf()) { it.key }
         val reviewed = storage.getStringSet(reviewedKey, emptySet()).orEmpty()
@@ -283,7 +284,7 @@ internal object MemorySemanticConsolidation {
                     对当前列表中有真实来源的记忆做严格语义去重，不修改、不推测任何事实。
                     输出完整 JSON 对象 {"groups":[["idA","idB"]]}，没有可确证的重复返回 {"groups":[]}。
                     每组至少两个真实 id，同一 id 不得出现在两组。仅审核指定候选对；每条被合并记录与保留者须为候选对。
-                    只把同一人物、记忆视角（客观记录/本人主观）、类型、含义、适用条件和时间完全一致的记录归为一组。主观感受不可当成客观事件合并。
+                    只把同一人物、记忆视角、类型和含义完全等价的记录归为一组。Fact 的来源日期可以不同，但正文中的对象、时间安排、频率、适用条件、例外及否定必须一致。候选有措辞差异时，只有保留任何一条都不会丢失信息才可归为同组。
                     经历与情绪必须指向同一个原始事件；不同时间的重复经历与不同情绪不合并。
                     相似主题、相反偏好、纠正和事实过期、主观印象、互相补充的细节都不是重复。
                     不确定就不合并。无需输出说明。
@@ -304,10 +305,8 @@ internal object MemorySemanticConsolidation {
                     val originallyReviewed = window.filter { it.id in group }
                     if (current.size != group.size || current.toSet() != originallyReviewed.toSet() ||
                         current.size < 2 || !equivalentScope(current)) return@synchronized
-                    // A language model's "same meaning" judgment is not
-                    // permission to discard a distinct condition, timestamp or
-                    // scene detail. The keeper must itself contain the wording
-                    // of every record being hidden from ordinary recall.
+                    // Recheck the candidate gate; archived rows keep their own
+                    // text and source revisions for inspection.
                     val keeper = safeKeeperForEquivalentGroup(current) ?: return@synchronized
                     val redundant = current.filter { it.id != keeper.id && setOf(it.id, keeper.id) in allowedPairs }
                     if (redundant.isNotEmpty()) {
@@ -434,88 +433,99 @@ internal object MemorySemanticConsolidation {
 
     internal data class PaidReviewPair(val first: MemoryEntry, val second: MemoryEntry, val key: String)
 
-    /**
-     * The existing commit guard refuses any pair without equal scope and
-     * lossless text containment. Do not pay a model to compare pairs it could
-     * never archive. Scope buckets avoid a cross-library quadratic scan.
-     */
+    /** Bucket by factual scope before looking for likely paraphrases. */
     internal fun paidReviewPairs(items: List<MemoryEntry>): List<PaidReviewPair> {
-        val normalized = items.associate { it.id to normalizeDetailText(it.content) }
-        val revisions = items.associate { memory ->
-            memory.id to MessageDigest.getInstance("SHA-256")
+        val details = items.associate { it.id to Detail(it.content) }
+        val revisions = hashMapOf<String, String>()
+        fun revision(memory: MemoryEntry): String = revisions.getOrPut(memory.id) {
+            MessageDigest.getInstance("SHA-256")
                 .digest(memory.copy(sourceRevisions = memory.sourceRevisions.toSortedMap()).toString().toByteArray(Charsets.UTF_8))
                 .joinToString("") { "%02x".format(it) }
         }
         return buildList {
-            items.groupBy { memory ->
-                listOf(memory.characterId, memory.kind, memory.perspective, memory.subject.trim(),
-                    memory.slot.trim(), memory.sceneKey.trim(), memory.measureKind.trim(),
-                    memory.measureValue, memory.measureUnit.trim())
-            }.values.forEach { bucket ->
+            items.groupBy(::scopeKey).values.forEach { bucket ->
                 val sorted = bucket.sortedBy { it.id }
                 for (i in sorted.indices) for (j in i + 1 until sorted.size) {
                     val first = sorted[i]
                     val second = sorted[j]
-                    val firstText = normalized.getValue(first.id)
-                    val secondText = normalized.getValue(second.id)
-                    if (firstText.isBlank() || secondText.isBlank() ||
-                        (!firstText.contains(secondText) && !secondText.contains(firstText))) continue
-                    if (safeKeeperForEquivalentGroup(listOf(first, second)) == null) continue
-                    add(PaidReviewPair(first, second,
-                        "${revisions.getValue(first.id)}:${revisions.getValue(second.id)}"))
+                    val (keeper, other) = if (keeperOrder.compare(first, second) <= 0) first to second else second to first
+                    if (equivalentScope(listOf(first, second)) &&
+                        coversOrParaphrases(details.getValue(keeper.id), details.getValue(other.id))) {
+                        add(PaidReviewPair(first, second, "${revision(first)}:${revision(second)}"))
+                    }
                 }
             }
         }
     }
 
-    /**
-     * Two records can share a topic without being interchangeable. Keep
-     * provenance and every distinct piece of context accessible to retrieval.
-     * An autonomous weekly review may only retire text already present,
-     * without loss, in the exact surviving entry. All sources remain archived.
-     */
     internal fun safeKeeperForEquivalentGroup(memories: List<MemoryEntry>): MemoryEntry? {
         if (memories.size < 2 || !equivalentScope(memories)) return null
-        val keeper = memories.sortedWith(compareByDescending<MemoryEntry> { it.isCoreMemory() }
-            .thenByDescending { it.pinned }
-            .thenByDescending { it.content.length }
-            .thenByDescending { it.strength }
-            .thenByDescending { it.createdAt }).first()
-        val keeperText = normalizeDetailText(keeper.content)
-        if (keeperText.isBlank() ||
-            memories.any { memory ->
-                val detail = normalizeDetailText(memory.content)
-                detail.isBlank() || !keeperText.contains(detail)
-            }) return null
-        return keeper
+        val keeper = memories.sortedWith(keeperOrder).first()
+        val detail = Detail(keeper.content)
+        return keeper.takeIf { memories.all { coversOrParaphrases(detail, Detail(it.content)) } }
     }
 
-    private fun normalizeDetailText(text: String): String =
-        text.lowercase().replace(Regex("[\\p{P}\\p{S}\\s]+"), "")
+    internal val keeperOrder = compareByDescending<MemoryEntry> { it.isCoreMemory() }
+        .thenByDescending { it.pinned }
+        .thenByDescending { it.content.length }
+        .thenByDescending { it.occurredAt ?: it.createdAt }
+        .thenByDescending { it.createdAt }
+
+    private val typography = Regex("[、。，！？；：、“”‘’「」『』\\s]+")
+    private val agreementPhrasing = Regex("(?:有|的)(长期约定)(?=[：:]|[。.!！?？]?$)")
+    private val localPunctuation = Regex("(?<![0-9])[,.!?;:\"']+|[,.!?;:\"']+(?![0-9])")
+    private val datedEpisode = Regex("今天|昨天|前天|昨晚|今晚|今早|当晚|当天|那天|那晚|这次|上次|刚才")
+    private val conditionMarkers = Regex("不再|并非|除非|除了|仅限|只能|只在|每周[一二三四五六日天]|每周|每天|工作日|周末|之前|之后|取消|暂停|禁止|不要|不|没|未|无|[0-9]+(?:[.:][0-9]+)*")
+
+    // Only typography and the title of an agreement can be normalized without
+    // a semantic review. Preserve separators within quantities and times.
+    internal fun localDetailKey(text: String): String = Normalizer.normalize(text.trim(), Normalizer.Form.NFKC)
+        .lowercase()
+        .replace(agreementPhrasing, "$1")
+        .replace(typography, "")
+        .replace(localPunctuation, "")
+
+    private class Detail(raw: String) {
+        val text = localDetailKey(raw)
+        val bigrams = text.windowed(2).toSet()
+        val conditions = conditionMarkers.findAll(Normalizer.normalize(raw, Normalizer.Form.NFKC))
+            .map { it.value }.toList()
+    }
+
+    private fun coversOrParaphrases(left: Detail, right: Detail): Boolean {
+        if (left.text.isBlank() || right.text.isBlank()) return false
+        if (left.text == right.text) return true
+        if (left.text.contains(right.text) && left.conditions.take(right.conditions.size) == right.conditions &&
+            // A condition in the retained entry still needs to survive verbatim.
+            left.conditions.none { it in setOf("除非", "仅限", "只能", "只在") }) return true
+        if (left.conditions != right.conditions) return false
+        if (minOf(left.text.length, right.text.length) < 8) return false
+        val common = left.bigrams.count(right.bigrams::contains)
+        val union = left.bigrams.size + right.bigrams.size - common
+        if (union > 0 && common.toDouble() / union >= 0.78) return true
+        val maxLength = maxOf(left.text.length, right.text.length)
+        val prefix = left.text.commonPrefixWith(right.text).length
+        val suffix = left.text.drop(prefix).commonSuffixWith(right.text.drop(prefix)).length
+        return (prefix + suffix).toDouble() / maxLength >= 0.78
+    }
+
+    internal fun scopeKey(memory: MemoryEntry): List<Any?> = listOf(
+        memory.characterId, memory.kind, memory.perspective, memory.subject.trim(), memory.slot.trim(),
+        memory.sceneKey.trim(), memory.measureKind.trim(), memory.measureValue, memory.measureUnit.trim(),
+    )
 
     private fun equivalentScope(memories: List<MemoryEntry>): Boolean {
         val first = memories.firstOrNull() ?: return false
-        // An empty field is NOT proof of the other entry's known value.
-        // Collapsing an unscoped memory into a scoped one loses context.
-        if (memories.any { memory ->
-                memory.characterId != first.characterId ||
-                    memory.perspective != first.perspective ||
-                    memory.kind != first.kind ||
-                    memory.subject.trim() != first.subject.trim() ||
-                    memory.slot.trim() != first.slot.trim() ||
-                    memory.sceneKey.trim() != first.sceneKey.trim() ||
-                    memory.measureKind.trim() != first.measureKind.trim() ||
-                    memory.measureValue != first.measureValue ||
-                    memory.measureUnit.trim() != first.measureUnit.trim() ||
-                    (memory.occurredAt != null && first.occurredAt != null &&
-                        memory.occurredAt != first.occurredAt)
-            }) return false
-        // Ordinary lived episodes and emotions must also have a common
-        // original event; two similar days are still two real experiences.
+        if (memories.any { scopeKey(it) != scopeKey(first) }) return false
+        if (!sameTimeScope(memories)) return false
         return first.kind == MemoryKind.Fact ||
             memories.map { it.sourceIds().toSet() }
                 .reduce { left, right -> left.intersect(right) }.isNotEmpty()
     }
+
+    internal fun sameTimeScope(memories: List<MemoryEntry>): Boolean =
+        (memories.firstOrNull()?.kind == MemoryKind.Fact && memories.none { datedEpisode.containsMatchIn(it.content) }) ||
+            memories.mapNotNull { it.occurredAt }.distinct().size <= 1
 
     internal fun parseGroups(raw: String, allowed: Set<String>): List<List<String>> = runCatching {
         val clean = raw.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()

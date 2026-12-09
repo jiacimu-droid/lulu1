@@ -27,21 +27,27 @@ class PresenceGoalPresentationTest {
         assertTrue(view.responsibilities.single().lines.any { it.contains("暂无独立安排") })
     }
 
-    @Test fun oldOnceAndCompletedTasksLeaveCurrentButRemainInHistory() {
+    @Test fun oldUnverifiedResponsibilitiesStayCurrentAndOnlyResolvedTasksEnterHistory() {
         val template = com.jiacimu.lulu.data.CommitmentTask(id = "old", characterId = "r",
             goal = "叫醒", status = com.jiacimu.lulu.data.CommitmentTaskStatus.WaitingForFeedback,
             dueAt = now.minusSeconds(86400), nextCheckAt = now.plusSeconds(60))
         val tasks = listOf(template, template.copy(id = "done",
             status = com.jiacimu.lulu.data.CommitmentTaskStatus.Completed),
             template.copy(id = "recent", dueAt = now.minusSeconds(25 * 60)),
-            template.copy(id = "expired-wake", dueAt = now.minusSeconds(30 * 60)),
+            template.copy(id = "unverified-wake", dueAt = now.minusSeconds(30 * 60)),
+            template.copy(id = "cancelled", status = com.jiacimu.lulu.data.CommitmentTaskStatus.Cancelled),
             template.copy(id = "ongoing", dueAt = null),
             template.copy(id = "future", dueAt = now.plusSeconds(3600)))
         val view = PresenceGoalPresentation.read(JSONObject(), null, now, tasks = tasks)
-        assertEquals(setOf("recent", "ongoing", "future"), view.responsibilities.map { it.id }.toSet())
-        assertEquals("已过期 · 未确认完成", view.responsibilityHistory.single { it.id == "expired-wake" }.status)
-        assertEquals("已确认完成", view.responsibilityHistory.single { it.id == "done" }.status)
-        assertEquals("已过期 · 未确认完成", view.responsibilityHistory.single { it.id == "old" }.status)
+        assertEquals(setOf("old", "unverified-wake", "recent", "ongoing", "future"),
+            view.responsibilities.map { it.id }.toSet())
+        listOf("old", "unverified-wake").forEach { id ->
+            val row = view.responsibilities.single { it.id == id }
+            assertEquals("已尝试 · 效果待核实", row.status)
+            assertTrue(row.lines.any { it.startsWith("结果复查：") && !it.contains("暂无独立安排") })
+        }
+        assertEquals(mapOf("done" to "已确认完成", "cancelled" to "已取消"),
+            view.responsibilityHistory.associate { it.id to it.status })
     }
 
     @Test fun concernsNeverMasqueradeAsGoalsAndEmptyStateIsExplicit() {

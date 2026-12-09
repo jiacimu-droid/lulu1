@@ -493,8 +493,17 @@ internal object CharacterLearningLedger {
                     if (old.has(field)) next.put(field, old.optString(field))
                 }
             }
-            if (listOf("methodImpression", "topic", "understanding", "applicableWhen", "avoidWhen", "uncertainty",
-                    "feedbackEvidenceId", "feedbackQuote", "revisesEvidenceId", "revisionReason").all {
+            val proposedGoal = next.optString("targetGoal")
+            if (oldValid && (proposedGoal.isBlank() ||
+                    proposedGoal == old.optString("targetGoal") && next.optString("goalOutcome") == "unknown") &&
+                old.optString("feedbackEvidenceId") == next.optString("feedbackEvidenceId") &&
+                old.optString("feedbackQuote") == next.optString("feedbackQuote")) {
+                goalStrategyFields.forEach { field ->
+                    if (old.has(field)) next.put(field, old.optString(field))
+                }
+            }
+            if ((listOf("methodImpression", "topic", "understanding", "applicableWhen", "avoidWhen", "uncertainty",
+                    "feedbackEvidenceId", "feedbackQuote", "revisesEvidenceId", "revisionReason") + goalStrategyFields).all {
                     old.optString(it) == next.optString(it) } &&
                 (old.optJSONArray("counterIds") ?: JSONArray()).toString() == next.getJSONArray("counterIds").toString() &&
                 oldValid) return false
@@ -608,9 +617,9 @@ internal object CharacterLearningLedger {
         val exercises = idea.optJSONArray("exercises") ?: JSONArray()
         if ((0 until exercises.length()).any { exercises.optJSONObject(it)?.optString("evidenceId") == receiptId }) return false
         exercises.put(JSONObject().put("evidenceId", receiptId).put("revision", event.revision).put("kind", kind))
-        idea.put("exercises", JSONArray().apply {
-            for (i in maxOf(0, exercises.length() - 6) until exercises.length()) put(exercises.opt(i))
-        })
+        val stored = (0 until exercises.length()).mapNotNull(exercises::optJSONObject)
+        val oldReviews = stored.filter { it.optString("kind") == "review" }.dropLast(6).toSet()
+        idea.put("exercises", JSONArray(stored.filterNot(oldReviews::contains)))
         save(role, items)
         return true
     }
@@ -932,6 +941,40 @@ internal object CharacterLearningLedger {
         retractedMaterials.forEach(CharacterLifeFollowThroughStore::invalidateEvidence)
     }
 
+    private val goalStrategyFields = listOf("targetGoal", "effectiveMethod", "ineffectiveMethod", "goalOutcome")
+
+    /** Rows have already passed the live evidence/revision checks used by learning recall. */
+    internal fun renderGoalStrategies(rows: List<JSONObject>, limit: Int = 3): String {
+        fun key(value: String) = value.lowercase().filter(Char::isLetterOrDigit)
+        val byGoal = rows.filter { key(it.optString("targetGoal")).isNotEmpty() &&
+            it.optString("feedbackEvidenceId").isNotBlank() && it.optString("feedbackQuote").isNotBlank() }
+            .groupBy { key(it.optString("targetGoal")) }
+        val cards = byGoal.values.mapNotNull { group ->
+            val adverse = group.filter { it.optString("goalOutcome") == "unhelpful" }
+                .filter { key(it.optString("ineffectiveMethod")).isNotEmpty() }
+                .groupBy { key(it.optString("ineffectiveMethod")) }
+            val effective = group.filter { it.optString("goalOutcome") == "helped" }
+                .filter { key(it.optString("effectiveMethod")).let { method -> method.isNotEmpty() && method !in adverse } }
+                .distinctBy { key(it.optString("effectiveMethod")) }.take(2)
+            val repeated = adverse.values.map { attempts ->
+                attempts.distinctBy { it.optString("feedbackEvidenceId") }
+                    .distinctBy { it.optString("sourceEvidenceId") }
+            }.filter { it.size >= 2 }.take(2)
+            if (effective.isEmpty() && repeated.isEmpty()) return@mapNotNull null
+            "- ${group.first().optString("targetGoal")}：" + (effective.map {
+                val whenToUse = it.optString("applicableWhen").take(55)
+                "有效 ${it.optString("effectiveMethod")}（$whenToUse；经验ID=${it.optString("sourceEvidenceId")}）"
+            } + repeated.map {
+                val attempt = it.first()
+                "避坑 ${attempt.optString("ineffectiveMethod")}（${it.size} 次独立反馈；曾用于" +
+                    attempt.optString("applicableWhen").take(45) + "；经验ID=" +
+                    it.take(2).joinToString("、") { row -> row.optString("sourceEvidenceId") } + "）"
+            }).joinToString("；")
+        }.take(limit)
+        return if (cards.isEmpty()) "" else cards.joinToString("\n",
+            prefix = "【已验证的目标策略经验（有效优先、低效避坑）】\n")
+    }
+
     /** All Full-context routes use this bounded topical recall; old relevant evidence can win. */
     @Synchronized fun context(characterId: String, query: String, compact: Boolean = true,
         excludedEvidence: Set<String> = emptySet(), semanticIds: Set<String> = emptySet()): String {
@@ -942,7 +985,7 @@ internal object CharacterLearningLedger {
             val topic = item.optString("topic").lowercase()
             // Every authored condition participates, even after a long question.
             // Keep fields separate: their boundary is not a meaningful phrase.
-            val chunks = listOf("topic", "question", "applicableWhen", "avoidWhen", "tool", "operation", "methodImpression", "methodWhen", "methodAvoid")
+            val chunks = listOf("topic", "targetGoal", "question", "applicableWhen", "avoidWhen", "tool", "operation", "methodImpression", "methodWhen", "methodAvoid")
                 .flatMap { item.optString(it).lowercase().windowed(2) }.distinct()
             return (if (topic.length > 2 && text.contains(topic)) 30 else 0) +
                 chunks.count(text::contains).coerceAtMost(12) +
@@ -979,7 +1022,14 @@ internal object CharacterLearningLedger {
             ProactivePerceptionPolicyStore.get(characterId).onlinePulseSeconds.toLong(),
             identity = { it.value.optString("sourceEvidenceId") }, theme = { methodKey(it.value) },
         )
+        val strategyCards = renderGoalStrategies(sorted.map { it.first.value }.filter { item ->
+            item.optString("goalOutcome") in setOf("helped", "unhelpful") &&
+                openChallenges(characterId, item, excludedEvidence).isEmpty() &&
+                (item.optString("goalOutcome") != "helped" ||
+                    !adverseFeedback(applicationReviews(characterId, item, excludedEvidence)))
+        }, limit = if (compact) 2 else 3)
         return buildString {
+            if (strategyCards.isNotBlank()) appendLine(strategyCards)
             if (rotatedReminders.isNotEmpty()) appendLine("【本人曾试过的不同办法｜按当前目标选择，不是命令】")
             rotatedReminders.forEach { reminder ->
                 val item = reminder.value
@@ -1023,8 +1073,9 @@ internal object CharacterLearningLedger {
                 exercise?.let {
                     val event = source(characterId, it.optString("evidenceId"))
                     val payload = event?.let { e -> runCatching { JSONObject(e.content) }.getOrNull() }
-                    appendLine("  私人练习/复习证据=${event?.id}；本人练习稿=${payload?.optString("artifact")?.take(260)}；" +
-                        "自评=${payload?.optString("selfAssessment")?.take(160)}。不是已发给用户或用户好评")
+                    val label = if (it.optString("kind") == "review") "复习摘要" else "历史私人练习稿"
+                    appendLine("  $label（证据=${event?.id}）=${payload?.optString("artifact")?.take(260)}；" +
+                        "本人复盘=${payload?.optString("selfAssessment")?.take(160)}；尚无用户评价。")
                 }
                 val openChallenges = openChallenges(characterId, item, excludedEvidence).takeLast(2)
                 openChallenges.forEach { issue ->
@@ -1053,8 +1104,8 @@ internal object CharacterLearningLedger {
                 fun matchingActionFeedback(review: ApplicationReview, label: String) =
                     review.feedback.any { it.optString("evaluation") == label }
                 val practiceCount = (0 until exercises.length()).mapNotNull(exercises::optJSONObject)
-                    .count { source(characterId, it.optString("evidenceId"))?.revision ==
-                        it.optLong("revision", -1L) }
+                    .count { it.optString("kind") == "practice" &&
+                        source(characterId, it.optString("evidenceId"))?.revision == it.optLong("revision", -1L) }
                 val learningStage = LearningCompetencyPolicy.stage(
                     practiceCount, completed.size,
                     completed.count { matchingActionFeedback(it, "helped") },
