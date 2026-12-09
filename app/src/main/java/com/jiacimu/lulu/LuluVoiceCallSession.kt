@@ -2533,7 +2533,8 @@ internal object LuluVoiceCallSession {
                             providerRecognitionPendingUntilMillis > clock,
                         confirmedSpeechInProgress(),
                         clock - lastConfirmedUserSpeechMillis,
-                        clock - lastCallAudioMillis, clock - lastSilenceReflectionMillis, silenceFailures)) {
+                        clock - lastCallAudioMillis, clock - lastSilenceReflectionMillis, silenceFailures,
+                        com.jiacimu.lulu.data.ProactivePerceptionPolicyStore.get(current.characterId).onlinePulseSeconds)) {
                     lastSilenceReflectionMillis = clock
                     handleUserSpeech("", autonomousSilence = true)
                 }
