@@ -45,6 +45,7 @@ internal class ElevenLabsRealtimeStt(
     private val endpoint: String = "wss://api.elevenlabs.io/v1/speech-to-text/realtime",
     private val socketFactory: WebSocket.Factory? = null,
     private val onTerminalFailure: (String) -> Unit = onError,
+    private val vadThreshold: Double = 0.5,
 ) {
     private data class Packet(val pcm: ByteArray, val keepalive: Boolean = false, val commit: Boolean = false)
     private val client = OkHttpClient.Builder()
@@ -89,8 +90,8 @@ internal class ElevenLabsRealtimeStt(
             .url(endpoint +
                 "?model_id=$modelId&audio_format=pcm_16000" +
                 "&language_code=zh&commit_strategy=${CallVoiceConfiguration.realtimeCommitStrategy(modelId)}&keepalive_interval_ms=3000" +
-                "&vad_threshold=0.3&vad_silence_threshold_secs=${endSilenceMs.coerceIn(1450, 3000) / 1000.0}" +
-                "&min_speech_duration_ms=100&min_silence_duration_ms=100")
+                "&vad_threshold=${vadThreshold.coerceIn(0.1, 0.9)}&vad_silence_threshold_secs=${endSilenceMs.coerceIn(1450, 3000) / 1000.0}" +
+                "&min_speech_duration_ms=200&min_silence_duration_ms=150")
             .header("xi-api-key", apiKey)
             .build()
         socket = (socketFactory ?: client).newWebSocket(request, object : WebSocketListener() {
