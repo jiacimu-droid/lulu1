@@ -151,6 +151,8 @@ class PerformanceAuditPersistenceTest {
                 requestId = "rejected-call", traceId = "game-turn",
                 networkStages = listOf("等待响应头（中转站+模型）" to 38_000L),
                 failureStatus = "HTTP 400",
+                errorDetails = "请求被中转拒绝，原样重试不会修好",
+                requestUrl = "https://relay.example/api",
             )
             withTimeout(5_000) { repository.awaitPersistence() }
             val reloaded = LocalPerformanceRepository(app)
@@ -159,6 +161,11 @@ class PerformanceAuditPersistenceTest {
             assertEquals("HTTP 400", stages.first { it.stage == "API调用失败" }.status)
             assertEquals("bad-model", stages.first().model)
             assertFalse(reloaded.consoleRecords.first().any { it.id == "rejected-call" })
+            val error = reloaded.errorRecords.first().single()
+            assertEquals("快艇骰子 · bad-model", error.title)
+            assertTrue(error.message.contains("原样重试不会修好"))
+            assertTrue(error.message.contains("request=rejected-call"))
+            assertEquals("https://relay.example/api", error.requestUrl)
         } finally {
             if (before == null) pref.edit().remove("state_v1").commit()
             else pref.edit().putString("state_v1", before).commit()

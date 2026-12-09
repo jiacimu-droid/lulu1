@@ -57,6 +57,23 @@ class ModelPostTransportTest {
         } finally { server.shutdown() }
     }
 
+    @Test fun extractingMemoryHasTotalDeadlineEvenIfSseKeepsSendingData() {
+        assertEquals(120_000, com.jiacimu.lulu.data.MEMORY_EXTRACTION_HTTP_DEADLINE_MILLIS)
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody("data: reasoning only\n".repeat(30))
+                .throttleBody(20, 100, TimeUnit.MILLISECONDS))
+            server.start()
+            val failure = runCatching {
+                ModelPostTransport.execute(server.url("/memory").toString(), emptyMap(), "{}", 600) {
+                    it.body!!.string()
+                }
+            }.exceptionOrNull()
+            assertTrue(failure is ModelPostTransportException)
+            assertEquals(ModelPostTransport.Phase.READ_RESPONSE, (failure as ModelPostTransportException).phase)
+            assertEquals(1, server.requestCount)
+        }
+    }
+
     @Test fun longThinkingModelsGetExtendedConnectUploadAndIdleBudgets() {
         // None of the three socket phases should inherit OkHttp's short defaults.
         assertEquals(120L, ModelPostTransport.REQUEST_CONNECT_TIMEOUT_SECONDS)

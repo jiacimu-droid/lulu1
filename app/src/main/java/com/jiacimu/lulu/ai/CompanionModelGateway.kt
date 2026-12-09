@@ -1801,6 +1801,23 @@ class CompanionModelGateway(
             // Do not allocate another request-shape diagnostic or rewrite the
             // performance store on an exhausted heap. Return the original error.
             if (error is OutOfMemoryError) return@onFailure
+            val errorDetails = (error.message ?: error::class.java.simpleName) +
+                if (failedRequestShape != null) {
+                    val advice = when {
+                        error is ModelHttpException && error.status in setOf(400, 422) ->
+                            "；请求被明确拒绝，原样重试不会修复参数或输入问题"
+                        error is ModelPostTransportException -> error.diagnostic
+                        error is java.io.IOException ->
+                            "；网络连接中断，服务端生成结果未知，客户端没有自动重发"
+                        else -> ""
+                    }
+                    // A proxy setting is context for a connection failure, never a
+                    // reason to block requests or blame unrelated response timeouts.
+                    val route = if (error is ModelPostTransportException &&
+                        error.phase == ModelPostTransport.Phase.CONNECT)
+                        requestUrl?.let { ModelLocalRouteHealth.transportHint(it) }.orEmpty() else ""
+                    " [请求结构：${failedRequestShape?.invoke().orEmpty()}$failedRequestNotes;bodyBytes=$failedRequestBytes$advice$route]"
+                } else ""
             if (requestHandoffStarted) {
                 val prepMillis = modelStartedAtNanos?.let {
                     ((it - totalStartedAt).coerceAtLeast(0L) / 1_000_000L)
@@ -1812,36 +1829,20 @@ class CompanionModelGateway(
                     traceId = turnTraceId,
                     networkStages = listOfNotNull(prepMillis?.let { "本地准备" to it }) + networkStages,
                     requestBodyBytes = failedRequestBytes,
+                    errorDetails = errorDetails, requestUrl = requestUrl,
                     failureStatus = when (error) {
                         is ModelHttpException -> "HTTP ${error.status}"
                         is ModelPostTransportException -> "传输失败：${error.phase}"
                         else -> "失败"
                     },
                 )
+            } else {
+                LuluRepositories.performance.recordError(
+                    source = source, title = attemptedModel?.let { "$title · $it" } ?: title,
+                    message = errorDetails, requestUrl = requestUrl,
+                    durationMillis = elapsedMillis(totalStartedAt),
+                )
             }
-            LuluRepositories.performance.recordError(
-                source = source,
-                title = attemptedModel?.let { "$title · $it" } ?: title,
-                message = (error.message ?: error::class.java.simpleName) +
-                    if (failedRequestShape != null) {
-                        val advice = when {
-                            error is ModelHttpException && error.status in setOf(400, 422) ->
-                                "；请求被明确拒绝，原样重试不会修复参数或输入问题"
-                            error is ModelPostTransportException -> error.diagnostic
-                            error is java.io.IOException ->
-                                "；网络连接中断，服务端生成结果未知，客户端没有自动重发"
-                            else -> ""
-                        }
-                        // A proxy setting is context for a connection failure, never a
-                        // reason to block requests or blame unrelated response timeouts.
-                        val route = if (error is ModelPostTransportException &&
-                            error.phase == ModelPostTransport.Phase.CONNECT)
-                            requestUrl?.let { ModelLocalRouteHealth.transportHint(it) }.orEmpty() else ""
-                        " [请求结构：${failedRequestShape?.invoke().orEmpty()}$failedRequestNotes;bodyBytes=$failedRequestBytes$advice$route]"
-                    } else "",
-                requestUrl = requestUrl,
-                durationMillis = elapsedMillis(totalStartedAt),
-            )
         }
         }
         if (contextMode != CompanionContextMode.Full) generateInLane()
