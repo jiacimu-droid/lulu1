@@ -1,20 +1,23 @@
 # Lulu1 代码索引
 
-- 基准提交：`d806f9a5d75c1e8b23002334dae61b8df46e92f9`
+- 基准提交：`7af297dc1b619230e6f07274b05b6bea3e274181`
 - 分支：`game`
-- 已索引文件：1542
-- 已索引代码/文本行：348645
-- 已发现符号：5401
+- 已索引文件：1570
+- 已索引代码/文本行：362735
+- 已发现符号：5438
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
 | `app/build.gradle.kts` | 286 | 0 |
 | `app/src/main/AndroidManifest.xml` | 327 | 0 |
 | `app/src/main/assets/live2d/bootstrap.js` | 33 | 0 |
+| `app/src/main/assets/live2d/renderer.js` | 1722 | 0 |
 | `app/src/main/assets/live2d/stage.html` | 17 | 0 |
 | `app/src/main/assets/wander/index.html` | 138 | 0 |
 | `app/src/main/assets/wander/lab.html` | 8 | 0 |
-| `app/src/main/assets/wander/wandering.css` | 221 | 0 |
+| `app/src/main/assets/wander/lab.js` | 3847 | 0 |
+| `app/src/main/assets/wander/play.js` | 4270 | 0 |
+| `app/src/main/assets/wander/wandering.css` | 229 | 0 |
 | `app/src/main/cpp/cubism_native_probe.cpp` | 33 | 0 |
 | `app/src/main/cpp/whisper_jni.cpp` | 94 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/AutoLedger.kt` | 430 | 12 |
@@ -219,7 +222,7 @@
 | `app/src/main/java/com/jiacimu/lulu/PhoneBargeInPolicy.kt` | 63 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneCallTranscriptFilter.kt` | 57 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneInspectionScreen.kt` | 943 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt` | 89 | 16 |
+| `app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt` | 96 | 17 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneSpokenContentBoundary.kt` | 39 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneSubtitleLayout.kt` | 128 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneSubtitleProgress.kt` | 19 | 1 |
@@ -227,7 +230,7 @@
 | `app/src/main/java/com/jiacimu/lulu/PresenceGoalPresentation.kt` | 262 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/PresencePresentation.kt` | 66 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/ProactiveIncomingCallOverlay.kt` | 255 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt` | 591 | 7 |
+| `app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt` | 592 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatAnimatedGif.kt` | 43 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatBubble.kt` | 87 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatComposer.kt` | 495 | 2 |
@@ -299,7 +302,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ViduCallBudget.kt` | 16 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt` | 544 | 15 |
 | `app/src/main/java/com/jiacimu/lulu/VoiceAcousticAnalyzer.kt` | 207 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/VoiceCallSettings.kt` | 304 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/VoiceCallSettings.kt` | 303 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/VoicePerformance.kt` | 230 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/VoiceSynthesisPolicy.kt` | 53 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/VoiceUsageAudit.kt` | 72 | 2 |
@@ -1049,7 +1052,7 @@
 | `app/src/test/java/com/jiacimu/lulu/PhoneCallMediaSafetyTest.kt` | 67 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneCallTranscriptFilterTest.kt` | 53 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneInspectionProjectionTest.kt` | 148 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/PhoneMicSegmentPolicyTest.kt` | 70 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/PhoneMicSegmentPolicyTest.kt` | 81 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneOnBehalfSourceTest.kt` | 74 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneSubtitleLayoutTest.kt` | 60 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneSubtitleProgressTest.kt` | 37 | 1 |
@@ -1074,7 +1077,7 @@
 | `app/src/test/java/com/jiacimu/lulu/ScreenRecordViewerGeometryTest.kt` | 25 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeFailurePolicyTest.kt` | 20 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTranscriptStateTest.kt` | 30 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTransportTest.kt` | 360 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTransportTest.kt` | 393 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/SelfPrefaceHomeSummaryTest.kt` | 125 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/SelfThoughtNotebookTest.kt` | 41 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/SelfTodoCalendarTest.kt` | 179 | 15 |
@@ -1550,3 +1553,28 @@
 | `scripts/generate_code_index.py` | 33 | 0 |
 | `scripts/test_timeline_migration.py` | 28 | 1 |
 | `scripts/verify_phone_apk_bytecode.py` | 51 | 0 |
+| `preview/ASSET_ORIGINS.md` | 4 | 0 |
+| `preview/WORLD_ASSETS.md` | 24 | 0 |
+| `preview/app.js` | 54 | 0 |
+| `preview/arcade/DESIGN.md` | 60 | 0 |
+| `preview/arcade/RulesPreview.kt` | 86 | 2 |
+| `preview/arcade/arcade.css` | 412 | 0 |
+| `preview/arcade/arcade.js` | 1102 | 0 |
+| `preview/arcade/art/create_assets.py` | 303 | 0 |
+| `preview/arcade/browser/BrowserEntry.kt` | 16 | 3 |
+| `preview/arcade/browser/JavaCompat.kt` | 34 | 4 |
+| `preview/arcade/browser/Json.kt` | 73 | 27 |
+| `preview/arcade/browser/design.css` | 7 | 0 |
+| `preview/arcade/chest-show.js` | 568 | 0 |
+| `preview/arcade/index.html` | 184 | 0 |
+| `preview/arcade/relic-map.js` | 519 | 0 |
+| `preview/compare.html` | 52 | 0 |
+| `preview/index.html` | 101 | 0 |
+| `preview/play.html` | 173 | 0 |
+| `preview/styles.css` | 2 | 0 |
+| `preview/world-art-catalog.js` | 10 | 0 |
+| `preview/world-core.js` | 112 | 0 |
+| `preview/world-joystick.js` | 25 | 0 |
+| `preview/worlds.css` | 72 | 0 |
+| `preview/worlds.html` | 21 | 0 |
+| `preview/worlds.js` | 178 | 0 |

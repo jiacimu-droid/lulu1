@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-09T11:04:46.665481+00:00",
-  "commit": "d806f9a5d75c1e8b23002334dae61b8df46e92f9",
+  "generatedAt": "2026-12-09T13:44:36.697268+00:00",
+  "commit": "7af297dc1b619230e6f07274b05b6bea3e274181",
   "branch": "game",
-  "sourceFingerprint": "bf10c479728b277e5a28e090feec0613cb7fa759873d646a456010041662717e",
+  "sourceFingerprint": "e1fb47eb6f775642b91dc2f0ec39a7035e27ec1a2adf05fd97f3ed7f381b2a8b",
   "summary": {
-    "files": 1542,
-    "lines": 348645,
-    "symbols": 5401
+    "files": 1570,
+    "lines": 362735,
+    "symbols": 5438
   },
   "symbolIndex": {
     "compatible": [
@@ -126,6 +126,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseChapterSummaryV5.kt",
         "line": 45
+      },
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 27
       }
     ],
     "sms": [
@@ -219,7 +223,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
-        "line": 84
+        "line": 85
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DGpuSurfacePresentation.kt",
@@ -323,7 +327,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt",
-        "line": 566
+        "line": 567
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameAmbientAudio.kt",
@@ -2673,25 +2677,25 @@
     "sentAudioMillis": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
-        "line": 75
+        "line": 76
       }
     ],
     "sentKeepaliveMillis": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
-        "line": 77
+        "line": 78
       }
     ],
     "audioFrame": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
-        "line": 197
+        "line": 198
       }
     ],
     "finishCaptureOnMute": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
-        "line": 209
+        "line": 210
       }
     ],
     "acceptPartial": [
@@ -5785,15 +5789,15 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt",
-        "line": 433
+        "line": 434
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt",
-        "line": 480
+        "line": 481
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt",
-        "line": 522
+        "line": 523
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/RolePhoneActivity.kt",
@@ -5954,52 +5958,58 @@
         "line": 50
       }
     ],
-    "displayLevel": [
+    "realtimeVadThreshold": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt",
         "line": 54
       }
     ],
+    "displayLevel": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt",
+        "line": 61
+      }
+    ],
     "quietThreshold": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt",
-        "line": 57
+        "line": 64
       }
     ],
     "stableBackgroundNoise": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt",
-        "line": 63
+        "line": 70
       }
     ],
     "stationaryNoiseEnded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt",
-        "line": 65
+        "line": 72
       }
     ],
     "onsetFrames": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt",
-        "line": 70
+        "line": 77
       }
     ],
     "shouldQueueCapturedSegment": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt",
-        "line": 78
+        "line": 85
       }
     ],
     "finalizeOnMute": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt",
-        "line": 84
+        "line": 91
       }
     ],
     "uploadChunkFull": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt",
-        "line": 86
+        "line": 93
       }
     ],
     "leaksInternalAnalysis": [
@@ -6137,13 +6147,13 @@
     "pauseCapture": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt",
-        "line": 348
+        "line": 349
       }
     ],
     "resumeCapture": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt",
-        "line": 374
+        "line": 375
       }
     ],
     "clearAttachment": [
@@ -7234,6 +7244,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StarWishTheaterGenerationWorker.kt",
         "line": 313
+      },
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 30
       }
     ],
     "cell": [
@@ -15214,6 +15228,14 @@
       {
         "path": "app/src/main/java/com/wangzan101/mika/core/adb/Spake2.kt",
         "line": 60
+      },
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 22
+      },
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 60
       }
     ],
     "removeMemory": [
@@ -18348,6 +18370,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/design/LuluCssPaint.kt",
         "line": 188
+      },
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 58
       }
     ],
     "dimension": [
@@ -20962,6 +20988,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
         "line": 1006
+      },
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 16
       }
     ],
     "disconnect": [
@@ -24174,6 +24204,10 @@
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellDisplayMain.kt",
         "line": 89
+      },
+      {
+        "path": "preview/arcade/RulesPreview.kt",
+        "line": 81
       }
     ],
     "userOfTopApp": [
@@ -25457,7 +25491,7 @@
     "receive": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTransportTest.kt",
-        "line": 342
+        "line": 375
       }
     ],
     "SelfPrefaceHomeSummaryTest": [
@@ -29869,6 +29903,168 @@
         "path": "scripts/test_timeline_migration.py",
         "line": 8
       }
+    ],
+    "Relic": [
+      {
+        "path": "preview/arcade/RulesPreview.kt",
+        "line": 10
+      }
+    ],
+    "arcadeRequest": [
+      {
+        "path": "preview/arcade/browser/BrowserEntry.kt",
+        "line": 8
+      }
+    ],
+    "arcadeSave": [
+      {
+        "path": "preview/arcade/browser/BrowserEntry.kt",
+        "line": 11
+      }
+    ],
+    "arcadeRestore": [
+      {
+        "path": "preview/arcade/browser/BrowserEntry.kt",
+        "line": 14
+      }
+    ],
+    "Random": [
+      {
+        "path": "preview/arcade/browser/JavaCompat.kt",
+        "line": 6
+      }
+    ],
+    "nextInt": [
+      {
+        "path": "preview/arcade/browser/JavaCompat.kt",
+        "line": 12
+      }
+    ],
+    "UUID": [
+      {
+        "path": "preview/arcade/browser/JavaCompat.kt",
+        "line": 26
+      }
+    ],
+    "randomUUID": [
+      {
+        "path": "preview/arcade/browser/JavaCompat.kt",
+        "line": 28
+      }
+    ],
+    "keys": [
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 28
+      }
+    ],
+    "opt": [
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 31
+      }
+    ],
+    "getString": [
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 32
+      },
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 68
+      }
+    ],
+    "getInt": [
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 33
+      },
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 67
+      }
+    ],
+    "getLong": [
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 34
+      }
+    ],
+    "getBoolean": [
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 35
+      }
+    ],
+    "getJSONObject": [
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 36
+      },
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 64
+      }
+    ],
+    "getJSONArray": [
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 37
+      }
+    ],
+    "optJSONObject": [
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 38
+      },
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 65
+      }
+    ],
+    "optJSONArray": [
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 40
+      }
+    ],
+    "optString": [
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 42
+      },
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 70
+      }
+    ],
+    "optInt": [
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 44
+      },
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 69
+      }
+    ],
+    "optLong": [
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 45
+      }
+    ],
+    "optBoolean": [
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 46
+      }
+    ],
+    "JSONArray": [
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 54
+      }
     ]
   },
   "files": [
@@ -29891,6 +30087,12 @@
       "symbols": []
     },
     {
+      "path": "app/src/main/assets/live2d/renderer.js",
+      "lines": 1722,
+      "sha256": "233161b8df074b76c55ae75ea512b6bc8b7e6235fc63eda8809aaa94f68fdc40",
+      "symbols": []
+    },
+    {
       "path": "app/src/main/assets/live2d/stage.html",
       "lines": 17,
       "sha256": "191e488d29e3db294137d41313a4e6817b9cfdab7df65b730b502c818262c13f",
@@ -29909,9 +30111,21 @@
       "symbols": []
     },
     {
+      "path": "app/src/main/assets/wander/lab.js",
+      "lines": 3847,
+      "sha256": "469b4a59e6e3474f08a4ddf05ddc6e5e0050502bcd8e35ca0ee03dbf7f840057",
+      "symbols": []
+    },
+    {
+      "path": "app/src/main/assets/wander/play.js",
+      "lines": 4270,
+      "sha256": "91c11bcb6c99dd5720e48ff04a97325f63a790718851bc4efd81778c9fb4ea4f",
+      "symbols": []
+    },
+    {
       "path": "app/src/main/assets/wander/wandering.css",
-      "lines": 221,
-      "sha256": "d8def1fb8124952f556b82f4b12541f07bbcc21ac2585d5197aab84f2b0c4e4e",
+      "lines": 229,
+      "sha256": "24e4b29fa4b26bc7230df5153669c60dba78ee6cfe6f784ad90ff81eb7406b03",
       "symbols": []
     },
     {
@@ -31387,27 +31601,27 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
       "lines": 369,
-      "sha256": "51571f989ea6875f9a6992a4bdfb2ee4a9b2895c1519475bb06dc1d899238840",
+      "sha256": "eedd02bd1cba7e9e4530621fb8b85bad3d7032cfb728df4a88f78cda0e8f1f0d",
       "symbols": [
         {
           "name": "sentAudioMillis",
-          "line": 75
+          "line": 76
         },
         {
           "name": "sentKeepaliveMillis",
-          "line": 77
+          "line": 78
         },
         {
           "name": "start",
-          "line": 84
+          "line": 85
         },
         {
           "name": "audioFrame",
-          "line": 197
+          "line": 198
         },
         {
           "name": "finishCaptureOnMute",
-          "line": 209
+          "line": 210
         },
         {
           "name": "stop",
@@ -33874,8 +34088,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt",
-      "lines": 89,
-      "sha256": "363e9c8d5fc5bca156897ec6fc201ca7b7ac4d7cb44de4424cc2ee1ae09eb2c3",
+      "lines": 96,
+      "sha256": "4425ecaebc8aee94aab89f47c3af0abf109cf0b3ead8545c32b1f470e55a2d34",
       "symbols": [
         {
           "name": "silenceMs",
@@ -33910,36 +34124,40 @@
           "line": 50
         },
         {
-          "name": "displayLevel",
+          "name": "realtimeVadThreshold",
           "line": 54
         },
         {
+          "name": "displayLevel",
+          "line": 61
+        },
+        {
           "name": "quietThreshold",
-          "line": 57
+          "line": 64
         },
         {
           "name": "stableBackgroundNoise",
-          "line": 63
-        },
-        {
-          "name": "stationaryNoiseEnded",
-          "line": 65
-        },
-        {
-          "name": "onsetFrames",
           "line": 70
         },
         {
+          "name": "stationaryNoiseEnded",
+          "line": 72
+        },
+        {
+          "name": "onsetFrames",
+          "line": 77
+        },
+        {
           "name": "shouldQueueCapturedSegment",
-          "line": 78
+          "line": 85
         },
         {
           "name": "finalizeOnMute",
-          "line": 84
+          "line": 91
         },
         {
           "name": "uploadChunkFull",
-          "line": 86
+          "line": 93
         }
       ]
     },
@@ -34078,8 +34296,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt",
-      "lines": 591,
-      "sha256": "b6986bf7eeea062afa385dc5bb8c707fc07c44ba587c3968f94945050df76c82",
+      "lines": 592,
+      "sha256": "a8f7ffc673ae5f64cdbc7e51c7e4f2e59449015c71a4485bf5e981c9e0ca7eaa",
       "symbols": [
         {
           "name": "start",
@@ -34087,27 +34305,27 @@
         },
         {
           "name": "pauseCapture",
-          "line": 348
+          "line": 349
         },
         {
           "name": "resumeCapture",
-          "line": 374
+          "line": 375
         },
         {
           "name": "field",
-          "line": 433
+          "line": 434
         },
         {
           "name": "field",
-          "line": 480
+          "line": 481
         },
         {
           "name": "field",
-          "line": 522
+          "line": 523
         },
         {
           "name": "stop",
-          "line": 566
+          "line": 567
         }
       ]
     },
@@ -35343,8 +35561,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/VoiceCallSettings.kt",
-      "lines": 304,
-      "sha256": "3fea81031eaaa90785158996340054d5a3c22608dba97349209c6147d42ba1a3",
+      "lines": 303,
+      "sha256": "cfb46695ef5e7647759252708b268a75317f92eab19851558c0c853e25b86f2f",
       "symbols": []
     },
     {
@@ -49378,7 +49596,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
       "lines": 799,
-      "sha256": "cf21b5567d0dc71300bb18c220a4487292eec2eef7e829c312935f25e4c5a20c",
+      "sha256": "d0a5fc109c09a9fe314e6b251389363714e5b0c4ece931881f61e7826977c9c5",
       "symbols": [
         {
           "name": "WanderRolePort",
@@ -54916,8 +55134,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/PhoneMicSegmentPolicyTest.kt",
-      "lines": 70,
-      "sha256": "783c9b9abf7d5da7596f9c844410c8d2cb207cd50a5e8c243c0997298724e367",
+      "lines": 81,
+      "sha256": "df0f3c0a55c2660c5428d7f668df4f09fa5e672ed384a2d1007eea84b2cfb659",
       "symbols": [
         {
           "name": "PhoneMicSegmentPolicyTest",
@@ -55207,8 +55425,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTransportTest.kt",
-      "lines": 360,
-      "sha256": "7698084ff1618f9768b42b8bb82bf2d52085bd4c52738da08d065649ffde22bf",
+      "lines": 393,
+      "sha256": "8a393818b3eb8edafe75773fda88167b67abaab6fef67d8af56c019bde4ac7a2",
       "symbols": [
         {
           "name": "ScribeRealtimeTransportTest",
@@ -55216,7 +55434,7 @@
         },
         {
           "name": "receive",
-          "line": 342
+          "line": 375
         }
       ]
     },
@@ -62041,6 +62259,304 @@
       "path": "scripts/verify_phone_apk_bytecode.py",
       "lines": 51,
       "sha256": "806f854cc76660caf95351c425e7144823da3e0ee0987dbd2ccc08f6d8222319",
+      "symbols": []
+    },
+    {
+      "path": "preview/ASSET_ORIGINS.md",
+      "lines": 4,
+      "sha256": "9c95d5447ed5004472f69af6ba708079f892b36825e583058f1f15e28fc11ce8",
+      "symbols": []
+    },
+    {
+      "path": "preview/WORLD_ASSETS.md",
+      "lines": 24,
+      "sha256": "4cd75d11a80f68e306f7f03559a3f1384d32c315df445897b9d11a5bd913dfd9",
+      "symbols": []
+    },
+    {
+      "path": "preview/app.js",
+      "lines": 54,
+      "sha256": "f1970a23411084fb2da03eef1f0f47a4bd105349f13f7444c66bd2f5c34e830d",
+      "symbols": []
+    },
+    {
+      "path": "preview/arcade/DESIGN.md",
+      "lines": 60,
+      "sha256": "064247d13aeb24b32aa1c64017de29cf3ba63c5c7b3012675bcc268e0c855e11",
+      "symbols": []
+    },
+    {
+      "path": "preview/arcade/RulesPreview.kt",
+      "lines": 86,
+      "sha256": "30d05957fa0b958a66421d5440730d95c0676834950dc64d7df42ce01c965003",
+      "symbols": [
+        {
+          "name": "Relic",
+          "line": 10
+        },
+        {
+          "name": "main",
+          "line": 81
+        }
+      ]
+    },
+    {
+      "path": "preview/arcade/arcade.css",
+      "lines": 412,
+      "sha256": "912ecd16cb9687dde808b555800933618dd9b7dd82b6629852b8d642fff1dd4c",
+      "symbols": []
+    },
+    {
+      "path": "preview/arcade/arcade.js",
+      "lines": 1102,
+      "sha256": "78e8b1e85df97d2ce89321b2980d50aea28effefb5021c18788f86a7f97cad9e",
+      "symbols": []
+    },
+    {
+      "path": "preview/arcade/art/create_assets.py",
+      "lines": 303,
+      "sha256": "cb7ddcbba3032543707b8a09cb1dbed8f8f6dc885368ba251032266a624b581a",
+      "symbols": []
+    },
+    {
+      "path": "preview/arcade/browser/BrowserEntry.kt",
+      "lines": 16,
+      "sha256": "185c93cfe1a8f282a0744effdb3f400280a5bcb164fa6b2f9933367e5918c20d",
+      "symbols": [
+        {
+          "name": "arcadeRequest",
+          "line": 8
+        },
+        {
+          "name": "arcadeSave",
+          "line": 11
+        },
+        {
+          "name": "arcadeRestore",
+          "line": 14
+        }
+      ]
+    },
+    {
+      "path": "preview/arcade/browser/JavaCompat.kt",
+      "lines": 34,
+      "sha256": "1a3993f01c68a27b88ec3029cdba1d28eb504a0f2f88700c609922a5061dae1a",
+      "symbols": [
+        {
+          "name": "Random",
+          "line": 6
+        },
+        {
+          "name": "nextInt",
+          "line": 12
+        },
+        {
+          "name": "UUID",
+          "line": 26
+        },
+        {
+          "name": "randomUUID",
+          "line": 28
+        }
+      ]
+    },
+    {
+      "path": "preview/arcade/browser/Json.kt",
+      "lines": 73,
+      "sha256": "1f5cdaa0087c2d7705623de2393de8b191707a02aa0fb6c350168c6400eed946",
+      "symbols": [
+        {
+          "name": "JSONObject",
+          "line": 16
+        },
+        {
+          "name": "put",
+          "line": 22
+        },
+        {
+          "name": "has",
+          "line": 27
+        },
+        {
+          "name": "keys",
+          "line": 28
+        },
+        {
+          "name": "get",
+          "line": 30
+        },
+        {
+          "name": "opt",
+          "line": 31
+        },
+        {
+          "name": "getString",
+          "line": 32
+        },
+        {
+          "name": "getInt",
+          "line": 33
+        },
+        {
+          "name": "getLong",
+          "line": 34
+        },
+        {
+          "name": "getBoolean",
+          "line": 35
+        },
+        {
+          "name": "getJSONObject",
+          "line": 36
+        },
+        {
+          "name": "getJSONArray",
+          "line": 37
+        },
+        {
+          "name": "optJSONObject",
+          "line": 38
+        },
+        {
+          "name": "optJSONArray",
+          "line": 40
+        },
+        {
+          "name": "optString",
+          "line": 42
+        },
+        {
+          "name": "optInt",
+          "line": 44
+        },
+        {
+          "name": "optLong",
+          "line": 45
+        },
+        {
+          "name": "optBoolean",
+          "line": 46
+        },
+        {
+          "name": "JSONArray",
+          "line": 54
+        },
+        {
+          "name": "length",
+          "line": 58
+        },
+        {
+          "name": "put",
+          "line": 60
+        },
+        {
+          "name": "getJSONObject",
+          "line": 64
+        },
+        {
+          "name": "optJSONObject",
+          "line": 65
+        },
+        {
+          "name": "getInt",
+          "line": 67
+        },
+        {
+          "name": "getString",
+          "line": 68
+        },
+        {
+          "name": "optInt",
+          "line": 69
+        },
+        {
+          "name": "optString",
+          "line": 70
+        }
+      ]
+    },
+    {
+      "path": "preview/arcade/browser/design.css",
+      "lines": 7,
+      "sha256": "0ab0e0b8fb575efc1fd6e10a8d3f0b4d4eebc895fbe9febac645591f8d5ddaf5",
+      "symbols": []
+    },
+    {
+      "path": "preview/arcade/chest-show.js",
+      "lines": 568,
+      "sha256": "3a90805bfadaad86aea90852cb6eafea4b1f8151da7b85ca6abb4973b80fef20",
+      "symbols": []
+    },
+    {
+      "path": "preview/arcade/index.html",
+      "lines": 184,
+      "sha256": "eac4aeadb285f5bab6a55ac079a54060885cb2d1c33eb1e6c34976db70274a2b",
+      "symbols": []
+    },
+    {
+      "path": "preview/arcade/relic-map.js",
+      "lines": 519,
+      "sha256": "0b25ed0128af57857546dd46a059fd99b38d3c98bc2fcbc56f6c2566901ddafe",
+      "symbols": []
+    },
+    {
+      "path": "preview/compare.html",
+      "lines": 52,
+      "sha256": "bacc02b70501d73cf0886ccbff94678d17b73a57e6c620b98091f9d0d4aa5ab4",
+      "symbols": []
+    },
+    {
+      "path": "preview/index.html",
+      "lines": 101,
+      "sha256": "0b81c31992efbf1896c6fc72f7fb3f3f5b2fadd9cb04d18f381335045140eb90",
+      "symbols": []
+    },
+    {
+      "path": "preview/play.html",
+      "lines": 173,
+      "sha256": "eabd4544616b695601f5cbb04e70e26a9ca2c2ec512c6a0070da4a634393f038",
+      "symbols": []
+    },
+    {
+      "path": "preview/styles.css",
+      "lines": 2,
+      "sha256": "a99241980f29c223ceea1fedef6d6a262fb90b72c274202e02ac4d5434ab8148",
+      "symbols": []
+    },
+    {
+      "path": "preview/world-art-catalog.js",
+      "lines": 10,
+      "sha256": "5d73773f28b869856bf51af3a3a9bb54a9380c7f0f70062685173a83b4e437cc",
+      "symbols": []
+    },
+    {
+      "path": "preview/world-core.js",
+      "lines": 112,
+      "sha256": "574a46920a069c942b0cb62ed1cc88d140f3d06782c47ce4be726ac099aca2d2",
+      "symbols": []
+    },
+    {
+      "path": "preview/world-joystick.js",
+      "lines": 25,
+      "sha256": "682197b9622f9ae40303f0677ed8c9dfc3689b8749d5b8cfed8c799d633b5c4f",
+      "symbols": []
+    },
+    {
+      "path": "preview/worlds.css",
+      "lines": 72,
+      "sha256": "f87d60caf46dd1faca2621777ec733cd78ca74ec810ad72a0a39cda115b8f0b3",
+      "symbols": []
+    },
+    {
+      "path": "preview/worlds.html",
+      "lines": 21,
+      "sha256": "65ff3cfe3a0d19c01bd2db427b1570fe7446777361c1c76d87e77d8680f5258d",
+      "symbols": []
+    },
+    {
+      "path": "preview/worlds.js",
+      "lines": 178,
+      "sha256": "012020565a77aa003d2717b031657b43085bcd90577afe2ae7cde5dae98c8f00",
       "symbols": []
     }
   ]
