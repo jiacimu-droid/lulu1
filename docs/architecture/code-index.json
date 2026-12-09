@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-09T17:05:15.686685+00:00",
-  "commit": "46641b563467ffb11fa18ce1d870d77880ec5181",
+  "generatedAt": "2026-12-09T17:09:39.574348+00:00",
+  "commit": "0dff26fbcde8f74763d641e8cb9c18ef5ba037ba",
   "branch": "main",
-  "sourceFingerprint": "86b6746fbd12b9fa4c4328475f46e4ab2145dc29b6a88c2f994ea6728f13cd08",
+  "sourceFingerprint": "70704b58bcb27c5de41b770afd9af72c28c3d4ed3a4b0938ce6e0f79defc2d6a",
   "summary": {
     "files": 1580,
-    "lines": 356515,
+    "lines": 356531,
     "symbols": 5451
   },
   "symbolIndex": {
@@ -9893,31 +9893,31 @@
     "expressionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 129
+        "line": 132
       }
     ],
     "usesSeparateExpression": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 193
+        "line": 196
       }
     ],
     "chatAction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 194
+        "line": 197
       }
     ],
     "groupIsExplicitlySilent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 209
+        "line": 212
       }
     ],
     "speechIntent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 214
+        "line": 217
       }
     ],
     "conciseAppraisal": [
@@ -36574,7 +36574,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
       "lines": 888,
-      "sha256": "fd28a683bb58001587d032f69f2ab6f4d34216b975fe1f24849ccfe4627a072b",
+      "sha256": "4aafee9255c926fa6e541546b00e2a4a205bf59d65199c6e210bdd3f23c5d9f0",
       "symbols": [
         {
           "name": "enabled",
@@ -37140,7 +37140,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
       "lines": 483,
-      "sha256": "f848d0521cfd9351b81ccb7bdb6f0f18ebee550b7e1b6496fd45bcbbd384939e",
+      "sha256": "15b6bb373066a1f507b0bfca2643d2f9cde217acb0b1b01c2081a200eb9b59d3",
       "symbols": [
         {
           "name": "Capability",
@@ -37557,8 +37557,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-      "lines": 218,
-      "sha256": "c878591414a810c95488e88d8905a2546d1bd81926ee13e178e24327e9ce218a",
+      "lines": 221,
+      "sha256": "43c7e80f7824fd3d96f10fb8a22dc136c69aa61f26d2e34d7c9e3a8bfeaf09e0",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -37566,23 +37566,23 @@
         },
         {
           "name": "expressionContext",
-          "line": 129
+          "line": 132
         },
         {
           "name": "usesSeparateExpression",
-          "line": 193
+          "line": 196
         },
         {
           "name": "chatAction",
-          "line": 194
+          "line": 197
         },
         {
           "name": "groupIsExplicitlySilent",
-          "line": 209
+          "line": 212
         },
         {
           "name": "speechIntent",
-          "line": 214
+          "line": 217
         }
       ]
     },
@@ -40095,7 +40095,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
       "lines": 2350,
-      "sha256": "38aa3a5adbbb3905aaaf4aed27c4273702432dab1723777b90b95f850340f2e9",
+      "sha256": "7e902cd8c9dc2e7ad82d110334b88df5822ca14cb8202cb5d59b9bf776d5eb68",
       "symbols": [
         {
           "name": "asJson",
@@ -42114,7 +42114,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
       "lines": 1891,
-      "sha256": "4f379c38ccc9dd60fcb577c40d0ab34bd282e7ad8f60bc0eb872567046563362",
+      "sha256": "3a52effe73659a7fee61b4aa8cc8d0592900db1ef95d90e61273ef4bcf2918e1",
       "symbols": [
         {
           "name": "LocalMemoryRepository",
@@ -42927,7 +42927,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryContextPolicy.kt",
       "lines": 159,
-      "sha256": "165a79df65270e4cfb388f76f8bd284681c8efcb792637718065c6e923fee743",
+      "sha256": "1ec3b4900ed98f485037456f1dde08f362ab64b3661ddc8e2764e8e6e73f23f9",
       "symbols": []
     },
     {
@@ -58921,8 +58921,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/MemoryContextPolicyTest.kt",
-      "lines": 133,
-      "sha256": "3f7af2a56cbb0a127b1c66236ddd2acbe16450588877a0d246da7cb5cb895e5a",
+      "lines": 146,
+      "sha256": "a62b9cb528d01c8c8d623a9b62f230ac7bbfca86fa152baf4b989ee18c54baf1",
       "symbols": [
         {
           "name": "MemoryContextPolicyTest",
