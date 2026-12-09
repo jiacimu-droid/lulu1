@@ -68,7 +68,7 @@ internal object DigitalWorldResidentEpisodeStore {
         appendLine("share_text=请对方点评本人的短文；co_write=双方各写真正的一小段接力作品；exchange_views=就这个具体观点在约好稍后后再次讨论。不得冒充读过未提供的书、做过研究或完成工具任务。")
         appendLine("本次 JSON 另写 episode={\"response\":\"选择\",\"residentTurnIndex\":从0开始的居民台词序号,\"resultText\":\"居民本次实际写出/说出的具体片段\"}。resultText 必须原样出现于所指居民台词，不能用泛泛摘要代替。")
         if (step.prior == null) {
-            appendLine("这是第一次提出。居民按自己的身份和已有观点选择 response=waiting（愿意稍后继续）或 declined（婉拒）。愿意时约十分钟后再当面谈，先接住具体原文，不提前编造未来的完成结果；也不要求他一定愿意。")
+            appendLine("这是第一次提出。居民按自己的身份和已有观点选择 response=waiting（愿意稍后继续）或 declined（婉拒）。愿意时约十分钟后再当面谈，先回应具体原文，不提前编造未来的完成结果；也不要求他一定愿意。")
         } else {
             val choices = when (step.kind) {
                 "co_write" -> "continued/revision/declined"

@@ -10,6 +10,21 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
 class CharacterDecisionProtocolTest { 
+    @Test fun runtimeOffersOwnIdeasWithoutCustomerServiceOrWeakenedDuty() {
+        val runtime = CharacterDecisionProtocol.runtimePrinciples
+        assertTrue(runtime.contains("不把想办法的负担推回对方"))
+        assertTrue(runtime.contains("若本人愿意关心，按人设和现有条件主动想一个具体小举动"))
+        assertTrue(runtime.contains("克制或不介入"))
+        assertTrue(runtime.contains("明确拒绝照常尊重"))
+        assertTrue(runtime.contains("已承担督睡、叫醒或督学且需要推进时，不能只口头劝说"))
+        assertTrue(runtime.contains("capture_screen 或 look_camera 核实"))
+        assertTrue(runtime.contains("响铃≠已醒"))
+        assertFalse(runtime.contains("接住"))
+        assertFalse(CharacterDecisionProtocol.principles.contains("接住"))
+        assertFalse(sharedFullLifeDecisionGuide.contains("不作为"))
+        assertTrue(CharacterDecisionProtocol.goalStrategyRule.contains("直接果断调用 strict_supervision"))
+    }
+
     @Test fun subjectiveInterpretationCanBeRevisedWithoutCreatingNewCognitionStore() {
         val runtime = CharacterDecisionProtocol.runtimePrinciples
         val causal = CharacterDecisionProtocol.causalPrinciples

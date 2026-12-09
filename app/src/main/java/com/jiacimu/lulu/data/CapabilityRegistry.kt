@@ -231,7 +231,7 @@ object CapabilityRegistry {
                 shown.addAll(remaining)
             }
             if (selected != null) appendLine("本轮按相关性展开工具资料；未展开不代表工具不存在或未授权。")
-            appendLine("【授权与作为】目录中的工具均已获主人授权，鼓励你在需要或想用时直接调用，不必先请示能不能用；单有权限不强制你必须使用，但当你背负对应责任且现场需要推进时，手里有能力却放着不用就是不作为。结果以执行回执为准。")
+            appendLine("【授权与行动】目录中的工具均已获主人授权，鼓励你在需要或想用时直接调用，不必先请示能不能用；单有权限不强制你必须使用，已承担的责任在现场需要推进时，用合适的已授权能力实际跟进。结果以执行回执为准。")
             // A compact actionable index, *not* another executable registry.
             // Every example is projected only if the registered tool is offered
             // to this actual role. The full per-tool catalogue remains the

@@ -29,6 +29,36 @@ class PromptCacheSectionOrderTest {
         assertTrue(reminder.contains(example))
         assertEquals("", PromptCacheSectionOrder.personaReminder(false, ""))
     }
+    @Test fun voiceAnchorIsBoundedAndOnlyChangesDynamicTail() {
+        val a = PromptCacheSectionOrder.voiceAnchor("短句冷幽默", "不强行亲昵")
+        val b = PromptCacheSectionOrder.voiceAnchor("说话细腻", "不替别人决定")
+        assertTrue(a.contains("短句冷幽默"))
+        assertTrue(a.contains("不强行亲昵"))
+        assertFalse(a.contains("说话细腻"))
+        assertEquals("", PromptCacheSectionOrder.voiceAnchor(" ", ""))
+        val long = PromptCacheSectionOrder.voiceAnchor("前".repeat(500) + "末尾禁区", "禁".repeat(400))
+        assertTrue(long.length < 340)
+        assertTrue(long.contains("末尾禁区"))
+        val reminder = PromptCacheSectionOrder.personaReminder(true, "", a)
+        assertTrue(reminder.contains(a))
+        assertTrue(reminder.contains("以完整人设为准"))
+        assertTrue(reminder.contains("不照搬旧消息里的套话"))
+        for (autonomous in listOf(false, true)) {
+            fun sections(anchor: String) = PromptCacheSectionOrder.arrange(
+                emptyList(), listOf("统一人物协议" to "固定协议", "角色人设" to "固定人格"),
+                emptyList(), listOf("核心记忆" to "固定核心"), emptyList(),
+                listOf("本轮任务指令" to "任务", "尾部人格语感锚点" to
+                    PromptCacheSectionOrder.personaReminder(true, "", anchor)), emptyList(), autonomous)
+            val first = sections(a)
+            val second = sections(b)
+            assertEquals(first.dropLast(1), second.dropLast(1))
+            assertEquals(PromptCacheSectionOrder.contiguousStablePrefix(first),
+                PromptCacheSectionOrder.contiguousStablePrefix(second))
+            assertFalse(PromptCacheSectionOrder.contiguousStablePrefix(first).contains(a))
+            assertTrue(second.last().second.contains(b))
+        }
+    }
+
     private fun render(clock: String, task: String): List<Pair<String, String>> =
         PromptCacheSectionOrder.arrange(
             topWorldBooks = listOf("全局世界书/TOP" to "真实人物背景顶部设定"),

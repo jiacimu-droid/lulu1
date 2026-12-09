@@ -6,14 +6,28 @@ package com.jiacimu.lulu.ai
  * promoted to the stable prefix is the explicit, always-delivered core.
  */
 internal object PromptCacheSectionOrder {
-    fun personaReminder(hasPersona: Boolean, examples: String): String {
-        if (!hasPersona && examples.isBlank()) return ""
+    // A brief reminder of approved fields, never a new persona or a history excerpt.
+    fun voiceAnchor(speechHabits: String, legacyAntiOoc: String = ""): String {
+        fun excerpt(value: String, limit: Int): String {
+            val text = value.trim().replace(Regex("\\s+"), " ")
+            return if (text.length <= limit) text else
+                text.take(limit * 2 / 3) + "…" + text.takeLast(limit - limit * 2 / 3 - 1)
+        }
+        return listOfNotNull(
+            excerpt(speechHabits, 200).takeIf(String::isNotBlank)?.let { "本人说话味道：$it" },
+            excerpt(legacyAntiOoc, 100).takeIf(String::isNotBlank)?.let { "本人原反OOC禁区：$it" },
+        ).joinToString("\n")
+    }
+
+    fun personaReminder(hasPersona: Boolean, examples: String, voiceAnchor: String = ""): String {
+        if (!hasPersona && examples.isBlank() && voiceAnchor.isBlank()) return ""
         return buildString {
             appendLine("【开口前的本人立场与语感提醒】")
-            if (hasPersona) appendLine("以先前完整人设为准，落实相关立场、明确底线和反OOC禁区。")
+            if (hasPersona) appendLine("以先前完整人设为准，用自己的性格、棱角、口语和底线说话，记得反OOC禁区。")
+            if (voiceAnchor.isNotBlank()) appendLine("本人现行语感摘录（不完整，以完整人设为准）：\n$voiceAnchor")
             if (examples.isNotBlank())
                 appendLine("【高张力对话样本｜虚构示范，仅参考表达与情境反应，不是实际经历】\n$examples")
-            append("以本人身份自然判断、行动与表达。")
+            append("有自己的主意就按本人方式说或提具体小事；也可认真倾听、拒绝或留白。别滑回‘我都接着／失职／你说了算’的被动客服腔，不照搬旧消息里的套话。已有决定就保留原意与行动取舍，不重新决策；真实责任照常落实。")
         }
     }
 
