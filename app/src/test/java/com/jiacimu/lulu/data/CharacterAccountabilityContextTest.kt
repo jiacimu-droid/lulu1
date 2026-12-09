@@ -20,6 +20,8 @@ class CharacterAccountabilityContextTest {
         assertTrue(guide.contains("同一次思考"))
         assertTrue(guide.contains("不规定台词"))
         assertTrue(guide.contains("不强制道歉"))
+        assertTrue(guide.contains("责任与核实是内在行动标准，不是对外检讨台词"))
+        assertTrue(guide.contains("未执行的念头和口头保证不能充当履行证据"))
     }
 
     @Test fun missingReceiptsCannotBeTreatedAsSuccessfulDelivery() {

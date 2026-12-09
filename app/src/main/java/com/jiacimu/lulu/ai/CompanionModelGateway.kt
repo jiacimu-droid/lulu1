@@ -1334,19 +1334,26 @@ class CompanionModelGateway(
                 liveScene = listOf("角色视频能力和通话实况" to live2dCapabilitySection,
                     "数字世界权威状态" to currentWorld,
                     "当前数字人物与QQ好友权威登记" to liveSocialAuthority),
-                dynamicTail = listOf(
-                    "本轮表达证据" to speechIdentitySection,
-                    "尾部人格语感锚点" to if (definition != null) {
-                        // Original-world examples are delivered only by the speech identity
-                        // section, whose mode check keeps them out of cross-world scenes.
-                        PromptCacheSectionOrder.personaReminder(personaSection.isNotBlank(), "")
-                    } else "",
-                ) +
+                dynamicTail = listOf("本轮表达证据" to speechIdentitySection) +
                     conversationMaterials +
                     listOf("本轮任务指令" to "本次任务：$instruction$momentProtocol",
                         "本轮头像观察说明" to ownerAvatar?.promptNote.orEmpty(),
                         "本轮本人头像观察说明" to roleAvatar?.promptNote.orEmpty(),
-                        "权威现实时钟" to authoritativeClock),
+                        "权威现实时钟" to authoritativeClock,
+                        "尾部人格语感锚点" to if (definition != null && personaSection.isNotBlank()) {
+                            // Same effective profile/evidence filter as the complete persona.
+                            // Legacy antiOoc is migrated into persona, not an active schema field.
+                            val profile = com.jiacimu.lulu.data.CharacterDevelopmentStore
+                                .effectiveProfile(characterId, unavailableEvidence)
+                            val legacyAntiOoc = definition.persona.lineSequence()
+                                .firstOrNull { it.startsWith("【反OOC禁区】") }
+                                ?.removePrefix("【反OOC禁区】").orEmpty()
+                            val voiceAnchor = PromptCacheSectionOrder.voiceAnchor(
+                                profile.optString("speechHabits"), legacyAntiOoc,
+                            )
+                            // Keep user samples in speechIdentitySection with its mode boundary.
+                            PromptCacheSectionOrder.personaReminder(true, "", voiceAnchor)
+                        } else ""),
                 bottomWorldBooks = bottomWorldBooks,
                 autonomousCacheOrder = autonomousCacheOrder,
             )

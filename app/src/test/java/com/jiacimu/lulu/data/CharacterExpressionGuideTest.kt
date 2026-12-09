@@ -12,6 +12,21 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [30])
 class CharacterExpressionGuideTest {
+    @Test fun expressionOffersConcreteInitiativeAcrossPersonalitiesWithoutAScript() {
+        val guide = CharacterExpressionGuide.subtextPrinciples
+        assertEquals(1, "接住".toRegex().findAll(guide).count()) // one explicit negative example only
+        assertTrue(guide.contains("不把想主意的负担推给对方"))
+        assertTrue(guide.contains("若自己愿意关心"))
+        assertTrue(guide.contains("不越过明确拒绝"))
+        assertTrue(guide.contains("按当前人设取用，不跨性格套用"))
+        for (style in listOf("沉稳少言", "直率行动派", "嘴硬心软", "温柔细腻")) {
+            assertTrue(guide.contains(style))
+        }
+        assertTrue(guide.contains("已有决定只自然表达，不重新选行动"))
+        assertFalse(CharacterConversationAgency.instruction.contains("接住"))
+        assertFalse(CharacterSpontaneityGuide.expressionPrinciples.contains("接住"))
+    }
+
     @Test fun impliedAffectionCanPromptInitiativeWithoutRewritingActualRefusals() {
         val direct = CharacterDecisionProtocol.runtimePrinciples
         assertTrue(direct.contains("想关心、吐槽、分享"))

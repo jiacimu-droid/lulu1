@@ -39,7 +39,7 @@ internal object CharacterSpeechIdentity {
                 // count can remove the user's next turn and teach a monologue.
                 appendLine(illustrativeDialogues)
                 appendLine("这是此角色个人资料里的示范（可能由用户编辑或随角色预置），不是逐字台词、现实经历或对方现在说过的话。")
-                appendLine("借鉴每一拍怎样接住对方、顺势连着说几句、主动关心或提出自己感兴趣的话题。尚未得到的回答保留为未知。例子里的用户台词只供示范，实际交流由本人按当下关系和情绪组织措辞，不必复现示例的气泡数。")
+                appendLine("借鉴每一拍怎样回应对方、顺势连着说几句、主动关心或提出自己感兴趣的话题。尚未得到的回答保留为未知。例子里的用户台词只供示范，实际交流由本人按当下关系和情绪组织措辞，不必复现示例的气泡数。")
                 appendLine("真实用户原话、最近关系变化和本人已经选定的行动优先；绝不把示例中的虚构对象、道具、经历带入当前现实。")
             }
             if (acquired.isNotEmpty()) {
