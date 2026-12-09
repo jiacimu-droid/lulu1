@@ -38,6 +38,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.collect
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -368,10 +369,12 @@ fun LuluVoiceCallScreen(
                 )
             } else {
                 CallEditorialStatusBar()
-                BoxWithConstraints(Modifier.fillMaxSize().background(Color.White).statusBarsPadding()) {
-                    // Keep controls above the photograph instead of covering its subject.
+                BoxWithConstraints(
+                    Modifier.fillMaxSize().background(Color.White).statusBarsPadding().navigationBarsPadding(),
+                ) {
+                    // Cap the photo on tall screens, and give captions the spare height on short ones.
                     val toolbarHeight = 64.dp
-                    val heroHeight = maxHeight * .45f
+                    val heroHeight = minOf(maxHeight * .30f, 240.dp)
                     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
                     val animated = lifecycle.isAtLeast(Lifecycle.State.RESUMED) &&
                         state.connected && (state.speaking || state.userSpeaking || state.replyActivity != null)
@@ -382,8 +385,8 @@ fun LuluVoiceCallScreen(
                             showPresence = true
                         })
                     Column(
-                        modifier = Modifier.fillMaxSize().navigationBarsPadding()
-                            .padding(top = toolbarHeight + heroHeight + 4.dp)
+                        modifier = Modifier.fillMaxSize()
+                            .padding(top = toolbarHeight + heroHeight + 8.dp)
                             .padding(horizontal = 20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -450,8 +453,8 @@ fun LuluVoiceCallScreen(
                             textAlign = TextAlign.Center)
                     } else {
                         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterVertically),
+                            contentPadding = PaddingValues(vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
                             horizontalAlignment = Alignment.CenterHorizontally) {
                             itemsIndexed(captionRows, key = { _, row -> row.id }) { index, row ->
                                 CallCaptionLine(row, captionRows.lastIndex - index)
@@ -598,9 +601,9 @@ private fun buildCallCaptionRows(
 
 @Composable
 private fun CallCaptionLine(row: EditorialCaption, age: Int) {
-    val size = when (age) { 0 -> 16; 1 -> 14; else -> 12 }
+    val size = when (age) { 0 -> 17; 1 -> 14; else -> 12 }
     Text(row.prefix.orEmpty() + row.text, modifier = Modifier.fillMaxWidth(),
-        color = when (age) { 0 -> CallInk; 1 -> CallMuted; else -> Color(0xFF9CA3AF) },
+        color = when (age) { 0 -> CallInk; 1 -> CallMuted; else -> Color(0xFF747C88) },
         fontSize = size.sp, fontWeight = if (age == 0) FontWeight.Medium else FontWeight.Normal,
         lineHeight = (size + 8).sp, textAlign = TextAlign.Center)
 }
@@ -641,38 +644,30 @@ private fun CallEditorialPortrait(
     }
     val scale = if (animated && bitmap != null) {
         val transition = rememberInfiniteTransition(label = "call portrait")
-        transition.animateFloat(.985f, 1f,
+        transition.animateFloat(1f, 1.012f,
             infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breath")
     } else null
-    BoxWithConstraints(modifier.clipToBounds().background(Color.White).clickable(onClick = onClick),
+    Box(modifier.clipToBounds().background(Color.White).clickable(onClick = onClick),
         contentAlignment = Alignment.Center) {
         val portrait = bitmap
         if (portrait != null) {
-            // Fit the entire source, including square and tall portraits. The edge fade
-            // follows the actual fitted image, not the larger hero container.
-            val ratio = portrait.width.toFloat() / portrait.height.toFloat()
-            val fittedWidth = minOf(maxWidth, maxHeight * ratio)
-            val fittedHeight = minOf(maxHeight, maxWidth / ratio)
-            Box(Modifier.width(fittedWidth).height(fittedHeight).graphicsLayer {
-                scaleX = scale?.value ?: 1f
-                scaleY = scale?.value ?: 1f
-            }) {
-                Image(portrait.asImageBitmap(), contentDescription = "$name 的头像",
-                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                // Only soften the outermost edges; never wash out the central face.
-                Box(Modifier.matchParentSize().background(Brush.verticalGradient(
-                    0f to Color.White,
-                    .035f to Color.Transparent,
-                    .94f to Color.Transparent,
-                    1f to Color.White,
-                )))
-                Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
-                    0f to Color.White,
-                    .035f to Color.Transparent,
-                    .965f to Color.Transparent,
-                    1f to Color.White,
-                )))
-            }
+            // Crop, don't stretch or letterbox. The slight downward bias favors the face over hair.
+            Image(
+                bitmap = portrait.asImageBitmap(),
+                contentDescription = "$name 的头像",
+                modifier = Modifier.matchParentSize().graphicsLayer {
+                    scaleX = scale?.value ?: 1f
+                    scaleY = scale?.value ?: 1f
+                },
+                alignment = BiasAlignment(0f, .25f),
+                contentScale = ContentScale.Crop,
+            )
+            // Fade only the bottom so both side edges stay flush with the screen.
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+                0f to Color.Transparent,
+                .86f to Color.Transparent,
+                1f to Color.White,
+            )))
         } else Text(name.take(1), color = CallMuted.copy(alpha = .25f), fontSize = 64.sp)
     }
 }
