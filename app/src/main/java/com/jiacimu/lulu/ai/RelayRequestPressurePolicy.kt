@@ -156,6 +156,7 @@ internal object RelayRequestPressurePolicy {
         "【本次上线尚未处理的新动态｜旧→新】",
         "【本轮仍未回应的真实新消息】",
         "【本轮实际互动原话】",
+        com.jiacimu.lulu.system.PhonePromptProjection.transcriptHeading,
         "【紧接上一轮的双方实际言语｜旧→新，已发出就是已发出】",
         "【当前实际同场】",
     )

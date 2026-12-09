@@ -22,6 +22,7 @@ import com.jiacimu.lulu.data.InteractionSignalBridge
 import com.jiacimu.lulu.data.CompanionActionRuntime
 import com.jiacimu.lulu.data.CharacterDecisionProtocol
 import com.jiacimu.lulu.data.CharacterRuntime
+import com.jiacimu.lulu.data.LuluChatMessage
 import com.jiacimu.lulu.data.MigratedDomainStores
 import com.jiacimu.lulu.data.UnifiedMemoryRequest
 import com.jiacimu.lulu.health.HealthRolePerception
@@ -203,6 +204,7 @@ object LuluDeviceToolBridge {
         externalObservationRevision: Long? = null,
         phoneOpening: Boolean = false,
         onPhonePresence: ((CompanionPresenceState) -> Unit)? = null,
+        phoneHistoryMessages: List<LuluChatMessage> = emptyList(),
     ): Result<ModelReply> {
         val turnTraceId = diagnosticTurnTraceId.ifBlank { java.util.UUID.randomUUID().toString() }
         val actorRecall = com.jiacimu.lulu.data.ActorRecallSession()
@@ -212,6 +214,9 @@ object LuluDeviceToolBridge {
         val bedtimePromptActive = PhoneSleepPromptMode.active(phoneCallId, phoneSleepMode)
         val ordinaryPhone = phoneCallId.isNotBlank() && !bedtimePromptActive
         val rewriting = reconsiderationEvidenceId.isNotBlank()
+        val compactPhoneCopy = PhonePromptProjection.useChannelInstruction(
+            ordinaryPhone, sceneContext.contains("电话"), rewriting,
+        )
         val appContext = context ?: return Result.failure(IllegalStateException("手机能力尚未初始化"))
         val externalCallEvent = if (callSilence)
             com.jiacimu.lulu.data.SharedExperienceTimeline.eventsByIds(characterId, listOf(silenceObservationId))
@@ -336,7 +341,8 @@ object LuluDeviceToolBridge {
                 appContext, characterId, phoneCallId)
             com.jiacimu.lulu.data.DeferredCallMediaAction.musicContext(characterId, phoneCallId)
         } else "未提供本次真实通话会话"
-        val sharedReplyAndDeviceRule = if (!rewriting && (!callSilence || sceneContext.contains("电话"))) """
+        val sharedReplyAndDeviceRule = if (compactPhoneCopy) PhonePromptProjection.replyAndDevice
+        else if (!rewriting && (!callSilence || sceneContext.contains("电话"))) """
             【同一模型决定可以兼有回复与设备行为】
             一次决策可以同时决定你想怎么回答，以及是否调用真实媒体工具。
             若既想说话又想操作已授权能力，可以在一次决策中使用 action=reply 配合 steps=[{"tool":"真实能力名","args":{},"requiresPreviousSuccess":false},...]；按顺序执行多项实际动作，记录每一项结果，不限于音乐或音量。若希望保持安静，只操作设备，通话中可选 action=silent 加 steps。依赖前一步完成的动作写 requiresPreviousSuccess=true；尚在等待同意的屏幕请求不是已看见画面，需要真实回执才能继续基于画面作判断。
@@ -350,7 +356,8 @@ object LuluDeviceToolBridge {
             音量“再高点”用 adjust+正的 deltaPercent，不要重复设定绝对值。
             不允许用 sideActions 绕过角色权限、访问其他人的资料或强迫用户接受操作。
         """.trimIndent() else ""
-        val phoneMediaRule = if (sceneContext.contains("电话")) """
+        val phoneMediaRule = if (compactPhoneCopy) PhonePromptProjection.media(currentPhoneMusic)
+        else if (sceneContext.contains("电话")) """
             【通话中的自然语言理解由你本人负责】
             本通电话实际观察到的音乐状态：$currentPhoneMusic
             如果本轮确实收到了用户的新话，结合原话、否定、转折、时间指向、此前经历与真正意图自行判断：
@@ -553,6 +560,7 @@ object LuluDeviceToolBridge {
                 appContext, characterId, selectedTools, decisionInput.isNotBlank(),
                 allowInCall = ordinaryPhone && !isGroupChat,
                 unavailableEventIds = plannerMemoryRequest.unavailableEventIds,
+                compactPhoneCopy = compactPhoneCopy,
             )
         val phonePlanner = sceneContext.contains("电话")
         val currentTurnFacts = buildString {
@@ -565,18 +573,23 @@ object LuluDeviceToolBridge {
             else if (privateConversation.isEmpty()) append("这一刻用户新增的消息：$userText")
             else append("本轮真实用户原话见最后一条 user 消息。")
         }
-        fun compactPhoneInstruction(): String {
+        fun compactPhoneInstruction(compactVideoCatalogue: Boolean): String {
             // Keep the delivery contract. Shared cognition is in the gateway;
             // the same permission-filtered tool catalogue is in the scene.
             return listOf(decisionFormatRule, phoneConversationConstraint,
                 if (ordinaryPhone) phoneInnerVoiceInstruction else "",
                 com.jiacimu.lulu.data.CommitmentDecisionProtocol.instruction,
                 com.jiacimu.lulu.data.CharacterConversationAgency.instruction,
-                if (live2dDecisionContext.isNotBlank())
+                if (compactPhoneCopy) com.jiacimu.lulu.data.CharacterExpressionContinuity.playfulGuide else "",
+                if (compactPhoneCopy) com.jiacimu.lulu.data.CharacterExpressionGuide.channelNote(
+                    com.jiacimu.lulu.data.CharacterSpeechChannel.PHONE) else "",
+                if (compactPhoneCopy) com.jiacimu.lulu.data.spontaneousInnerVoiceGuide else "",
+                if (compactPhoneCopy) PhonePromptProjection.modalityBoundary else "",
+                if (compactVideoCatalogue && live2dDecisionContext.isNotBlank())
                     com.jiacimu.lulu.Live2DVisualActionBus.capabilityNote(
                         appContext, characterId, phoneCallId, compactCatalogue = true)
                         .ifBlank { live2dDecisionContext }
-                else "",
+                else live2dDecisionContext,
                 voicePerformanceRule, phoneSleepRule, phoneMediaRule,
                 sharedReplyAndDeviceRule, characterHangupRule, expansionInstruction,
             ).filter(String::isNotBlank).joinToString("\n")
@@ -629,7 +642,11 @@ object LuluDeviceToolBridge {
                         decisionRoute?.focusedCues.orEmpty(), characterId, now, routed = true))
                     appendLine("只回应眼前真实需要和自己此刻自然想到的事情，不逐项检查或解释未展开的私人念头；承诺和真实结果不受筛选影响。")
                 }
-                if (privateConversation.isEmpty() && history.isNotBlank()) appendLine("最近对话（这是已经发生完的连续过程，用来确定你此刻站在什么状态上）：\n$history")
+                if (privateConversation.isEmpty() && history.isNotBlank()) {
+                    if (compactPhoneCopy) appendLine(PhonePromptProjection.transcriptHeading + "\n" +
+                        PhonePromptProjection.transcriptBoundary + "\n" + history)
+                    else appendLine("最近对话（这是已经发生完的连续过程，用来确定你此刻站在什么状态上）：\n$history")
+                }
                 if (interactionContext.isNotBlank()) appendLine(interactionContext)
                 // The gateway already injects this character's inner-life record
                 // once in Full mode; do not duplicate the same motives and feelings.
@@ -668,6 +685,8 @@ object LuluDeviceToolBridge {
                 // in the same Full-context gateway; no keyword-specific speech gate.
             },
             phoneTurnFacts = if (phonePlanner) currentTurnFacts else "",
+            phoneHistoryMessages = if (compactPhoneCopy && privateConversation.isEmpty() && history.isNotBlank())
+                phoneHistoryMessages else emptyList(),
             instructionAudit = mapOf(
                 "能力目录(现场)" to companionActionContext,
                 "电话交互" to phoneConversationConstraint,
@@ -680,7 +699,8 @@ object LuluDeviceToolBridge {
                 "输出协议" to decisionFormatRule,
                 "生活关注" to if (attention == null) lifeAttention else "",
             ).mapValues { (_, value) -> value.toByteArray(Charsets.UTF_8).size },
-            localAcpPhoneInstruction = if (phonePlanner && !bedtimePromptActive) ::compactPhoneInstruction else null,
+            localAcpPhoneInstruction = if (phonePlanner && !bedtimePromptActive)
+                ({ compactPhoneInstruction(compactVideoCatalogue = true) }) else null,
             instruction = if (bedtimePromptActive) """
                 【通话哄睡：单次完整长篇语音】你是当前角色，不是朗读系统或睡眠客服。
                 严格基于本次对话、上一段真实已播的哄睡内容和今晚的偏好，
@@ -703,7 +723,11 @@ object LuluDeviceToolBridge {
                 用户想提前结束哄睡但继续普通聊天，则用 sleepDecision="disable"。
                 定时叫醒属于独立的持久约定，不得用通话挂断计时来代替。
                 程序独立执行30分钟的正常结束；模型/TTS临时失败不能冒充结束了陪伴。
-            """.trimIndent() else """
+            """.trimIndent() else if (compactPhoneCopy) {
+                // Use the channel-only text on the first request for all providers.
+                // Preserve the full actual motion catalogue and shared actor context.
+                compactPhoneInstruction(compactVideoCatalogue = false)
+            } else """
                 你正在以当前角色自己的立场做这轮决定，而不是担任无条件回答问题的助手。
                 ${com.jiacimu.lulu.data.CharacterConversationAgency.instruction}
                 ${com.jiacimu.lulu.data.CharacterExpressionContinuity.playfulGuide}

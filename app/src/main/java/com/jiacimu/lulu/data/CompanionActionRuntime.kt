@@ -141,12 +141,14 @@ internal object CompanionActionRuntime {
     fun sharedDecisionCapabilities(
         context: Context, characterId: String, selected: Set<String>? = null,
         userRequested: Boolean = false,
+        suppressToolExamplesFor: Set<String> = emptySet(),
     ): String {
         val people = friendCandidateContext(context, characterId)
         val presentResidents = if (DigitalLifeProfileStore.isEnabled(characterId))
             residentContactContext(context, characterId) else ""
         return listOf(
-            CapabilityRegistry.decisionCapabilityOverview(context, characterId, selected, userRequested),
+            CapabilityRegistry.decisionCapabilityOverview(
+                context, characterId, selected, userRequested, suppressToolExamplesFor),
             people, presentResidents,
             if ((selected == null || "self_workshop" in selected) && !characterId.startsWith("resident:"))
                 SelfWorkshop.context(characterId,CharacterLifeStore.state(characterId))
@@ -192,22 +194,23 @@ internal object CompanionActionRuntime {
         context: Context, characterId: String, selected: Set<String>?,
         userRequested: Boolean, allowInCall: Boolean = false,
         unavailableEventIds: Set<String> = emptySet(),
+        compactPhoneCopy: Boolean = false,
     ): String {
         val eligible = CapabilityRegistry.decisionCapabilities(context, characterId, userRequested)
             .filter { it.name != "ring_in_call_wake" || allowInCall }
             .map { it.name }.toSet()
         val offered = ActorTurnProtocol.offeredCapabilities(eligible, selected)
-        return routedDecisionContext(context, characterId, offered, userRequested, unavailableEventIds)
+        return routedDecisionContext(context, characterId, offered, userRequested, unavailableEventIds, compactPhoneCopy)
     }
 
     internal fun routedDecisionContext(
         context: Context, characterId: String, suggested: Set<String>, userRequested: Boolean,
         unavailableEventIds: Set<String> = emptySet(),
+        compactPhoneCopy: Boolean = false,
     ): String {
         val selected = CapabilityRegistry.decisionCapabilities(context, characterId, userRequested)
             .mapNotNull { it.name.takeIf(suggested::contains) }.toSet()
-        val overview = sharedDecisionCapabilities(context, characterId, selected, userRequested)
-        if (selected.isEmpty()) return overview
+        if (selected.isEmpty()) return sharedDecisionCapabilities(context, characterId, selected, userRequested)
         // The original catalog's authored tool lines carry parameter contracts.
         // Scene objects, pending duties, and observations stay on their existing paths.
         val full = capabilityContext(context, characterId, allowSleepReward = false, includeWorldContext = false)
@@ -217,6 +220,16 @@ internal object CompanionActionRuntime {
         }.distinct().joinToString("\n")
         // Keep actual executable targets when the corresponding tool is offered,
         // rather than restoring the entire unrelated world catalogue.
+        val deviceDetails = CapabilityRegistry.context(context, characterId, selected)
+        // Only suppress an example when the exact tool has actual parameters in
+        // another part of the same request. An index or bare name is not enough.
+        val canonicalNames = if (compactPhoneCopy)
+            (appDetails.lineSequence() + deviceDetails.lineSequence()).mapNotNull { line ->
+                names.find(line.trimStart())?.groupValues?.get(1)?.takeIf {
+                    line.contains("args=") && it in com.jiacimu.lulu.system.PhonePromptProjection.redundantToolExamples
+                }
+            }.toSet() else emptySet()
+        val overview = sharedDecisionCapabilities(context, characterId, selected, userRequested, canonicalNames)
         val targets = full.lineSequence().filter { line ->
             val clean = line.trimStart()
             when {
@@ -236,8 +249,7 @@ internal object CompanionActionRuntime {
             appendLine(overview)
             if (appDetails.isNotBlank()) appendLine("【候选工具调用参数】\n$appDetails")
             if (targets.isNotBlank()) appendLine("【本轮真实工具对象ID】\n$targets")
-            CapabilityRegistry.context(context, characterId, selected)
-                .takeIf(String::isNotBlank)?.let(::appendLine)
+            deviceDetails.takeIf(String::isNotBlank)?.let(::appendLine)
             if (selected.any { it in setOf("background_phone", "phone_ui", "screen_action", "click_text", "screen_sequence") })
                 appendLine(CapabilityRegistry.phoneOperationContext(context, characterId))
             if (selected.any { it in setOf("capture_screen", "look_camera", "start_study_watch", "stop_study_watch", "strict_supervision", "summon_lulu", "bring_lulu_front") })

@@ -178,6 +178,7 @@ object CapabilityRegistry {
     fun decisionCapabilityOverview(
         context: Context, characterId: String, selected: Set<String>? = null,
         userRequested: Boolean = false,
+        suppressToolExamplesFor: Set<String> = emptySet(),
     ): String {
         val categories = listOf(
             "聊天与联系" to listOf("send_private_message", "send_character_message",
@@ -236,7 +237,7 @@ object CapabilityRegistry {
             // Every example is projected only if the registered tool is offered
             // to this actual role. The full per-tool catalogue remains the
             // authority for required IDs and scene-specific arguments.
-            val examples = decisionExamples.entries.filter { it.key in shown }
+            val examples = decisionExamples.entries.filter { it.key in shown && it.key !in suppressToolExamplesFor }
             if (examples.isNotEmpty()) {
                 appendLine("【何时想做即可选择的真实工具及参数线索｜需按现场ID和配置核实】")
                 examples.chunked(5).forEach { batch ->

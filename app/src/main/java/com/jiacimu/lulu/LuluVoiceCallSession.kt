@@ -1711,10 +1711,10 @@ internal object LuluVoiceCallSession {
             }
             val activeLabel = activeArchive?.let { LuluAiServices.connectionStore.archiveLabel(it) }
                 ?: "接听已存的来电开场"
-            val recentHistory = buildCallHistory(
+            val recentCallMessages = selectCallHistory(
                 MigratedDomainStores.chat.messages(latest.conversationId).value,
-                latest.characterName,
             )
+            val recentHistory = renderCallHistory(recentCallMessages, latest.characterName, includeSourceIds = !latest.sleepMode)
             // Phone and online chat share the SAME durable private timeline.
             // Freeze the exact older text bubbles visible to this call turn:
             // only a genuinely delivered phone answer may acknowledge them.
@@ -1948,6 +1948,7 @@ internal object LuluVoiceCallSession {
                 silenceObservationId = observationId,
                 externalObservationRevision = externalToolResult?.revision,
                 userEvidenceIds = turnUserEvidenceIds,
+                phoneHistoryMessages = recentCallMessages,
                 phoneCallId = latest.callExperienceId,
                 phoneSleepMode = latest.sleepMode,
                 phoneOpening = opening && scheduledWakeReason == null,
@@ -2728,20 +2729,35 @@ class LuluVoiceCallService : Service(), androidx.lifecycle.LifecycleOwner {
     }
 }
 
-internal fun buildCallHistory(messages: List<LuluChatMessage>, characterName: String): String = messages
+internal fun buildCallHistory(messages: List<LuluChatMessage>, characterName: String): String =
+    renderCallHistory(selectCallHistory(messages), characterName)
+
+private fun selectCallHistory(messages: List<LuluChatMessage>): List<LuluChatMessage> = messages
     // Audible bedtime prose stays in the conversation transcript for the owner.
     // It is not the person's ordinary spoken life or an example to imitate
     // after waking. SleepNarrativeStore separately supplies same-call bedtime
     // story continuity only while bedtime mode is enabled.
     .filter { it.sender != LuluChatMessage.Sender.System && !it.id.startsWith("voice-sleep-") }
     .takeLast(24)
-    .joinToString("\n") { message ->
+
+private fun renderCallHistory(
+    messages: List<LuluChatMessage>, characterName: String, includeSourceIds: Boolean = false,
+): String =
+    messages.joinToString("\n") { message ->
         val role = if (message.sender == LuluChatMessage.Sender.User) "用户" else characterName
         // Time is part of the fact, not decoration: without it the model cannot
         // tell that a 2am "I can't sleep" is seven hours before a 9am wake call,
         // and will carry the night's state into the morning unchanged.
-        val at = java.time.format.DateTimeFormatter.ofPattern("M月d日 H:mm")
-            .format(message.createdAt.atZone(java.time.ZoneId.of("Asia/Shanghai")))
-        "$role（$at）：${message.content.trim()}"
+        val formatter = if (includeSourceIds) java.time.format.DateTimeFormatter.ISO_OFFSET_DATE_TIME
+            else java.time.format.DateTimeFormatter.ofPattern("M月d日 H:mm")
+        val at = formatter.format(message.createdAt.atZone(java.time.ZoneId.of("Asia/Shanghai")))
+        val source = if (includeSourceIds && message.status == LuluChatMessage.Status.Sent && !message.onBehalfByOwner)
+            " [${com.jiacimu.lulu.system.PhonePromptProjection.transcriptChannel(message)}] eventId=${message.id}" else ""
+        val content = message.content.trim().let {
+            // Keep literal multiline speech intact and inside the transcript's
+            // own section even when a quoted line looks like a policy heading.
+            if (includeSourceIds) it.replace("\n", "\n  ") else it
+        }
+        "$role（$at）$source：$content"
     }
 
