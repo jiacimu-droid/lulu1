@@ -240,13 +240,12 @@ internal fun VoiceCallSettings(provider: String) {
                 onValueChangeFinished = {
                     prefs.edit().putInt("voice_end_silence_ms", silence.toInt()).apply()
                 }, valueRange = 1_450f..4_500f)
-            if (sttMode != "elevenlabs" || !CallVoiceConfiguration.isElevenRealtime(elevenSttModel)) {
-            Text("本地分段收音灵敏度")
+            Text("语音检测阈值 · ${threshold.toInt()}（越高越不容易被噪声触发）")
+            Text("适用于本地分段和 Scribe 实时识别，重新连接通话后生效。", style = MaterialTheme.typography.bodySmall)
             Slider(value = threshold, onValueChange = { threshold = it },
                 onValueChangeFinished = {
                     prefs.edit().putFloat("voice_vad_threshold", threshold).apply()
                 }, valueRange = 80f..1200f)
-            }
         }
     }
 }
