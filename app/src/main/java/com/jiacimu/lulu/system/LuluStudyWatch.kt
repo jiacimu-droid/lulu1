@@ -148,8 +148,39 @@ internal object LuluStudyWatch {
                 observationBlocker(context, role, requestChannel = false) == null
         } == true
 
+    /** Read-only projection of the owner's timer, independent of screen consent or UI ticks. */
+    internal fun focusTimerStatus(timer: PomodoroCompanionPreferences, now: Long): String {
+        if (timer.activeSessionId.isBlank() || timer.completionHandled) return "当前没有进行中的专注计时"
+        fun duration(seconds: Long) = "${seconds / 60}分${seconds % 60}秒"
+        val detail = if (timer.timerMode == com.jiacimu.lulu.study.PomodoroTimerMode.Countdown) {
+            val total = timer.selectedMinutes.toLong() * 60L
+            val remaining = (if (timer.countdownRunning)
+                (timer.countdownEndAtEpochMillis - now).coerceAtLeast(0L).let { (it + 999L) / 1000L }
+                else timer.countdownRemainingSeconds.toLong()).coerceIn(0L, total)
+            if (remaining == 0L) "倒计时已到结束时间（总时长${timer.selectedMinutes}分钟）"
+            else "倒计时${if (timer.countdownRunning) "进行中" else "已暂停"}；总时长${timer.selectedMinutes}分钟，已计时${duration(total - remaining)}，剩余${duration(remaining)}" +
+                if (timer.countdownRunning) "，预计结束=${Instant.ofEpochMilli(timer.countdownEndAtEpochMillis)}" else "，恢复后才继续倒计时"
+        } else {
+            val delta = if (timer.countUpRunning && timer.countUpAnchorEpochMillis > 0L)
+                (now - timer.countUpAnchorEpochMillis).coerceAtLeast(0L) / 1000L else 0L
+            "正计时${if (timer.countUpRunning) "进行中" else "已暂停"}；已计时${duration(timer.countUpElapsedSeconds.toLong().coerceAtLeast(0L) + delta)}，无预设结束时间"
+        }
+        return "$detail。计时状态不等于实际持续学习的证据，也不代表已授权截图。"
+    }
+
+    private fun ownerFocusStatus(context: Context, now: Long): String = runCatching {
+        PomodoroCompanionSessions.initialize(context)
+        focusTimerStatus(PomodoroCompanionSessions.store.state.value, now)
+    }.getOrElse { "当前专注计时状态读取失败，未知" }
+
     /** The actual tool/permission state surfaced to every character decision entry. */
     fun decisionStatus(context: Context, role: String, now: Long = System.currentTimeMillis()): String {
+        val status = supervisionStatus(context, role, now)
+        return if (role.isBlank() || role.startsWith("resident:")) status
+            else "$status\n【主人当前专注计时】${ownerFocusStatus(context, now)}"
+    }
+
+    private fun supervisionStatus(context: Context, role: String, now: Long): String {
         active(context, role, now)?.let { session ->
             observationBlocker(context, role, requestChannel = false)?.let { blocker ->
                 return "监督已中断：$blocker；虽然存有未到期的旧会话，但目前不能截图，也不能声称正在监督"
@@ -177,7 +208,7 @@ internal object LuluStudyWatch {
             }?.let { "${it}分钟" } ?: "一次"
             return if (legacyTimer) "专注计时已启动；等待主人确认计时期间的屏幕查看"
             else "已邀请主人开始${length}专注并申请偶尔查看屏幕，等待主人确认；" +
-                "主人接受后番茄钟才开始，现在没有计时"
+                "主人接受后本次邀请才会启动新的番茄钟"
         }
         observationBlocker(context, role, requestChannel = true)?.let { return "未开始：$it" }
         requestSlotBlocker(context, now)?.let { return "未开始：$it" }
@@ -198,6 +229,17 @@ internal object LuluStudyWatch {
 
     @Synchronized
     fun request(context: Context, role: String, requestedMinutes: Int, reviewAt: String = ""): String {
+        val result = JSONObject(requestInternal(context, role, requestedMinutes, reviewAt))
+        if (role.isNotBlank() && !role.startsWith("resident:")) {
+            val status = ownerFocusStatus(context, System.currentTimeMillis())
+            val key = if (result.optBoolean("success")) "summary" else "error"
+            result.put("focusTimerStatus", status)
+                .put(key, result.optString(key) + "；【主人当前专注计时】" + status)
+        }
+        return result.toString()
+    }
+
+    private fun requestInternal(context: Context, role: String, requestedMinutes: Int, reviewAt: String): String {
         if (role.isBlank() || role.startsWith("resident:"))
             return response(false, "学习监督仅供本人真实聊天角色使用")
         val now = System.currentTimeMillis()
@@ -251,7 +293,7 @@ internal object LuluStudyWatch {
         return JSONObject().put("success", true).put("status", "pending")
             .put("minutes", minutes).put("screenStatus", "pending")
             .put("summary", "已邀请主人开始${minutes}分钟专注并申请专注期间偶尔查看屏幕；" +
-                "主人接受后番茄钟才开始，现在尚未计时，也没有截图").toString()
+                "主人接受后本次邀请才会启动新的番茄钟，目前本次邀请未启动计时，也没有截图").toString()
     }
 
     /** Report the actual cause: an Android failure is not a refusal by the owner. */
@@ -557,7 +599,10 @@ internal object LuluStudyWatch {
 
     /** Latest actual result is a fact supplied to the same original role decision. */
     fun context(context: Context, role: String, now: Instant = Instant.now()): String {
-        val session = active(context, role, now.toEpochMilli()) ?: return ""
+        val session = active(context, role, now.toEpochMilli()) ?: return if (role.isBlank() || role.startsWith("resident:")) "" else {
+            val status = ownerFocusStatus(context, now.toEpochMilli())
+            if (status == "当前没有进行中的专注计时") "" else "【主人当前专注计时】$status"
+        }
         if (!countdownActive(context, session, now.toEpochMilli())) return "【专注已暂停】暂停期间不会查看屏幕。"
         observationBlocker(context, role, requestChannel = false)?.let { blocker ->
             return "【专注期间的屏幕查看已中断】$blocker。虽然此前有时段授权，本机当前无法继续截图；不要声称仍在监督或已经看过屏幕。"
