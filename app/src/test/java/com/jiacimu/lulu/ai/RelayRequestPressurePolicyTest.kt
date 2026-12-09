@@ -7,6 +7,18 @@ import com.jiacimu.lulu.data.MemoryWorkingSet
 import com.jiacimu.lulu.data.UserDevicePerception
 
 class RelayRequestPressurePolicyTest {
+    @Test fun shortRequestRecoveryDoesNotDropTheOnlyFullPhoneTranscript() {
+        val history = com.jiacimu.lulu.system.PhonePromptProjection.transcriptHeading +
+            "\n用户 eventId=voice-unit-user-1：已经说过的完整话\n  【原话里引用的一行】\n" +
+            "角色 eventId=voice-unit-agent-1：回应"
+        val facts = "【其他背景】\n${"旧材料\n".repeat(9_000)}$history\n【其他资料】\n" +
+            "更早的背景\n".repeat(2_000)
+        val compact = RelayRequestPressurePolicy.compactActorSceneFacts(facts, "本轮原话")
+        assertTrue(compact.contains(history))
+        assertTrue(compact.contains("本轮原话"))
+        assertTrue(compact.length < facts.length)
+    }
+
     @Test fun bothSceneCompactorsKeepThisRoundsPhoneEvidence() {
         val device = "${UserDevicePerception.PHONE_EVIDENCE_HEADING}\n" +
             "主屏=亮屏；设备交互=可交互；系统锁屏=未锁屏\n" +

@@ -667,6 +667,7 @@ class CompanionModelGateway(
         recallSession: com.jiacimu.lulu.data.ActorRecallSession? = null,
         localAcpPhoneInstruction: (() -> String)? = null,
         phoneTurnFacts: String = "",
+        phoneHistoryMessages: List<com.jiacimu.lulu.data.LuluChatMessage> = emptyList(),
         requestStillAllowed: (() -> Boolean)? = null,
         instructionAudit: Map<String, Int> = emptyMap(),
         allowBackgroundSnapshot: Boolean = false,
@@ -1240,6 +1241,11 @@ class CompanionModelGateway(
             val (ownerRecords, growthRecords) = activeDevelopment.partition { it.kind.isOwnerKnowledge }
             val dialogueEvidenceIds = if (dialogueRequest)
                 conversation.flatMapTo(mutableSetOf()) { it.sourceMessageIds } else emptySet()
+            val phoneOriginalCopies = if (fullActorDecision && source == "电话回复" &&
+                phoneHistoryMessages.isNotEmpty()) com.jiacimu.lulu.system.PhonePromptProjection.originalCopies(
+                    phoneHistoryMessages, unifiedMemory.ownedRecentEvents + unifiedMemory.ownedSourceEvents,
+                    unavailableEvidence,
+                ) else emptySet()
             val fixedInputCharacters = if (fullActorDecision &&
                 com.jiacimu.lulu.data.PromptContextPolicy.budgetedActorSource(source)) {
                 val fixed = listOf(sceneFacts, instruction, momentProtocol, baseRules, stableEvidenceRules,
@@ -1250,7 +1256,10 @@ class CompanionModelGateway(
                     (topWorldBooks + middleWorldBooks + bottomWorldBooks).map { it.second } +
                     conversation.map { it.content }
                 fixed.sumOf { it.length.toLong() } + unifiedMemory.ownedRecentEvents.asSequence()
-                    .filterNot { it.source == "message" && it.channel == "私聊" && it.id in dialogueEvidenceIds }
+                    .filterNot {
+                        it.id in phoneOriginalCopies ||
+                            (it.source == "message" && it.channel == "私聊" && it.id in dialogueEvidenceIds)
+                    }
                     .sumOf { it.evidenceContent.length.toLong() + 100L }
             } else null
             val deepMemorySignal = when {
@@ -1267,7 +1276,8 @@ class CompanionModelGateway(
                     semanticIds = unifiedMemory.auxiliaryHits),
                 growth = com.jiacimu.lulu.data.CharacterDevelopmentRecall.select(growthRecords, recallQuery, 12,
                     semanticIds = unifiedMemory.auxiliaryHits),
-                dialogueEvidenceIds = dialogueEvidenceIds, chronologicalOutput = autonomousCacheOrder) else null
+                dialogueEvidenceIds = dialogueEvidenceIds, chronologicalOutput = autonomousCacheOrder,
+                alreadyPresentedOriginalIds = phoneOriginalCopies) else null
             val memorySections = if (working != null) listOf(
                 "核心记忆" to deliveredCoreSection,
                 "未完成责任" to activeResponsibilityContext,

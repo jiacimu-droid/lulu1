@@ -17,7 +17,8 @@ internal object MemoryWorkingSet {
                  ownerKnowledge: List<DevelopmentRecord> = emptyList(),
                  growth: List<DevelopmentRecord> = emptyList(),
                  dialogueEvidenceIds: Set<String> = emptySet(),
-                 chronologicalOutput: Boolean = false): MemoryWorkingSelection {
+                 chronologicalOutput: Boolean = false,
+                 alreadyPresentedOriginalIds: Set<String> = emptySet()): MemoryWorkingSelection {
         // Old callers may supply only a single-role lexicon with an empty
         // UnifiedMemoryContext. Preserve that path, but never merge diary
         // entries from two characters when no owner was selected.
@@ -31,8 +32,10 @@ internal object MemoryWorkingSet {
         val deliveredEventIds = dialogueEvidenceIds.toMutableSet()
         val completeRecent = context.ownedRecentTurns.mapNotNull { original ->
             val remainingEvents = original.events.filterNot { event ->
-                original.kind == RecentSemanticTimeline.Kind.SPEECH &&
-                    event.source == "message" && event.channel == "私聊" && event.id in dialogueEvidenceIds
+                (event.id in alreadyPresentedOriginalIds && event.source == "message" &&
+                    (event.channel == "私聊" || event.channel == "电话")) ||
+                    (original.kind == RecentSemanticTimeline.Kind.SPEECH && event.source == "message" &&
+                        event.channel == "私聊" && event.id in dialogueEvidenceIds)
             }
             if (remainingEvents.isEmpty()) return@mapNotNull null
             val turn = if (remainingEvents.size == original.events.size) original
@@ -94,7 +97,9 @@ internal object MemoryWorkingSet {
             }
             // A recent activity preview may omit or truncate a recalled source.
             // Suppress recall only when the request already carries the full event.
-            val offeredEventIds = deliveredEventIds.toMutableSet()
+            // Phone text repeats raw transcript events only. Do not treat that
+            // as delivery of separate interpreted owner knowledge or summaries.
+            val offeredEventIds = (deliveredEventIds + alreadyPresentedOriginalIds).toMutableSet()
             context.ownedSourceEvents.forEach { event ->
                 if (offeredEventIds.add(event.id)) evidence(event, false)
             }
