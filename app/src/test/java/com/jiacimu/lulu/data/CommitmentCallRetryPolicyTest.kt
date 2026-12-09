@@ -4,20 +4,22 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CommitmentCallRetryPolicyTest {
-    @Test fun connectedCallWakeChecksEveryFiveMinutesButOnlyThreeDecisionRounds() {
+    @Test fun connectedCallWakeReviewDoesNotStopAtThreeRounds() {
         assertEquals(300L, CommitmentCallRetryPolicy.nextInCallWakeReviewSeconds(1))
         assertEquals(300L, CommitmentCallRetryPolicy.nextInCallWakeReviewSeconds(2))
-        assertEquals(150L, CommitmentCallRetryPolicy.nextInCallWakeReviewSeconds(3))
-        assertNull(CommitmentCallRetryPolicy.nextInCallWakeReviewSeconds(4))
+        assertEquals(300L, CommitmentCallRetryPolicy.nextInCallWakeReviewSeconds(3))
+        assertEquals(300L, CommitmentCallRetryPolicy.nextInCallWakeReviewSeconds(4))
+        assertEquals(300L, CommitmentCallRetryPolicy.nextInCallWakeReviewSeconds(100))
         val messageOnlyWake = CommitmentTask(characterId = "role",
             goal = "二十分钟后叫醒我", deliveryAction = "send_private_message")
-        assertTrue(CommitmentCallRetryPolicy.isFinalCheck(messageOnlyWake, 4, false))
+        assertFalse(CommitmentCallRetryPolicy.isFinalCheck(messageOnlyWake, 4, false))
     }
 
-    @Test fun eachWakeStageSchedulesAnIndependentDecisionOrFinalReview() {
+    @Test fun eachWakeStageSchedulesAnIndependentDecision() {
         assertEquals("retry", CommitmentCallRetryPolicy.followUpKindForWakeRound(1, true))
         assertEquals("retry", CommitmentCallRetryPolicy.followUpKindForWakeRound(2, true))
-        assertEquals("verification", CommitmentCallRetryPolicy.followUpKindForWakeRound(3, true))
+        assertEquals("retry", CommitmentCallRetryPolicy.followUpKindForWakeRound(3, true))
+        assertEquals("retry", CommitmentCallRetryPolicy.followUpKindForWakeRound(100, true))
         assertEquals("", CommitmentCallRetryPolicy.followUpKindForWakeRound(1, false))
     }
 
@@ -64,13 +66,15 @@ class CommitmentCallRetryPolicyTest {
             WakeActionPlanner.Cue.RING))
     }
 
-    @Test fun timeSensitiveReviewCannotBePostponedUntilAfternoon() {
+    @Test fun wakeAndAcceptedResponsibilitiesRetainRoleChosenReview() {
         val due = java.time.Instant.parse("2026-12-02T01:00:00Z")
         val wake = CommitmentTask(characterId = "role", goal = "九点叫醒我起床",
             dueAt = due, status = CommitmentTaskStatus.WaitingForFeedback)
-        assertEquals(due.plusSeconds(300), wake.boundResultReview(due.plusSeconds(18000), due))
-        assertTrue(wake.isStaleTimedOccurrence(due.plusSeconds(1800)))
-        assertNull(wake.boundResultReview(due.plusSeconds(18000), due.plusSeconds(1800)))
+        assertEquals(due.plusSeconds(18000), wake.boundResultReview(due.plusSeconds(18000), due))
+        assertFalse(wake.isStaleTimedOccurrence(due.plusSeconds(1800)))
+        assertFalse(wake.isStaleTimedOccurrence(due.plusSeconds(86400 * 2)))
+        assertEquals(due.plusSeconds(18000), wake.boundResultReview(due.plusSeconds(18000), due.plusSeconds(1800)))
+        assertFalse(wake.copy(goal = "监督学习", promiseKind = "responsibility").isStaleTimedOccurrence(due.plusSeconds(86400 * 2)))
         val sleep = wake.copy(goal = "今晚监督睡觉，确认真正入睡", timezone = "Asia/Shanghai")
         assertEquals(due.plusSeconds(300), sleep.boundResultReview(due.plusSeconds(18000), due))
         assertTrue(sleep.isStaleTimedOccurrence(due.plusSeconds(5400)))
@@ -102,13 +106,14 @@ class CommitmentCallRetryPolicyTest {
         deliveryAction = "start_call",
     )
 
-    @Test fun wakeCallRetriesAreFiniteWithFinalObservationOnly() {
+    @Test fun wakeCallRetriesContinueUntilOutcomeOrCancellation() {
         assertEquals(300L, CommitmentCallRetryPolicy.nextDelaySeconds(phoneWake, 1, true))
         assertEquals(300L, CommitmentCallRetryPolicy.nextDelaySeconds(phoneWake, 2, true))
-        assertEquals(150L, CommitmentCallRetryPolicy.nextDelaySeconds(phoneWake, 3, true))
-        assertNull(CommitmentCallRetryPolicy.nextDelaySeconds(phoneWake, 4, true))
+        assertEquals(300L, CommitmentCallRetryPolicy.nextDelaySeconds(phoneWake, 3, true))
+        assertEquals(300L, CommitmentCallRetryPolicy.nextDelaySeconds(phoneWake, 4, true))
         assertFalse(CommitmentCallRetryPolicy.isFinalCheck(phoneWake, 3, true))
-        assertTrue(CommitmentCallRetryPolicy.isFinalCheck(phoneWake, 4, true))
+        assertFalse(CommitmentCallRetryPolicy.isFinalCheck(phoneWake, 4, true))
+        assertFalse(CommitmentCallRetryPolicy.isFinalCheck(phoneWake, 100, true))
     }
 
     @Test fun normalPromisedPhoneDoesNotRedial() {

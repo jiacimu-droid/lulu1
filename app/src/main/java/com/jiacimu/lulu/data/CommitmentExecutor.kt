@@ -209,14 +209,6 @@ internal object CommitmentExecutor {
                         .contactPolicy.proactiveCallsEnabled))
         if (claimedTask.deliveryAction == "alarm_only" && !audibleFollowUpContact) {
             val attempt = claimedTask.attemptCount + 1
-            if (wake && attempt > CommitmentCallRetryPolicy.MAX_WAKE_CALL_ATTEMPTS) {
-                CommitmentTaskStore.update(claimedTask.id) { old ->
-                    old.copy(status = CommitmentTaskStatus.Blocked, attemptCount = attempt,
-                        linkedAlarmId = null, nextCheckAt = null, followUpKind = "",
-                        lastActionResult = "已到本次叫醒的尝试上限；没有充分证据确认醒来")
-                }
-                return
-            }
             // The model call above may have taken time; don't deliver a cue
             // after an explicit user confirmation or task cancellation.
             if (CommitmentTaskStore.snapshot().none {
@@ -248,11 +240,11 @@ internal object CommitmentExecutor {
                     }.isSuccess else false
             // A posted notification is NOT proof that an alarm stream played.
             val delivered = waiting || playing || connectedWakeQueued || localRing
-            val reviewSeconds = if (wake) selected.reviewAfterSeconds?.coerceAtMost(300L) ?: CommitmentCallRetryPolicy.nextInCallWakeReviewSeconds(attempt)
+            val reviewSeconds = if (wake) selected.reviewAfterSeconds ?: CommitmentCallRetryPolicy.nextInCallWakeReviewSeconds(attempt)
                 else 10L * 60L
             // Even an audio failure remains an unfulfilled wake duty and gets a
             // bounded recovery decision instead of silently terminating.
-            val review = if ((delivered || notificationPosted) && reviewSeconds != null)
+            val review = if ((wake || delivered || notificationPosted) && reviewSeconds != null)
                 LuluAlarmSystem.create(
                     claimedTask.characterId, characterName, now.plusSeconds(reviewSeconds),
                     "${claimedTask.goal}（下一阶段或最终复查）", silentCallback = true,
@@ -308,7 +300,7 @@ internal object CommitmentExecutor {
                     attemptCount = attempt,
                     linkedAlarmId = null,
                     nextCheckAt = null,
-                    lastActionResult = "已达到有限叫醒尝试上限，仍未收到用户明确已醒的反馈；停止自动追加提醒",
+                    lastActionResult = "本次普通来电已执行，目标结果仍需核实；不机械重拨",
                 )
             }
             return
@@ -373,7 +365,7 @@ internal object CommitmentExecutor {
         }
 
         // First contact respects the original promise. Later contacts require
-        // the role's new structured decision; attempt count is only a bound.
+        // the role's new structured decision; attempt count is only history.
         val action = when {
             !wake -> if (scheduledCall) "start_call" else "send_private_message"
             sameCall -> "reuse_connected_call"
@@ -418,8 +410,7 @@ internal object CommitmentExecutor {
             }
             // Do not equate ringing/speaking with the goal "user awake".
             // Only outstanding goals receive a bounded follow-up after 5min.
-            val delaySeconds = if (queued)
-                selected.reviewAfterSeconds?.coerceAtMost(300L) ?: CommitmentCallRetryPolicy.nextInCallWakeReviewSeconds(attempt) else null
+            val delaySeconds = selected.reviewAfterSeconds ?: CommitmentCallRetryPolicy.nextInCallWakeReviewSeconds(attempt)
             val nextAlarm = delaySeconds?.let { seconds ->
                 LuluAlarmSystem.create(
                     claimedTask.characterId, characterName, now.plusSeconds(seconds),
@@ -443,11 +434,11 @@ internal object CommitmentExecutor {
                         append("第$attempt 次已在原电话安排叫醒流程；声音实际送达仍以播放器回执为准，未确认主人醒来。$music")
                         if (selected.reason.isNotBlank()) append("；角色考虑：${selected.reason}")
                         append(if (nextAlarm != null) "；已安排后续目标复查"
-                            else "；后续提醒已到次数上限或未排成功")
+                            else "；后续复查未排成功，责任仍未完成")
                     } else "原电话中未能排入叫醒铃声与语音；没有再次拨号",
                 )
             }
-            if (updated?.status != CommitmentTaskStatus.WaitingForFeedback) {
+            if (updated?.linkedAlarmId != nextAlarm?.id) {
                 nextAlarm?.id?.let(LuluAlarmSystem::cancel)
             }
             return
@@ -455,7 +446,7 @@ internal object CommitmentExecutor {
         // The role may wait, or a chosen contact may be unavailable. Neither
         // situation authorizes an automatic alternative call/message.
         if (wake && action.isBlank()) {
-            val seconds = selected.reviewAfterSeconds?.coerceAtMost(300L)
+            val seconds = selected.reviewAfterSeconds
                 ?: CommitmentCallRetryPolicy.nextDelaySeconds(claimedTask, attempt, callsEnabled)
             val followUp = seconds?.let {
                 LuluAlarmSystem.create(claimedTask.characterId, characterName,
@@ -511,7 +502,7 @@ internal object CommitmentExecutor {
         val reviewOnly = !wake && result.success && (deliveryNotificationShown || useCall)
         val afterSeconds = if (reviewOnly) 10L * 60L
             else if (result.success && (deliveryNotificationShown || useCall))
-                if (wake) selected.reviewAfterSeconds?.coerceAtMost(300L)
+                if (wake) selected.reviewAfterSeconds
                     ?: CommitmentCallRetryPolicy.nextDelaySeconds(claimedTask, attempt, callsEnabled)
                 else CommitmentCallRetryPolicy.nextDelaySeconds(claimedTask, attempt, callsEnabled)
             else null
@@ -553,7 +544,7 @@ internal object CommitmentExecutor {
                     if (!deliveryNotificationShown) append("；提醒通知没有得到确认")
                     if (followUp != null) append(if (reviewOnly)
                         "；已安排一次目标结果复查，不会自动再次拨号"
-                        else "；未收到反馈时，已安排有限后续尝试或结果检查")
+                        else "；未收到反馈时，已安排后续自主判断或结果检查")
                     else if (retryAt != null) append("；后续调度失败，已停止继续呼叫")
                     else append("；未安排更多自动呼叫")
                 },

@@ -179,7 +179,7 @@ object CommitmentTaskStore {
                     task.copy(
                         // A one-shot missed duty remains actionable via its
                         // original taskId. Daily history is rolled separately.
-                        status = if (task.repeat == "daily") CommitmentTaskStatus.Expired
+                        status = if (task.repeat == "daily" && !task.retainsUnverifiedResponsibility()) CommitmentTaskStatus.Expired
                             else CommitmentTaskStatus.Blocked,
                         nextCheckAt = null,
                         linkedAlarmId = null,
@@ -191,10 +191,11 @@ object CommitmentTaskStore {
                 }
                 task.status == CommitmentTaskStatus.Expired &&
                     task.repeat != "daily" && task.dueAt?.isBefore(now) == true &&
-                    task.resultWindowEnd()?.isAfter(now) == true &&
+                    (task.retainsUnverifiedResponsibility() || task.resultWindowEnd()?.isAfter(now) == true) &&
                     (task.lastActionResult.startsWith("系统回调迟于约定超过两分钟") ||
                         task.lastActionResult.startsWith("恢复时已超出定时执行窗口") ||
-                        task.lastActionResult.startsWith("约定时间已经过去，不能把补救当作准时履约")) -> {
+                        task.lastActionResult.startsWith("约定时间已经过去，不能把补救当作准时履约") ||
+                        (task.retainsUnverifiedResponsibility() && task.lastActionResult.contains("原定轮次已超有效窗口，未核实结果已归档，不视为完成"))) -> {
                     // One-time compatibility migration for older builds which
                     // discarded the exact accepted duty after just 120s.
                     // This is not a second call, nor a re-dated appointment:
@@ -209,7 +210,7 @@ object CommitmentTaskStore {
                         revision = task.revision + 1L,
                         updatedAt = now,
                         lastActionResult = task.lastActionResult.take(200) +
-                            "；旧版两分钟丢弃记录已恢复为待本人决定补救；此前未证实执行",
+                            "；旧版两分钟丢弃记录已恢复为待本人决定补救；保留此前执行回执，目标仍未核实",
                     )
                 }
                 task.status == CommitmentTaskStatus.WaitingForFeedback &&
@@ -406,7 +407,7 @@ object CommitmentTaskStore {
                 } else update(current.id) { old -> old.copy(
                     status = when {
                         old.followUpKind == "verification" -> CommitmentTaskStatus.WaitingForFeedback
-                        old.repeat == "daily" -> CommitmentTaskStatus.Expired
+                        old.repeat == "daily" && !old.retainsUnverifiedResponsibility() -> CommitmentTaskStatus.Expired
                         else -> CommitmentTaskStatus.Blocked
                     },
                     linkedAlarmId = null, nextCheckAt = null, followUpKind = "",
