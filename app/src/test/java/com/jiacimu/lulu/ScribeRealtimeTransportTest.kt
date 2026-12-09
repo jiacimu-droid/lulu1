@@ -41,6 +41,8 @@ class ScribeRealtimeTransportTest {
             recognizer.audioFrame(quiet)
             assertEquals("scribe_v2_realtime", wire.request.url.queryParameter("model_id"))
             assertEquals("vad", wire.request.url.queryParameter("commit_strategy"))
+            assertEquals("0.5", wire.request.url.queryParameter("vad_threshold"))
+            assertEquals("200", wire.request.url.queryParameter("min_speech_duration_ms"))
             val packet = JSONObject(wire.packets.poll(5, TimeUnit.SECONDS)!!)
             assertArrayEquals(quiet, Base64.decode(packet.getString("audio_base_64"), Base64.NO_WRAP))
             assertFalse(packet.has("commit"))
