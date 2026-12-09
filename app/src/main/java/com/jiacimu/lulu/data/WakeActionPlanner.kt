@@ -88,7 +88,7 @@ internal object WakeActionPlanner {
                     wait=不立即联系，等下次结果复查。
                     第一次仍须遵守原约定的联系渠道；明确约定来电不能换成文字。
                     后续不应因为尝试次数达到2就被系统自动改成来电；你要自己选。
-                    reviewAfterSeconds=按实际需要自主选择下一次复查（至少90秒避免连续拨号），没有固定上限。未确认醒来时不能无限重复等待；若上次等待没有新增证据，应考虑换一种实际可行的叫醒方式。
+                    reviewAfterSeconds=按实际需要自主选择下一次复查，可选一分钟、五分钟、六分钟、二十分钟、三十分钟或其他未来间隔，不另设叫醒专属下限或上限；未提供时间时默认五分钟后重新决定。未确认醒来时不能无限重复等待；若上次等待没有新增证据，应考虑换一种实际可行的叫醒方式。
                     有新外发文本时 openingLine 要填写你本人真正想说的短句，不交给系统代写固定叫醒台词。
                     例如你可以先响铃、再说几句话；若仍无确认，你可能想再说、换铃声、放音乐或稍候复查。
                     **不要预先把几次铃声连续播完，再只说一次话**。每次都要基于上次的尝试和回执重新作出自己的判断。
@@ -173,7 +173,7 @@ internal object WakeActionPlanner {
             ringSeconds = json.optInt("ringSeconds", 6).coerceIn(2, 10),
             contact = contact,
             reviewAfterSeconds = json.optLong("reviewAfterSeconds", -1L)
-                .takeIf { it >= 90L },
+                .takeIf { it > 0L },
             executionIssue = issue,
         )
     }
