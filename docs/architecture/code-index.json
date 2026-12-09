@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-09T01:28:38.543087+00:00",
-  "commit": "097e75698aca73be8cf2691f97f285f536eee138",
+  "generatedAt": "2026-12-09T01:30:03.655505+00:00",
+  "commit": "621c9efca3cc8b58b816f989ea8934936869f4ad",
   "branch": "main",
-  "sourceFingerprint": "40c3972fe9028363f4bc89ba370e3eea812899dbf5733680ef69a99a8c33a67b",
+  "sourceFingerprint": "7d71af7da74eb35974c51b9ab6dc59cea22e6280e293e37e12e9f0dac0d4e297",
   "summary": {
     "files": 1579,
-    "lines": 355451,
+    "lines": 355472,
     "symbols": 5434
   },
   "symbolIndex": {
@@ -825,7 +825,7 @@
     "forCall": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CallResponsibilityContext.kt",
-        "line": 10
+        "line": 11
       }
     ],
     "shouldRecoverStuckCapture": [
@@ -5289,7 +5289,7 @@
     "LuluVoiceCallService": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 2594
+        "line": 2597
       }
     ],
     "LuluWidgetDailyWorker": [
@@ -30390,12 +30390,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CallResponsibilityContext.kt",
-      "lines": 29,
-      "sha256": "a41834208d9eaa972b1fc39f10bd9b5649d6be0c8186465b256380f1814d93fa",
+      "lines": 36,
+      "sha256": "827eede640686bb8e68ba98b5e7b7c74e0fbdfc5d5b5e777d394be6ed06b5fa3",
       "symbols": [
         {
           "name": "forCall",
-          "line": 10
+          "line": 11
         }
       ]
     },
@@ -33333,8 +33333,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-      "lines": 2744,
-      "sha256": "2716664d5869fd80b90ec772313afb9ee4420622e7aa281371b889717637d905",
+      "lines": 2747,
+      "sha256": "17cfa1318a0234c284d7e3c7c96f34b5dabfa4b2e7ae7d2faf0c96b7fb1fa44c",
       "symbols": [
         {
           "name": "scheduleDeferredMedia",
@@ -33426,7 +33426,7 @@
         },
         {
           "name": "LuluVoiceCallService",
-          "line": 2594
+          "line": 2597
         }
       ]
     },
@@ -34673,8 +34673,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ScheduledCommitmentCard.kt",
-      "lines": 249,
-      "sha256": "c4e7ea6c7a415a99829737f0e9614ca1520fbbd03c66094380fe70b0f6684214",
+      "lines": 252,
+      "sha256": "84c4b7a9f205114c1c48e1fc2a7bc8d8efba2c04581f826756f552936433583f",
       "symbols": []
     },
     {
@@ -39716,7 +39716,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt",
       "lines": 94,
-      "sha256": "bcb94b639b23c6d14513624e8697a14337671fc5267c97e4710d3e39410fb01f",
+      "sha256": "c755d407a298e7dffc4e3756e1de0686bc8d5d57e28c17427f4386a999938142",
       "symbols": [
         {
           "name": "context",
@@ -54274,8 +54274,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/CallResponsibilityContextTest.kt",
-      "lines": 40,
-      "sha256": "c9ab0eecb6086a73575335faceb8d503eb1d7597420e7042773e31b1ecb3f177",
+      "lines": 48,
+      "sha256": "c16eb65453c2015e7992f62f89c976c5bdbfee75da1afbedec13290e6a8a3c34",
       "symbols": [
         {
           "name": "CallResponsibilityContextTest",
