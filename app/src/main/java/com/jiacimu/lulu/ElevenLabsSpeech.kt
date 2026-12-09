@@ -31,11 +31,7 @@ internal class ElevenLabsSpeech(context: Context) {
         runCatching { old?.pause(); old?.flush(); old?.release() }
     }
 
-    private fun request(text: String, voiceOverride: String?, format: String): HttpURLConnection {
-        val key = prefs.getString("eleven_api_key", "").orEmpty().trim()
-        val voice = voiceOverride?.takeIf(String::isNotBlank) ?: prefs.getString("eleven_voice_id", "").orEmpty().trim()
-        require(key.isNotBlank() && voice.isNotBlank()) { "请填写 ElevenLabs API Key 和 Voice ID" }
-        val model = selectedModel()
+    private fun request(text: String, voice: String, model: String, key: String, format: String, source: String): HttpURLConnection {
         val url = "https://api.elevenlabs.io${ElevenLabsModels.httpPath(model, voice)}?output_format=$format"
         val result = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"; connectTimeout = 15_000; readTimeout = 60_000; doOutput = true
@@ -47,7 +43,15 @@ internal class ElevenLabsSpeech(context: Context) {
         try {
             result.outputStream.use { it.write(body.toString().toByteArray()) }
             if (result.responseCode !in 200..299) {
-                error("ElevenLabs HTTP ${result.responseCode}：请检查模型权限、声线和余额")
+                val raw = runCatching {
+                    result.errorStream?.bufferedReader()?.use { reader ->
+                        val chars = CharArray(4096)
+                        val count = reader.read(chars)
+                        if (count > 0) String(chars, 0, count) else ""
+                    }.orEmpty()
+                }.getOrDefault("")
+                error(ElevenLabsSpeechDiagnostics.failure(result.responseCode, raw, model, voice, format,
+                    ElevenLabsModels.httpPath(model, voice), source, key, text))
             }
             return result
         } catch (error: Throwable) {
@@ -75,16 +79,17 @@ internal class ElevenLabsSpeech(context: Context) {
     }
     private fun openAudio(text: String, voiceOverride: String?, format: String, source: String): AudioSource {
         val spoken = VoicePerformance.geographicalPronunciation(text)
-        VoiceUsageAudit.record(appContext, "ElevenLabs", source, spoken.length, selectedModel())
-        if (ElevenLabsModels.websocket(selectedModel())) {
-            val key = prefs.getString("eleven_api_key", "").orEmpty().trim()
-            val voice = voiceOverride?.takeIf(String::isNotBlank) ?: prefs.getString("eleven_voice_id", "").orEmpty().trim()
-            require(key.isNotBlank() && voice.isNotBlank()) { "请填写 ElevenLabs API Key 和 Voice ID" }
-            val stream = ElevenLabsDialogueStream(key, selectedModel(), voice, spoken, format)
+        val model = selectedModel()
+        val key = prefs.getString("eleven_api_key", "").orEmpty().trim()
+        val voice = ElevenLabsSpeechDiagnostics.resolveVoice(voiceOverride, prefs.getString("eleven_voice_id", null))
+        require(key.isNotBlank() && voice.isNotBlank()) { "请填写 ElevenLabs API Key 和 Voice ID" }
+        VoiceUsageAudit.record(appContext, "ElevenLabs", source, spoken.length, model)
+        if (ElevenLabsModels.websocket(model)) {
+            val stream = ElevenLabsDialogueStream(key, model, voice, spoken, format, source)
             dialogueStream = stream
             return AudioSource(stream) { stream.close(); if (dialogueStream === stream) dialogueStream = null }
         }
-        val call = request(spoken, voiceOverride, format)
+        val call = request(spoken, voice, model, key, format, source)
         return try { AudioSource(call.inputStream) { call.disconnect(); if (connection === call) connection = null } }
         catch (error: Throwable) { call.disconnect(); if (connection === call) connection = null; throw error }
     }
@@ -301,5 +306,32 @@ internal class ElevenLabsSpeech(context: Context) {
             recording?.finish(playedToEnd)
             if (track === audio) { track = null; runCatching { audio?.release() } }
         }
+    }
+}
+
+/** Never expose credentials or the spoken text in the diagnostic. */
+internal object ElevenLabsSpeechDiagnostics {
+    fun resolveVoice(override: String?, defaultVoice: String?): String =
+        override?.trim()?.takeIf(String::isNotBlank) ?: defaultVoice.orEmpty().trim()
+
+    fun failure(status: Int?, raw: String, model: String, voice: String, format: String,
+                path: String, source: String, key: String, spoken: String): String {
+        val json = runCatching { org.json.JSONObject(raw) }.getOrNull()
+        val detail = json?.optJSONObject("detail") ?: json?.optJSONObject("error") ?: json
+        val code = detail?.optString("status").orEmpty().ifBlank { detail?.optString("code").orEmpty() }
+        val message = detail?.optString("message").orEmpty().ifBlank {
+            json?.opt("detail")?.let { if (it is String) it else "" }.orEmpty()
+        }
+        val explanation = listOf(code, message).filter { it.isNotBlank() }.distinct().joinToString("：")
+            .ifBlank { "服务端未提供可解析的错误详情" }
+        fun clean(value: String): String {
+            var safe = value
+            if (key.isNotBlank()) safe = safe.replace(key, "[密钥已隐藏]")
+            if (spoken.isNotBlank()) safe = safe.replace(spoken, "[台词已隐藏]")
+            if (voice.isNotBlank()) safe = safe.replace(voice, "…${voice.takeLast(6)}")
+            return safe.replace(Regex("[\\r\\n\\t]+"), " ").take(320)
+        }
+        return "ElevenLabs ${status?.let { "HTTP $it" } ?: "实时发声失败"}：${clean(explanation)}" +
+            " [来源=${clean(source)}; 模型=${clean(model)}; 声线=…${voice.takeLast(6)}; 格式=${clean(format)}; 接口=${clean(path)}]"
     }
 }
