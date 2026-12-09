@@ -1266,10 +1266,13 @@ assert.equal(bridge.playing, false,
   bridge.wolfRigActive = false
 }
 
-// Exact manual auditions must not substitute the selected expression.
-bridge.scoreIsPreview = true
-assert.equal(bridge.preferredExpression('heart'), 'heart')
-bridge.scoreIsPreview = false
-assert.equal(bridge.preferredExpression('heart'), 'star')
+// Enter preview through the real stage API: scoreIsPreview is a lexical
+// binding in the VM, not a property of the bridge object.
+assert.equal(bridge.perform({}, true), true)
+assert.equal(bridge.preferredExpression('heart'), 'heart',
+  'a manual audition keeps the chosen expression')
+assert.equal(bridge.perform({ expression: 'heart' }), true)
+assert.equal(bridge.pendingExpressionName?.name, 'star',
+  'a regular cue leaves preview mode and queues the normal expression')
 
 console.log('Live2D ordinary conversation performance, audio timing, cancellation, authored motion and low-FPS clock passed')

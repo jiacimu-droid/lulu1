@@ -61,7 +61,16 @@ assert.deepEqual(Object.keys(afterReset), ['mouth'])
 assert.deepEqual(afterReset.mouth, twoZones.mouth)
 assert.ok(twoZones['ear-left'], 'reset does not mutate source calibration')
 assert.equal(hit(160, -47.5, [], 2, calibrated), 'ear-left')
-assert.equal(TOUCH_REGIONS.length, 21)
+// The legacy throat calibration now maps to neck instead of an extra hit zone.
+assert.equal(TOUCH_REGIONS.includes('throat'), false)
+const legacyThroat = { u: .51, v: .34, rx: .03, ry: .01 }
+const migratedNeck = sanitizeTouchCalibration({ throat: legacyThroat })
+assert.deepEqual(Object.keys(migratedNeck), ['neck'])
+assert.equal(migratedNeck.neck.u, legacyThroat.u)
+assert.equal(migratedNeck.neck.v, legacyThroat.v)
+assert.equal(migratedNeck.neck.rx, .037)
+assert.deepEqual(sanitizeTouchCalibration({ neck: migratedNeck.neck, throat: legacyThroat }).neck,
+  migratedNeck.neck, 'canonical neck calibration takes priority')
 assert.deepEqual(Object.keys(TOUCH_ZONE_DEFAULTS).sort(), [...TOUCH_REGIONS].sort())
 const tiny = touchZoneArea('nose', bounds, { u: .5, v: .205 }, .003)
 assert.equal(tiny.rx * bounds.width, .75)
@@ -81,7 +90,11 @@ for (const zone of TOUCH_REGIONS) {
     bounds.y + area.v * bounds.height, [], 2, { [zone]: area }), zone)
 }
 const kotlinZones = readFileSync(new URL('../../../app/src/main/java/com/jiacimu/lulu/Live2DTouchZones.kt', import.meta.url), 'utf8')
-for (const zone of TOUCH_REGIONS) assert.ok(kotlinZones.includes('"' + zone + '" to '), zone + ' crosses the native bridge')
+const rawLabels = kotlinZones.slice(kotlinZones.indexOf('linkedMapOf('), kotlinZones.indexOf('fun label('))
+const nativeCalibratableZones = Array.from(rawLabels.matchAll(/"([a-z-]+)" to /g), match => match[1])
+  .filter(zone => zone !== 'head' && zone !== 'arm')
+assert.deepEqual(nativeCalibratableZones.sort(), [...TOUCH_REGIONS].sort(),
+  'JS and Android agree on every calibratable zone')
 
 
 assert.equal(isWolfRig({}, (_core, id) => new Set([
