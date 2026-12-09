@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-09T15:38:41.350267+00:00",
-  "commit": "b0ae535f293cf81cfba20ad54854be4d1f0ba6e2",
+  "generatedAt": "2026-12-09T17:04:01.338927+00:00",
+  "commit": "94b0f2b57ff7300ad75ce55a63478377e6e61bdb",
   "branch": "main",
-  "sourceFingerprint": "7cbce64ef7a99ec483854429a82b3418bd4fc2c09722a713a2a58dff7f9a0079",
+  "sourceFingerprint": "47af40a44ab2089bcf469ce6d57a0eeff89ad12c1f3a0eac8e471d5e783b3c2c",
   "summary": {
     "files": 1580,
-    "lines": 356359,
-    "symbols": 5447
+    "lines": 356494,
+    "symbols": 5450
   },
   "symbolIndex": {
     "compatible": [
@@ -1871,7 +1871,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsSpeech.kt",
-        "line": 74
+        "line": 78
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SharedMusicWindowController.kt",
@@ -2225,7 +2225,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt",
-        "line": 718
+        "line": 759
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCommunitySupportScreen.kt",
@@ -2575,25 +2575,25 @@
     "websocket": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsModels.kt",
-        "line": 19
+        "line": 51
       }
     ],
     "dialogue": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsModels.kt",
-        "line": 20
+        "line": 53
       }
     ],
     "httpPath": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsModels.kt",
-        "line": 21
+        "line": 54
       }
     ],
     "body": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsModels.kt",
-        "line": 23
+        "line": 56
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsMusic.kt",
@@ -2964,6 +2964,40 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsSongAudioMix.kt",
         "line": 53
+      }
+    ],
+    "resolveVoice": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsSpeech.kt",
+        "line": 314
+      }
+    ],
+    "failure": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsSpeech.kt",
+        "line": 316
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
+        "line": 166
+      }
+    ],
+    "clean": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsSpeech.kt",
+        "line": 327
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousActionTrace.kt",
+        "line": 54
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterBehaviorMotivation.kt",
+        "line": 36
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/study/TheaterChapterCompletion.kt",
+        "line": 11
       }
     ],
     "split": [
@@ -4221,19 +4255,19 @@
     "saveVoiceSettings": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt",
-        "line": 154
+        "line": 172
       }
     ],
     "LuluMemorySettingsScreen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt",
-        "line": 705
+        "line": 746
       }
     ],
     "LuluImageSettingsScreen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt",
-        "line": 796
+        "line": 837
       }
     ],
     "valid": [
@@ -4456,12 +4490,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenRequestPopup.kt",
         "line": 28
-      }
-    ],
-    "failure": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 166
       }
     ],
     "abandon": [
@@ -9073,20 +9101,6 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVisualTargetFrame.kt",
-        "line": 11
-      }
-    ],
-    "clean": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousActionTrace.kt",
-        "line": 54
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterBehaviorMotivation.kt",
-        "line": 36
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/study/TheaterChapterCompletion.kt",
         "line": 11
       }
     ],
@@ -31521,8 +31535,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsDialogueStream.kt",
-      "lines": 112,
-      "sha256": "f70bade6a51171fd3176bf53c70e6d5165d196ddbbad20b22394f8c4f2b1cba1",
+      "lines": 116,
+      "sha256": "767410e621d6224226d95deeb43115b5efbe241b7228cc1a378415c2abcb14d9",
       "symbols": []
     },
     {
@@ -31542,24 +31556,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsModels.kt",
-      "lines": 33,
-      "sha256": "096e8a6670ae4168e27dbc06ce3f4932afded90b4c1b6a177aaf1a0d36a66a20",
+      "lines": 66,
+      "sha256": "4bae9172cd0597bac4347eb0b9ac7b7de44c698e7256557eda5b3bc18c3730c7",
       "symbols": [
         {
           "name": "websocket",
-          "line": 19
+          "line": 51
         },
         {
           "name": "dialogue",
-          "line": 20
+          "line": 53
         },
         {
           "name": "httpPath",
-          "line": 21
+          "line": 54
         },
         {
           "name": "body",
-          "line": 23
+          "line": 56
         }
       ]
     },
@@ -31752,8 +31766,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsSpeech.kt",
-      "lines": 306,
-      "sha256": "b000e6e1c54733f145e1caff81199f82f2209d4bba48b1aeef67b0f02245f163",
+      "lines": 338,
+      "sha256": "4b6f165bb5285d113644c9797adb94d6fdaaacd7247863b4f3b3d3e6b0c04c1c",
       "symbols": [
         {
           "name": "stop",
@@ -31761,7 +31775,19 @@
         },
         {
           "name": "close",
-          "line": 74
+          "line": 78
+        },
+        {
+          "name": "resolveVoice",
+          "line": 314
+        },
+        {
+          "name": "failure",
+          "line": 316
+        },
+        {
+          "name": "clean",
+          "line": 327
         }
       ]
     },
@@ -32633,8 +32659,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt",
-      "lines": 985,
-      "sha256": "ad4a570202c7dae91084ab8b84b7892af74baa725bbe46d901d79b1a700e7b70",
+      "lines": 1026,
+      "sha256": "75eb1f64d04f8bbaed82077591797ebf32329c38d7520aed0947f40e7c90b67f",
       "symbols": [
         {
           "name": "LuluVoiceSettingsScreen",
@@ -32642,19 +32668,19 @@
         },
         {
           "name": "saveVoiceSettings",
-          "line": 154
+          "line": 172
         },
         {
           "name": "LuluMemorySettingsScreen",
-          "line": 705
+          "line": 746
         },
         {
           "name": "save",
-          "line": 718
+          "line": 759
         },
         {
           "name": "LuluImageSettingsScreen",
-          "line": 796
+          "line": 837
         }
       ]
     },
@@ -33178,7 +33204,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt",
       "lines": 607,
-      "sha256": "dbc23f472cb79e110218652cbb1c241c8de7c35ab24750ede5fb7a0d50b1ba7d",
+      "sha256": "066d55f6a3b4e25aff2c514c88caee41500d7eecab45570ee47c7f7bd4f89306",
       "symbols": [
         {
           "name": "speak",
@@ -54670,8 +54696,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ElevenLabsAudioContractsTest.kt",
-      "lines": 78,
-      "sha256": "b4ab2f24959964c06368fd99a05e87e00cebdc439bc81fe70c1e260428322fb2",
+      "lines": 103,
+      "sha256": "60405f80606705ed2f48415ca6a2baa30d991397aea26451eeec8b79c7a3a68a",
       "symbols": [
         {
           "name": "ElevenLabsAudioContractsTest",

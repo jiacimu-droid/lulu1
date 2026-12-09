@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`b0ae535f293cf81cfba20ad54854be4d1f0ba6e2`
+- 基准提交：`94b0f2b57ff7300ad75ce55a63478377e6e61bdb`
 - 分支：`main`
 - 已索引文件：1580
-- 已索引代码/文本行：356359
-- 已发现符号：5447
+- 已索引代码/文本行：356494
+- 已发现符号：5450
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -98,15 +98,15 @@
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldVenueAnchors.kt` | 121 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldVisitorAwareness.kt` | 147 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldWalkableStreet.kt` | 513 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/ElevenLabsDialogueStream.kt` | 112 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/ElevenLabsDialogueStream.kt` | 116 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsDirectSinging.kt` | 119 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/ElevenLabsModels.kt` | 33 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/ElevenLabsModels.kt` | 66 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsMusic.kt` | 265 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt` | 369 | 14 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsRoleSongPipeline.kt` | 310 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsSingingSvc.kt` | 204 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsSongAudioMix.kt` | 223 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/ElevenLabsSpeech.kt` | 306 | 2 |
+| `app/src/main/java/com/jiacimu/lulu/ElevenLabsSpeech.kt` | 338 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsSpeechSegments.kt` | 51 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsVoiceCatalog.kt` | 109 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsVoicePicker.kt` | 164 | 0 |
@@ -145,7 +145,7 @@
 | `app/src/main/java/com/jiacimu/lulu/Live2DTouchZones.kt` | 42 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DVisualActionBus.kt` | 568 | 24 |
 | `app/src/main/java/com/jiacimu/lulu/LocalWhisperModels.kt` | 148 | 8 |
-| `app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt` | 985 | 5 |
+| `app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt` | 1026 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/LuluAlipayDonationQr.kt` | 96 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluAppearanceScreen.kt` | 521 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluBackupScreen.kt` | 364 | 4 |
@@ -999,7 +999,7 @@
 | `app/src/test/java/com/jiacimu/lulu/DigitalStreetCollisionTest.kt` | 31 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/DigitalStreetJourneyTest.kt` | 40 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/DigitalWorldAtlasTest.kt` | 23 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/ElevenLabsAudioContractsTest.kt` | 78 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/ElevenLabsAudioContractsTest.kt` | 103 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ElevenLabsBatchLatencyPolicyTest.kt` | 19 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ElevenLabsDirectSingingTest.kt` | 78 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ElevenLabsMusicTest.kt` | 151 | 1 |
