@@ -34,6 +34,8 @@ internal object WakeActionPlanner {
             prefs.getBoolean("$characterId:wake_music_enabled", false)
     }
 
+    // @LOCKED-LOGIC [L-02] 复查时机由角色决定，不强制固定时间或重复等待。
+    // @LOCKED-LOGIC [L-03] 首次履约及后续自主叫醒方式、真实结果语义。
     suspend fun choose(
         context: Context,
         task: CommitmentTask,
@@ -140,6 +142,7 @@ internal object WakeActionPlanner {
     }
 
     /** Central validation used for live decisions and regression tests. */
+    // @LOCKED-LOGIC [L-02] 正数复查间隔保留原值，不另加叫醒专属夹限。
     internal fun parseChoice(raw: String, canMusic: Boolean, inCall: Boolean): Choice {
         val fallback = Choice(Cue.RING, systemFallback = true,
             executionIssue = "模型输出格式无效，本机铃声应急保底")
