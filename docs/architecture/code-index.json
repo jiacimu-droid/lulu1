@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-09T17:09:39.574348+00:00",
-  "commit": "0dff26fbcde8f74763d641e8cb9c18ef5ba037ba",
+  "generatedAt": "2026-12-09T17:30:27.229550+00:00",
+  "commit": "a23183bda22e1d77371f765d3a93d390b8b17491",
   "branch": "main",
-  "sourceFingerprint": "70704b58bcb27c5de41b770afd9af72c28c3d4ed3a4b0938ce6e0f79defc2d6a",
+  "sourceFingerprint": "5a2c5b4199d2dd6ac257f8e3bc850547d3edbfdd09c78dda6184c8a61c79d951",
   "summary": {
     "files": 1580,
-    "lines": 356531,
+    "lines": 356526,
     "symbols": 5451
   },
   "symbolIndex": {
@@ -5191,19 +5191,19 @@
     "LuluVoiceCallScreen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-        "line": 78
+        "line": 79
       }
     ],
     "installCoreIfNeeded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-        "line": 123
+        "line": 124
       }
     ],
     "appendCaption": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-        "line": 583
+        "line": 586
       }
     ],
     "scheduleDeferredMedia": [
@@ -33426,20 +33426,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-      "lines": 820,
-      "sha256": "27e5afcc5c30316283a9307f86d3fa0fd13ea4efc543b302c862323cf43d57f1",
+      "lines": 815,
+      "sha256": "64edd5bb8e5e42070cc3caa95fac81be78096df1f23a3961a404b1723fb9e15a",
       "symbols": [
         {
           "name": "LuluVoiceCallScreen",
-          "line": 78
+          "line": 79
         },
         {
           "name": "installCoreIfNeeded",
-          "line": 123
+          "line": 124
         },
         {
           "name": "appendCaption",
-          "line": 583
+          "line": 586
         }
       ]
     },
