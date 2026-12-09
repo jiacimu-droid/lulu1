@@ -40,13 +40,17 @@ class AutonomousLearningRuntimeTest {
         CharacterLearningLedger.clearCharacter(role)
         MemoryTestEnvironment.release()
     }
-    private fun goal() = CharacterLearningAgenda.start(role, JSONObject()
+    private fun practicalTopic() = JSONObject().put("valueMotivation", "practical_method")
+        .put("why", "想提高日常交流的自然度")
+        .put("practicalUse", "在日常聊天中调整表达方式，观察用户是否觉得自然")
+
+    private fun goal() = CharacterLearningAgenda.start(role, practicalTopic()
         .put("topic", "幽默表达").put("question", "如何用短铺垫创造意外反转")
         .put("sourceEvidenceId", "learning-origin"), now)
     private fun args(id: String, op: String) = JSONObject().put("goalId", id).put("op", op)
     private fun material() = LearningMaterial("幽默方法", "https://example.org/material",
         "这是真实传输层提供的测试材料，讨论铺垫、反转与人物语境。".repeat(12), "测试来源正文")
-    private val note = """{"learning":{"topic":"幽默表达","understanding":"用短铺垫建立预期，再在真实语境中反转","uncertainty":"实际是否好笑仍需检验","applicableWhen":"适合讲笑话时"},"practiceMode":"text","nextStep":"试写一个短笑话"}"""
+    private val note = """{"learning":{"topic":"幽默表达","understanding":"用短铺垫建立预期，再在真实语境中反转","uncertainty":"实际是否好笑仍需检验","applicableWhen":"适合讲笑话时"},"nextStep":"实际闲聊中试一次，听用户反馈"}"""
 
     @Test fun unavailableSourceHidesTheGoalWithoutRemovingItOrSpendingBudget() = runBlocking {
         val goal = goal()
@@ -69,7 +73,7 @@ class AutonomousLearningRuntimeTest {
         SharedExperienceTimeline.record("learning-other-origin", role, "私聊", "主人",
             "另一项仍然可见的真实观察", now, triggerExtraction = false,
             evidenceKind = EventEvidenceKind.Observation)
-        val other = CharacterLearningAgenda.start(role, JSONObject().put("topic", "回话节奏")
+        val other = CharacterLearningAgenda.start(role, practicalTopic().put("topic", "回话节奏")
             .put("question", "如何留出自然停顿").put("sourceEvidenceId", "learning-other-origin"), now, hidden)
         assertTrue(CharacterLearningAgenda.prompt(role, now, unavailableEventIds = hidden).contains(other.getString("id")))
         assertEquals(id, CharacterLearningAgenda.get(role, id, now)!!.getString("id"))
@@ -87,7 +91,7 @@ class AutonomousLearningRuntimeTest {
         val evidenceId = "${bubble.id}:group:$listenerId"
         val event = SharedExperienceTimeline.eventsByIds(listenerId, listOf(evidenceId)).single()
         assertEquals("owner-on-behalf", event.source)
-        val request = JSONObject().put("topic", "学习线索").put("question", "这份材料应该怎样展开")
+        val request = practicalTopic().put("topic", "学习线索").put("question", "这份材料应该怎样展开")
             .put("sourceEvidenceId", evidenceId)
         val goal = CharacterLearningAgenda.start(listenerId, request, Instant.now())
         val id = goal.getString("id")
@@ -148,7 +152,7 @@ class AutonomousLearningRuntimeTest {
 
     @Test fun savingMoreThanTwentyFourPausedQuestionsDoesNotDeleteOlderRecords() {
         repeat(27) { i ->
-            val item = CharacterLearningAgenda.start(role, JSONObject().put("topic", "独立课题$i")
+            val item = CharacterLearningAgenda.start(role, practicalTopic().put("topic", "独立课题$i")
                 .put("question", "关于这个主题还想确认哪些问题")
                 .put("sourceEvidenceId", "learning-origin"), now)
             CharacterLearningAgenda.update(role, item.getString("id")) { it.put("status", "paused") }
@@ -169,7 +173,7 @@ class AutonomousLearningRuntimeTest {
         val recalled = CharacterLearningLedger.context(role, "讲笑话")
         assertTrue(recalled.contains("[${result.evidenceId}] 幽默表达"))
         assertTrue(recalled.contains("来源=${material().url} · ${material().kind}（按已读内容）"))
-        assertEquals("practice", CharacterLearningAgenda.get(role, id)!!.optString("status"))
+        assertEquals("applicable", CharacterLearningAgenda.get(role, id)!!.optString("status"))
         assertTrue(SharedExperienceTimeline.eventsByIds(role, listOf(result.evidenceId)).isNotEmpty())
         assertTrue(CharacterLifeFollowThroughStore.hasOpenOpportunity(role, result.evidenceId))
         SharedExperienceTimeline.deleteEvent("learning-origin")
@@ -179,7 +183,7 @@ class AutonomousLearningRuntimeTest {
     }
     @Test fun newSubjectCanActuallyStudyInOneChosenToolAction() = runBlocking {
         var fetches = 0
-        val result = AutonomousLearningRuntime.execute(context, role, JSONObject()
+        val result = AutonomousLearningRuntime.execute(context, role, practicalTopic()
             .put("op", "study").put("topic", "幽默表达")
             .put("question", "如何用短铺垫创造意外反转")
             .put("why", "想更自然地开玩笑")
@@ -190,14 +194,14 @@ class AutonomousLearningRuntimeTest {
         assertEquals(1, fetches)
         assertEquals(1, CharacterLearningAgenda.goals(role).size)
         val goal = CharacterLearningAgenda.goals(role).single()
-        assertEquals("practice", goal.optString("status"))
+        assertEquals("applicable", goal.optString("status"))
         assertEquals(result.evidenceId, goal.optString("materialId"))
         assertEquals(1, CharacterLearningAgenda.budget(role).used)
     }
 
     @Test fun newSubjectWithoutRealOriginCannotCreateAnIllusoryStudy() = runBlocking {
         val result = runCatching {
-            AutonomousLearningRuntime.execute(context, role, JSONObject()
+            AutonomousLearningRuntime.execute(context, role, practicalTopic()
                 .put("op", "study").put("topic", "幽默表达")
                 .put("question", "如何用短铺垫创造意外反转"),
                 materialLoader = { _, _ -> error("未授权起因时不能联网") })
@@ -253,7 +257,7 @@ class AutonomousLearningRuntimeTest {
     @Test fun pausedRecentGoalsCannotHideAnOlderExecutableQuestion() {
         val old = goal().getString("id")
         repeat(5) { index ->
-            val g = CharacterLearningAgenda.start(role, JSONObject().put("topic", "新主题$index")
+            val g = CharacterLearningAgenda.start(role, practicalTopic().put("topic", "新主题$index")
                 .put("question", "想要研究这个新问题$index").put("sourceEvidenceId", "learning-origin"), now.plusSeconds(index + 1L))
             CharacterLearningAgenda.update(role, g.getString("id")) { it.put("status", "paused") }
         }
@@ -317,50 +321,77 @@ class AutonomousLearningRuntimeTest {
         assertTrue(SharedExperienceTimeline.eventsByIds(role, listOf(materialId)).isNotEmpty())
         assertFalse(CharacterLearningLedger.hasInsight(role, materialId))
     }
-    @Test fun privateExerciseIsRetrievableWithoutBecomingUserApprovalAndCanBeDeleted() = runBlocking {
+    @Test fun completedUnderstandingOffersRealUseAndLegacyExerciseStaysReadable() = runBlocking {
+        val id = goal().getString("id")
+        val result = AutonomousLearningRuntime.execute(context, role, args(id, "study"),
+            materialLoader = { _, _ -> material() }, understand = { _, _ -> note })
+        assertTrue(result.success)
+        assertFalse(CharacterLearningAgenda.canSuggestNext(role, CharacterLearningAgenda.get(role, id)!!))
+        assertFalse(CharacterLearningAgenda.prompt(role).contains("tool=learn_topic"))
+        assertTrue(CharacterLearningAgenda.prompt(role).contains("真实交流"))
+        assertEquals("review", CharacterLearningAgenda.prepareUserRetry(role, id).getString("op"))
+        val artifact = "今天的旧版练习笑话草稿"
+        val receipt = "old-private-exercise"
+        SharedExperienceTimeline.record(receipt, role, "自主学习·私人练习", "角色",
+            JSONObject().put("artifact", artifact).put("sourceEvidenceId", result.evidenceId).toString(),
+            Instant.now(), source = "learning-practice:$id", triggerExtraction = false,
+            evidenceKind = EventEvidenceKind.CharacterStatement)
+        assertTrue(CharacterLearningLedger.recordExercise(role, result.evidenceId, receipt, "practice"))
+        CharacterLearningAgenda.update(role, id) {
+            it.put("status", "practice").put("practiceMode", "text")
+                .put("lastAttemptArgs", args(id, "practice"))
+        }
+        val used = CharacterLearningAgenda.budget(role).used
+        val refused = AutonomousLearningRuntime.execute(context, role, args(id, "practice"),
+            understand = { _, _ -> error("旧练习操作不能调用模型") })
+        assertFalse(refused.success)
+        assertEquals(used, CharacterLearningAgenda.budget(role).used)
+        assertEquals("review", CharacterLearningAgenda.prepareUserRetry(role, id).getString("op"))
+        val recalled = CharacterLearningLedger.context(role, "幽默")
+        assertTrue(recalled.contains(artifact))
+        assertFalse(recalled.contains("用户真实反馈ID="))
+        SharedExperienceTimeline.deleteEvent(receipt)
+        assertFalse(CharacterLearningLedger.context(role, "幽默").contains(artifact))
+    }
+
+    @Test fun explicitMaterialReviewDoesNotCountAsPrivateExercise() = runBlocking {
         val id = goal().getString("id")
         assertTrue(AutonomousLearningRuntime.execute(context, role, args(id, "study"),
             materialLoader = { _, _ -> material() }, understand = { _, _ -> note }).success)
-        val result = AutonomousLearningRuntime.execute(context, role, args(id, "practice"),
-            materialLoader = { _, _ -> error("练习不应再发起网络请求") }, understand = { _, _ ->
-                """{"artifact":"今天的练习笑话草稿","selfAssessment":"反转还不够自然","nextStep":"缩短铺垫"}"""
-            })
-        assertTrue(result.summary, result.success)
-        val text = CharacterLearningLedger.context(role, "幽默")
-        assertTrue(text.contains("今天的练习笑话草稿"))
-        assertFalse(text.contains("用户真实反馈ID="))
-        assertFalse(CharacterActionEvidence.supports(SharedExperienceTimeline.eventsByIds(role,
-            listOf(result.evidenceId)).single(), "message"))
-        SharedExperienceTimeline.deleteEvent(result.evidenceId)
-        assertFalse(CharacterLearningLedger.context(role, "幽默").contains("今天的练习笑话草稿"))
+        val review = AutonomousLearningRuntime.execute(context, role, args(id, "review"),
+            materialLoader = { _, _ -> error("复习使用同一份材料") },
+            understand = { _, _ -> """{"artifact":"回看确认先建立预期再反转","selfAssessment":"仍待真实语境验证"}""" })
+        assertTrue(review.summary, review.success)
+        val learned = CharacterLearningLedger.context(role, "幽默")
+        assertTrue(learned.contains("复习摘要（证据=${review.evidenceId}）"))
+        assertFalse(learned.contains("已私人练习"))
+        assertFalse(CharacterLearningAgenda.canSuggestNext(role, CharacterLearningAgenda.get(role, id)!!))
     }
-    @Test fun knowledgeWithoutPhysicalCapabilityCannotBecomePractice() = runBlocking {
-        val id = CharacterLearningAgenda.start(role, JSONObject()
-            .put("topic", "机器人叠衣").put("question", "机械臂怎样操控柔性衣物")
-            .put("sourceEvidenceId", "learning-origin"), now).getString("id")
-        val result = AutonomousLearningRuntime.execute(context, role, args(id, "study"),
-            materialLoader = { _, _ -> material() }, understand = { facts, instruction ->
-                assertTrue(facts.contains("没有现实身体"))
-                assertTrue(instruction.contains("practiceMode"))
-                JSONObject(note).put("practiceMode", "knowledge").toString()
-            })
-        assertTrue(result.summary, result.success)
-        val stored = CharacterLearningAgenda.get(role, id)!!
-        assertEquals("knowledge", stored.optString("practiceMode"))
-        assertFalse(CharacterLearningAgenda.canPractice(stored))
-        assertEquals("review", CharacterLearningAgenda.nextOperation(role, stored))
-        assertFalse(CharacterLearningAgenda.canSuggestNext(role, stored, Instant.now()))
-        assertTrue(CharacterLearningAgenda.understandingLabel(stored).contains("暂不具备实践条件"))
-        val used = CharacterLearningAgenda.budget(role).used
-        val refused = AutonomousLearningRuntime.execute(context, role, args(id, "practice"),
-            understand = { _, _ -> error("不可执行的练习不应调用模型") })
-        assertFalse(refused.success)
-        assertEquals(used, CharacterLearningAgenda.budget(role).used)
-        CharacterLearningAgenda.update(role, id) { it.remove("practiceMode") }
-        val legacy = CharacterLearningAgenda.get(role, id)!!
-        assertFalse(CharacterLearningAgenda.canPractice(legacy))
-        assertEquals("review", CharacterLearningAgenda.nextOperation(role, legacy))
-        assertTrue(CharacterLearningAgenda.understandingLabel(legacy).contains("待确认"))
+
+    @Test fun curiosityAloneDoesNotQualifyAndUserMotivationsNeedRealQuotes() = runBlocking {
+        val physicalTopic = JSONObject().put("op", "study").put("topic", "具身智能")
+            .put("question", "机械臂怎样操作现实物品").put("why", "我对它有兴趣")
+            .put("valueMotivation", "curiosity").put("sourceEvidenceId", "learning-origin")
+        assertTrue(runCatching {
+            AutonomousLearningRuntime.execute(context, role, physicalTopic,
+                materialLoader = { _, _ -> error("无当前用途的选题不应联网") })
+        }.isFailure)
+        assertEquals(0, CharacterLearningAgenda.budget(role).used)
+        assertTrue(CharacterLearningAgenda.goals(role).isEmpty())
+        assertTrue(AutonomousLearningRuntime.capabilityContext(context, role).contains("纯兴趣可用普通搜索/阅读"))
+
+        val complaint = "你这样安慰我，我觉得有点敷衍"
+        SharedExperienceTimeline.record("learning-user-complaint", role, "私聊", "用户", complaint, now,
+            triggerExtraction = false, evidenceKind = EventEvidenceKind.UserStatement)
+        val topic = practicalTopic().put("topic", "更自然地安慰")
+            .put("question", "怎样先听懂她的真实感受").put("valueMotivation", "relationship_problem")
+            .put("sourceEvidenceId", "learning-user-complaint").put("originQuote", "用户并未说过")
+        assertTrue(runCatching { CharacterLearningAgenda.start(role, topic, now) }.isFailure)
+        assertEquals("relationship_problem", CharacterLearningAgenda.start(role,
+            topic.put("originQuote", complaint), now).optString("valueMotivation"))
+        assertEquals("user_need", CharacterLearningAgenda.start(role,
+            topic.put("topic", "先理解近期困扰").put("valueMotivation", "user_need"), now).optString("valueMotivation"))
+        assertEquals("practical_method", goal().optString("valueMotivation"))
     }
 
     @Test fun materialDeletedWhileModelWorksWithdrawsLateResult() = runBlocking {
@@ -412,7 +443,7 @@ class AutonomousLearningRuntimeTest {
         assertTrue(result.summary, result.success)
         assertEquals(source, result.evidenceId)
         assertTrue(CharacterLearningLedger.hasInsight(role, source))
-        assertEquals("practice", CharacterLearningAgenda.get(role, id)!!.optString("status"))
+        assertEquals("applicable", CharacterLearningAgenda.get(role, id)!!.optString("status"))
         SharedExperienceTimeline.deleteEvent(source)
         assertFalse(CharacterLearningLedger.hasInsight(role, source))
         assertTrue(CharacterLearningAgenda.get(role, id)!!.optString("materialId").isBlank())

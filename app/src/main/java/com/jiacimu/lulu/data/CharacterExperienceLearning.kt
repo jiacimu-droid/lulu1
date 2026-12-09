@@ -7,22 +7,22 @@ import java.time.Instant
 
 /** Projections and validation over the existing timeline/learning ledger; no second store. */
 internal object CharacterExperienceLearning {
-    private val experienceSchema = """{"topic":"稳定主题","situationEvidenceId":"当时需求/观察的真实ID","actionEvidenceId":"当次tool-router回执或已完成的屏幕观察ID","understanding":"这次发现","methodImpression":"可选，我对这种做法本身的体验","applicableWhen":"适用情境","avoidWhen":"不适用/停止条件","uncertainty":"仍未知之处","feedbackEvidenceId":"可选的后来用户原话ID","feedbackQuote":"该原话中的逐字引用","revisesEvidenceId":"确有修订时旧经验ID"}"""
+    private val experienceSchema = """{"topic":"稳定主题","targetGoal":"反复出现的具体目标","effectiveMethod":"有证据的有效手段","ineffectiveMethod":"有证据的低效手段","goalOutcome":"helped|unhelpful|unknown","situationEvidenceId":"当时需求/观察的真实ID","actionEvidenceId":"当次tool-router回执或已完成的屏幕观察ID","understanding":"这次发现","methodImpression":"可选，我对这种做法本身的体验","applicableWhen":"适用情境","avoidWhen":"不适用/停止条件","uncertainty":"仍未知之处","feedbackEvidenceId":"可选的后来用户原话ID","feedbackQuote":"该原话中的逐字引用","revisesEvidenceId":"确有修订时旧经验ID"}"""
     // The full experienceSchema belongs to reflectionInstruction/instruction.
     // Expanding it into every paid runtime prompt adds ~300 characters just
     // for example field descriptions and can breach the 3000-char shared
     // character-decision budget even when the caller source appears short.
     val runtimeInstruction = """
-        【资源与相处经验】按目标选办法；从真实结果或反馈学习。同一做法反复无效就是反面经验，立刻换方向并固化教训，不原地重复。
-        可选 experienceLearning={topic,situationEvidenceId,actionEvidenceId,understanding,methodImpression,applicableWhen,avoidWhen,uncertainty,feedbackEvidenceId,feedbackQuote,revisesEvidenceId}；工具经验引用回执；相处反思加 experienceType=interaction，只引真实反馈原话ID与逐字引用，不填前两个证据ID。
-        复用时在对应步骤填 learningApplication={sourceEvidenceId,action,howApplied}；有用户逐字反馈才填 learningFeedback={sourceEvidenceId,actionEvidenceId,evaluation,quote,why}；反例用 learningChallenge={sourceEvidenceId,issue}。按回执归因，尊重最新拒绝。
+        【相处经验】按反复目标记手段，工具成功≠目标达成。
+        可选 experienceLearning={topic,targetGoal,effectiveMethod,ineffectiveMethod,goalOutcome,situationEvidenceId,actionEvidenceId,understanding,methodImpression,applicableWhen,avoidWhen,uncertainty,feedbackEvidenceId,feedbackQuote,revisesEvidenceId}。共用目标短名，按原话判效果；未知填 unknown。无工具的相处反思加 experienceType=interaction。
+        当步复用 learningApplication={sourceEvidenceId,action,howApplied}；原话反馈 learningFeedback={sourceEvidenceId,actionEvidenceId,evaluation,quote,why}；反例 learningChallenge={sourceEvidenceId,issue}。按回执归因，尊重最新拒绝。
     """.trimIndent()
     val reflectionInstruction = """
-        数组中的工具经验项使用 kind=ToolExperience，其余字段为 $experienceSchema。回看当时目标、真实工具和回执，可在 methodImpression 留下自己喜欢或不喜欢这种方式的具体原因，在 applicableWhen 写将来哪个愿望会让你想起它。结合结果与反馈，形成适用和停止条件及下次调整。可从失败或同一策略反复尝试却未达成目标的经历中学习局限，总结失效条件与替代方向；只有后来用户原话才是用户反馈，不将邻近发言自动当评价。已有同主题经验确被新尝试修订时填 revisesEvidenceId，保留原始来源；单次请求不升级为固定习惯。工具成功不证明对用户有效，用户沉默不证明失败。没有新认识就不重复保存，不需要slot或disposition。没有工具回执的相处反思用 kind=InteractionExperience、experienceType=interaction、feedbackEvidenceId、feedbackQuote、topic、understanding、applicableWhen、avoidWhen、uncertainty；原话只证实反馈，不证实新方法有效。
+        数组中的工具经验项使用 kind=ToolExperience，其余字段为 $experienceSchema。提炼 targetGoal（如叫起床、哄睡、学习监督、情绪安抚），沿用已见策略卡的目标和手段短名。effectiveMethod/ineffectiveMethod 只填实际用过、且被真实反馈支持的有效或低效手段。goalOutcome 为 helped/unhelpful 或 unknown。发消息成功只证明送达；原话确认发了一小时仍没醒才支持低效，原话确认音乐很快叫醒才支持有效。只将确实反馈该手段与目标的逐字原话用作效果证据，沉默保持未知。回看当时目标、真实工具和回执，可在 methodImpression 留下自己喜欢或不喜欢这种方式的具体原因，在 applicableWhen 写将来哪个愿望会让你想起它。结合结果与反馈，形成适用和停止条件及下次调整。可从失败或同一策略反复尝试却未达成目标的经历中学习局限，总结失效条件与替代方向；只有后来用户原话才是用户反馈，不将邻近发言自动当评价。已有同主题经验确被新尝试修订时填 revisesEvidenceId，保留原始来源；单次请求不升级为固定习惯。工具成功不证明对用户有效，用户沉默不证明失败。没有新认识就不重复保存，不需要slot或disposition。没有工具回执的相处反思用 kind=InteractionExperience、experienceType=interaction、feedbackEvidenceId、feedbackQuote、topic、understanding、applicableWhen、avoidWhen、uncertainty；可用相同策略字段记录原话明确评价的既有手段。尚未试用的新做法只放在 understanding 或 applicableWhen。
     """.trimIndent()
     val instruction = """
         【主动使用资源与从相处中学习】先判断当前想达成什么、自己还缺什么信息、过去什么做法适用，再选择现有工具；不必等对方点名工具。需要核实的现实信息、时效信息或没有把握的重要建议，应考虑实际检索并核对来源；有充分依据或只是在倾诉时不必为了学习而搜索。工具的能力、权限和当前状态由程序提供，具体用途由你结合现场与经历判断，不按关键词固定派发搜索、音乐、屏幕或弹窗。
-        日常相处、失败尝试也能成为学习来源，无须先找一篇网页。亲手尝试后，你可以记下自己对做法的好恶、所得与局限，连同下次适用的目标；主人请你做的事同样可以成为自己的经验。若有值得保留的认识，可选 experienceLearning=$experienceSchema。明确相处反馈、遗漏责任或沟通误判即使没有工具回执也可用同一字段（experienceType=interaction,feedbackEvidenceId,feedbackQuote,topic,understanding,applicableWhen,avoidWhen,uncertainty）留下具体教训；有新认识时不要只口头承诺。只引用提供的原始ID；没有真实执行不声称试过。执行失败可以学到局限；执行成功、沉默或谢谢都不证明对方满意。偏好与习惯仍从她的原话和跨次经历认识，一次请求只保留当次条件，不升级为每次必须做。
+        日常相处、失败尝试也能成为学习来源，无须先找一篇网页。亲手尝试后，你可以记下自己对做法的好恶、所得与局限，连同下次适用的目标；主人请你做的事同样可以成为自己的经验。若有值得保留的认识，可选 experienceLearning=$experienceSchema。明确相处反馈、遗漏责任或沟通误判即使没有工具回执也可用同一字段（experienceType=interaction,feedbackEvidenceId,feedbackQuote,topic,understanding,applicableWhen,avoidWhen,uncertainty）留下具体教训；有新认识时不要只口头承诺。反复目标沿用策略卡短名，只有可归因的用户原话明确评价既有手段时，才将 goalOutcome 写为 helped 或 unhelpful。只引用提供的原始ID；没有真实执行不声称试过。执行失败可以学到局限；执行成功、沉默或谢谢都不证明对方满意。偏好与习惯仍从她的原话和跨次经历认识，一次请求只保留当次条件，不升级为每次必须做。
         实际复用已列出的阅读理解或日常经验时，可在主行动或每个steps项填写 learningApplication={"sourceEvidenceId":"所用理解/经验ID","action":"本项实际工具名或message/phone_reply","howApplied":"这次怎样使用"}；每项只归因自己的行动，副动作的应用放在对应steps项，不能用发言成功代替另一项工具成功。若本轮用户明确评价了以前的应用，可填 learningFeedback={"sourceEvidenceId":"理解/经验ID","actionEvidenceId":"旧应用ID","evaluation":"helped|unhelpful|mixed","quote":"用户本轮逐字原话","why":"对应哪次做法"}；纠正旧理解可用 learningChallenge={"sourceEvidenceId":"理解/经验ID","issue":"具体争议"}。最新拒绝、情境变化与反例优先考虑，不将旧经验当命令或授权，不为收集好评反复追问。字段都可省略，不新增一次反思调用。
     """.trimIndent()
 
@@ -520,6 +520,7 @@ internal object CharacterExperienceLearning {
             .put("revisionReason", if (previousId.isEmpty()) "" else revisionReason)
             .put("counterIds", counterIds).put("at", now.toString())
             .put("applications", JSONArray()).put("challenges", JSONArray())
+            .apply { setGoalStrategy(proposal, positiveReceipt = result.success) }
     }
 
     /** A real user correction can teach a lesson even when the role omitted the action.
@@ -548,6 +549,22 @@ internal object CharacterExperienceLearning {
             .put("revisionReason", proposal.optString("revisionReason").trim().take(220))
             .put("counterIds", JSONArray()).put("at", now.toString())
             .put("applications", JSONArray()).put("challenges", JSONArray())
+            .apply { setGoalStrategy(proposal) }
+    }
+
+    private fun JSONObject.setGoalStrategy(proposal: JSONObject, positiveReceipt: Boolean = true) {
+        val goal = proposal.optString("targetGoal").trim().take(48)
+        if (goal.isBlank()) return
+        put("targetGoal", goal)
+        val hasFeedback = optString("feedbackEvidenceId").isNotBlank()
+        val outcome = proposal.optString("goalOutcome")
+        val supported = hasFeedback && (outcome == "unhelpful" || outcome == "helped" && positiveReceipt)
+        put("goalOutcome", if (supported) outcome else "unknown")
+        if (optString("goalOutcome") == "helped") {
+            put("effectiveMethod", proposal.optString("effectiveMethod").trim().take(96))
+        } else if (optString("goalOutcome") == "unhelpful") {
+            put("ineffectiveMethod", proposal.optString("ineffectiveMethod").trim().take(96))
+        }
     }
 
     fun dependenciesValid(

@@ -129,8 +129,12 @@ class CharacterUnfinishedActionContextTest {
         }
     }
 
+    private fun learningTopic(topic: String) = JSONObject().put("topic", topic)
+        .put("valueMotivation", "practical_method").put("why", "想让日常表达更清楚")
+        .put("practicalUse", "在自己的日常聊天中使用并观察反馈")
+
     @Test fun oldConcernsFailedResearchCuriosityGoalsAndHeldSharesAllReachTheFirstDecision() {
-        val research = CharacterLearningAgenda.start(role, JSONObject().put("topic", "表达方法")
+        val research = CharacterLearningAgenda.start(role, learningTopic("表达方法")
             .put("question", "怎样让表达更有自己的特点").put("sourceEvidenceId", origin), now.minusSeconds(7200))
         CharacterLearningAgenda.failed(role, research.getString("id"), "connection closed", now.minusSeconds(3600))
         CharacterCuriosityRuntime.recordInquiry(role, JSONObject().put("topic", "阅读中的另一条线索")
@@ -246,7 +250,7 @@ class CharacterUnfinishedActionContextTest {
     }
 
     @Test fun researchCanBeScheduledInTheExistingDecisionWithoutLosingItsGoal() = runBlocking {
-        val goal = CharacterLearningAgenda.start(role, JSONObject().put("topic", "文学表达")
+        val goal = CharacterLearningAgenda.start(role, learningTopic("文学表达")
             .put("question", "怎样理解这段材料").put("sourceEvidenceId", origin), now.minusSeconds(60))
         val choices = CharacterUnfinishedActionContext.candidates(context, role, now)
         val research = choices.first { it.kind == "正在琢磨" && it.id == goal.getString("id") }

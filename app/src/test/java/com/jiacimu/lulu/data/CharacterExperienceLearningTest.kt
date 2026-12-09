@@ -387,6 +387,45 @@ class CharacterExperienceLearningTest {
         assertEquals(self, CharacterExperienceLearning.operationLabel(args("buy_world_item"), role))
     }
 
+    @Test fun strategyCardsRankVerifiedMethodsAndCountIndependentLowEffectFeedback() {
+        fun strategy(action: String, feedback: String, outcome: String, method: String, quote: String) =
+            experience(action).put("targetGoal", if (action == "second") "叫起床。" else "叫起床")
+                .put("goalOutcome", outcome).put("feedbackEvidenceId", feedback).put("feedbackQuote", quote)
+                .put(if (outcome == "helped") "effectiveMethod" else "ineffectiveMethod", method)
+
+        tool("unknown", seconds = 10)
+        assertTrue(CharacterLearningLedger.recordExperience(role,
+            experience("unknown").put("targetGoal", "叫起床").put("goalOutcome", "helped")
+                .put("effectiveMethod", "未知效果的铃声")))
+        assertFalse(CharacterLearningLedger.context(role, "叫起床").contains("已验证的目标策略经验"))
+
+        tool("first", seconds = 11)
+        tool("second", seconds = 21)
+        tool("quick", seconds = 31)
+        val ineffective = "光发消息叫了这么久，我还是没醒"
+        val effective = "这次放歌我很快就清醒了"
+        user("feedback-first", ineffective, 14)
+        user("feedback-second", ineffective, 24)
+        user("feedback-quick", effective, 34)
+        assertTrue(CharacterLearningLedger.recordExperience(role,
+            strategy("first", "feedback-first", "unhelpful", "只发消息", ineffective)))
+        assertFalse(CharacterLearningLedger.context(role, "叫起床").contains("避坑 只发消息"))
+        assertTrue(CharacterLearningLedger.recordExperience(role,
+            strategy("second", "feedback-second", "unhelpful", "只发消息", ineffective)))
+        assertTrue(CharacterLearningLedger.recordExperience(role,
+            strategy("quick", "feedback-quick", "helped", "放音乐", effective)))
+        val cards = CharacterLearningLedger.context(role, "叫起床")
+        assertTrue(cards.contains("已验证的目标策略经验"))
+        assertTrue(cards.contains("有效 放音乐"))
+        assertTrue(cards.contains("避坑 只发消息（2 次独立反馈"))
+        assertTrue(cards.indexOf("有效 放音乐") < cards.indexOf("避坑 只发消息"))
+        assertFalse(cards.contains("未知效果的铃声"))
+        assertFalse(CharacterLearningLedger.context(role, "叫起床", excludedEvidence = setOf("feedback-quick"))
+            .contains("有效 放音乐"))
+        SharedExperienceTimeline.deleteEvent("feedback-second")
+        assertFalse(CharacterLearningLedger.context(role, "叫起床").contains("避坑 只发消息"))
+    }
+
     @Test fun everydayToolExperienceNeedsNoArticleAndSurvivesRestart() {
         tool("music", status = "verified")
         assertTrue(CharacterLearningLedger.recordExperience(role, experience()))

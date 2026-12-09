@@ -24,6 +24,9 @@ class PromptLosslessSlimmingTest {
 
     @Before
     fun init() {
+        if (runCatching { androidx.work.WorkManager.getInstance(app) }.isFailure) {
+            androidx.work.WorkManager.initialize(app, androidx.work.Configuration.Builder().build())
+        }
         LuluRepositories.initialize(app)
         SharedExperienceTimeline.initialize(app)
         MigratedDomainStores.initialize(app)

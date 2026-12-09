@@ -1582,7 +1582,7 @@ internal object CompanionActionRuntime {
                 可以喜欢、失望、惊讶、觉得幼稚、不同意人物决定、被台词逗笑或暂时没感觉；承接此前读过的段落和自己以前的想法，允许改观。
                 小说只是文化接触、审美经验和观察别人的语言表达，不是你亲身扮演书中角色、经历书中情节。书里女主、恋爱或任何激烈关系与用户本人没有推定关联；书架归属、阅读入口和用户挑书行为不代表用户想要书中情节。只写你对剧情的即时反应，不揣测用户喜欢什么、在暗示什么或想让你做什么，更不能因此擅自形成有关用户的记忆、挂心或相处计划。看到有趣说法可以好奇、记下、尝试自用或者觉得别扭；绝不能阅读一次就突然长期改掉自己的说话风格。
                 读完书的角色也有独立的分享欲：因为书里某个真读过的片段觉得好玩、感动、好奇、想吐槽时，可以自然想告诉用户，或想发一条公开朋友圈让熟人都看到，也可能不想说。这不是必须写给用户的报告，也不是每读一段必须发圈。若本轮确实想晚些分享，可选 shareWish={"status":"held","why":"自己具体想分享的原因"}；只是未实行的内心决定，程序随后会提供一次独立选择 private/moment/group 的机会，不会直接发布。
-                若自己真的想继续钻研某个问题，可选 learningIntent={"topic":"具体主题","question":"自己想弄清什么","why":"读到哪一点引起了这个问题"}；它只是可暂停的学习意向，不是每段都要交的作业。
+                读到能用于当前聊天、陪伴或已授权工具的做法，想继续钻研才可填 learningIntent={"topic":"具体主题","question":"想弄清什么","why":"读到哪一点引起问题","valueMotivation":"practical_method","practicalUse":"在哪个当前场景试用、怎样观察效果"}。单纯好奇用 curiosity，不自动建立专题。
                 如果本段确实形成可延续的认识，可选 learning={"topic":"具体主题","understanding":"基于实际原文形成的暂定理解","uncertainty":"尚未确认什么","question":"还想弄清什么","applicableWhen":"以后哪些场景可能有用","revisesEvidenceId":"如明确修订同主题旧理解，填写上下文给出的旧阅读证据ID"}。没有新理解就不填；不得声称阅读一次便已学会方法。
                 ${CharacterExplorationContinuity.resultGuidance}
                 真实读到具体内容后若有新的好奇，可选 curiosity={"topic":"想弄清楚的主题","question":"下一步想知道什么","why":"刚才真实读到的段落为什么引起好奇","nextStep":"能实际做什么"}。有书可继续读、也可以暂停和放下；没采取行动不声称读完或研究过。反应不是必须写给用户的报告。
@@ -1675,14 +1675,22 @@ internal object CompanionActionRuntime {
         CharacterLearningLedger.recordReading(character.characterId, record.id,
             response.optJSONObject("learning"), now)
         response.optJSONObject("learningIntent")?.let { intent ->
-            val goal = CharacterLearningAgenda.start(character.characterId,
-                JSONObject(intent.toString()).put("sourceEvidenceId", record.id), now)
-            if (goal.optString("status") !in setOf("paused", "dropped", "running") &&
-                CharacterLearningLedger.hasInsight(character.characterId, record.id))
-                CharacterLearningAgenda.update(character.characterId, goal.optString("id")) {
-                    it.put("materialId", record.id).put("materialRevision", 1L).put("status", "practice")
-                        .put("reviewAt", LearningCyclePolicy.reviewAt(now, 0).toString())
+            val role = character.characterId
+            val origin = CharacterLearningAgenda.visibleEvidence(role, record.id, emptySet())
+            if (origin != null && CharacterLearningAgenda.valueAccepted(intent, origin)) runCatching {
+                val goal = CharacterLearningAgenda.start(role,
+                    JSONObject(intent.toString()).put("sourceEvidenceId", record.id), now)
+                if (goal.optString("status") !in setOf("paused", "dropped", "running") &&
+                    CharacterLearningLedger.hasInsight(role, record.id)) {
+                    CharacterLearningAgenda.update(role, goal.optString("id")) {
+                        it.put("materialId", record.id).put("materialRevision", origin.revision)
+                            .put("status", "applicable")
+                        it.remove("practiceMode"); it.remove("nextStep")
+                    }
                 }
+            }.onFailure { error ->
+                android.util.Log.w("LuluReading", "Could not save the optional learning goal", error)
+            }
         }
         CharacterExplorationContinuity.remember(context, character.characterId,
             response.optJSONObject("curiosity"), response.optJSONArray("curiosities"), listOf(record.id), now)

@@ -3,18 +3,49 @@ package com.jiacimu.lulu.data
 import android.content.Context
 import com.jiacimu.lulu.LuluRepositories
 import com.jiacimu.lulu.core.MemoryEntry
+import com.jiacimu.lulu.core.MemoryKind
+import com.jiacimu.lulu.core.MemoryTier
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
 
 /** Role-world permanent memory is a separate, evidence-checked prompt channel. */
 internal object CoreMemoryDelivery {
+    private val reviewHeading = Regex("结果复查[：:｜|\\s]+[^。；;\\n]{0,30}")
+    private val unverifiedResult = Regex("效果(?:仍|尚)?未确认|(?:尚|仍)?无达标证据|没有达标证据|未见达标证据")
+
+    internal fun isTransientReview(content: String): Boolean =
+        reviewHeading.findAll(content).any { unverifiedResult.containsMatchIn(it.value) }
+
+    internal fun withoutTransientCore(memory: MemoryEntry): MemoryEntry =
+        if ((memory.isCoreMemory() || memory.tier == MemoryTier.Stable) && isTransientReview(memory.content)) {
+            memory.copy(pinned = false, tier = MemoryTier.Episode)
+        } else memory
+
+    internal fun eligible(memory: MemoryEntry): Boolean =
+        memory.isCoreMemory() && !isTransientReview(memory.content)
+
+    internal fun distinctCore(memories: List<MemoryEntry>): List<MemoryEntry> {
+        val keepers = mutableMapOf<Pair<List<Any?>, String>, MutableList<MemoryEntry>>()
+        val hidden = hashSetOf<String>()
+        for (memory in memories.sortedWith(MemorySemanticConsolidation.keeperOrder)) {
+            if (memory.kind != MemoryKind.Fact) continue
+            val detail = MemorySemanticConsolidation.localDetailKey(memory.content)
+            if (detail.isBlank()) continue
+            val key = MemorySemanticConsolidation.scopeKey(memory) to detail
+            val matching = keepers.getOrPut(key, ::mutableListOf)
+            if (matching.any { MemorySemanticConsolidation.sameTimeScope(listOf(it, memory)) }) hidden += memory.id
+            else matching += memory
+        }
+        return memories.filter { it.id !in hidden }
+    }
+
     fun active(characterId: String): List<MemoryEntry> =
-        if (characterId.isBlank()) emptyList() else memoriesWithLiveSources(
+        if (characterId.isBlank()) emptyList() else distinctCore(memoriesWithLiveSources(
             LuluRepositories.memory.snapshot(characterId)
-                .filter { it.isCoreMemory() && MemoryValidityStore.isActive(it.id) },
+                .filter { eligible(it) && MemoryValidityStore.isActive(it.id) },
             characterId,
-        )
+        ))
 
     fun render(memories: List<MemoryEntry>): String =
         if (memories.isEmpty()) "" else buildString {

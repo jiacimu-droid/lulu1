@@ -147,7 +147,7 @@ internal object CharacterLifeVisibility {
                 "running" -> "正在探索"
                 "paused" -> "已暂缓"
                 "research" -> "已有材料，等待理解"
-                "practice" -> CharacterLearningAgenda.understandingLabel(goal)
+                "applicable", "practice" -> CharacterLearningAgenda.understandingLabel(goal)
                 else -> "准备继续了解"
             }
             val detail = listOf(status, goal.optString("question"),

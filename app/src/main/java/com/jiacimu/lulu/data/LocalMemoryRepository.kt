@@ -242,7 +242,7 @@ class LocalMemoryRepository internal constructor(
                     每项必填 {"kind":"Fact","content":"有主体和语境的一两句真实事实","sourceEventIds":["输入中真实事件ID"]}。
                     可选 tier(Core|Stable)、strength(1-10)、subject、slot、supersedes(旧事实ID数组)、occurredAt、
                     sceneKey、measureKind、measureValue、measureUnit；没有真实依据就省略这些可选字段，
-                    绝不为凑齐长表格补虚构字段。用户明确说要长期记住的重要事实应标 tier=Core。
+                    绝不为凑齐长表格补虚构字段。用户明确说要长期记住的重要事实应标 tier=Core。单次责任结果复查、无达标证据或尚待确认的巡检日志只能作当次经历，不得提炼为核心或长期事实。
                     一条记忆只记录一个可独立回忆的事实或完整条件约定；同一句话若有多个不同对象、偏好或时间点，分别返回条目并分别引用证据。不得拆散同一条件与结果、否定词或数值单位。subject 和 slot 尽量使用原话中明确且具体的对象及事实类型，方便后续按对象、事件和时间召回。
                     每条来源必须包含至少一个目标用户事件。Core 用于用户郑重要求持续遵守或长期牢记的稳定事实，包括重要边界、关系、安排及明确要求始终记住的偏好；普通喜好用 Stable。
                     相处中的条件约定要保留完整触发条件和表达要求，例如“做某种互动时要带上指定拟声”；不能摘要成笼统的“喜欢亲密”而丢掉具体要求。用户反复强调、明确拒绝的相处方式与稳定称呼应进入 Core。
@@ -432,7 +432,7 @@ class LocalMemoryRepository internal constructor(
             instruction = """
                 把当事人日后可能回想起的真实经历、感受及稳定事实整理成简短记忆。只返回完整 JSON 数组。
                 每条 {"kind":"Fact|Emotion|Timeline","content":"人物、事情及必要语境","sourceEventIds":["eventId"]}。
-                Fact 保留明确的长期事实、偏好、关系、边界与安排。临时情况按当时经历记录。主人明确要求长久记住的稳定事实用 tier=Core，普通偏好用 Stable，其他用 Episode。
+                Fact 保留明确的长期事实、偏好、关系、边界与安排。临时情况按当时经历记录。主人明确要求长久记住的稳定事实用 tier=Core，普通偏好用 Stable，其他用 Episode。单次责任结果复查和未确认状态只保留为当次经历，不写入核心或长期事实。
                 每条是可独立检索的语义单元：不同事件、不同时间、不同对象或不同稳定事实分开，保留各自人物、条件、地点、结果和原话关键词；同一事件的因果或条件不得被切断，不重复写无新信息的摘要。明确区分事件发生时间与聊天提到该事件的时间；不清楚实际时间则不要编造 occurredAt。
                 Emotion 写明是谁、当时的感受、已知诱因。若前因或后果在本批另有原话或工具回执，可一起引用，方便从情绪想起整件事。
                 Timeline 记录有辨识细节的真实经历，包括普通日常小事（例如一起吃了什么饭、提过的具体物品/物件、尚未做完或约定稍后再继续的事情）。若某件事明显未完成或留待后续，请在 content 里明确写清“尚未完成/待续”及具体对象。寒暄、重复陪伴、睡前故事、假设和虚构演绎不提取为现实经历。已交由任务系统执行的约定无需再摘录。
@@ -557,15 +557,14 @@ class LocalMemoryRepository internal constructor(
     private fun mergeExtractedEntries(current: MemoryStoreState, incoming: List<MemoryEntry>, committedIds: MutableMap<String, String>): List<MemoryEntry> {
         if (incoming.isEmpty()) return current.entries
         val entries = current.entries.toMutableList()
-        incoming.forEach { entry ->
+        incoming.forEach { extracted ->
+            val entry = CoreMemoryDelivery.withoutTransientCore(extracted)
             if (entry.isOwnerDeleted(current.deletedMemoryKeys) ||
                 entry.sourceIds().any { it in current.forgottenSourceIds[entry.characterId].orEmpty() }) return@forEach
             val index = entries.indexOfFirst { existing ->
-                // The old 320-character dedupe key can collide when a later
-                // sentence contains an important qualification. Use exact full
-                // content and equal event scope before merging extracted facts.
-                // Never combine separate dated experiences into one generic fact.
-                memoriesEquivalentForMaintenance(existing, entry)
+                MemoryValidityStore.isActive(existing.id) &&
+                    memoriesEquivalentForMaintenance(existing, entry) &&
+                    memoryHasLiveSources(existing, entry.characterId)
             }
             if (index < 0) {
                 entries += entry
@@ -622,50 +621,73 @@ class LocalMemoryRepository internal constructor(
     private fun saveInternal(entry: MemoryEntry, allowRestore: Boolean) {
         require(entry.characterId.isNotBlank()) { "角色不能为空" }
         require(entry.content.isNotBlank()) { "记忆内容不能为空" }
-        val clean = entry.copy(
+        val clean = CoreMemoryDelivery.withoutTransientCore(entry.copy(
             content = entry.content.trim(),
             source = entry.source.trim().ifBlank { "手动" },
             strength = entry.strength.coerceIn(1, 10),
-        )
+        ))
         val scopedKey = clean.scopedMemoryKey()
+        var savedId = clean.id
         synchronized(SharedExperienceTimeline) {
-        if (!memoryHasLiveSources(clean, clean.characterId)) return
-        mutate { current ->
-            if (!allowRestore && (clean.isOwnerDeleted(current.deletedMemoryKeys) || clean.id in current.deletedMemoryIds[clean.characterId].orEmpty())) return@mutate current
-            if (current.entries.any { it.id == clean.id && it.characterId != clean.characterId }) return@mutate current
-            val index = current.entries.indexOfFirst { item -> item.id == clean.id }
-            val nextEntries = if (index < 0) current.entries + clean
-            else current.entries.toMutableList().apply { set(index, clean) }
-            current.copy(
-                entries = nextEntries,
-                deletedMemoryKeys = if (allowRestore) current.deletedMemoryKeys - scopedKey - clean.legacyScopedMemoryKey() else current.deletedMemoryKeys,
-                deletedMemoryIds = if (allowRestore) current.deletedMemoryIds +
-                    (clean.characterId to (current.deletedMemoryIds[clean.characterId].orEmpty() - clean.id)) else current.deletedMemoryIds,
-            )
+            if (!memoryHasLiveSources(clean, clean.characterId)) return
+            mutate { current ->
+                if (!allowRestore && (clean.isOwnerDeleted(current.deletedMemoryKeys) || clean.id in current.deletedMemoryIds[clean.characterId].orEmpty())) return@mutate current
+                if (current.entries.any { it.id == clean.id && it.characterId != clean.characterId }) return@mutate current
+                val index = current.entries.indexOfFirst { item -> item.id == clean.id }
+                val duplicate = if (index < 0 && (clean.kind == MemoryKind.Fact || clean.isCoreMemory())) {
+                    current.entries.indexOfFirst { existing ->
+                        MemoryValidityStore.isActive(existing.id) && (memoriesEquivalentForMaintenance(existing, clean) ||
+                            existing.source == clean.source && clean.sourceIds().isEmpty() && sameLocalMemory(existing, clean)) &&
+                            memoryHasLiveSources(existing, clean.characterId)
+                    }
+                } else -1
+                val nextEntries = when {
+                    duplicate >= 0 -> current.entries.toMutableList().apply {
+                        savedId = get(duplicate).id
+                        set(duplicate, mergeMemory(get(duplicate), clean))
+                    }
+                    index >= 0 -> current.entries.toMutableList().apply { set(index, clean) }
+                    else -> current.entries + clean
+                }
+                current.copy(
+                    entries = nextEntries,
+                    deletedMemoryKeys = if (allowRestore)
+                        current.deletedMemoryKeys - scopedKey - clean.legacyScopedMemoryKey() - clean.localDeletedKey()
+                    else current.deletedMemoryKeys,
+                    deletedMemoryIds = if (allowRestore) current.deletedMemoryIds +
+                        (clean.characterId to (current.deletedMemoryIds[clean.characterId].orEmpty() - clean.id)) else current.deletedMemoryIds,
+                )
+            }
         }
-        }
-        MemoryEmbeddingIndex.removeMemory(entry.id)
+        MemoryEmbeddingIndex.removeMemory(savedId)
         refreshDebug("记忆已保存", entry.characterId)
     }
 
     /** Delete only the concrete entry; internal cleanup callers use this form. */
     suspend fun delete(id: String) {
-        val target = state.value.entries.firstOrNull { it.id == id }
+        deleteOwnedMemory(id)
+    }
+
+    internal fun deleteOwnedMemory(id: String, characterId: String? = null): Boolean {
+        var target: MemoryEntry? = null
         mutate { current ->
+            val memory = current.entries.firstOrNull {
+                it.id == id && (characterId == null || it.characterId == characterId)
+            } ?: return@mutate current
+            target = memory
             current.copy(
-                entries = current.entries.filterNot { entry -> entry.id == id },
-                deletedMemoryKeys = target?.let { current.deletedMemoryKeys + it.scopedMemoryKey() }
-                    ?: current.deletedMemoryKeys,
-                deletedMemoryIds = target?.let { current.deletedMemoryIds +
-                    (it.characterId to (current.deletedMemoryIds[it.characterId].orEmpty() + it.id)) } ?: current.deletedMemoryIds,
+                entries = current.entries.filterNot { it.id == id },
+                deletedMemoryKeys = current.deletedMemoryKeys + memory.scopedMemoryKey() + memory.localDeletedKey(),
+                deletedMemoryIds = current.deletedMemoryIds +
+                    (memory.characterId to (current.deletedMemoryIds[memory.characterId].orEmpty() + id)),
             )
         }
-        target?.let {
-            CoreMemoryInjectionAudit.removeMemory(it.characterId, it.id)
-            MemoryValidityStore.removeMemory(it.id)
-            MemoryRecallUsageStore.removeMemory(it.characterId, it.id)
-        }
+        val removed = target ?: return false
+        CoreMemoryInjectionAudit.removeMemory(removed.characterId, id)
+        MemoryValidityStore.removeMemory(id)
+        MemoryRecallUsageStore.removeMemory(removed.characterId, id)
         refreshDebug("记忆已删除")
+        return true
     }
 
     /**
@@ -690,7 +712,8 @@ class LocalMemoryRepository internal constructor(
                     entry.characterId == target.characterId && entry.kind == target.kind &&
                         entry.perspective == target.perspective && entry.memoryIdentityKey() == targetKey
                 },
-                deletedMemoryKeys = current.deletedMemoryKeys + victims.map(MemoryEntry::scopedMemoryKey),
+                deletedMemoryKeys = current.deletedMemoryKeys + victims.map(MemoryEntry::scopedMemoryKey) +
+                    victims.map(MemoryEntry::localDeletedKey),
                 deletedMemoryIds = current.deletedMemoryIds + victims.groupBy(MemoryEntry::characterId).mapValues { (role, entries) ->
                     current.deletedMemoryIds[role].orEmpty() + entries.map { it.id }
                 },
@@ -776,30 +799,36 @@ class LocalMemoryRepository internal constructor(
     }
 
     private fun maintain(characterId: String, silent: Boolean): Int {
-        var removed = 0
-        mutate { current ->
-            val target = current.entries
-                .filter { it.characterId == characterId }
-                .sortedWith(
-                    compareByDescending<MemoryEntry> { it.pinned }
-                        .thenByDescending { it.strength }
-                        .thenByDescending { it.occurredAt ?: it.createdAt },
-                )
-            val kept = mutableListOf<MemoryEntry>()
-            target.forEach { candidate ->
-                val index = kept.indexOfFirst { existing -> memoriesEquivalentForMaintenance(existing, candidate) }
-                if (index < 0) kept += candidate
-                else {
-                    kept[index] = mergeMemory(kept[index], candidate)
-                    removed += 1
+        val removed = synchronized(SharedExperienceTimeline) {
+            synchronized(lock) {
+                val target = state.value.entries.filter { it.characterId == characterId && MemoryValidityStore.isActive(it.id) }
+                val corrected = target.map(CoreMemoryDelivery::withoutTransientCore)
+                val corrections = target.zip(corrected).filter { (old, next) -> old != next }
+                    .associate { (_, next) -> next.id to next }
+                if (corrections.isNotEmpty()) mutate { current ->
+                    current.copy(entries = current.entries.map { corrections[it.id] ?: it })
                 }
+                val live = memoriesWithLiveSources(corrected.filter { it.source.startsWith("timeline-events:") }, characterId)
+                val buckets = live.groupBy {
+                    Triple(MemorySemanticConsolidation.scopeKey(it),
+                        MemorySemanticConsolidation.localDetailKey(it.content), it.canRecallProactively)
+                }
+                val replacements = mutableMapOf<String, String>()
+                buckets.values.forEach { matches ->
+                    if (matches.size < 2) return@forEach
+                    val keepers = mutableListOf<MemoryEntry>()
+                    for (candidate in matches.sortedWith(MemorySemanticConsolidation.keeperOrder)) {
+                        val keeper = keepers.firstOrNull { memoriesEquivalentForMaintenance(it, candidate) }
+                        if (keeper == null) keepers += candidate
+                        else replacements[candidate.id] = keeper.id
+                    }
+                }
+                MemoryValidityStore.markEquivalent(replacements)
+                replacements.size
             }
-            if (removed == 0) current else current.copy(
-                entries = current.entries.filterNot { it.characterId == characterId } + kept,
-            )
         }
         if (!silent) refreshDebug(
-            if (removed == 0) "记忆维护完成，没有发现可安全合并的重复项" else "记忆维护完成，合并了 $removed 条重复记忆",
+            if (removed == 0) "记忆维护完成，没有发现可安全合并的重复项" else "记忆维护完成，归档了 $removed 条重复记忆",
             characterId,
         )
         return removed
@@ -876,12 +905,58 @@ class LocalMemoryRepository internal constructor(
         if (removedEntries.isNotEmpty()) refreshDebug("已撤销由删除或撤回内容产生的派生记忆")
     }
 
-    suspend fun togglePinned(id: String) {
-        mutate { current ->
-            current.copy(
-                entries = current.entries.map { entry -> if (entry.id == id) entry.copy(pinned = !entry.isCoreMemory(), tier = if (entry.isCoreMemory()) { if (entry.kind == MemoryKind.Fact) MemoryTier.Stable else MemoryTier.Episode } else MemoryTier.Core) else entry },
-            )
+    suspend fun togglePinned(id: String) = synchronized(SharedExperienceTimeline) {
+        synchronized(lock) update@{
+            val target = state.value.entries.firstOrNull { it.id == id } ?: return@update
+            if (target.isCoreMemory()) {
+                clearCoreStatus(target.characterId, setOf(id))
+                return@update
+            }
+            if (CoreMemoryDelivery.isTransientReview(target.content) ||
+                !MemoryValidityStore.isActive(id) || !memoryHasLiveSources(target, target.characterId)) return@update
+            val existing = state.value.entries.firstOrNull {
+                it.id != id && CoreMemoryDelivery.eligible(it) && MemoryValidityStore.isActive(it.id) &&
+                    it.canRecallProactively == target.canRecallProactively && sameLocalMemory(it, target) && memoryHasLiveSources(it, target.characterId)
+            }
+            if (existing == null) {
+                mutate { current -> current.copy(entries = current.entries.map {
+                    if (it.id == id) it.copy(pinned = true, tier = MemoryTier.Core) else it
+                }) }
+            } else {
+                MemoryValidityStore.markEquivalent(listOf(id), existing.id)
+            }
         }
+    }
+
+    /** Archived equivalent rows keep their independent source revisions. */
+    internal fun equivalentSourceIds(characterId: String, memoryId: String): List<String> {
+        val byKeeper = MemoryValidityStore.equivalenceSnapshot().entries.groupBy({ it.value }, { it.key })
+        val archived = mutableSetOf<String>()
+        val pending = ArrayDeque(byKeeper[memoryId].orEmpty())
+        while (pending.isNotEmpty()) {
+            val id = pending.removeFirst()
+            if (id != memoryId && archived.add(id)) pending.addAll(byKeeper[id].orEmpty())
+        }
+        if (archived.isEmpty()) return emptyList()
+        val records = state.value.entries.filter { it.characterId == characterId && it.id in archived }
+        return memoriesWithLiveSources(records, characterId).flatMap(MemoryEntry::sourceIds).distinct()
+    }
+
+    /** Idempotent cancellation never promotes a row concurrently demoted elsewhere. */
+    internal fun clearCoreStatus(characterId: String, ids: Set<String>): Int {
+        var changed = 0
+        mutate { current ->
+            val entries = current.entries.map { entry ->
+                if (entry.characterId != characterId || entry.id !in ids || !entry.isCoreMemory()) entry
+                else {
+                    changed++
+                    entry.copy(pinned = false, tier = if (entry.kind == MemoryKind.Fact &&
+                        !CoreMemoryDelivery.isTransientReview(entry.content)) MemoryTier.Stable else MemoryTier.Episode)
+                }
+            }
+            if (changed == 0) current else current.copy(entries = entries)
+        }
+        return changed
     }
 
     suspend fun toggleRecall(id: String) {
@@ -906,8 +981,8 @@ class LocalMemoryRepository internal constructor(
         val current = state.value
         if (event.id in current.forgottenSourceIds[event.characterId].orEmpty()) return false
         return current.entries.none { memory ->
-            memory.characterId == event.characterId &&
-                (!memory.canRecallProactively || !MemoryValidityStore.isActive(memory.id)) && event.id in memory.sourceIds()
+            memory.characterId == event.characterId && event.id in memory.sourceIds() &&
+                (!memory.canRecallProactively || !MemoryValidityStore.isValidRawSource(memory.id))
         }
     }
 
@@ -1665,9 +1740,12 @@ private fun MemoryEntry.legacyScopedMemoryKey(): String = characterId + ":" + me
 private fun MemoryEntry.scopedMemoryKey(): String =
     characterId + ":" + kind.name + ":" + perspective.name + ":" + memoryIdentityKey()
 
+private fun MemoryEntry.localDeletedKey(): String =
+    "local:$characterId:${kind.name}:${perspective.name}:${MemorySemanticConsolidation.localDetailKey(content)}"
+
 /** Existing users' old unscoped tombstones remain effective after this migration. */
 private fun MemoryEntry.isOwnerDeleted(deletedKeys: Set<String>): Boolean =
-    scopedMemoryKey() in deletedKeys || legacyScopedMemoryKey() in deletedKeys
+    scopedMemoryKey() in deletedKeys || legacyScopedMemoryKey() in deletedKeys || localDeletedKey() in deletedKeys
 
 private fun MemoryEntry.memorySourceEventIds(): List<String> = when {
     source.startsWith("timeline-events:") -> source.removePrefix("timeline-events:").split('|')
@@ -1681,48 +1759,31 @@ private fun MemoryEntry.memoryIdentityKey(): String = content
     .replace(memoryIdentityNoisePattern, "")
     .take(320)
 
-/** Common gate for ingestion and daily maintenance: an identical heading or
- * first 320 characters cannot retire a different occasion, quantitative fact
- * or qualifying sentence. The weekly model review has its own stricter gate. */
-internal fun memoriesEquivalentForMaintenance(left: MemoryEntry, right: MemoryEntry): Boolean {
-    if (left.kind != right.kind || left.perspective != right.perspective ||
-        left.characterId != right.characterId) return false
-    // Hand-edited records are never consumed by automatic housekeeping.
-    if (!left.source.startsWith("timeline-events:") ||
-        !right.source.startsWith("timeline-events:")) return false
-    if (left.subject.trim() != right.subject.trim() ||
-        left.slot.trim() != right.slot.trim() ||
-        left.sceneKey.trim() != right.sceneKey.trim() ||
-        left.measureKind.trim() != right.measureKind.trim() ||
-        left.measureValue != right.measureValue ||
-        left.measureUnit.trim() != right.measureUnit.trim() ||
-        left.occurredAt != right.occurredAt) return false
-    if (left.kind != MemoryKind.Fact &&
-        left.sourceIds().intersect(right.sourceIds().toSet()).isEmpty()) return false
-    // Unlike the tombstone identity key, compare the entire statement, not
-    // a 320-character prefix. Otherwise a late negation or condition vanishes.
-    return left.content == right.content ||
-        left.content.lowercase().replace(memoryIdentityNoisePattern, "") ==
-        right.content.lowercase().replace(memoryIdentityNoisePattern, "")
-}
+/** Lossless local key. Model review handles arbitrary paraphrases. */
+private fun sameLocalMemory(left: MemoryEntry, right: MemoryEntry): Boolean =
+    MemorySemanticConsolidation.scopeKey(left) == MemorySemanticConsolidation.scopeKey(right) &&
+        MemorySemanticConsolidation.sameTimeScope(listOf(left, right)) &&
+        MemorySemanticConsolidation.localDetailKey(left.content).let {
+            it.isNotBlank() && it == MemorySemanticConsolidation.localDetailKey(right.content)
+        } &&
+        (left.kind == MemoryKind.Fact || left.occurredAt == right.occurredAt &&
+            left.sourceIds().intersect(right.sourceIds().toSet()).isNotEmpty())
 
-private fun bigramJaccard(left: String, right: String): Double {
-    fun grams(value: String): Set<String> = if (value.length < 2) setOf(value) else value.windowed(2).toSet()
-    val a = grams(left)
-    val b = grams(right)
-    if (a.isEmpty() || b.isEmpty()) return 0.0
-    return a.intersect(b).size.toDouble() / a.union(b).size.coerceAtLeast(1).toDouble()
-}
+internal fun memoriesEquivalentForMaintenance(left: MemoryEntry, right: MemoryEntry): Boolean =
+    left.source.startsWith("timeline-events:") && right.source.startsWith("timeline-events:") &&
+        sameLocalMemory(left, right)
 
 private fun mergeMemory(primary: MemoryEntry, duplicate: MemoryEntry): MemoryEntry {
-    val preferredContent = when {
-        primary.pinned && !duplicate.pinned -> primary.content
-        duplicate.pinned && !primary.pinned -> duplicate.content
-        duplicate.content.length > primary.content.length -> duplicate.content
-        else -> primary.content
+    val preferred = when {
+        primary.pinned && !duplicate.pinned -> primary
+        duplicate.pinned && !primary.pinned -> duplicate
+        duplicate.content.length > primary.content.length -> duplicate
+        primary.content.length > duplicate.content.length -> primary
+        (duplicate.occurredAt ?: duplicate.createdAt) > (primary.occurredAt ?: primary.createdAt) -> duplicate
+        else -> primary
     }
     return primary.copy(
-        content = preferredContent,
+        content = preferred.content,
         strength = maxOf(primary.strength, duplicate.strength),
         pinned = primary.pinned || duplicate.pinned,
         tier = if (primary.tier == MemoryTier.Core || duplicate.tier == MemoryTier.Core) MemoryTier.Core else primary.tier,
@@ -1732,7 +1793,7 @@ private fun mergeMemory(primary: MemoryEntry, duplicate: MemoryEntry): MemoryEnt
         canRecallProactively = primary.canRecallProactively && duplicate.canRecallProactively,
         source = mergeMemoryProvenance(primary.source, duplicate.source),
         sourceRevisions = primary.sourceRevisions + duplicate.sourceRevisions,
-        occurredAt = listOfNotNull(primary.occurredAt, duplicate.occurredAt).minOrNull(),
+        occurredAt = if (primary.kind == MemoryKind.Fact) preferred.occurredAt else primary.occurredAt,
         createdAt = minOf(primary.createdAt, duplicate.createdAt),
     )
 }
@@ -1740,9 +1801,9 @@ private fun mergeMemory(primary: MemoryEntry, duplicate: MemoryEntry): MemoryEnt
 private fun mergeMemoryProvenance(first: String, second: String): String {
     fun ids(source: String, prefix: String): List<String> =
         source.takeIf { it.startsWith(prefix) }?.removePrefix(prefix)?.split('|')?.filter(String::isNotBlank).orEmpty()
-    val precise = (ids(first, "timeline-events:") + ids(second, "timeline-events:")).distinct().take(12)
+    val precise = (ids(first, "timeline-events:") + ids(second, "timeline-events:")).distinct()
     if (precise.isNotEmpty()) return "timeline-events:${precise.joinToString("|")}"
-    val batch = (ids(first, "timeline-batch:") + ids(second, "timeline-batch:")).distinct().take(40)
+    val batch = (ids(first, "timeline-batch:") + ids(second, "timeline-batch:")).distinct()
     if (batch.isNotEmpty()) return "timeline-batch:${batch.joinToString("|")}"
     return first.ifBlank { second }
 }

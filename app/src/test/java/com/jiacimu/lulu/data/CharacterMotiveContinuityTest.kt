@@ -25,6 +25,9 @@ class CharacterMotiveContinuityTest {
     @Before fun begin() {
         MemoryTestEnvironment.release()
         context = RuntimeEnvironment.getApplication()
+        if (runCatching { androidx.work.WorkManager.getInstance(context) }.isFailure) {
+            androidx.work.WorkManager.initialize(context, androidx.work.Configuration.Builder().build())
+        }
         // Robolectric replaces Application per test but retains Kotlin objects.
         // Bind this test's first write to THIS Application's preferences before
         // testing a reload; otherwise the writes go to the previous sandbox app.
@@ -32,6 +35,7 @@ class CharacterMotiveContinuityTest {
             .set(CharacterInnerLifeStore, null)
         com.jiacimu.lulu.LuluRepositories.initialize(context)
         MigratedDomainStores.initialize(context)
+        MomentsStore.initialize(context)
         SharedExperienceTimeline.initialize(context)
         CharacterInnerLifeStore.initialize(context)
         CharacterInnerLifeStore.clear(role)
@@ -160,7 +164,7 @@ class CharacterMotiveContinuityTest {
         assertEquals("", CharacterInnerLifeStore.snapshot(other).optString("motives"))
         val review = CharacterMotiveReview.from(waiting)!!
         assertTrue(review.fallback)
-        assertEquals(now.plusSeconds(7200), review.dueAt)
+        assertEquals(now.plusSeconds(5 * 60), review.dueAt)
         assertFalse(CharacterInnerLifeStore.claimMotiveReview(role, id, review.token, review.dueAt.minusSeconds(1)))
         assertTrue(CharacterInnerLifeStore.claimMotiveReview(role, id, review.token, review.dueAt))
         val next = CharacterMotiveReview.from(goal())!!

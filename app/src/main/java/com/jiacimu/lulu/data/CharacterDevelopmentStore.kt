@@ -409,8 +409,10 @@ object CharacterDevelopmentStore {
     }
 
     @Synchronized
-    fun retire(characterId: String, id: String) {
+    fun retire(characterId: String, id: String): Boolean {
+        if (records.none { it.characterId == characterId && it.id == id && it.active }) return false
         save(records.map { if (it.characterId == characterId && it.id == id) it.copy(active = false) else it })
+        return true
     }
 
     /** A character can retire its *own* outdated subjective learned habit,

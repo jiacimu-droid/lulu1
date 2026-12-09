@@ -2,7 +2,10 @@ package com.jiacimu.lulu
 
 import com.jiacimu.lulu.design.LuluCssScaffold
 import com.jiacimu.lulu.design.LuluCssTopAppBar
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
@@ -16,6 +19,11 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -80,6 +88,103 @@ private fun memoryOnlyPage(characterId: String, candidates: List<MemoryEntry>, c
     return page
 }
 
+private fun projectRemembered(characterId: String, area: Int, perspectiveFilter: String,
+    search: String, pagedMemory: Boolean, input: RememberedRequest): List<CharacterRememberedItem> {
+    val query = search.trim()
+    val sourceRows = when {
+        area == 0 && perspectiveFilter == "all" -> {
+            val memoryCandidates = input.memories.orEmpty().filter { memory ->
+                query.isEmpty() || ("记住的事" + memory.content).contains(query, true)
+            }
+            val pagedMemories = memoryOnlyPage(characterId, memoryCandidates, input.count)
+            val extras = CharacterRecordProjection.remembered(
+                characterId,
+                emptyList(),
+                CharacterLearningLedger.listInsights(characterId),
+                input.life.orEmpty() + input.concerns.orEmpty(),
+            ).let { rows ->
+                if (query.isEmpty()) rows
+                else rows.filter { (it.title + it.content).contains(query, true) }
+            }
+            (pagedMemories + extras).distinctBy { item ->
+                if (item.sourceIds.isEmpty()) item.id
+                else item.sourceIds.sorted().joinToString("|") + ":" + item.content.filterNot(Char::isWhitespace)
+            }.sortedWith(
+                compareByDescending<CharacterRememberedItem> { it.memory?.isCoreMemory() == true }
+                    .thenByDescending { it.at }
+            )
+        }
+        pagedMemory -> {
+            val candidates = input.memories.orEmpty().filter { memory ->
+                (if (area == 1) memory.isCoreMemory() else
+                    memory.perspective == if (perspectiveFilter == "record")
+                        MemoryPerspective.Record else MemoryPerspective.Subjective) &&
+                    (query.isEmpty() || ("记住的事" + memory.content).contains(query, true))
+            }
+            memoryOnlyPage(characterId, candidates, input.count)
+        }
+        area == 4 -> CharacterRecordProjection.remembered(characterId, emptyList(),
+            CharacterLearningLedger.listInsights(characterId), emptyList())
+        perspectiveFilter == "life" -> lexiconsWithLiveSources(
+            input.life.orEmpty().filter {
+                it.characterId == characterId &&
+                    (query.isEmpty() || (it.title + it.content).contains(query, true))
+            },
+            characterId,
+        ).map { note -> CharacterRememberedItem("note:${note.id}", note.title,
+                note.content, note.updatedAt, note.sourceEventIds, note = note) }
+            .sortedByDescending { it.at }
+        else -> CharacterRecordProjection.remembered(characterId, input.memories.orEmpty(),
+            CharacterLearningLedger.listInsights(characterId), input.life.orEmpty() + input.concerns.orEmpty())
+    }
+    return if (pagedMemory || query.isEmpty()) sourceRows else sourceRows.filter { row ->
+        (row.title + row.content).contains(query, true)
+    }
+}
+
+internal enum class MemoryDeletionKind { Memory, Note, Insight, Growth, Timeline }
+internal data class MemoryDeletionTarget(val kind: MemoryDeletionKind, val id: String)
+internal data class MemoryBatchResult(val removed: Int, val failed: Int)
+
+internal fun CharacterRememberedItem.deletionTarget(): MemoryDeletionTarget? = when {
+    memory != null -> MemoryDeletionTarget(MemoryDeletionKind.Memory, memory.id)
+    note != null -> MemoryDeletionTarget(MemoryDeletionKind.Note, note.id)
+    insight != null -> MemoryDeletionTarget(MemoryDeletionKind.Insight, insight.sourceEvidenceId)
+    else -> null
+}
+
+internal suspend fun deleteMemorySelection(
+    targets: Collection<MemoryDeletionTarget>,
+    delete: suspend (MemoryDeletionTarget) -> Boolean,
+): MemoryBatchResult {
+    var removed = 0
+    var failed = 0
+    for (target in targets.distinct()) {
+        try {
+            if (delete(target)) removed++ else failed++
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            failed++
+        }
+    }
+    return MemoryBatchResult(removed, failed)
+}
+
+internal fun deleteMemoryTarget(owner: String, target: MemoryDeletionTarget): Boolean = when (target.kind) {
+    MemoryDeletionKind.Memory -> LuluRepositories.memory.deleteOwnedMemory(target.id, owner)
+    MemoryDeletionKind.Note -> LuluRepositories.lexicon.deleteLifeMemory(owner, target.id)
+    MemoryDeletionKind.Insight -> CharacterLearningLedger.deleteInsight(owner, target.id)
+    MemoryDeletionKind.Growth -> CharacterDevelopmentStore.retire(owner, target.id)
+    MemoryDeletionKind.Timeline -> {
+        if (SharedExperienceTimeline.eventsByIds(owner, listOf(target.id)).isEmpty()) false
+        else {
+            SharedExperienceTimeline.deleteEvent(target.id)
+            true
+        }
+    }
+}
+
 /** Desktop and personal navigation share the same original sources and deletion paths. */
 @Composable
 fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
@@ -100,19 +205,32 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
     var editingMemory by remember { mutableStateOf<MemoryEntry?>(null) }
     var editingNote by remember { mutableStateOf<LexiconEntry?>(null) }
     var deletingEvent by remember { mutableStateOf<SharedTimelineEvent?>(null) }
-    var selectingEvents by remember(characterId) { mutableStateOf(false) }
-    var selectedEventIds by remember(characterId) { mutableStateOf<Set<String>>(emptySet()) }
-    var confirmBatchDelete by remember { mutableStateOf(false) }
+    var selecting by remember(characterId, area, search, perspectiveFilter) { mutableStateOf(false) }
+    var selected by remember(characterId, area, search, perspectiveFilter) {
+        mutableStateOf<Set<MemoryDeletionTarget>>(emptySet())
+    }
+    var allTargets by remember(characterId, area, search, perspectiveFilter) {
+        mutableStateOf<Set<MemoryDeletionTarget>>(emptySet())
+    }
+    var loadingAll by remember(characterId, area, search, perspectiveFilter) { mutableStateOf(false) }
+    var confirmBatchDelete by remember(characterId, area, search, perspectiveFilter) { mutableStateOf(false) }
     var batchDeleting by remember { mutableStateOf(false) }
-    LaunchedEffect(characterId, area) {
-        selectingEvents = false
-        selectedEventIds = emptySet()
+    fun exitSelection() {
+        selecting = false
+        selected = emptySet()
+        allTargets = emptySet()
         confirmBatchDelete = false
     }
-    // Search changes the deletion scope. Never keep invisible selections.
-    LaunchedEffect(search) {
-        selectedEventIds = emptySet()
+    fun toggleSelection(target: MemoryDeletionTarget) {
+        if (batchDeleting || loadingAll) return
+        if (!selecting) {
+            selecting = true
+            selected = setOf(target)
+        } else {
+            selected = if (target in selected) selected - target else selected + target
+        }
     }
+    BackHandler(enabled = selecting) { if (!batchDeleting) exitSelection() }
     var count by rememberSaveable(characterId, area, search) { mutableIntStateOf(40) }
     val memoryTab = area == 0 || area == 1 || area == 4
     val memoryRows = if (area == 0 || area == 1 || management) key(characterId) {
@@ -146,10 +264,7 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
             .sortedByDescending { it.createdAt }
     }.orEmpty() else emptyList()
     val experientialGrowth = if (area == 4) memoryRead(characterId, ownerRevision, timelineRevision, search) {
-        CharacterDevelopmentStore.active(characterId)
-            .filter { it.personaField.isBlank() && !it.kind.isOwnerKnowledge && it.kind != DevelopmentKind.VerifiedMethod }
-            .filter { search.isBlank() || (it.kind.label + it.slot + it.content).contains(search.trim(), true) }
-            .sortedByDescending { it.createdAt }
+        experientialGrowthRows(characterId, search)
     }.orEmpty() else emptyList()
     val ownerMatches = remember(ownerFacts, search) { ownerFacts.filter {
         search.isBlank() || (it.kind.label + it.slot + it.content).contains(search.trim(), ignoreCase = true)
@@ -186,10 +301,11 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
     // rather than repeatedly cancelling an expensive projection before it can finish.
     val pagedMemory = area == 1 || (area == 0 && perspectiveFilter in setOf("all", "record", "subjective"))
     var retryRead by remember(characterId, area, perspectiveFilter, search) { mutableIntStateOf(0) }
+    val rememberedRequest = RememberedRequest(memoryRows, lifeRows, concernRows,
+        if (area == 4 || (area == 0 && perspectiveFilter == "all")) knowledgeRevision else null,
+        timelineRevision, validityRevision, if (pagedMemory) count else 0, retryRead)
     val rememberedResult = if (memoryTab) key(characterId, area, perspectiveFilter, search) {
-        val request by rememberUpdatedState(RememberedRequest(memoryRows, lifeRows, concernRows,
-            if (area == 4 || (area == 0 && perspectiveFilter == "all")) knowledgeRevision else null,
-            timelineRevision, validityRevision, if (pagedMemory) count else 0, retryRead))
+        val request by rememberUpdatedState(rememberedRequest)
         val result by produceState<Result<List<CharacterRememberedItem>>?>(null) {
             if (search.isNotBlank()) delay(200)
             snapshotFlow { request }.conflate().collect { input ->
@@ -203,56 +319,7 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
                 if (ready) {
                     try {
                         val rows = withContext(Dispatchers.IO) {
-                            val query = search.trim()
-                            val sourceRows = when {
-                                area == 0 && perspectiveFilter == "all" -> {
-                                    val memoryCandidates = input.memories.orEmpty().filter { memory ->
-                                        query.isEmpty() || ("记住的事" + memory.content).contains(query, true)
-                                    }
-                                    val pagedMemories = memoryOnlyPage(characterId, memoryCandidates, input.count)
-                                    val extras = CharacterRecordProjection.remembered(
-                                        characterId,
-                                        emptyList(),
-                                        CharacterLearningLedger.listInsights(characterId),
-                                        input.life.orEmpty() + input.concerns.orEmpty(),
-                                    ).let { rows ->
-                                        if (query.isEmpty()) rows
-                                        else rows.filter { (it.title + it.content).contains(query, true) }
-                                    }
-                                    (pagedMemories + extras).distinctBy { item ->
-                                        if (item.sourceIds.isEmpty()) item.id
-                                        else item.sourceIds.sorted().joinToString("|") + ":" + item.content.filterNot(Char::isWhitespace)
-                                    }.sortedWith(
-                                        compareByDescending<CharacterRememberedItem> { it.memory?.isCoreMemory() == true }
-                                            .thenByDescending { it.at }
-                                    )
-                                }
-                                pagedMemory -> {
-                                    val candidates = input.memories.orEmpty().filter { memory ->
-                                        (if (area == 1) memory.isCoreMemory() else
-                                            memory.perspective == if (perspectiveFilter == "record")
-                                                MemoryPerspective.Record else MemoryPerspective.Subjective) &&
-                                            (query.isEmpty() || ("记住的事" + memory.content).contains(query, true))
-                                    }
-                                    memoryOnlyPage(characterId, candidates, input.count)
-                                }
-                                area == 4 -> CharacterRecordProjection.remembered(characterId, emptyList(),
-                                    CharacterLearningLedger.listInsights(characterId), emptyList())
-                                perspectiveFilter == "life" -> lexiconsWithLiveSources(
-                                    input.life.orEmpty().filter {
-                                        it.characterId == characterId &&
-                                            (query.isEmpty() || (it.title + it.content).contains(query, true))
-                                    },
-                                    characterId,
-                                ).map { note -> CharacterRememberedItem("note:${note.id}", note.title,
-                                        note.content, note.updatedAt, note.sourceEventIds, note = note) }
-                                    .sortedByDescending { it.at }
-                                else -> CharacterRecordProjection.remembered(characterId, input.memories.orEmpty(),
-                                    CharacterLearningLedger.listInsights(characterId), input.life.orEmpty() + input.concerns.orEmpty())
-                            }
-                            if (pagedMemory || query.isEmpty()) sourceRows else sourceRows.filter { row ->
-                                (row.title + row.content).contains(query, true)
-                            }
+                            projectRemembered(characterId, area, perspectiveFilter, search, pagedMemory, input)
                         }
                         value = Result.success(rows)
                     } catch (cancelled: CancellationException) {
@@ -270,10 +337,7 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
     val coreRemembered = if (area == 1) remembered else emptyList()
     val growthRecords = if (area == 4) remembered else emptyList()
     val activeCoreCount = if (area == 1) memoryRead(characterId, memories, timelineRevision, validityRevision) {
-        memoriesWithLiveSources(
-            memories.filter { it.isCoreMemory() && MemoryValidityStore.isActive(it.id) },
-            characterId,
-        ).size
+        CoreMemoryDelivery.active(characterId).size
     } ?: 0 else 0
     val timelinePage = if (area == 2) key(characterId, search) {
         val page by produceState<List<SharedTimelineEvent>?>(null, timelineRevision, count) {
@@ -288,8 +352,50 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
     } else null
     val timeline = timelinePage.orEmpty().take(count)
     val timelineHasMore = (timelinePage?.size ?: 0) > count
+    val allSelected = allTargets.isNotEmpty() && selected.containsAll(allTargets)
     LuluCssScaffold(containerColor = LuluColors.Paper, snackbarHost = { SnackbarHost(notices) }, topBar = {
-        LuluCssTopAppBar(title = { Column {
+        if (selecting) {
+            LuluCssTopAppBar(
+                title = { Text("已选 ${selected.size} 条") },
+                centered = true,
+                navigationIcon = { IconButton(onClick = ::exitSelection, enabled = !batchDeleting) {
+                    Icon(Icons.Outlined.Close, "退出多选")
+                } },
+                actions = {
+                    TextButton(enabled = !batchDeleting && !loadingAll, onClick = {
+                        if (allSelected) {
+                            selected = emptySet()
+                        } else {
+                            loadingAll = true
+                            scope.launch {
+                                try {
+                                    val targets = withContext(Dispatchers.IO) {
+                                        if (area == 2) SharedExperienceTimeline.browseEvents(characterId, search, Int.MAX_VALUE)
+                                            .map { MemoryDeletionTarget(MemoryDeletionKind.Timeline, it.id) }
+                                        else projectRemembered(characterId, area, perspectiveFilter, search, pagedMemory,
+                                            rememberedRequest.copy(count = Int.MAX_VALUE)).mapNotNull { it.deletionTarget() } +
+                                            if (area == 4) experientialGrowthRows(characterId, search).map {
+                                                MemoryDeletionTarget(MemoryDeletionKind.Growth, it.id)
+                                            } else emptyList()
+                                    }
+                                    if (selecting) {
+                                        allTargets = targets.toSet()
+                                        selected = allTargets
+                                    }
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (_: Exception) {
+                                    scope.launch { notices.showSnackbar("读取全部记录失败，请重试") }
+                                } finally {
+                                    loadingAll = false
+                                }
+                            }
+                        }
+                    }) { Text(if (loadingAll) "读取中…" else if (allSelected) "取消全选" else "全选") }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = LuluColors.Paper),
+            )
+        } else LuluCssTopAppBar(title = { Column {
             Text("记忆", fontWeight = FontWeight.SemiBold)
             if (personalCharacterId != null) Text(characters[characterId]?.displayName.orEmpty(),
                 fontSize = 12.sp, color = LuluColors.Muted)
@@ -319,7 +425,7 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
             val tabs = listOf(0 to "记住的事", 4 to "成长", 1 to "核心记忆", 2 to "原始时间线", 3 to "关于主人")
             CharacterSectionTabs(tabs.map { it.second }, tabs.indexOfFirst { it.first == area },
                 onSelect = { area = tabs[it].first })
-            OutlinedTextField(value = search, onValueChange = { search = it }, singleLine = true,
+            if (!selecting) OutlinedTextField(value = search, onValueChange = { search = it }, singleLine = true,
                 placeholder = { Text(when (area) {
                     2 -> "搜索原始记录"
                     3 -> "搜索主人档案"
@@ -329,7 +435,7 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
                 leadingIcon = { Icon(Icons.Outlined.Search, null) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
                 shape = RoundedCornerShape(16.dp))
-            if (area == 0) {
+            if (area == 0 && !selecting) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
                     .padding(horizontal = 18.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -340,36 +446,11 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
                     }
                 }
             }
-            if (area == 2) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TextButton(onClick = {
-                        selectingEvents = !selectingEvents
-                        selectedEventIds = emptySet()
-                    }, enabled = !batchDeleting) {
-                        Icon(if (selectingEvents) Icons.Outlined.Close else Icons.Outlined.Checklist,
-                            null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(if (selectingEvents) "取消多选" else "多选删除")
-                    }
-                    if (selectingEvents) {
-                        val filteredIds = timeline.map { it.id }.toSet()
-                        TextButton(onClick = {
-                            selectedEventIds = if (filteredIds.isNotEmpty() &&
-                                filteredIds.all { it in selectedEventIds }) emptySet() else filteredIds
-                        }, enabled = !batchDeleting && filteredIds.isNotEmpty()) {
-                            Text(if (filteredIds.isNotEmpty() && filteredIds.all { it in selectedEventIds })
-                                "取消全选" else "全选已加载")
-                        }
-                        Spacer(Modifier.weight(1f))
-                        TextButton(onClick = { confirmBatchDelete = true },
-                            enabled = !batchDeleting && selectedEventIds.isNotEmpty()) {
-                            Text("删除 ${selectedEventIds.size} 条",
-                                color = if (selectedEventIds.isNotEmpty()) MaterialTheme.colorScheme.error
-                                    else LuluColors.Muted)
-                        }
-                    }
+            if (area == 2 && !selecting) {
+                TextButton(onClick = { selecting = true }, modifier = Modifier.padding(horizontal = 18.dp)) {
+                    Icon(Icons.Outlined.Checklist, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("多选删除")
                 }
             }
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(18.dp),
@@ -465,23 +546,27 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
                     }
                     if (area == 4) items(experientialGrowth.take(count), key = { "experience:${it.id}" }) { record ->
                         var expanded by remember(record.id) { mutableStateOf(false) }
-                        OutlinedCard(Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(record.kind.label, fontWeight = FontWeight.Medium, fontSize = 14.sp)
-                                Text(record.content, fontSize = 14.sp)
-                                Text(recordTime(record.createdAt), color = LuluColors.Muted, fontSize = 11.sp)
-                                TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "收起依据" else "查看依据") }
-                                if (expanded) {
-                                    CharacterEvidenceDetails(characterId, record.evidence.keys + record.counterEvidence.keys, showInfluences = false)
-                                    TextButton(onClick = { scope.launch(Dispatchers.IO) { CharacterDevelopmentStore.retire(characterId, record.id) } }) {
-                                        Text("撤回这项认识", color = MaterialTheme.colorScheme.error)
-                                    }
+                        val target = MemoryDeletionTarget(MemoryDeletionKind.Growth, record.id)
+                        SelectableMemoryCard(selecting, target in selected, { toggleSelection(target) },
+                            onOpen = { expanded = !expanded }) {
+                            Text(record.kind.label, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                            Text(record.content, fontSize = 14.sp)
+                            Text(recordTime(record.createdAt), color = LuluColors.Muted, fontSize = 11.sp)
+                            if (!selecting) TextButton(onClick = { expanded = !expanded }) {
+                                Text(if (expanded) "收起依据" else "查看依据")
+                            }
+                            if (expanded && !selecting) {
+                                CharacterEvidenceDetails(characterId, record.evidence.keys + record.counterEvidence.keys, showInfluences = false)
+                                TextButton(onClick = { scope.launch(Dispatchers.IO) { CharacterDevelopmentStore.retire(characterId, record.id) } }) {
+                                    Text("撤回这项认识", color = MaterialTheme.colorScheme.error)
                                 }
                             }
                         }
                     }
                     items(rows.take(count), key = { it.id }) { row ->
-                        RememberedItemCard(row, characterId, onEdit = {
+                        val target = row.deletionTarget()
+                        RememberedItemCard(row, characterId, selecting, target != null && target in selected,
+                            onSelect = { target?.let(::toggleSelection) }, onEdit = {
                             editingMemory = row.memory; editingNote = row.note
                         }, onDelete = { scope.launch {
                             row.memory?.let { repository.delete(it.id) }
@@ -494,25 +579,10 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
                     if (timelinePage == null) item { Text("正在读取原始记录…", color = LuluColors.Muted) }
                     else if (timeline.isEmpty()) item { Text("还没有匹配的原始记录", color = LuluColors.Muted) }
                     items(timeline.take(count), key = { it.id }) { event ->
-                        // Search filters which cards are visible, NOT which later
-                        // receipts count as evidence for the opened event.
-                        Row(verticalAlignment = Alignment.Top) {
-                            if (selectingEvents) {
-                                Checkbox(
-                                    checked = event.id in selectedEventIds,
-                                    onCheckedChange = { checked ->
-                                        selectedEventIds = if (checked) selectedEventIds + event.id
-                                            else selectedEventIds - event.id
-                                    },
-                                    enabled = !batchDeleting,
-                                    modifier = Modifier.padding(top = 10.dp),
-                                )
-                            }
-                            Box(Modifier.weight(1f)) {
-                                CharacterOriginalEventCard(event, timelineRevision, mindRevision,
-                                    onDelete = { deletingEvent = event })
-                            }
-                        }
+                        val target = MemoryDeletionTarget(MemoryDeletionKind.Timeline, event.id)
+                        CharacterOriginalEventCard(event, timelineRevision, mindRevision, selecting,
+                            target in selected, onSelect = { toggleSelection(target) },
+                            onDelete = { deletingEvent = event })
                     }
                 }
                 val total = when (area) {
@@ -525,6 +595,36 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
                 if (total > count || (area == 2 && timelineHasMore)) item { TextButton(onClick = { count += 40 }, modifier = Modifier.fillMaxWidth()) {
                     Text(if (area == 2 || pagedMemory) "继续加载" else "继续加载 · 还有 ${total - count} 条")
                 } }
+            }
+            if (selecting) {
+                Surface(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
+                    shape = RoundedCornerShape(18.dp), color = Color.White,
+                    border = BorderStroke(1.dp, LuluColors.Border)) {
+                    Row(Modifier.padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
+                        if (area == 1) TextButton(enabled = selected.isNotEmpty() && !batchDeleting && !loadingAll,
+                            onClick = {
+                                val owner = characterId
+                                val ids = selected.filter { it.kind == MemoryDeletionKind.Memory }.mapTo(hashSetOf()) { it.id }
+                                batchDeleting = true
+                                scope.launch {
+                                    try {
+                                        val changed = withContext(Dispatchers.IO) { repository.clearCoreStatus(owner, ids) }
+                                        exitSelection()
+                                        scope.launch { notices.showSnackbar("已取消 $changed 条核心记忆") }
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (_: Exception) {
+                                        scope.launch { notices.showSnackbar("取消核心失败，请重试") }
+                                    } finally {
+                                        batchDeleting = false
+                                    }
+                                }
+                            }) { Text("取消核心") }
+                        TextButton(enabled = selected.isNotEmpty() && !batchDeleting && !loadingAll,
+                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                            onClick = { confirmBatchDelete = true }) { Text("删除所选") }
+                    }
+                }
             }
         }
     }
@@ -541,36 +641,31 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
             onDelete = { scope.launch { LuluRepositories.lexicon.delete(note.id) }; editingNote = null })
     }
     if (confirmBatchDelete) {
+        val originalTimeline = area == 2
         AlertDialog(
             onDismissRequest = { if (!batchDeleting) confirmBatchDelete = false },
-            title = { Text("删除选中的原始记录？") },
-            text = { Text("将删除所选 ${selectedEventIds.size} 条记录，并撤回依赖这些证据的记忆、学习理解和人物变化。其他角色与未选记录不受影响。") },
+            title = { Text(if (originalTimeline) "删除选中的原始记录？" else "删除选中的记忆？") },
+            text = { Text(if (originalTimeline)
+                "将删除所选 ${selected.size} 条原始记录，并撤回依赖这些证据的记忆、学习理解和人物变化。"
+                else "将删除所选 ${selected.size} 条记忆，不影响原始聊天记录。") },
             confirmButton = {
                 TextButton(enabled = !batchDeleting, onClick = {
                     val owner = characterId
-                    val ids = selectedEventIds.toList()
+                    val targets = selected.toList()
                     batchDeleting = true
                     scope.launch {
-                        val result = runCatching {
-                            withContext(Dispatchers.IO) {
-                                var removed = 0
-                                ids.forEach { id ->
-                                    if (SharedExperienceTimeline.eventsByIds(owner, listOf(id)).isNotEmpty()) {
-                                        SharedExperienceTimeline.deleteEvent(id)
-                                        removed++
-                                    }
-                                }
-                                removed
+                        try {
+                            val result = withContext(Dispatchers.IO) {
+                                deleteMemorySelection(targets) { deleteMemoryTarget(owner, it) }
                             }
+                            exitSelection()
+                            val label = if (originalTimeline) "原始记录" else "记忆"
+                            val message = "已删除 ${result.removed} 条$label" +
+                                if (result.failed > 0) "，${result.failed} 条未删除" else ""
+                            scope.launch { notices.showSnackbar(message) }
+                        } finally {
+                            batchDeleting = false
                         }
-                        batchDeleting = false
-                        confirmBatchDelete = false
-                        selectedEventIds = emptySet()
-                        selectingEvents = false
-                        notices.showSnackbar(result.fold(
-                            onSuccess = { "已删除 ${it} 条原始记录" },
-                            onFailure = { "批量删除中断，请检查剩余记录后重试：${it.message.orEmpty().take(90)}" },
-                        ))
                     }
                 }) { Text(if (batchDeleting) "正在删除" else "确认删除", color = MaterialTheme.colorScheme.error) }
             },
@@ -590,17 +685,49 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
 }
 
 @Composable
-internal fun CharacterRecordCard(content: @Composable ColumnScope.() -> Unit) {
-    Surface(color = Color.White, shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, LuluColors.Border)) {
+internal fun CharacterRecordCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Surface(modifier = modifier, color = Color.White, shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, LuluColors.Border)) {
         Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
     }
 }
 
+private fun experientialGrowthRows(characterId: String, search: String) =
+    CharacterDevelopmentStore.active(characterId)
+        .filter { it.personaField.isBlank() && !it.kind.isOwnerKnowledge && it.kind != DevelopmentKind.VerifiedMethod }
+        .filter { search.isBlank() || (it.kind.label + it.slot + it.content).contains(search.trim(), true) }
+        .sortedByDescending { it.createdAt }
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun RememberedItemCard(row: CharacterRememberedItem, characterId: String, onEdit: () -> Unit,
+private fun SelectableMemoryCard(selecting: Boolean, selected: Boolean, onSelect: () -> Unit,
+    onOpen: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    val modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+        .then(if (selecting) Modifier.semantics { this.selected = selected } else Modifier)
+        .combinedClickable(
+            onClick = if (selecting) onSelect else onOpen,
+            onLongClickLabel = "选择此条",
+            onLongClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                if (!selecting || !selected) onSelect()
+            },
+        )
+    CharacterRecordCard(modifier) {
+        if (selecting) {
+            Row(verticalAlignment = Alignment.Top) {
+                Checkbox(checked = selected, onCheckedChange = null, modifier = Modifier.padding(end = 10.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+            }
+        } else content()
+    }
+}
+
+@Composable
+private fun RememberedItemCard(row: CharacterRememberedItem, characterId: String,
+    selecting: Boolean, selected: Boolean, onSelect: () -> Unit, onEdit: () -> Unit,
     onDelete: () -> Unit, onPin: () -> Unit, onRecall: () -> Unit) {
     var expanded by rememberSaveable(row.id) { mutableStateOf(false) }
-    CharacterRecordCard {
+    SelectableMemoryCard(selecting, selected, onSelect, onOpen = { expanded = !expanded }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(if (row.insight != null) "${if (row.insight.interactionReflection) "相处反思经验" else if (row.insight.fromExperience) "相处与工具经验" else "知识与理解"} · ${row.title}" else row.title,
                 color = LuluColors.Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
@@ -611,10 +738,10 @@ private fun RememberedItemCard(row: CharacterRememberedItem, characterId: String
             Text(it, color = LuluColors.Muted, fontSize = 12.sp)
         }
         Text(recordTime(row.at), fontSize = 11.sp, color = LuluColors.Muted)
-        TextButton(onClick = { expanded = !expanded }, contentPadding = PaddingValues(0.dp)) {
+        if (!selecting) TextButton(onClick = { expanded = !expanded }, contentPadding = PaddingValues(0.dp)) {
             Text(if (expanded) "收起详情" else "查看来源与影响")
         }
-        if (expanded) {
+        if (expanded && !selecting) {
             val knowledgeRevision by CharacterLearningLedger.revisions.collectAsState()
             val timelineRevision by SharedExperienceTimeline.revisions.collectAsState()
             val trail = memoryRead(characterId, row.id, knowledgeRevision, timelineRevision) {
@@ -636,7 +763,13 @@ private fun RememberedItemCard(row: CharacterRememberedItem, characterId: String
                     Text(step.detail, fontSize = 13.sp, lineHeight = 21.sp)
                 }
             }
-            CharacterEvidenceDetails(characterId, (row.sourceIds + trail.map { it.evidenceId }).distinct())
+            val validityRevision by MemoryValidityStore.revisions.collectAsState()
+            val archivedSources = row.memory?.let { memory ->
+                memoryRead(characterId, memory.id, timelineRevision, validityRevision) {
+                    LuluRepositories.memory.equivalentSourceIds(characterId, memory.id)
+                }
+            }.orEmpty()
+            CharacterEvidenceDetails(characterId, (row.sourceIds + archivedSources + trail.map { it.evidenceId }).distinct())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (row.memory != null || row.note != null) TextButton(onClick = onEdit) { Text("编辑") }
                 row.memory?.let { memory ->
@@ -676,28 +809,28 @@ internal fun CharacterEvidenceDetails(characterId: String, evidenceIds: Collecti
 
 @Composable
 private fun CharacterOriginalEventCard(event: SharedTimelineEvent,
-    timelineRevision: Long, mindRevision: Long,
+    timelineRevision: Long, mindRevision: Long, selecting: Boolean, selected: Boolean, onSelect: () -> Unit,
     onDelete: () -> Unit) {
     val context = LocalContext.current
     var expanded by rememberSaveable(event.id) { mutableStateOf(false) }
     val developmentRevision by CharacterDevelopmentStore.revisions.collectAsState()
     // No timeline-wide key comparison or database read for collapsed cards.
-    val trace = if (expanded) memoryRead(event.id, event.revision, timelineRevision, mindRevision) {
+    val trace = if (expanded && !selecting) memoryRead(event.id, event.revision, timelineRevision, mindRevision) {
         // The causal trace must see receipts outside the current UI page.
         CharacterCausalTrace.inspect(context.applicationContext, event.characterId, event,
             SharedExperienceTimeline.all(event.characterId))
     }.orEmpty() else emptyList()
-    val effects = if (expanded) memoryRead(event.id, event.revision, developmentRevision, timelineRevision) {
+    val effects = if (expanded && !selecting) memoryRead(event.id, event.revision, developmentRevision, timelineRevision) {
         CharacterRecordProjection.influences(event.characterId, listOf(event.id))
     }.orEmpty() else emptyList()
-    CharacterRecordCard {
+    SelectableMemoryCard(selecting, selected, onSelect, onOpen = { expanded = !expanded }) {
         Text("${event.channel} · ${event.speaker}", color = LuluColors.Muted, fontSize = 12.sp)
         Text(CharacterRecordProjection.eventText(event), fontSize = 15.sp, lineHeight = 24.sp,
             maxLines = if (expanded) Int.MAX_VALUE else 4,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         Text(recordTime(event.occurredAt), fontSize = 11.sp, color = LuluColors.Muted)
-        TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "收起" else "查看详情") }
-        if (expanded) {
+        if (!selecting) TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "收起" else "查看详情") }
+        if (expanded && !selecting) {
             Text(event.evidenceLabel, fontSize = 12.sp, color = LuluColors.Muted)
             if (trace.isNotEmpty()) {
                 HorizontalDivider(color = LuluColors.Border)

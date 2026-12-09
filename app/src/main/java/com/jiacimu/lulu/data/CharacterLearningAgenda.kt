@@ -42,7 +42,7 @@ internal object CharacterLearningAgenda {
     private fun instant(item: JSONObject, key: String): Instant? =
         runCatching { Instant.parse(item.optString(key)) }.getOrNull()
     private fun evidenceIds(goal: JSONObject): Set<String> = buildSet {
-        for (field in listOf("originId", "materialId", "lastSearchId", "lastReceiptId")) {
+        for (field in listOf("originId", "valueEvidenceId", "materialId", "lastSearchId", "lastReceiptId")) {
             goal.optString(field).takeIf(String::isNotBlank)?.let(::add)
         }
         goal.optJSONArray("sourceIds")?.let { ids ->
@@ -59,9 +59,35 @@ internal object CharacterLearningAgenda {
         if (ids.any(unavailableEventIds::contains)) return false
         val evidence = SharedExperienceTimeline.eventsByIds(role, ids)
         val origin = evidence.firstOrNull { it.id == goal.optString("originId") } ?: return false
+        val valueId = goal.optString("valueEvidenceId")
         return origin.revision == goal.optLong("originRevision", -1) &&
+            (valueId.isBlank() || evidence.any { it.id == valueId && it.revision == goal.optLong("valueEvidenceRevision", -1) }) &&
             RawTimelineMemoryRecall.matchesLiveSnapshot(role, evidence, unavailableEventIds)
     }
+    // @LOCKED-LOGIC [L-07] Scope the gate to structured learning, separate from ordinary curiosity.
+    internal const val valueRule = "结构化学习只用于改善真实相处问题（relationship_problem）、回应用户明确需求或近期困扰（user_need），或掌握可直接用于当前聊天、陪伴或已授权手机能力的方法（practical_method）。说明近期如何验证；纯兴趣可用普通搜索/阅读。没有当前可用场景、需要现实身体或未接入设备的题目不建计划，不为用完额度而学习。"
+    private val userMotivations = setOf("relationship_problem", "user_need")
+    private val valueMotivations = userMotivations + "practical_method"
+
+    internal fun valueAccepted(args: JSONObject, origin: SharedTimelineEvent): Boolean {
+        if (args.optString("why").isBlank() || args.optString("practicalUse").isBlank()) return false
+        val motivation = args.optString("valueMotivation")
+        if (motivation == "practical_method") return true
+        val quote = args.optString("originQuote").trim()
+        return motivation in userMotivations && origin.evidenceKind == EventEvidenceKind.UserStatement &&
+            quote.isNotBlank() && origin.content.contains(quote)
+    }
+
+    internal fun hasLearningValue(goal: JSONObject): Boolean =
+        goal.optString("valueMotivation") in valueMotivations &&
+            goal.optString("practicalUse").isNotBlank()
+
+    fun statusForMaterial(role: String, goal: JSONObject): String = when {
+        goal.optString("materialId").isBlank() -> "planned"
+        CharacterLearningLedger.hasInsight(role, goal.optString("materialId")) -> "applicable"
+        else -> "research"
+    }
+
     @Synchronized fun start(role: String, args: JSONObject, now: Instant,
                             unavailableEventIds: Set<String> = emptySet()): JSONObject {
         val topic = args.optString("topic").trim().take(90)
@@ -71,17 +97,33 @@ internal object CharacterLearningAgenda {
             ?: error("学习起因必须来自本轮可见的真实观察或对话")
         require(origin.evidenceKind in setOf(EventEvidenceKind.UserStatement,
             EventEvidenceKind.Observation, EventEvidenceKind.ToolResult)) { "自称已经学会不能作为学习起因" }
+        require(valueAccepted(args, origin)) { valueRule }
         val all = items(role)
         val current = all.filter { valid(role, it, unavailableEventIds) }
-        current.firstOrNull { it.optString("topic").equals(topic, true) &&
-            it.optString("status") != "dropped" }?.let { return JSONObject(it.toString()) }
-        require(current.count { it.optString("status") !in setOf("dropped", "paused") } < 6) {
+        val existing = current.firstOrNull { it.optString("topic").equals(topic, true) &&
+            it.optString("status") != "dropped" }
+        if (existing != null && hasLearningValue(existing)) return JSONObject(existing.toString())
+        if (existing != null) {
+            require(existing.optString("status") != "running") { "学习正在执行" }
+            existing.put("valueMotivation", args.optString("valueMotivation"))
+                .put("practicalUse", args.optString("practicalUse").trim().take(220))
+                .put("why", args.optString("why").trim().take(220))
+                .put("valueEvidenceId", origin.id).put("valueEvidenceRevision", origin.revision)
+                .put("originQuote", args.optString("originQuote").trim().take(220))
+            save(role, all)
+            return JSONObject(existing.toString())
+        }
+        require(current.count { hasLearningValue(it) &&
+            it.optString("status") !in setOf("dropped", "paused", "applicable") } < 6) {
             "已有多项学习意向，先继续、暂缓或放下一项"
         }
         val goal = JSONObject().put("id", "learn-${UUID.randomUUID()}")
             .put("topic", topic).put("question", question)
             .put("why", args.optString("why").trim().take(220))
             .put("originId", origin.id).put("originRevision", origin.revision)
+            .put("valueMotivation", args.optString("valueMotivation"))
+            .put("practicalUse", args.optString("practicalUse").trim().take(220))
+            .put("originQuote", args.optString("originQuote").trim().take(220))
             .put("status", "planned").put("createdAt", now.toString())
             .put("reviews", 0).put("failures", 0)
         // Evidence visibility must not prune stored goals.
@@ -135,7 +177,7 @@ internal object CharacterLearningAgenda {
         all.forEach { goal ->
             if (goal.optString("materialId") in materialIds &&
                 goal.optString("status") !in setOf("running", "dropped")) {
-                goal.put("status", "research")
+                if (goal.optString("status") != "paused") goal.put("status", "research")
                 goal.remove("practiceMode")
                 goal.remove("reviewAt")
                 goal.remove("nextStep")
@@ -155,6 +197,7 @@ internal object CharacterLearningAgenda {
     @Synchronized fun begin(context: Context, role: String, id: String, now: Instant,
                             args: JSONObject? = null, unavailableEventIds: Set<String> = emptySet()) {
         val goal = get(role, id, now, unavailableEventIds) ?: error("找不到有效学习目标")
+        require(hasLearningValue(goal)) { "旧学习意向需按当前用途重新登记。$valueRule" }
         require(LearningCyclePolicy.available(goal.optString("status"), instant(goal, "retryAt"), now)) {
             "目标已暂停、放下、正在执行或尚在失败重试间隔中"
         }
@@ -184,29 +227,20 @@ internal object CharacterLearningAgenda {
         }
     }
 
-    /** Understanding is not evidence of an executable skill. Legacy goals are unknown. */
-    fun canPractice(goal: JSONObject): Boolean = goal.optString("practiceMode") == "text"
-
-    fun understandingLabel(goal: JSONObject): String = when (goal.optString("practiceMode")) {
-        "text" -> "已理解，可做文字练习"
-        "knowledge" -> "知识储备，暂不具备实践条件"
-        else -> "已有暂定理解，实践条件待确认"
+    fun understandingLabel(goal: JSONObject): String = when {
+        goal.optString("status") == "applicable" -> "可在真实相处或工具中尝试，效果待验证"
+        goal.optString("practiceMode") == "knowledge" -> "历史理解，应用条件待确认"
+        else -> "已有暂定理解，可结合真实情境验证"
     }
 
-    fun canSuggestNext(role: String, goal: JSONObject, now: Instant): Boolean =
-        nextOperation(role, goal, now) != "review" ||
-            instant(goal, "reviewAt")?.let { !it.isAfter(now) } == true
+    fun canSuggestNext(role: String, goal: JSONObject): Boolean =
+        hasLearningValue(goal) && nextOperation(role, goal) != "review"
 
-    /** Shared stage resolution for automatic consideration and an explicit user's retry. */
-    fun nextOperation(role: String, goal: JSONObject, now: Instant = Instant.now()): String {
-        val material = goal.optString("materialId")
-        return when {
-            material.isBlank() -> "study"
-            !CharacterLearningLedger.hasInsight(role, material) -> "understand"
-            instant(goal, "reviewAt")?.let { !it.isAfter(now) } == true -> "review"
-            canPractice(goal) -> "practice"
-            else -> "review"
-        }
+    /** A completed understanding returns to real interactions. Review remains explicit. */
+    fun nextOperation(role: String, goal: JSONObject): String = when (statusForMaterial(role, goal)) {
+        "planned" -> "study"
+        "research" -> "understand"
+        else -> "review"
     }
 
     /** Called only by a real UI click. Model-selected tools retain the ordinary backoff. */
@@ -215,17 +249,20 @@ internal object CharacterLearningAgenda {
         require(goal.optString("status") !in setOf("running", "paused", "dropped")) {
             "这件事正在执行、已暂缓或已放下"
         }
+        require(hasLearningValue(goal)) { "旧学习意向需由角色按当前用途重新登记" }
         require(budget(role, now).remaining > 0) { "今日研究额度已用完" }
         val saved = goal.optJSONObject("lastAttemptArgs")
         val oldOp = saved?.optString("op").orEmpty()
         val material = goal.optString("materialId")
-        val canReuse = oldOp in setOf("search", "study") ||
-            (material.isNotBlank() && (oldOp == "understand" ||
-                (oldOp == "review" || oldOp == "practice" && canPractice(goal)) && CharacterLearningLedger.hasInsight(role, material)))
-        val args = if (canReuse) JSONObject(saved.toString()) else JSONObject()
-        val op = if (oldOp == "study" && material.isNotBlank() &&
-            !CharacterLearningLedger.hasInsight(role, material)) "understand"
-            else if (canReuse) oldOp else nextOperation(role, goal, now)
+        val next = nextOperation(role, goal)
+        val canReuse = goal.optString("status") == "failed" &&
+            (oldOp in setOf("search", "study") || oldOp == next)
+        val args = if (canReuse && saved != null) JSONObject(saved.toString()) else JSONObject()
+        val op = when {
+            canReuse && oldOp == "study" && material.isNotBlank() && next == "understand" -> next
+            canReuse -> oldOp
+            else -> next
+        }
         args.put("op", op).put("goalId", id)
         update(role, id) { it.remove("retryAt") }
         return args
@@ -245,20 +282,22 @@ internal object CharacterLearningAgenda {
         val budget = budget(role, now)
         return buildString {
             appendLine("【本人自主想改进的事｜不是每日必做学习计划】")
-            appendLine("自主研究调用保护：今日已用${budget.used}/${budget.limit}；搜索/阅读/私人练习/复查实际执行才扣额度，失败也计入。不要求每天学习。")
+            appendLine("自主研究调用保护：今日已用${budget.used}/${budget.limit}；搜索、阅读或明确选择复习实际执行才扣额度，失败也计入。不要求每天学习。")
             if (budget.remaining == 0) appendLine("今日不再执行新的研究操作；仍可直接用已经会的办法与主人自然相处，也可暂缓目标。")
             goals.forEach { g ->
                 val available = LearningCyclePolicy.available(g.optString("status"), instant(g, "retryAt"), now)
                 val material = g.optString("materialId")
-                val next = nextOperation(role, g, now)
+                val next = nextOperation(role, g)
                 appendLine("- goalId=${g.optString("id")}；${g.optString("topic")}：${g.optString("question")}；" +
-                    "本人缘由=${g.optString("why").take(120)}；阶段=${if (g.optString("status") == "practice") understandingLabel(g) else g.optString("status")}；材料证据=$material；" +
+                    "本人缘由=${g.optString("why").take(120)}；阶段=${if (g.optString("status") in setOf("applicable", "practice")) understandingLabel(g) else g.optString("status")}；材料证据=$material；" +
                     "同一课题真实材料数=${g.optJSONArray("sourceIds")?.length() ?: 0}；" +
                     "本人上次打算（设想不是已具备能力）=${g.optString("nextStep").take(150)}；${g.optString("error").take(100)}")
-                if (available && budget.remaining > 0 && canSuggestNext(role, g, now)) appendLine("  仅当本人真的想继续，才可选一步：tool=learn_topic，args=" +
+                if (available && budget.remaining > 0 && canSuggestNext(role, g)) appendLine("  仅当本人真的想继续，才可选一步：tool=learn_topic，args=" +
                     JSONObject().put("op", next).put("goalId", g.optString("id")) +
                     "；也可重新研究、暂缓、放下或自然应用/分享；候选不是必须执行的命令。")
-                else appendLine("  当前暂不执行学习步骤；重试时间=${g.optString("retryAt")}；复习时间=${g.optString("reviewAt")}")
+                else if (next == "review") appendLine("  结合真实交流或已授权工具试用；以实际回执与反馈判断效果。")
+                else if (!hasLearningValue(g)) appendLine("  历史意向；有当前用途时才按价值规则重新登记。")
+                else appendLine("  当前暂不执行学习步骤；重试时间=${g.optString("retryAt")}")
                 val search = visibleEvidence(role, g.optString("lastSearchId"), unavailableEventIds)
                     ?.takeIf { it.source == "learning-search:${g.optString("id")}" &&
                         it.evidenceKind == EventEvidenceKind.Observation }
@@ -284,6 +323,10 @@ internal object CharacterLearningAgenda {
             val all = items(role)
             val before = all.map(JSONObject::toString)
             val retained = all.filterNot { it.optString("originId") == id }.map { goal ->
+                if (goal.optString("valueEvidenceId") == id) {
+                    listOf("valueEvidenceId", "valueEvidenceRevision", "valueMotivation", "practicalUse", "originQuote")
+                        .forEach(goal::remove)
+                }
                 val sources = goal.optJSONArray("sourceIds")
                 if (sources != null) {
                     val retainedSources = org.json.JSONArray()
@@ -305,7 +348,7 @@ internal object CharacterLearningAgenda {
                     goal.remove("lastReceiptId"); goal.remove("nextStep"); goal.remove("reviewAt")
                     goal.put("reviews", 0)
                     if (goal.optString("status") !in setOf("paused", "dropped")) goal.put("status",
-                        if (goal.optString("materialId").isBlank()) "planned" else "practice")
+                        statusForMaterial(role, goal))
                 }
                 goal
             }
