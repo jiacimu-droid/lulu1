@@ -41,6 +41,56 @@ class LuluStudyWatchTest {
         }
     }
 
+    @Test fun ownerTimerStateIsVisibleWithoutSupervisionAndDoesNotResetTimer() {
+        val timers = com.jiacimu.lulu.study.PomodoroCompanionSessions
+        timers.initialize(context)
+        timers.clearSession()
+        try {
+            val now = System.currentTimeMillis()
+            val timer = timers.store.beginStudyCountdown("主人自己的专注", 45, now - 12 * 60_000L)!!
+            val decision = LuluStudyWatch.decisionStatus(context, "role-focus", now)
+            assertTrue(decision.contains("总时长45分钟"))
+            assertTrue(decision.contains("已计时12分0秒"))
+            assertTrue(decision.contains("剩余33分0秒"))
+            assertTrue(LuluStudyWatch.context(context, "role-focus", Instant.ofEpochMilli(now))
+                .contains("倒计时进行中"))
+            val receipt = JSONObject(LuluStudyWatch.request(context, "role-focus", 25))
+            assertFalse(receipt.optBoolean("success"))
+            assertTrue(receipt.optString("focusTimerStatus").contains("总时长45分钟"))
+            assertTrue(receipt.optString("error").contains("主人当前专注计时"))
+            assertEquals(timer.activeSessionId, timers.store.state.value.activeSessionId)
+            timers.store.toggleCountdown(now)
+            val paused = LuluStudyWatch.decisionStatus(context, "role-focus", now + 60_000L)
+            assertTrue(paused.contains("倒计时已暂停"))
+            assertTrue(paused.contains("剩余33分0秒"))
+            assertFalse(paused.contains("预计结束="))
+            assertTrue(LuluStudyWatch.focusTimerStatus(timer, timer.countdownEndAtEpochMillis)
+                .contains("倒计时已到结束时间"))
+            assertFalse(LuluStudyWatch.decisionStatus(context, "resident:local", now)
+                .contains("主人当前专注计时"))
+        } finally {
+            timers.clearSession()
+        }
+    }
+
+    @Test fun countUpStatusUsesAnchorAndDoesNotInventAnEndTime() {
+        val now = 1_000_000L
+        val timer = com.jiacimu.lulu.study.PomodoroCompanionPreferences(
+            activeSessionId = "count-up",
+            timerMode = com.jiacimu.lulu.study.PomodoroTimerMode.CountUp,
+            countUpRunning = true,
+            countUpElapsedSeconds = 60,
+            countUpAnchorEpochMillis = now - 120_000L
+        )
+        val running = LuluStudyWatch.focusTimerStatus(timer, now)
+        assertTrue(running.contains("正计时进行中；已计时3分0秒"))
+        assertTrue(running.contains("无预设结束时间"))
+        assertTrue(LuluStudyWatch.focusTimerStatus(timer.copy(countUpRunning = false), now)
+            .contains("正计时已暂停；已计时1分0秒"))
+        assertTrue(LuluStudyWatch.focusTimerStatus(timer.copy(completionHandled = true), now)
+            .contains("当前没有进行中的专注计时"))
+    }
+
     @Test fun explicitRoleDurationIsUsedWithoutDefaultOrSilentClamping() {
         val timers = com.jiacimu.lulu.study.PomodoroCompanionSessions
         timers.initialize(context)
