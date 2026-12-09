@@ -789,7 +789,7 @@ class WanderRolePort(context: Context) {
         const val FIRST_LANTERN = "在《与你漫游》中，角色按自己选定的路线抵达鸟居人行道，与玩家一起把「第一盏为你留的灯」写进纪念册。"
         val SESSION = Regex("[0-9]{10,16}-[a-z0-9]{1,8}")
         val TEA_NODE = Regex("[A-Za-z0-9_-]{1,96}")
-        val VISUAL_LABELS = mapOf("wave" to "挥手招呼", "smile" to "轻轻微笑、抬眼", "sad" to "眉头微蹙、低下头")
+        val VISUAL_LABELS = mapOf("wave" to "挥手招呼", "smile" to "轻轻微笑、抬眼", "sad" to "眉头微蹙、低下头", "nod" to "点头示意", "curious" to "扬眉、略偏头")
         val WANDER_RESIDENTS=setOf("xiaohua","xiaoyan","ximen","yeyan")
         val ROAM_ACTIONS=setOf("wait","follow","roam0","roam1","roam2")
         val ACTIONS=setOf("wait","follow","west","east","gate","street","end")
