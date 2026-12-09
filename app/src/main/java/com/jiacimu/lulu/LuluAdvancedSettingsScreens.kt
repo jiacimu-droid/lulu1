@@ -382,18 +382,27 @@ fun LuluVoiceSettingsScreen(onBack: () -> Unit) {
                 Text("测试角色实际通话音色", color = AdvancedInk, fontSize = 14.sp)
                 AdvancedChoiceField(label = "测试角色", value = selectedVoiceRole, options = voiceRoleOptions,
                     onSelected = { selectedVoiceRole = it })
-                OutlinedButton(onClick = {
+                fun testCallVoice(bedtime: Boolean) {
                     saveVoiceSettings(); testingVoice = true; voiceNotice = "正在使用角色电话声线测试…"
-                    val voice = CharacterVoicePreferenceStore.callVoiceId(selectedVoiceRole, sleepVoiceEnabled)
+                    val voice = CharacterVoicePreferenceStore.callVoiceId(selectedVoiceRole, bedtime)
                     scope.launch {
                         speechEngine.previewElevenLabs("你好，这是电话实时语音测试。", voice)
                             .onSuccess { voiceNotice = "角色电话 PCM 音频已返回并播放完成" }
                             .onFailure { voiceNotice = it.message.orEmpty() }
                         testingVoice = false
                     }
-                }, modifier = Modifier.fillMaxWidth(), enabled = enabled && !testingVoice && elevenKey.isNotBlank() &&
-                    (elevenVoice.isNotBlank() || CharacterVoicePreferenceStore.callVoiceId(selectedVoiceRole, sleepVoiceEnabled) != null)) {
-                    Text(if (testingVoice) "正在试听" else if (sleepVoiceEnabled) "测试角色哄睡声线" else "测试角色电话声线")
+                }
+                OutlinedButton(onClick = { testCallVoice(false) },
+                    modifier = Modifier.fillMaxWidth(), enabled = enabled && !testingVoice && elevenKey.isNotBlank() &&
+                        (elevenVoice.isNotBlank() || CharacterVoicePreferenceStore.callVoiceId(selectedVoiceRole, false) != null)) {
+                    Text(if (testingVoice) "正在试听" else "测试角色普通电话声线")
+                }
+                if (sleepVoiceEnabled) {
+                    OutlinedButton(onClick = { testCallVoice(true) },
+                        modifier = Modifier.fillMaxWidth(), enabled = enabled && !testingVoice && elevenKey.isNotBlank() &&
+                            (elevenVoice.isNotBlank() || CharacterVoicePreferenceStore.callVoiceId(selectedVoiceRole, true) != null)) {
+                        Text(if (testingVoice) "正在试听" else "测试角色哄睡电话声线")
+                    }
                 }
                 if (voiceNotice.isNotBlank()) Text(voiceNotice, color = AdvancedMuted, fontSize = 12.sp)
             }

@@ -122,7 +122,19 @@ internal class LuluSpeechEngine(context: Context) {
                     recordingTarget = recordingTarget, source = source,
                     onPcmFrame = onPcmFrame,
                     onPosition = { if (requestGeneration == playbackGeneration) onPlaybackPosition?.invoke(it) }) }.onSuccess { complete -> if (requestGeneration == playbackGeneration) finishPlayback(complete) }
-                    .onFailure { error -> if (requestGeneration == playbackGeneration) reportVoiceFailure(error) }
+                    .onFailure { error ->
+                        if (requestGeneration == playbackGeneration) {
+                            reportVoiceFailure(error)
+                            if (error.message.orEmpty().startsWith("ElevenLabs ")) {
+                                runCatching {
+                                    LuluRepositories.performance.recordError(
+                                        source = "语音合成", title = "ElevenLabs · $source",
+                                        message = error.message.orEmpty(),
+                                    )
+                                }
+                            }
+                        }
+                    }
             }
         } else if (prefs.getString("tts_provider", "system") == "moss") {
             scope.launch {
