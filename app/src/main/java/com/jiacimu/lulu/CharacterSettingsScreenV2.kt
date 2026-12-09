@@ -54,6 +54,7 @@ import com.jiacimu.lulu.data.RoleDayScheduleStore
 import com.jiacimu.lulu.ai.ScopedModelSelections
 import com.jiacimu.lulu.ai.LuluAiServices
 import com.jiacimu.lulu.data.MigratedDomainStores
+import com.jiacimu.lulu.data.PerceptionIntervalUnit
 import com.jiacimu.lulu.data.ProactivePerceptionPolicyStore
 import com.jiacimu.lulu.data.UserProfileContext
 import com.jiacimu.lulu.design.LuluColors
