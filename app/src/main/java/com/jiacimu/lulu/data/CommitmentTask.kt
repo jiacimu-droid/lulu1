@@ -116,6 +116,7 @@ internal fun CommitmentTask.isBedtimeResponsibility(): Boolean {
         (text.contains("监督") && text.contains("睡觉"))
 }
 
+// @LOCKED-LOGIC [L-01] 叫醒责任没有自动失效窗口；不得增加时限或跨日终止。
 internal fun CommitmentTask.retainsUnverifiedResponsibility(): Boolean =
     isWakeResponsibility() || promiseKind in setOf("responsibility", "long_term_supervision")
 
@@ -136,6 +137,7 @@ internal fun CommitmentTask.resultWindowEnd(): Instant? = dueAt?.let { at ->
     }
 }
 
+// @LOCKED-LOGIC [L-02] 保留角色选择的合法复查时间；不得为叫醒增加时间夹限。
 internal fun CommitmentTask.boundResultReview(requested: Instant, now: Instant): Instant? {
     val urgent = isBedtimeResponsibility() && !retainsUnverifiedResponsibility()
     val capped = if (urgent) minOf(requested, now.plusSeconds(5L * 60)) else requested
@@ -143,6 +145,7 @@ internal fun CommitmentTask.boundResultReview(requested: Instant, now: Instant):
     return at.takeIf { it.isAfter(now.plusSeconds(5)) }
 }
 
+// @LOCKED-LOGIC [L-01] 未确认的叫醒责任不得被逾期状态清理。
 internal fun CommitmentTask.isStaleTimedOccurrence(now: Instant): Boolean =
     status.isActive() && status != CommitmentTaskStatus.Running &&
         resultWindowEnd()?.let { !now.isBefore(it) } == true
