@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T20:35:31.997845+00:00",
-  "commit": "63d589798074a14c62d6f4af295b2496fefdc279",
+  "generatedAt": "2026-12-09T02:36:47.052179+00:00",
+  "commit": "98f8bd36b571d093fe23d18ac65c5dffc6920375",
   "branch": "game",
-  "sourceFingerprint": "9a1014c5aa1f4b7429c331fdc47b2dae7d4040373a733897634da0b8bd69cd69",
+  "sourceFingerprint": "ee0b59373534d3e466f26df32bdd4e70f9a2c6dde0f8fd049e38fe46b165c68d",
   "summary": {
-    "files": 1544,
-    "lines": 347434,
-    "symbols": 5311
+    "files": 1566,
+    "lines": 352010,
+    "symbols": 5425
   },
   "symbolIndex": {
     "compatible": [
@@ -1317,19 +1317,19 @@
     "CharacterSettingsScreenV2": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CharacterSettingsScreenV2.kt",
-        "line": 80
+        "line": 81
       }
     ],
     "persistDefinition": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CharacterSettingsScreenV2.kt",
-        "line": 219
+        "line": 220
       }
     ],
     "setPerceptionEnabled": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CharacterSettingsScreenV2.kt",
-        "line": 230
+        "line": 231
       }
     ],
     "CharacterWorldBookScreenV2": [
@@ -1876,6 +1876,14 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandCompanionVoice.kt",
         "line": 120
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WanderAssetLab.kt",
+        "line": 126
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
+        "line": 677
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
@@ -2940,40 +2948,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsSongAudioMix.kt",
         "line": 53
-      }
-    ],
-    "close": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsSpeech.kt",
-        "line": 74
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/SharedMusicWindowController.kt",
-        "line": 61
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
-        "line": 440
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt",
-        "line": 178
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandCompanionVoice.kt",
-        "line": 120
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/WanderAssetLab.kt",
-        "line": 126
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 650
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
-        "line": 290
       }
     ],
     "split": [
@@ -5211,7 +5185,7 @@
     "dial": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 629
+        "line": 631
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
@@ -6179,7 +6153,7 @@
     "openReceiptLink": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqChatMessageComponents.kt",
-        "line": 983
+        "line": 990
       }
     ],
     "import": [
@@ -7996,6 +7970,10 @@
         "line": 751
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 481
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluSharedWebLinks.kt",
         "line": 34
       },
@@ -8173,29 +8151,7 @@
     "normalizeBaseUrl": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 497
-      }
-    ],
-    "project": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 513
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
-        "line": 738
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 481
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluSharedWebLinks.kt",
-        "line": 34
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveContinuityTest.kt",
-        "line": 135
+        "line": 500
       }
     ],
     "asUserMessages": [
@@ -18114,6 +18070,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
         "line": 156
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/ArcadePresentation.kt",
+        "line": 156
       }
     ],
     "readFeedback": [
@@ -18786,12 +18746,6 @@
         "line": 13
       }
     ],
-    "annotate": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/ArcadePresentation.kt",
-        "line": 156
-      }
-    ],
     "Match": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/AutonomousDuelGames.kt",
@@ -18903,7 +18857,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt",
-        "line": 2644
+        "line": 2808
       }
     ],
     "canTick": [
@@ -20830,6 +20784,30 @@
         "line": 588
       }
     ],
+    "track": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WanderHomeListen.kt",
+        "line": 8
+      }
+    ],
+    "validOptions": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WanderHomeListen.kt",
+        "line": 13
+      }
+    ],
+    "inStudy": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WanderHomeListen.kt",
+        "line": 15
+      }
+    ],
+    "atDesk": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WanderHomeListen.kt",
+        "line": 18
+      }
+    ],
     "invitationOptions": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderMeetingSites.kt",
@@ -20891,13 +20869,13 @@
     "lights": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 438
+        "line": 446
       }
     ],
     "scenePosition": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 498
+        "line": 509
       }
     ],
     "stepped": [
@@ -20955,7 +20933,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 982
+        "line": 1006
       },
       {
         "path": "preview/arcade/browser/Json.kt",
@@ -29266,6 +29244,12 @@
         "line": 12
       }
     ],
+    "WanderHomeListenTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/games/WanderHomeListenTest.kt",
+        "line": 5
+      }
+    ],
     "YachtMatchContinuityTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/YachtMatchContinuityTest.kt",
@@ -30022,8 +30006,8 @@
     },
     {
       "path": "app/src/main/AndroidManifest.xml",
-      "lines": 316,
-      "sha256": "a91a36643270af75942015251e2a60282509cb1cc3e610d52073422a8f2ada64",
+      "lines": 327,
+      "sha256": "aa3c589322ad26ae24ff028bc50653ab98cebdb854a513c372bb30922a185b39",
       "symbols": []
     },
     {
@@ -30676,20 +30660,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterSettingsScreenV2.kt",
-      "lines": 946,
-      "sha256": "c363b59ec3a173e5c44f135bcf4d4f42cb573c7d5d10f25444c61a45ca2bbfa7",
+      "lines": 947,
+      "sha256": "c2c008df8e79a0a62b403868a85c6ce7bbea98810afef2158593edb95955bda7",
       "symbols": [
         {
           "name": "CharacterSettingsScreenV2",
-          "line": 80
+          "line": 81
         },
         {
           "name": "persistDefinition",
-          "line": 219
+          "line": 220
         },
         {
           "name": "setPerceptionEnabled",
-          "line": 230
+          "line": 231
         }
       ]
     },
@@ -32971,8 +32955,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-      "lines": 772,
-      "sha256": "ccf02f814a8d03ac334adaf04536aa45ab2405c3e225f3f619e70147648ea8ae",
+      "lines": 781,
+      "sha256": "c46db5a11f0d1517f7d998924da75149443f6755deefbf2bbcc899a910d44d79",
       "symbols": [
         {
           "name": "LuluMigrationRootAppV2",
@@ -34303,12 +34287,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqChatMessageComponents.kt",
-      "lines": 1111,
-      "sha256": "12433e08fc900d989e8ee8676a514554e99147d83fff45425b78b2f573c53b24",
+      "lines": 1118,
+      "sha256": "b78c6dda661b7b5c830d9b02e8c442922d303a374b5b941960df55c1120b6082",
       "symbols": [
         {
           "name": "openReceiptLink",
-          "line": 983
+          "line": 990
         }
       ]
     },
@@ -37422,7 +37406,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
       "lines": 217,
-      "sha256": "4bdb0fa222f35fecf5b5a895ae351cce14c04c2817aacedab7fc7a5aa1064cec",
+      "sha256": "ab9da59c988347ad1ed8745cfbeb9e51dab017018d36b4bfaad5eb3c519d5220",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -39954,8 +39938,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-      "lines": 2336,
-      "sha256": "feeabbb341907fc1ad8fa51475686cc06059df4d098c8ff1786fb398a8e8ab38",
+      "lines": 2342,
+      "sha256": "19bff87be0bf992df88da7022d604345e602c1693c08f5779ceeaf213422587e",
       "symbols": [
         {
           "name": "asJson",
@@ -49431,6 +49415,29 @@
       ]
     },
     {
+      "path": "app/src/main/java/com/jiacimu/lulu/games/WanderHomeListen.kt",
+      "lines": 22,
+      "sha256": "1409cfb234d7e1890374fdbbab64b11891efda17ba9895f800dc9ae7d52c836f",
+      "symbols": [
+        {
+          "name": "track",
+          "line": 8
+        },
+        {
+          "name": "validOptions",
+          "line": 13
+        },
+        {
+          "name": "inStudy",
+          "line": 15
+        },
+        {
+          "name": "atDesk",
+          "line": 18
+        }
+      ]
+    },
+    {
       "path": "app/src/main/java/com/jiacimu/lulu/games/WanderMeetingSites.kt",
       "lines": 32,
       "sha256": "5afb69ed1df465fd746a3a19b4a0ad75d5d30560a82f62ccea9de2afa81f586e",
@@ -49468,8 +49475,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-      "lines": 671,
-      "sha256": "a020b15d1f88ba78dbdd5b4fd68427440b61c0ed262c42d75e2e83e55d6b5963",
+      "lines": 698,
+      "sha256": "14f1b549fe55884beff02f2fa3f04905c45576fb00df5ff795de87b0407be62a",
       "symbols": [
         {
           "name": "WanderRolePort",
@@ -49505,15 +49512,15 @@
         },
         {
           "name": "lights",
-          "line": 438
+          "line": 446
         },
         {
           "name": "scenePosition",
-          "line": 498
+          "line": 509
         },
         {
           "name": "close",
-          "line": 650
+          "line": 677
         }
       ]
     },
@@ -61057,6 +61064,17 @@
         {
           "name": "TurtleSoupRoomTest",
           "line": 12
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/games/WanderHomeListenTest.kt",
+      "lines": 28,
+      "sha256": "a84662a6a86c43981111776fe4f3193c7c432841b713fdf14cdb69a1dc41d151",
+      "symbols": [
+        {
+          "name": "WanderHomeListenTest",
+          "line": 5
         }
       ]
     },
