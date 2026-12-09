@@ -151,7 +151,7 @@
 | `app/src/main/java/com/jiacimu/lulu/Live2DTouchZones.kt` | 42 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DVisualActionBus.kt` | 568 | 24 |
 | `app/src/main/java/com/jiacimu/lulu/LocalWhisperModels.kt` | 148 | 8 |
-| `app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt` | 1026 | 5 |
+| `app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt` | 1035 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/LuluAlipayDonationQr.kt` | 96 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluAppearanceScreen.kt` | 521 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluBackupScreen.kt` | 364 | 4 |
@@ -175,7 +175,7 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluResidentManagementScreen.kt` | 228 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluSettingsHomeScreen.kt` | 329 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluSettingsScreen.kt` | 514 | 6 |
-| `app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt` | 607 | 6 |
+| `app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt` | 619 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/LuluStrictModeSettingsScreen.kt` | 157 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluStyledDropdownCompat.kt` | 98 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetConfigActivity.kt` | 196 | 4 |

@@ -315,7 +315,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt",
-        "line": 305
+        "line": 317
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/MiniMaxStreamingSpeech.kt",
@@ -2233,7 +2233,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt",
-        "line": 759
+        "line": 768
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCommunitySupportScreen.kt",
@@ -4238,16 +4238,22 @@
         "line": 172
       }
     ],
+    "testCallVoice": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt",
+        "line": 385
+      }
+    ],
     "LuluMemorySettingsScreen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt",
-        "line": 746
+        "line": 755
       }
     ],
     "LuluImageSettingsScreen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt",
-        "line": 837
+        "line": 846
       }
     ],
     "valid": [
@@ -4381,7 +4387,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt",
-        "line": 329
+        "line": 341
       }
     ],
     "Delivery": [
@@ -4955,19 +4961,19 @@
     "speakAndCache": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt",
-        "line": 143
+        "line": 155
       }
     ],
     "playCached": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt",
-        "line": 255
+        "line": 267
       }
     ],
     "cachedAudioFile": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt",
-        "line": 267
+        "line": 279
       }
     ],
     "LuluStrictModeSettingsScreen": [
@@ -32655,8 +32661,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt",
-      "lines": 1026,
-      "sha256": "75eb1f64d04f8bbaed82077591797ebf32329c38d7520aed0947f40e7c90b67f",
+      "lines": 1035,
+      "sha256": "7f009a80e3dc8e11be6a721c42576ed699709b0901a5e8ee19eb90553fb72c80",
       "symbols": [
         {
           "name": "LuluVoiceSettingsScreen",
@@ -32667,16 +32673,20 @@
           "line": 172
         },
         {
+          "name": "testCallVoice",
+          "line": 385
+        },
+        {
           "name": "LuluMemorySettingsScreen",
-          "line": 746
+          "line": 755
         },
         {
           "name": "save",
-          "line": 759
+          "line": 768
         },
         {
           "name": "LuluImageSettingsScreen",
-          "line": 837
+          "line": 846
         }
       ]
     },
@@ -33199,8 +33209,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt",
-      "lines": 607,
-      "sha256": "066d55f6a3b4e25aff2c514c88caee41500d7eecab45570ee47c7f7bd4f89306",
+      "lines": 619,
+      "sha256": "bf06eb7429e80520289d0a6b932a70eaee00c456fbb1a535e1be3ea17986ef96",
       "symbols": [
         {
           "name": "speak",
@@ -33208,23 +33218,23 @@
         },
         {
           "name": "speakAndCache",
-          "line": 143
+          "line": 155
         },
         {
           "name": "playCached",
-          "line": 255
-        },
-        {
-          "name": "cachedAudioFile",
           "line": 267
         },
         {
+          "name": "cachedAudioFile",
+          "line": 279
+        },
+        {
           "name": "stop",
-          "line": 305
+          "line": 317
         },
         {
           "name": "shutdown",
-          "line": 329
+          "line": 341
         }
       ]
     },
