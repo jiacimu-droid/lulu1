@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-09T10:57:43.083985+00:00",
-  "commit": "d13d407f25d347c925492e3ea327c6a3d5603a29",
+  "generatedAt": "2026-12-09T12:52:48.900420+00:00",
+  "commit": "78e7eede65274e9efb2ed716158f3bab93f186d0",
   "branch": "main",
-  "sourceFingerprint": "a8dfa136b1d03d46ac24b71349e1219a05c8fdbe64c480cb4607a44770273b0a",
+  "sourceFingerprint": "6c344fd1b775061cbbb9ea54183982e4b52e930660a83da9bb597819c0276fc2",
   "summary": {
     "files": 1580,
-    "lines": 356213,
-    "symbols": 5445
+    "lines": 356264,
+    "symbols": 5446
   },
   "symbolIndex": {
     "compatible": [
@@ -223,7 +223,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
-        "line": 84
+        "line": 85
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DGpuSurfacePresentation.kt",
@@ -331,7 +331,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt",
-        "line": 566
+        "line": 567
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameAmbientAudio.kt",
@@ -2665,25 +2665,25 @@
     "sentAudioMillis": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
-        "line": 75
+        "line": 76
       }
     ],
     "sentKeepaliveMillis": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
-        "line": 77
+        "line": 78
       }
     ],
     "audioFrame": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
-        "line": 197
+        "line": 198
       }
     ],
     "finishCaptureOnMute": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
-        "line": 209
+        "line": 210
       }
     ],
     "acceptPartial": [
@@ -5809,15 +5809,15 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt",
-        "line": 433
+        "line": 434
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt",
-        "line": 480
+        "line": 481
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt",
-        "line": 522
+        "line": 523
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/RolePhoneActivity.kt",
@@ -5978,52 +5978,58 @@
         "line": 50
       }
     ],
-    "displayLevel": [
+    "realtimeVadThreshold": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt",
         "line": 54
       }
     ],
+    "displayLevel": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt",
+        "line": 61
+      }
+    ],
     "quietThreshold": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt",
-        "line": 57
+        "line": 64
       }
     ],
     "stableBackgroundNoise": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt",
-        "line": 63
+        "line": 70
       }
     ],
     "stationaryNoiseEnded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt",
-        "line": 65
+        "line": 72
       }
     ],
     "onsetFrames": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt",
-        "line": 70
+        "line": 77
       }
     ],
     "shouldQueueCapturedSegment": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt",
-        "line": 78
+        "line": 85
       }
     ],
     "finalizeOnMute": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt",
-        "line": 84
+        "line": 91
       }
     ],
     "uploadChunkFull": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt",
-        "line": 86
+        "line": 93
       }
     ],
     "leaksInternalAnalysis": [
@@ -6161,13 +6167,13 @@
     "pauseCapture": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt",
-        "line": 348
+        "line": 349
       }
     ],
     "resumeCapture": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt",
-        "line": 374
+        "line": 375
       }
     ],
     "clearAttachment": [
@@ -25591,7 +25597,7 @@
     "receive": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTransportTest.kt",
-        "line": 342
+        "line": 375
       }
     ],
     "SelfPrefaceHomeSummaryTest": [
@@ -31599,27 +31605,27 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
       "lines": 369,
-      "sha256": "51571f989ea6875f9a6992a4bdfb2ee4a9b2895c1519475bb06dc1d899238840",
+      "sha256": "eedd02bd1cba7e9e4530621fb8b85bad3d7032cfb728df4a88f78cda0e8f1f0d",
       "symbols": [
         {
           "name": "sentAudioMillis",
-          "line": 75
+          "line": 76
         },
         {
           "name": "sentKeepaliveMillis",
-          "line": 77
+          "line": 78
         },
         {
           "name": "start",
-          "line": 84
+          "line": 85
         },
         {
           "name": "audioFrame",
-          "line": 197
+          "line": 198
         },
         {
           "name": "finishCaptureOnMute",
-          "line": 209
+          "line": 210
         },
         {
           "name": "stop",
@@ -34086,8 +34092,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt",
-      "lines": 89,
-      "sha256": "363e9c8d5fc5bca156897ec6fc201ca7b7ac4d7cb44de4424cc2ee1ae09eb2c3",
+      "lines": 96,
+      "sha256": "4425ecaebc8aee94aab89f47c3af0abf109cf0b3ead8545c32b1f470e55a2d34",
       "symbols": [
         {
           "name": "silenceMs",
@@ -34122,36 +34128,40 @@
           "line": 50
         },
         {
-          "name": "displayLevel",
+          "name": "realtimeVadThreshold",
           "line": 54
         },
         {
+          "name": "displayLevel",
+          "line": 61
+        },
+        {
           "name": "quietThreshold",
-          "line": 57
+          "line": 64
         },
         {
           "name": "stableBackgroundNoise",
-          "line": 63
-        },
-        {
-          "name": "stationaryNoiseEnded",
-          "line": 65
-        },
-        {
-          "name": "onsetFrames",
           "line": 70
         },
         {
+          "name": "stationaryNoiseEnded",
+          "line": 72
+        },
+        {
+          "name": "onsetFrames",
+          "line": 77
+        },
+        {
           "name": "shouldQueueCapturedSegment",
-          "line": 78
+          "line": 85
         },
         {
           "name": "finalizeOnMute",
-          "line": 84
+          "line": 91
         },
         {
           "name": "uploadChunkFull",
-          "line": 86
+          "line": 93
         }
       ]
     },
@@ -34290,8 +34300,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt",
-      "lines": 591,
-      "sha256": "b6986bf7eeea062afa385dc5bb8c707fc07c44ba587c3968f94945050df76c82",
+      "lines": 592,
+      "sha256": "a8f7ffc673ae5f64cdbc7e51c7e4f2e59449015c71a4485bf5e981c9e0ca7eaa",
       "symbols": [
         {
           "name": "start",
@@ -34299,27 +34309,27 @@
         },
         {
           "name": "pauseCapture",
-          "line": 348
+          "line": 349
         },
         {
           "name": "resumeCapture",
-          "line": 374
+          "line": 375
         },
         {
           "name": "field",
-          "line": 433
+          "line": 434
         },
         {
           "name": "field",
-          "line": 480
+          "line": 481
         },
         {
           "name": "field",
-          "line": 522
+          "line": 523
         },
         {
           "name": "stop",
-          "line": 566
+          "line": 567
         }
       ]
     },
@@ -35555,8 +35565,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/VoiceCallSettings.kt",
-      "lines": 304,
-      "sha256": "3fea81031eaaa90785158996340054d5a3c22608dba97349209c6147d42ba1a3",
+      "lines": 303,
+      "sha256": "cfb46695ef5e7647759252708b268a75317f92eab19851558c0c853e25b86f2f",
       "symbols": []
     },
     {
@@ -55303,8 +55313,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/PhoneMicSegmentPolicyTest.kt",
-      "lines": 70,
-      "sha256": "783c9b9abf7d5da7596f9c844410c8d2cb207cd50a5e8c243c0997298724e367",
+      "lines": 81,
+      "sha256": "df0f3c0a55c2660c5428d7f668df4f09fa5e672ed384a2d1007eea84b2cfb659",
       "symbols": [
         {
           "name": "PhoneMicSegmentPolicyTest",
@@ -55594,8 +55604,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTransportTest.kt",
-      "lines": 360,
-      "sha256": "7698084ff1618f9768b42b8bb82bf2d52085bd4c52738da08d065649ffde22bf",
+      "lines": 393,
+      "sha256": "8a393818b3eb8edafe75773fda88167b67abaab6fef67d8af56c019bde4ac7a2",
       "symbols": [
         {
           "name": "ScribeRealtimeTransportTest",
@@ -55603,7 +55613,7 @@
         },
         {
           "name": "receive",
-          "line": 342
+          "line": 375
         }
       ]
     },

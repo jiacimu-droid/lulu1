@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`d13d407f25d347c925492e3ea327c6a3d5603a29`
+- 基准提交：`78e7eede65274e9efb2ed716158f3bab93f186d0`
 - 分支：`main`
 - 已索引文件：1580
-- 已索引代码/文本行：356213
-- 已发现符号：5445
+- 已索引代码/文本行：356264
+- 已发现符号：5446
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -216,7 +216,7 @@
 | `app/src/main/java/com/jiacimu/lulu/PhoneBargeInPolicy.kt` | 63 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneCallTranscriptFilter.kt` | 57 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneInspectionScreen.kt` | 943 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt` | 89 | 16 |
+| `app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt` | 96 | 17 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneSpokenContentBoundary.kt` | 39 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneSubtitleLayout.kt` | 128 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneSubtitleProgress.kt` | 19 | 1 |
@@ -224,7 +224,7 @@
 | `app/src/main/java/com/jiacimu/lulu/PresenceGoalPresentation.kt` | 262 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/PresencePresentation.kt` | 66 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/ProactiveIncomingCallOverlay.kt` | 255 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt` | 591 | 7 |
+| `app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt` | 592 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatAnimatedGif.kt` | 43 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatBubble.kt` | 87 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatComposer.kt` | 495 | 2 |
@@ -296,7 +296,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ViduCallBudget.kt` | 16 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt` | 544 | 15 |
 | `app/src/main/java/com/jiacimu/lulu/VoiceAcousticAnalyzer.kt` | 207 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/VoiceCallSettings.kt` | 304 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/VoiceCallSettings.kt` | 303 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/VoicePerformance.kt` | 230 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/VoiceSynthesisPolicy.kt` | 53 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/VoiceUsageAudit.kt` | 72 | 2 |
@@ -1056,7 +1056,7 @@
 | `app/src/test/java/com/jiacimu/lulu/PhoneCallMediaSafetyTest.kt` | 67 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneCallTranscriptFilterTest.kt` | 53 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneInspectionProjectionTest.kt` | 148 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/PhoneMicSegmentPolicyTest.kt` | 70 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/PhoneMicSegmentPolicyTest.kt` | 81 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneOnBehalfSourceTest.kt` | 74 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneSubtitleLayoutTest.kt` | 60 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneSubtitleProgressTest.kt` | 37 | 1 |
@@ -1081,7 +1081,7 @@
 | `app/src/test/java/com/jiacimu/lulu/ScreenRecordViewerGeometryTest.kt` | 25 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeFailurePolicyTest.kt` | 20 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTranscriptStateTest.kt` | 30 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTransportTest.kt` | 360 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTransportTest.kt` | 393 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/SelfPrefaceHomeSummaryTest.kt` | 125 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/SelfThoughtNotebookTest.kt` | 41 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/SelfTodoCalendarTest.kt` | 179 | 15 |
