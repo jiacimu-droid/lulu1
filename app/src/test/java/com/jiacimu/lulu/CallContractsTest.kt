@@ -93,19 +93,24 @@ class CallContractsTest {
         assertTrue(CallAudioRoute.headsetPriority(android.media.AudioDeviceInfo.TYPE_USB_HEADSET) < CallAudioRoute.headsetPriority(android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER))
         assertTrue(CallAudioRoute.headsetPriority(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO) < CallAudioRoute.headsetPriority(android.media.AudioDeviceInfo.TYPE_BUILTIN_EARPIECE))
     }
-    @Test fun microphoneRouteMatchesHeadsetButKeepsPhoneMicForOutputOnlyHeadphones() {
-        assertEquals(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+    @Test fun mediaPlaybackAlwaysKeepsHandsetMic() {
+        assertEquals(android.media.AudioDeviceInfo.TYPE_BUILTIN_MIC,
             CallAudioRoute.preferredMicrophoneType(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO))
-        assertEquals(android.media.AudioDeviceInfo.TYPE_BLE_HEADSET,
+        assertEquals(android.media.AudioDeviceInfo.TYPE_BUILTIN_MIC,
             CallAudioRoute.preferredMicrophoneType(android.media.AudioDeviceInfo.TYPE_BLE_HEADSET))
-        assertEquals(android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET,
+        assertEquals(android.media.AudioDeviceInfo.TYPE_BUILTIN_MIC,
             CallAudioRoute.preferredMicrophoneType(android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET))
-        assertEquals(android.media.AudioDeviceInfo.TYPE_USB_HEADSET,
+        assertEquals(android.media.AudioDeviceInfo.TYPE_BUILTIN_MIC,
             CallAudioRoute.preferredMicrophoneType(android.media.AudioDeviceInfo.TYPE_USB_HEADSET))
         assertEquals(android.media.AudioDeviceInfo.TYPE_BUILTIN_MIC,
             CallAudioRoute.preferredMicrophoneType(android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES))
         assertEquals(android.media.AudioDeviceInfo.TYPE_BUILTIN_MIC,
             CallAudioRoute.preferredMicrophoneType(android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER))
+    }
+
+    @Test fun mediaOutputNeverPrefersSco() {
+        assertTrue(CallAudioRoute.headsetPriority(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) < 100)
+        assertEquals(100, CallAudioRoute.headsetPriority(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO))
     }
 
     @Test fun newMessagePreservesLongContactGapAndFutureDatesAreIgnored() {

@@ -57976,8 +57976,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentSemanticPersistenceTest.kt",
-      "lines": 582,
-      "sha256": "a0d008880c8e496bbdf4d49763bcb913d534b66391c6340c2c484b395c36147f",
+      "lines": 628,
+      "sha256": "d9b5df4d77a070d1a15f3ee077845f285827c5c7e7de5a5ef3e7bfad300df931",
       "symbols": [
         {
           "name": "CommitmentSemanticPersistenceTest",
