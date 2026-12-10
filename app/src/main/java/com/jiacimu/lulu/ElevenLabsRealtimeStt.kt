@@ -46,6 +46,7 @@ internal class ElevenLabsRealtimeStt(
     private val socketFactory: WebSocket.Factory? = null,
     private val onTerminalFailure: (String) -> Unit = onError,
     private val vadThreshold: Double = 0.5,
+    private val onNoSpeech: () -> Unit = {},
 ) {
     private data class Packet(val pcm: ByteArray, val keepalive: Boolean = false, val commit: Boolean = false)
     private val client = OkHttpClient.Builder()
@@ -138,7 +139,7 @@ internal class ElevenLabsRealtimeStt(
                                 }
                                 if (stable.isNotBlank()) {
                                     if (muteFinishing.get()) scheduleMuteFinish(650L) else completeAfterBreath()
-                                } else if (hadPartial) onError("未检测到可确认的语音，已结束本次识别")
+                                } else if (hadPartial) onNoSpeech()
                                 return@dispatch
                             }
                             val rendered = synchronized(lock) { transcript.commit(committed) }
@@ -291,7 +292,7 @@ internal class ElevenLabsRealtimeStt(
                     val stable = synchronized(lock) { transcript.discardPartial() }
                     onPartial(stable)
                     if (stable.isNotBlank()) completeAfterBreath()
-                    else onError("实时识别未确认刚才的声音，已结束本次识别")
+                    else onNoSpeech()
                 }
             }
         }
@@ -320,7 +321,7 @@ internal class ElevenLabsRealtimeStt(
             if (closed.get() || !active()) return@launch
             val finalText = synchronized(lock) { transcript.takeFinal() }
             if (finalText.isNotBlank()) onText(finalText)
-            else onError("Scribe Realtime 未识别到完整文字，请再说一次")
+            else onNoSpeech()
         }
     }
 

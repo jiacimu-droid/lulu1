@@ -22,6 +22,35 @@ import java.util.concurrent.TimeUnit
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
 class ScribeRealtimeTransportTest {
+    @Test fun stalledPartialWithoutFinalReturnsToIdleWithoutError() {
+        val wire = FakeWire()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+        val partials = mutableListOf<String>()
+        val turns = mutableListOf<String>()
+        val errors = mutableListOf<String>()
+        var noSpeech = 0
+        val recognizer = ElevenLabsRealtimeStt(scope, "test-key", { true }, {}, {},
+            onPartial = { partials += it }, onText = { turns += it }, onError = { errors += it },
+            onNoSpeech = { noSpeech++ }, socketFactory = wire)
+        try {
+            recognizer.start()
+            wire.receive("partial_transcript", "暂时的字幕")
+            pumpUntil { partials.isNotEmpty() }
+            shadowOf(Looper.getMainLooper()).idleFor(9, TimeUnit.SECONDS)
+            assertEquals(1, noSpeech)
+            assertEquals("", partials.last())
+            assertTrue(errors.isEmpty())
+            assertTrue(turns.isEmpty())
+            assertFalse(recognizer.hasPendingUtterance)
+            wire.receive("committed_transcript", "下一句话")
+            pumpUntil { turns.isNotEmpty() }
+            assertEquals(listOf("下一句话"), turns)
+        } finally {
+            recognizer.stop()
+            scope.cancel()
+        }
+    }
+
     @Test fun silentPcmDoesNotInventAnAcknowledgement() {
         val wire = FakeWire()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)

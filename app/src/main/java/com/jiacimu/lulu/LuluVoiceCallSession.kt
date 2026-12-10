@@ -2434,6 +2434,21 @@ internal object LuluVoiceCallSession {
                     statusMessage = if (it.thinking) it.statusMessage else note,
                 ) }
             } },
+            onNoSpeech = { if (sameSession()) {
+                // No words is a normal open-mic outcome, not a broken recorder.
+                // Keep the recognizer running and do not disturb the character reply.
+                userSpeechInProgress = false
+                cloudCaptureTurnAllowed = false
+                elevenSpeechCapturedBeforeMute = false
+                providerSpeechConfirmed = false
+                providerSpeechStartedMillis = 0L
+                providerRecognitionPendingUntilMillis = 0L
+                mutableState.update { it.copy(userSpeaking = false, partialTranscript = "",
+                    listening = it.connected && !it.microphoneMuted && !it.speaking,
+                    statusMessage = if (it.thinking || it.speaking) it.statusMessage
+                        else if (it.microphoneMuted) "麦克风已关闭" else "等待你说话") }
+                scheduleSleepContinuation()
+            } },
             onError = { error -> if (sameSession()) {
                 userSpeechInProgress = false
                 cloudCaptureTurnAllowed = false
