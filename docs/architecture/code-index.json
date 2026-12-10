@@ -12077,7 +12077,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WebSearchProvider.kt",
-        "line": 58
+        "line": 102
       }
     ],
     "configure": [
@@ -13995,7 +13995,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WebSearchProvider.kt",
-        "line": 169
+        "line": 273
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterPerceptionContextTest.kt",
@@ -18054,46 +18054,88 @@
         "line": 20
       }
     ],
+    "savedProvider": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WebSearchProvider.kt",
+        "line": 25
+      }
+    ],
+    "savedGoogleKey": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WebSearchProvider.kt",
+        "line": 26
+      }
+    ],
+    "savedGoogleModel": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WebSearchProvider.kt",
+        "line": 27
+      }
+    ],
+    "savedFallback": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WebSearchProvider.kt",
+        "line": 28
+      }
+    ],
+    "saveSearchSettings": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WebSearchProvider.kt",
+        "line": 29
+      }
+    ],
+    "hasGoogleLibraryKey": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WebSearchProvider.kt",
+        "line": 49
+      }
+    ],
     "savedKey": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WebSearchProvider.kt",
-        "line": 17
+        "line": 51
       }
     ],
     "savedDeepSeekKey": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WebSearchProvider.kt",
-        "line": 19
+        "line": 53
       }
     ],
     "hasOfficialSavedConfiguration": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WebSearchProvider.kt",
-        "line": 45
+        "line": 79
       }
     ],
     "configuredProvider": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WebSearchProvider.kt",
-        "line": 48
+        "line": 98
       }
     ],
     "saveDeepSeekKey": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WebSearchProvider.kt",
-        "line": 61
+        "line": 104
       }
     ],
     "saveKey": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WebSearchProvider.kt",
-        "line": 67
+        "line": 110
       }
     ],
     "extract": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WebSearchProvider.kt",
-        "line": 115
+        "line": 218
+      }
+    ],
+    "testSearch": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WebSearchProvider.kt",
+        "line": 277
       }
     ],
     "formatDraftModificationTime": [
@@ -33131,8 +33173,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluIntegrationsSettingsScreen.kt",
-      "lines": 224,
-      "sha256": "54d2cd6c548feb22ffec384c74c51979634560bc411f5fc24effa4ee6eea7428",
+      "lines": 262,
+      "sha256": "3eb2f6e1e565cd6f5ebb1f3d50ace793af9eda18c0791215bb8e73a4bb53d4b8",
       "symbols": []
     },
     {
@@ -45967,44 +46009,72 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WebSearchProvider.kt",
-      "lines": 225,
-      "sha256": "e7df071a5a9fe561f74c7d4a4f6e3a0f3ffdc0e0cef5fd2a7d11f245e3194008",
+      "lines": 349,
+      "sha256": "5fb7d32b9ea35ccb5750a8f7c5c32c7d141b5ea9ab2e52a06f56918af2c93a94",
       "symbols": [
         {
+          "name": "savedProvider",
+          "line": 25
+        },
+        {
+          "name": "savedGoogleKey",
+          "line": 26
+        },
+        {
+          "name": "savedGoogleModel",
+          "line": 27
+        },
+        {
+          "name": "savedFallback",
+          "line": 28
+        },
+        {
+          "name": "saveSearchSettings",
+          "line": 29
+        },
+        {
+          "name": "hasGoogleLibraryKey",
+          "line": 49
+        },
+        {
           "name": "savedKey",
-          "line": 17
+          "line": 51
         },
         {
           "name": "savedDeepSeekKey",
-          "line": 19
+          "line": 53
         },
         {
           "name": "hasOfficialSavedConfiguration",
-          "line": 45
+          "line": 79
         },
         {
           "name": "configuredProvider",
-          "line": 48
+          "line": 98
         },
         {
           "name": "isConfigured",
-          "line": 58
+          "line": 102
         },
         {
           "name": "saveDeepSeekKey",
-          "line": 61
+          "line": 104
         },
         {
           "name": "saveKey",
-          "line": 67
+          "line": 110
         },
         {
           "name": "extract",
-          "line": 115
+          "line": 218
         },
         {
           "name": "search",
-          "line": 169
+          "line": 273
+        },
+        {
+          "name": "testSearch",
+          "line": 277
         }
       ]
     },
@@ -58231,8 +58301,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/DeepSeekSearchIntegrationTest.kt",
-      "lines": 40,
-      "sha256": "3dbd7d808191fad812e9291327e790dbaa4f3e6fd5dc770fcfa9dfe82ebbf337",
+      "lines": 69,
+      "sha256": "7b79eb283bf846064a4e08a6695fdb8488dd0f6adc51a8b9d463e011040d6cc4",
       "symbols": [
         {
           "name": "DeepSeekSearchIntegrationTest",
