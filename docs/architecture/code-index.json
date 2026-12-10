@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-10T06:19:12.950889+00:00",
-  "commit": "15feb41036824571670fe1ea6e499631cdd30915",
+  "generatedAt": "2026-12-10T06:42:32.053423+00:00",
+  "commit": "ef20d42ed2ade9ccccbddf42f33fb94754131e4c",
   "branch": "main",
-  "sourceFingerprint": "231f23bbcd3f055cfbdb5766a5bbeb11874222e9dcd9031a3b9f6457160d63cc",
+  "sourceFingerprint": "488d26a50a945cf46275a0ac1d425a2ac4aef0a8644553d364b443ef834b5d3c",
   "summary": {
     "files": 1582,
-    "lines": 356998,
+    "lines": 357021,
     "symbols": 5466
   },
   "symbolIndex": {
@@ -483,7 +483,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
-        "line": 509
+        "line": 532
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
@@ -1683,7 +1683,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
-        "line": 755
+        "line": 778
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeProfileStore.kt",
@@ -10169,7 +10169,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
-        "line": 802
+        "line": 825
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceStore.kt",
@@ -12355,13 +12355,13 @@
     "claimAlarmExecution": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
-        "line": 360
+        "line": 383
       }
     ],
     "removeBySourceEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
-        "line": 791
+        "line": 814
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
@@ -40108,8 +40108,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
-      "lines": 819,
-      "sha256": "5a5580aa8789dba75fbe6856483be41b01f66310bed5e12e3d09377629d9221d",
+      "lines": 842,
+      "sha256": "53d39f5a9d3d54ed511b8f1e0a9fb45398231b03742724dfbae132a396dc3ec9",
       "symbols": [
         {
           "name": "CommitmentTaskStore",
@@ -40141,23 +40141,23 @@
         },
         {
           "name": "claimAlarmExecution",
-          "line": 360
+          "line": 383
         },
         {
           "name": "cancel",
-          "line": 509
+          "line": 532
         },
         {
           "name": "remove",
-          "line": 755
+          "line": 778
         },
         {
           "name": "removeBySourceEvent",
-          "line": 791
+          "line": 814
         },
         {
           "name": "clearCharacter",
-          "line": 802
+          "line": 825
         }
       ]
     },
