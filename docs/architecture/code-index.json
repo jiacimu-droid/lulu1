@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-10T10:54:01.886794+00:00",
-  "commit": "ffc45eeeef431fe6d29060dee2e65423b61e128f",
+  "generatedAt": "2026-12-10T11:13:05.417139+00:00",
+  "commit": "cd1c0f9629c64b626fd2618e86da1ca598cf1027",
   "branch": "main",
-  "sourceFingerprint": "19d52e6dd51b38610ab9a9858bc4f6179a5268bbea28041f31e79699083b1357",
+  "sourceFingerprint": "6d5259e6647c4f4dcd46cc6acacd9eb4ad69c758bca096155e94e7410e6851a6",
   "summary": {
     "files": 1582,
-    "lines": 357331,
-    "symbols": 5471
+    "lines": 357306,
+    "symbols": 5470
   },
   "symbolIndex": {
     "compatible": [
@@ -5217,29 +5217,19 @@
     "LuluVoiceCallScreen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-        "line": 82
+        "line": 79
       }
     ],
     "installCoreIfNeeded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-        "line": 127
+        "line": 124
       }
     ],
     "appendCaption": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-        "line": 592
-      }
-    ],
-    "edge": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-        "line": 674
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 188
+        "line": 589
       }
     ],
     "scheduleDeferredMedia": [
@@ -26642,6 +26632,12 @@
         "line": 144
       }
     ],
+    "edge": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
+        "line": 188
+      }
+    ],
     "args": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
@@ -33556,24 +33552,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-      "lines": 880,
-      "sha256": "8c719cf30ddc1b17814f964df8714b76108e19fb3005a638f30e535d3f6564fd",
+      "lines": 855,
+      "sha256": "dedc559159b8283e4ddfd6b9b3e637b948aecfc47f5d069da86d30e20ba85835",
       "symbols": [
         {
           "name": "LuluVoiceCallScreen",
-          "line": 82
+          "line": 79
         },
         {
           "name": "installCoreIfNeeded",
-          "line": 127
+          "line": 124
         },
         {
           "name": "appendCaption",
-          "line": 592
-        },
-        {
-          "name": "edge",
-          "line": 674
+          "line": 589
         }
       ]
     },
