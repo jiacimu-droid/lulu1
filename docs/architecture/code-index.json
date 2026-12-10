@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-10T06:42:32.053423+00:00",
-  "commit": "ef20d42ed2ade9ccccbddf42f33fb94754131e4c",
+  "generatedAt": "2026-12-10T06:44:32.428583+00:00",
+  "commit": "17e38df80fc3ad65989e49b40251cae26f414678",
   "branch": "main",
-  "sourceFingerprint": "488d26a50a945cf46275a0ac1d425a2ac4aef0a8644553d364b443ef834b5d3c",
+  "sourceFingerprint": "a3034bc594cc3e0b88100e72c1ec24e0ed83bdf32a93c9ad76f57898bf60758a",
   "summary": {
     "files": 1582,
-    "lines": 357021,
+    "lines": 357098,
     "symbols": 5466
   },
   "symbolIndex": {
@@ -12273,7 +12273,7 @@
     "drafts": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt",
-        "line": 67
+        "line": 81
       }
     ],
     "handled": [
@@ -16617,43 +16617,43 @@
     "recordDeliveryTiming": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 2045
+        "line": 2047
       }
     ],
     "recordDiscardedModelResult": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 2133
+        "line": 2135
       }
     ],
     "saveStudyCheckAfterSleep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3516
+        "line": 3539
       }
     ],
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3994
+        "line": 4017
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4197
+        "line": 4220
       }
     ],
     "finishOriginalReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4246
+        "line": 4269
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 5163
+        "line": 5186
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -39936,8 +39936,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt",
-      "lines": 94,
-      "sha256": "c755d407a298e7dffc4e3756e1de0686bc8d5d57e28c17427f4386a999938142",
+      "lines": 108,
+      "sha256": "6b7e7e1e1af3c8904b5cc7a161632b818d9f2e8961d928412a2cab5754e0aa08",
       "symbols": [
         {
           "name": "context",
@@ -39945,7 +39945,7 @@
         },
         {
           "name": "drafts",
-          "line": 67
+          "line": 81
         }
       ]
     },
@@ -44462,8 +44462,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 5246,
-      "sha256": "c167cf37c1d2c8b3f0f281762ff81087f033cd9e7189892a20a6578549addfe8",
+      "lines": 5269,
+      "sha256": "5bcc24ab23f3b722429f61564c9608881f615e2532ed6bef4614b34cb5b82416",
       "symbols": [
         {
           "name": "start",
@@ -44527,31 +44527,31 @@
         },
         {
           "name": "recordDeliveryTiming",
-          "line": 2045
+          "line": 2047
         },
         {
           "name": "recordDiscardedModelResult",
-          "line": 2133
+          "line": 2135
         },
         {
           "name": "saveStudyCheckAfterSleep",
-          "line": 3516
+          "line": 3539
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3994
+          "line": 4017
         },
         {
           "name": "awaitsReadReply",
-          "line": 4197
+          "line": 4220
         },
         {
           "name": "finishOriginalReceipt",
-          "line": 4246
+          "line": 4269
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 5163
+          "line": 5186
         }
       ]
     },
@@ -58127,8 +58127,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt",
-      "lines": 819,
-      "sha256": "71c8068858a82059d9f2b1e895f6861e3e1951061973b46a80ba896d8a303f6f",
+      "lines": 838,
+      "sha256": "bd51d7a20cade17b29c1230acb0e1ead03b02f57d62c670dc09115c1743a80fc",
       "symbols": [
         {
           "name": "CommitmentAlarmRecoveryTest",
@@ -58149,8 +58149,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentDecisionProtocolTest.kt",
-      "lines": 155,
-      "sha256": "71e4a85e7c2f2646e60e4d6c81ec1e80067ff8653bc4a29bf32ef7db882a4635",
+      "lines": 176,
+      "sha256": "d0197cf2d317f23c7e9d883f0ef7e8249d1a2903e6811a64f63d34bded719e01",
       "symbols": [
         {
           "name": "CommitmentDecisionProtocolTest",
