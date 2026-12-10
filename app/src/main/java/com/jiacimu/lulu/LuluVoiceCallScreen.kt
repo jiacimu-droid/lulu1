@@ -19,9 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.animation.core.*
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -624,7 +621,7 @@ private fun CallEditorialStatusBar() {
         val oldLight = controller.isAppearanceLightStatusBars
         val oldColor = window.statusBarColor
         val oldContrast = if (android.os.Build.VERSION.SDK_INT >= 29) window.isStatusBarContrastEnforced else null
-        window.statusBarColor = android.graphics.Color.WHITE
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
         controller.isAppearanceLightStatusBars = true
         if (android.os.Build.VERSION.SDK_INT >= 29) window.isStatusBarContrastEnforced = false
         onDispose {
@@ -655,84 +652,62 @@ private fun CallEditorialPortrait(
         transition.animateFloat(1f, 1.012f,
             infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breath")
     } else null
-    // One overlapping composition: never butt a sharp photograph against a
-    // separate gradient rectangle. Fade actual image pixels into the mist.
-    val upperFeather = minOf(40.dp, heroHeight * .24f)
-    val lowerFeather = minOf(38.dp, heroHeight * .23f)
-    BoxWithConstraints(modifier.height(topExtension + heroHeight + bottomExtension).background(Color.White)) {
+    // Keep the original image frame, crop and breathing animation exactly as
+    // before. Only a stationary white veil changes the edge presentation.
+    // The long, eased alpha ramp meets white at the actual photo boundary,
+    // not at the far end of an empty spacer (which would leave a hard seam).
+    val topFade = heroHeight * .36f
+    val bottomFade = heroHeight * .30f
+    val topMaskHeight = topExtension + topFade
+    val bottomMaskHeight = bottomFade + bottomExtension
+    val topEdge = topExtension.value / topMaskHeight.value
+    val bottomEdge = bottomFade.value / bottomMaskHeight.value
+    val topMask = remember(topEdge) {
+        Brush.verticalGradient(
+            0f to Color.White,
+            topEdge to Color.White,
+            (topEdge + (1f - topEdge) * .125f) to Color.White.copy(alpha = .957f),
+            (topEdge + (1f - topEdge) * .25f) to Color.White.copy(alpha = .844f),
+            (topEdge + (1f - topEdge) * .375f) to Color.White.copy(alpha = .684f),
+            (topEdge + (1f - topEdge) * .50f) to Color.White.copy(alpha = .50f),
+            (topEdge + (1f - topEdge) * .625f) to Color.White.copy(alpha = .316f),
+            (topEdge + (1f - topEdge) * .75f) to Color.White.copy(alpha = .156f),
+            (topEdge + (1f - topEdge) * .875f) to Color.White.copy(alpha = .043f),
+            1f to Color.White.copy(alpha = 0f),
+        )
+    }
+    val bottomMask = remember(bottomEdge) {
+        Brush.verticalGradient(
+            0f to Color.White.copy(alpha = 0f),
+            bottomEdge * .125f to Color.White.copy(alpha = .043f),
+            bottomEdge * .25f to Color.White.copy(alpha = .156f),
+            bottomEdge * .375f to Color.White.copy(alpha = .316f),
+            bottomEdge * .50f to Color.White.copy(alpha = .50f),
+            bottomEdge * .625f to Color.White.copy(alpha = .684f),
+            bottomEdge * .75f to Color.White.copy(alpha = .844f),
+            bottomEdge * .875f to Color.White.copy(alpha = .957f),
+            bottomEdge to Color.White,
+            1f to Color.White,
+        )
+    }
+    Box(modifier.height(topExtension + heroHeight + bottomExtension).background(Color.White)) {
         val portrait = bitmap
-        val edges = remember(portrait, maxWidth, heroHeight) {
-            if (portrait == null || maxWidth.value <= 0f || heroHeight.value <= 0f) null
-            else {
-                val ratio = maxWidth.value / heroHeight.value
-                val cropW = minOf(portrait.width.toFloat(), portrait.height * ratio)
-                val cropH = minOf(portrait.height.toFloat(), portrait.width / ratio)
-                val left = (portrait.width - cropW) * .5f
-                val top = (portrait.height - cropH) * .625f
-                // Average a small patch rather than stretching individual
-                // black hairs or bright pixels into vertical streaks.
-                fun edge(fraction: Float): List<Color> = (0..8).map { i ->
-                    var red = 0; var green = 0; var blue = 0
-                    for (dy in -2..2) for (dx in -2..2) {
-                        val x = (left + cropW * i / 8f + cropW * dx / 80f)
-                            .toInt().coerceIn(0, portrait.width - 1)
-                        val y = (top + cropH * fraction + cropH * dy / 80f)
-                            .toInt().coerceIn(0, portrait.height - 1)
-                        val pixel = portrait.getPixel(x, y)
-                        red += android.graphics.Color.red(pixel)
-                        green += android.graphics.Color.green(pixel)
-                        blue += android.graphics.Color.blue(pixel)
-                    }
-                    Color(red / 25, green / 25, blue / 25)
-                }
-                runCatching { edge(.08f) to edge(.92f) }.getOrNull()
-            }
-        }
-        if (portrait != null && edges != null) {
-            Box(Modifier.fillMaxWidth().height(topExtension + upperFeather)) {
-                Box(Modifier.matchParentSize().background(Brush.horizontalGradient(edges.first)))
-                Box(Modifier.matchParentSize().background(Brush.verticalGradient(
-                    0f to Color.White,
-                    .30f to Color.White.copy(alpha = .93f),
-                    .62f to Color.White.copy(alpha = .72f),
-                    1f to Color.White.copy(alpha = .28f))))
-            }
-            Box(Modifier.offset(y = topExtension + heroHeight - lowerFeather)
-                .fillMaxWidth().height(lowerFeather + bottomExtension)) {
-                Box(Modifier.matchParentSize().background(Brush.horizontalGradient(edges.second)))
-                Box(Modifier.matchParentSize().background(Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = .12f),
-                    .40f to Color.White.copy(alpha = .55f),
-                    .78f to Color.White.copy(alpha = .94f),
-                    1f to Color.White)))
-            }
-        }
         Box(Modifier.offset(y = topExtension).fillMaxWidth().height(heroHeight)
             .clipToBounds().clickable(onClick = onClick), contentAlignment = Alignment.Center) {
             if (portrait != null) {
                 Image(bitmap = portrait.asImageBitmap(), contentDescription = name + " 的头像",
-                    modifier = Modifier.matchParentSize()
-                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                        .drawWithContent {
-                            drawContent()
-                            val upper = (upperFeather.toPx() / size.height).coerceIn(.01f, .45f)
-                            val lower = (lowerFeather.toPx() / size.height).coerceIn(.01f, .45f)
-                            drawRect(brush = Brush.verticalGradient(
-                                0f to Color.Transparent,
-                                upper * .35f to Color.Black.copy(alpha = .20f),
-                                upper * .70f to Color.Black.copy(alpha = .80f),
-                                upper to Color.Black,
-                                1f - lower to Color.Black,
-                                1f - lower * .70f to Color.Black.copy(alpha = .80f),
-                                1f - lower * .35f to Color.Black.copy(alpha = .20f),
-                                1f to Color.Transparent),
-                                blendMode = BlendMode.DstIn)
-                        }
-                        .graphicsLayer {
-                            scaleX = scale?.value ?: 1f
-                            scaleY = scale?.value ?: 1f
-                        }, alignment = BiasAlignment(0f, .25f), contentScale = ContentScale.Crop)
+                    modifier = Modifier.matchParentSize().graphicsLayer {
+                        scaleX = scale?.value ?: 1f
+                        scaleY = scale?.value ?: 1f
+                    }, alignment = BiasAlignment(0f, .25f), contentScale = ContentScale.Crop)
             } else Text(name.take(1), color = CallMuted.copy(alpha = .25f), fontSize = 64.sp)
+        }
+        if (portrait != null) {
+            // These are draw-only siblings: they neither resize nor intercept
+            // taps on the photo. The existing toolbar sits above this layer.
+            Box(Modifier.fillMaxWidth().height(topMaskHeight).background(topMask))
+            Box(Modifier.offset(y = topExtension + heroHeight - bottomFade)
+                .fillMaxWidth().height(bottomMaskHeight).background(bottomMask))
         }
     }
 }
