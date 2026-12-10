@@ -370,24 +370,27 @@ fun LuluVoiceCallScreen(
             } else {
                 CallEditorialStatusBar()
                 BoxWithConstraints(
-                    Modifier.fillMaxSize().background(Color.White).statusBarsPadding().navigationBarsPadding(),
+                    Modifier.fillMaxSize().background(Color.White).windowInsetsPadding(WindowInsets.navigationBars),
                 ) {
                     // Cap the photo on tall screens, and give captions the spare height on short ones.
-                    val toolbarHeight = 64.dp
-                    val heroHeight = minOf(maxHeight * .30f, 240.dp)
+                    val statusHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+                    val toolbarHeight = statusHeight + 64.dp
+                    val heroHeight = minOf(maxHeight * .28f, 220.dp)
+                    val lowerMist = 32.dp
                     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
                     val animated = lifecycle.isAtLeast(Lifecycle.State.RESUMED) &&
                         state.connected && (state.speaking || state.userSpeaking || state.replyActivity != null)
                     CallEditorialPortrait(character.avatarUri, callName, animated,
-                        Modifier.fillMaxWidth().padding(top = toolbarHeight).height(heroHeight),
+                        Modifier.fillMaxWidth(), topExtension = toolbarHeight,
+                        heroHeight = heroHeight, bottomExtension = lowerMist,
                         onClick = {
                             com.jiacimu.lulu.data.CompanionPresenceStore.clearMessageAnchor()
                             showPresence = true
                         })
                     Column(
                         modifier = Modifier.fillMaxSize()
-                            .padding(top = toolbarHeight + heroHeight + 8.dp)
-                            .padding(horizontal = 20.dp),
+                            .padding(top = toolbarHeight + heroHeight + lowerMist + 4.dp)
+                            .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(callName, color = CallInk, fontSize = 23.sp,
@@ -500,7 +503,7 @@ fun LuluVoiceCallScreen(
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceEvenly,
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalAlignment = Alignment.Bottom,
                         ) {
                             CallControl(
                                 icon = when {
@@ -524,14 +527,14 @@ fun LuluVoiceCallScreen(
                     }
                     CallPhase.Idle -> Spacer(Modifier.height(24.dp))
                 }
-                        Spacer(Modifier.height(24.dp))
+                        Spacer(Modifier.height(12.dp))
                     }
                     CallTopBar(
                         onMinimize = onDismiss, connected = state.connected, sleepMode = state.sleepMode,
                         onToggleSleep = LuluVoiceCallSession::toggleSleepMode, onOpenSettings = onOpenSettings,
                         onVideo = { LuluCallWindowController.setVideoMode(true) },
                         modifier = Modifier.align(Alignment.TopCenter)
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                            .padding(top = statusHeight + 8.dp, start = 12.dp, end = 12.dp, bottom = 8.dp),
                     )
                 }
             }
@@ -633,7 +636,9 @@ private fun CallEditorialStatusBar() {
 
 @Composable
 private fun CallEditorialPortrait(
-    avatarUri: String?, name: String, animated: Boolean, modifier: Modifier, onClick: () -> Unit,
+    avatarUri: String?, name: String, animated: Boolean, modifier: Modifier,
+    topExtension: androidx.compose.ui.unit.Dp, heroHeight: androidx.compose.ui.unit.Dp,
+    bottomExtension: androidx.compose.ui.unit.Dp, onClick: () -> Unit,
 ) {
     val context = LocalContext.current
     val bitmap by produceState<android.graphics.Bitmap?>(null, avatarUri) {
@@ -647,28 +652,53 @@ private fun CallEditorialPortrait(
         transition.animateFloat(1f, 1.012f,
             infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breath")
     } else null
-    Box(modifier.clipToBounds().background(Color.White).clickable(onClick = onClick),
-        contentAlignment = Alignment.Center) {
+    BoxWithConstraints(modifier.background(Color.White)) {
         val portrait = bitmap
-        if (portrait != null) {
-            // Crop, don't stretch or letterbox. The slight downward bias favors the face over hair.
-            Image(
-                bitmap = portrait.asImageBitmap(),
-                contentDescription = "$name 的头像",
-                modifier = Modifier.matchParentSize().graphicsLayer {
-                    scaleX = scale?.value ?: 1f
-                    scaleY = scale?.value ?: 1f
-                },
-                alignment = BiasAlignment(0f, .25f),
-                contentScale = ContentScale.Crop,
-            )
-            // Fade only the bottom so both side edges stay flush with the screen.
-            Box(Modifier.matchParentSize().background(Brush.verticalGradient(
-                0f to Color.Transparent,
-                .86f to Color.Transparent,
-                1f to Color.White,
-            )))
-        } else Text(name.take(1), color = CallMuted.copy(alpha = .25f), fontSize = 64.sp)
+        // Sample the visible crop, not the original image's hidden edges.
+        // Thirteen interpolated colors give a soft extension without another
+        // full-size image allocation or expensive realtime blur.
+        val edges = remember(portrait, maxWidth, heroHeight) {
+            if (portrait == null || maxWidth.value <= 0f || heroHeight.value <= 0f) null
+            else {
+                val ratio = maxWidth.value / heroHeight.value
+                val cropW = minOf(portrait.width.toFloat(), portrait.height * ratio)
+                val cropH = minOf(portrait.height.toFloat(), portrait.width / ratio)
+                val left = (portrait.width - cropW) * .5f
+                val top = (portrait.height - cropH) * .625f
+                fun edge(y: Float): List<Color> = (0..12).map { i ->
+                    Color(portrait.getPixel(
+                        (left + cropW * i / 12f).toInt().coerceIn(0, portrait.width - 1),
+                        y.toInt().coerceIn(0, portrait.height - 1)))
+                }
+                runCatching { edge(top) to edge(top + cropH - 1) }.getOrNull()
+            }
+        }
+        Column(Modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth().height(topExtension)) {
+                if (edges != null) {
+                    Box(Modifier.matchParentSize().background(Brush.horizontalGradient(edges.first)))
+                    Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+                        listOf(Color.White.copy(alpha = .78f), Color.White.copy(alpha = .45f), Color.Transparent))))
+                }
+            }
+            Box(Modifier.fillMaxWidth().height(heroHeight).clipToBounds().clickable(onClick = onClick),
+                contentAlignment = Alignment.Center) {
+                if (portrait != null) {
+                    Image(bitmap = portrait.asImageBitmap(), contentDescription = name + " 的头像",
+                        modifier = Modifier.matchParentSize().graphicsLayer {
+                            scaleX = scale?.value ?: 1f
+                            scaleY = scale?.value ?: 1f
+                        }, alignment = BiasAlignment(0f, .25f), contentScale = ContentScale.Crop)
+                } else Text(name.take(1), color = CallMuted.copy(alpha = .25f), fontSize = 64.sp)
+            }
+            Box(Modifier.fillMaxWidth().height(bottomExtension)) {
+                if (edges != null) {
+                    Box(Modifier.matchParentSize().background(Brush.horizontalGradient(edges.second)))
+                    Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+                        0f to Color.Transparent, .5f to Color.White.copy(alpha = .62f), 1f to Color.White)))
+                }
+            }
+        }
     }
 }
 

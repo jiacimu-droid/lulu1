@@ -123,7 +123,7 @@ internal object LuluVoiceCallSession {
             "elevenlabs" -> CallVoiceConfiguration.elevenSttModel(prefs.getString("eleven_asr_model", null))
             else -> ""
         }
-        return "$engine:$model"
+        return "$engine:$model:${prefs.getFloat("voice_vad_threshold", 195f)}:${prefs.getInt("voice_end_silence_ms", 2_500)}"
     }
 
     /** Also applies changes made in Settings while the phone is minimized. */
@@ -1070,7 +1070,8 @@ internal object LuluVoiceCallSession {
         sttSettingsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key in setOf("call_stt_mode", "local_whisper_model",
                     "groq_asr_model", "eleven_asr_model",
-                    "groq_asr_key", "minimax_api_key", "eleven_api_key")) requestSttRefresh()
+                    "groq_asr_key", "minimax_api_key", "eleven_api_key",
+                    "voice_vad_threshold", "voice_end_silence_ms")) requestSttRefresh()
         }.also(settings::registerOnSharedPreferenceChangeListener)
         // Observe the actual call phase, not just the call page (it may be minimized).
         scope.launch {
@@ -2341,7 +2342,7 @@ internal object LuluVoiceCallSession {
                     // room noise tripped VAD. Confirm a new user utterance from
                     // STT before replacing the previous reply.
                     mutableState.update { it.copy(listening = !it.speaking, errorMessage = "",
-                        statusMessage = if (it.thinking) it.statusMessage else "正在听你说话") }
+                        statusMessage = if (it.thinking) it.statusMessage else "收音中，等待确认语音…") }
                 }
             },
             onCaptureFinished = {
