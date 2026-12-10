@@ -33,6 +33,27 @@ class CommitmentDecisionProtocolTest {
         assertEquals("需要新的醒来证据", draft.verificationReason)
     }
 
+    @Test fun backgroundOutcomeUsesExistingIdsAndDoesNotInventNewOwnerRequests() {
+        val wake = CommitmentTask(id = "wake", characterId = "role", goal = "叫醒",
+            status = CommitmentTaskStatus.Blocked)
+        val study = CommitmentTask(id = "study", characterId = "role", goal = "学习监督",
+            status = CommitmentTaskStatus.WaitingForFeedback)
+        val changes = JSONArray("""[
+            {"action":"complete","targetTaskId":"wake","completionEvidenceIds":["real-user-event"],"verificationReason":"主人已明确确认实际起床"},
+            {"action":"review","targetTaskId":"study","dueAt":"2026-12-10T12:00:00Z","verificationReason":"等待真实学习结果"},
+            {"action":"complete","targetTaskId":"missing"},
+            {"action":"create","goal":"未经新消息的约定"},
+            {"action":"cancel","targetTaskId":"wake"}
+        ]""")
+        val drafts = CommitmentDecisionProtocol.drafts(
+            CommitmentDecisionProtocol.backgroundOutcomeChanges(changes, listOf(wake, study)),
+            listOf(wake, study))
+        assertEquals(listOf("complete", "review"), drafts.map { it.action })
+        assertEquals(listOf("wake", "study"), drafts.map { it.targetTaskId })
+        assertEquals(listOf("real-user-event"), drafts.first().completionEvidenceIds)
+        assertEquals(Instant.parse("2026-12-10T12:00:00Z"), drafts.last().dueAt)
+    }
+
     @Test fun singleDailySkipIsAnExactOccurrenceNotAWholeSeriesCancellation() {
         val old = CommitmentTask(id = "bed", characterId = "role", goal = "督睡", repeat = "daily")
         val draft = CommitmentDecisionProtocol.drafts(JSONArray(
