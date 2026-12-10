@@ -88,13 +88,99 @@ internal object WorkshopHtmlWorks {
         require(body.length <= MAX_HTML) { "作品正文过长" }
         val paragraphs = body.replace("\r\n","\n").replace("\r","\n").split("\n\n")
             .joinToString("") { "<p>" + escape(it).replace("\n","<br/>") + "</p>" }
-        return sanitize("<article><h1>" + escape(args.getString("title").trim()) +
-            "</h1>" + paragraphs + "</article>")
+        val plain = "<h1>" + escape(args.getString("title").trim()) + "</h1>" + paragraphs
+        return sanitize("<article>$plain</article>")
+    }
+
+    // For the explicit text path only. HTML authors keep their own composition.
+    // Controls work with keyboard or touch; no sound starts without a tap.
+    private fun letterMarkup(title: String, body: String) = """
+        <style>
+        body:has(.wk-letter){background:#eeeae2}
+        .wk-letter{min-height:100vh;min-height:100dvh;padding:clamp(36px,8vw,68px) clamp(24px,7vw,58px) 42px;max-width:42rem;margin:auto;color:#2b2426;background:#f9f5ec;box-shadow:inset 0 5px 0 #754638}
+        .wk-letter header{position:relative;padding:0 0 24px;border-bottom:1px solid #c8b1a4}
+        .wk-letter header::after{content:'';position:absolute;width:28px;height:2px;bottom:-1px;left:0;background:#754638}
+        .wk-letter .letter-index{display:block;margin-bottom:20px;color:#754638;letter-spacing:.19em;font-size:.75rem;font-weight:650}
+        .wk-letter h1{margin:0;font:500 clamp(1.85rem,7vw,3.2rem)/1.24 'Songti SC','Noto Serif CJK SC',serif;letter-spacing:.015em;text-wrap:balance}
+        .wk-letter .letter-copy{font:400 1.05rem/1.9 'Songti SC','Noto Serif CJK SC',serif;margin:1.2rem 0 2rem;overflow-wrap:anywhere}
+        .wk-letter p{margin:0 0 1.02em}
+        .wk-letter .letter-sound{border:1px solid #754638;border-radius:999px;min-height:44px;padding:8px 16px;background:transparent;color:#6b3e32;font:inherit}
+        .wk-letter .letter-sound:focus-visible{outline:2px solid #754638;outline-offset:4px}
+        .wk-letter .letter-listen{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding-top:14px;border-top:1px solid #d8c8ba}
+        .wk-letter .letter-caption{display:block;flex:1 1 8rem;color:#635251;font-size:.85rem;line-height:1.55}
+        </style>
+        <article class="wk-letter">
+          <header><span class="letter-index">工坊手记</span><h1>$title</h1></header>
+          <div class="letter-copy">$body</div>
+          <footer class="letter-listen">
+            <button type="button" class="letter-sound" id="wk-note-sound" aria-describedby="wk-note-audio-status">♪ 听一声轻铃</button>
+            <small class="letter-caption" id="wk-note-audio-status" role="status">可静音阅读</small>
+          </footer>
+        </article>
+        <script>
+        (() => {
+          const button = document.getElementById('wk-note-sound');
+          const status = document.getElementById('wk-note-audio-status');
+          const Audio = window.AudioContext || window.webkitAudioContext;
+          if (!Audio) { button.hidden = true; return; }
+          let clip;
+          button.addEventListener('click', async () => {
+            if (clip) return;
+            button.disabled = true;
+            try {
+              const current = new Audio();
+              clip = current;
+              await current.resume();
+              if (clip !== current) return;
+              const gain = current.createGain();
+              gain.connect(current.destination);
+              [493.88,659.25,783.99].forEach((frequency,index) => {
+                const start = current.currentTime + index*.13;
+                const oscillator = current.createOscillator();
+                const envelope = current.createGain();
+                oscillator.frequency.value = frequency;
+                envelope.gain.setValueAtTime(.0001,start);
+                envelope.gain.exponentialRampToValueAtTime(.045,start+.025);
+                envelope.gain.exponentialRampToValueAtTime(.0001,start+.46);
+                oscillator.connect(envelope).connect(gain);
+                oscillator.start(start); oscillator.stop(start+.48);
+                if (index === 2) oscillator.onended = () => {
+                  if (clip === current) { clip = null; current.close().catch(() => {}); }
+                  button.disabled = false; status.textContent = '还可以再听一次。';
+                };
+              });
+              status.textContent = '轻铃正在响。';
+            } catch (_) {
+              clip?.close().catch(() => {}); clip = null; button.disabled = false;
+              status.textContent = '这个预览暂时不能播放声音，正文依然可以读。';
+            }
+          });
+          window.addEventListener('pagehide', () => {
+            clip?.close().catch(() => {}); clip = null; button.disabled = false;
+          });
+        })();
+        </script>
+    """.trimIndent()
+
+    private fun renderPlainLetter(html: String): String? {
+        val start = "<article><h1>"
+        val end = "</article>"
+        if (!html.startsWith(start) || !html.endsWith(end)) return null
+        val headerEnd = html.indexOf("</h1>", start.length)
+        if (headerEnd < 0) return null
+        val title = html.substring(start.length, headerEnd)
+        val body = html.substring(headerEnd + "</h1>".length, html.length - end.length)
+        if (title.any { it == '<' || it == '>' } || !body.startsWith("<p>") || !body.endsWith("</p>")) return null
+        // The persisted text path escapes all content. Only its own formatting
+        // tags are exempt, and this check is linear even for huge old letters.
+        if (body.replace("<p>", "").replace("</p>", "").replace("<br/>", "").any { it == '<' || it == '>' }) return null
+        return letterMarkup(title, body)
     }
 
     internal fun document(html: String): String {
         val safe = sanitize(html)
-        return """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"><style>html,body{margin:0;padding:0;width:100%;min-height:100vh;min-height:100dvh;overflow-x:hidden;overflow-wrap:anywhere;font-family:system-ui,-apple-system,sans-serif;color:#292929}html{background:#FAF7F2}body{background:transparent}body > :where(main,#app,#root,.app,.page,.screen,.wrapper,.container):first-of-type{min-height:100vh;min-height:100dvh}*{box-sizing:border-box}article{padding:24px 20px}table{max-width:100%;border-collapse:collapse}pre{white-space:pre-wrap}</style></head><body>$safe</body></html>"""
+        val content = renderPlainLetter(safe) ?: safe
+        return """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; media-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"><style>html,body{margin:0;padding:0;width:100%;min-height:100vh;min-height:100dvh;overflow-x:hidden;overflow-wrap:anywhere;font-family:system-ui,-apple-system,sans-serif;color:#292929}html{background:#FAF7F2}body{background:transparent}body > :where(main,#app,#root,.app,.page,.screen,.wrapper,.container):first-of-type{min-height:100vh;min-height:100dvh}*{box-sizing:border-box}article{padding:24px 20px}table{max-width:100%;border-collapse:collapse}pre{white-space:pre-wrap}</style></head><body>$content</body></html>"""
     }
 
     /** Keep interactive exports inside an opaque-origin frame when opened in a browser. */
@@ -103,7 +189,13 @@ internal object WorkshopHtmlWorks {
         return """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src about:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><style>html,body,iframe{margin:0;width:100%;height:100%;border:0}iframe{display:block}</style></head><body><iframe title="作品" sandbox="allow-scripts" srcdoc="$artwork"></iframe></body></html>"""
     }
 
-    const val guide = "创造工坊创作、打磨与发送小惊喜：self_workshop(op=work_create,title,html或text,publish=false|true)。【草稿和交付是两步】未完成或留给自己：用 JSON 布尔值 \"publish\":false 存草稿，这不会发给用户。若用户要你做好发给她，或你决定把完成品送给她，要实际提交发布，别停在草稿或只在嘴上说做好了。新作品/修订完成时填 JSON 布尔值 \"publish\":true（不要带引号）；已存的作品先用 work_list 或 work_read 取得真实 id 和 version，再执行 self_workshop(op=work_publish,id=作品ID,expectedVersion=该version)。修订已存作品也要带当前 expectedVersion。发布会由执行器尝试把可点击卡片发进本人私聊，不用再手写卡片标记或另发一遍。作品目录及 work_list/work_read 的 deliveryStatus/deliveryFact 是当前真实私聊卡片核查结果，优先于旧记忆、自己曾经说过的话和 publishedVersion；发布不等于发送，发送不等于拆封。用户说没收到时，按当前版本核查，未送达的用 work_publish 实际发送，不要只争辩或口头许诺。只在 deliveryStatus=delivered 时说已送达；若未送达，按回执说明原因，条件恢复后用新的 work_publish 行动重试同一版本。【视觉与交互质感】作品会以独立全屏（100vw×100vh）离线 HTML5 打开（最多48000字，严禁外链和网络请求）。【HTML格式】优先提交 HTML 片段（style、main、svg、canvas、script 等），宿主自动提供文档头、字符集和视口；常规 UTF-8 charset 与 viewport meta 会自动移除，SVG 标准 xmlns 可保留。不用 iframe/frame/object/embed/applet/base/link 或其他 meta，不用外链字体/CDN/图片和 fetch 等联网 API；用内联 CSS、SVG、Canvas、JS 和 data 图片实现。若校验失败且仍想完成作品，依据具体回执保留原设计并修正后用新工具动作补交一次（已有草稿沿原 ID 与版本修订），无需等到次日；不盲目循环、不将底层标签报错当作礼物或宣称已送达。确实失败则如实自然告知，不必逐字转述技术日志。拒绝简陋白底与原生丑按钮：请在 html/body 或贯穿全屏的根节点使用 width:100%;min-height:100vh;min-height:100dvh 铺满统一主题背景，不要只给中间卡片上色或写死根容器高度；正文可滚动，保持背景连续；（如深空极光渐变、暖纸手账、磨砂玻璃 backdrop-filter 或霓虹暗夜），善用 CSS @keyframes 呼吸光晕/3D 翻转卡片（perspective+rotateY）、精细内联 SVG 插画或 <canvas> 粒子/烟花/星空动效，以及 Web Audio API 合成轻音效；做成有手感、多阶段惊喜彩蛋的可玩互动（如可点开拆封的3D盲盒/火漆信封、带粒子爆发的扭蛋抽签、迷你小游戏或隐藏寄语）。目录用 work_list，撤下用 work_unpublish。"
+    const val guide = """创造工坊 self_workshop：work_create(title,html 或 text,publish=布尔值)；work_list / work_read 查看本人草稿，work_revise / work_publish 用真实 id 和 expectedVersion，work_unpublish 撤下。publish=false 仅存草稿，true 才由执行器尝试把可点击卡片交付本人私聊；别手写卡片标记。按 deliveryStatus/deliveryFact 核对当前版本，发布≠送达≠打开。工具不记录是否打开；未知不能说没打开。用户说看过就按这条真实反馈理解；作品评价不是拆封状态。未送达才核查回执，条件恢复后重试同一版本。
+【送一份有心意的作品】先从本轮真实对话挑一个只有这份作品才应出现的细节，或用角色自己的当下感受；别捏造共同经历、拿通用情话填模板或替用户说话。审美与内容由角色本人决定，下面是工坊能提供的做法和成品自查，不是固定套路。
+· 看：给首屏一个明确主角和一处构图重点；标题、画面、正文有阅读顺序，一两种主色即可。留白不是空，主体不被大段说明遮住。在 360/412px 竖屏自查文字、对比、滚动和不被挤掉的操作。
+· 玩：如果设计互动，让用户的选择真的改变接下来看到的内容或状态：比如翻出一段按选项不同的寄语、点亮几处后出现一个完整结尾。不把壳翻面、粒子或只改按钮文案当作完整玩法。动作有反馈，可退出/重玩；控件好点，不依赖悬停。支持减少动态效果。
+· 听和说：有意义时提供显式播放/静音，用点按后启动的 Web Audio 或内嵌 data:audio；不自动响、不暗取麦克风、不宣称是角色真声。需要表达的话写出完整、有内容、静音也读得懂的寄语。不要用提示词、调试信息或“该睡了”敷衍用户明确提出的礼物需求。
+【交付前】以实际需求检查首屏、有效操作、结尾和静音路径。只有真的检查过才声称预览成功；如果用户说敷衍，按她指出的画面/互动/表达改同一份作品，而不是辩解下次再看。
+离线 HTML5 片段最多 48000 字，允许内联 CSS/SVG/Canvas/JS/data 图片和音频；宿主提供 charset/viewport，不允许外链、联网、iframe/frame/object/embed/applet/base/link 或额外 meta。手机用可滚动的 min-height:100dvh，不把主要操作做成只有桌面鼠标才能触发。校验失败依据回执修正同一作品，避免盲重试。"""
 
     private fun rows(root: JSONObject): List<JSONObject> {
         val items = root.optJSONArray(KEY) ?: return emptyList()
@@ -160,6 +252,7 @@ internal object WorkshopHtmlWorks {
             if (id.isBlank() || version <= 0) return
             work.put("deliveryStatus", if (published == version && GiftRef(id, version) in delivered) "delivered" else "not_delivered")
                 .put("deliveryFact", deliveryLabel(id, version, published, delivered))
+                .put("openedStatus", "unknown")
         }
         annotate(result)
         result.optJSONArray("works")?.let { list ->

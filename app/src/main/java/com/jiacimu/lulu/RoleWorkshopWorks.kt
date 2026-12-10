@@ -59,6 +59,7 @@ internal fun WorkshopHtmlPreview(html: String, modifier: Modifier = Modifier) {
                     layoutParams = android.view.ViewGroup.LayoutParams(-1, -1)
                     setBackgroundColor(android.graphics.Color.TRANSPARENT)
                     settings.javaScriptEnabled = true
+                    settings.mediaPlaybackRequiresUserGesture = true
                     settings.domStorageEnabled = false
                     settings.allowFileAccess = false
                     settings.allowContentAccess = false
@@ -87,6 +88,7 @@ internal fun FullScreenWorkshopViewer(
     onExport: (() -> Unit)? = null,
     onArchive: (() -> Unit)? = null,
     archiveLabel: String = "归档作品",
+    title: String = "工坊作品",
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val paperBg = Color(0xFFFAF7F2)
@@ -98,28 +100,28 @@ internal fun FullScreenWorkshopViewer(
             decorFitsSystemWindows = false,
         ),
     ) {
-        Box(Modifier.fillMaxSize().background(paperBg)) {
-            WorkshopHtmlPreview(html, Modifier.matchParentSize())
+        Column(Modifier.fillMaxSize().background(paperBg).windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 6.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Surface(shape = CircleShape, color = paperBg.copy(alpha = .90f)) {
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.Outlined.ArrowBack, contentDescription = "返回", tint = inkColor)
-                    }
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Outlined.ArrowBack, contentDescription = "返回", tint = inkColor)
                 }
+                Text(
+                    title,
+                    modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
+                    color = inkColor,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
                 if (onExport != null || onArchive != null) {
                     Box {
-                        Surface(shape = CircleShape, color = paperBg.copy(alpha = .90f)) {
-                            IconButton(onClick = { menuExpanded = true }) {
-                                Icon(Icons.Outlined.MoreHoriz, contentDescription = "更多", tint = inkColor)
-                            }
+                        IconButton(onClick = { menuExpanded = true }) {
+                            Icon(Icons.Outlined.MoreHoriz, contentDescription = "更多", tint = inkColor)
                         }
                         DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                             if (onExport != null) {
@@ -140,6 +142,10 @@ internal fun FullScreenWorkshopViewer(
                     Spacer(Modifier.size(48.dp))
                 }
             }
+            HorizontalDivider(color = inkColor.copy(alpha = .10f))
+            // The work's CSS viewport starts below the controls. Author taps at
+            // the top edge and content at the bottom are not behind system bars.
+            WorkshopHtmlPreview(html, Modifier.fillMaxWidth().weight(1f))
         }
     }
 }
@@ -225,6 +231,7 @@ internal fun RoleWorkshopWorks(roleId: String, publishedOnly: Boolean, modifier:
     if (focused != null) {
         FullScreenWorkshopViewer(
             html = focused.optString("html"),
+            title = focused.optString("title"),
             onDismiss = { openId = "" },
             onExport = {
                 runCatching { WorkshopHtmlWorks.exportDocument(focused.optString("html")) }
@@ -314,6 +321,7 @@ internal fun WorkshopGiftCard(roleId: String, ref: WorkshopHtmlWorks.GiftRef, mo
     if (opened && work != null) {
         FullScreenWorkshopViewer(
             html = work.optString("html"),
+            title = work.optString("title"),
             onDismiss = { opened = false },
             onExport = {
                 runCatching { WorkshopHtmlWorks.exportDocument(work.optString("html")) }

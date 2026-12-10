@@ -230,6 +230,14 @@ class WorkshopHtmlWorksTest {
         assertTrue(body.contains("第一行<br/>第二行"))
         assertTrue(body.contains("&lt;script&gt;"))
         assertFalse(body.contains("<script>"))
+        val viewer = WorkshopHtmlWorks.document(body)
+        assertTrue(viewer.contains("class=\"wk-letter\""))
+        assertTrue(viewer.contains("听一声轻铃"))
+        assertTrue(viewer.contains("addEventListener('click'"))
+        assertTrue(viewer.contains("&lt;script&gt;不是脚本&lt;/script&gt;"))
+        assertFalse(viewer.contains("<script>不是脚本</script>"))
+        assertTrue(viewer.contains("media-src data:"))
+        assertTrue(viewer.contains("connect-src 'none'"))
         assertEquals(body, WorkshopHtmlWorks.sanitize(body))
         val fingerprint = ToolRouter.requestFingerprint("self_workshop",args)
         assertTrue(fingerprint.contains("workTextSha256"))
@@ -241,6 +249,15 @@ class WorkshopHtmlWorksTest {
         assertFalse(SearchReceiptFeedback.requestsPrivateReply("self_workshop",JSONObject(args.toString()).put("publish",false)))
         assertTrue(runCatching { WorkshopHtmlWorks.artworkBody(JSONObject(args.toString()).put("html","<p>另一份</p>")) }.isFailure)
     }
+    @Test fun authoredHtmlIsNotWrappedInTheFallbackLetterAndOldLongTextStillWorks() {
+        val customized = """<style>body{background:#321}</style><article><h1>亲手设计</h1><p>这一页由角色自己排版。</p></article>"""
+        val html = WorkshopHtmlWorks.document(customized)
+        assertTrue(html.contains(customized))
+        assertFalse(html.contains("id=\"wk-note-sound\""))
+        val old = "<article><h1>老信</h1><p>" + "正文<br/>".repeat(5600) + "</p></article>"
+        assertTrue(WorkshopHtmlWorks.document(old).contains("class=\"wk-letter\""))
+    }
+
     @Test fun readFeedbackRequiresCurrentExactVersionAndProvidesOnlyRequestedPage() {
         val root = JSONObject()
         val html = "<p>" + "甲".repeat(2500) + "尾部</p>"
@@ -268,6 +285,7 @@ class WorkshopHtmlWorksTest {
         assertEquals("not_delivered", entry(emptySet()).getString("deliveryStatus"))
         assertTrue(WorkshopHtmlWorks.context(root).contains("已发布但未送达私聊"))
         assertEquals("delivered", entry(setOf(ref)).getString("deliveryStatus"))
+        assertEquals("unknown", entry(setOf(ref)).getString("openedStatus"))
         assertTrue(WorkshopHtmlWorks.context(root, setOf(ref)).contains("已送达私聊（是否打开未知）"))
         val revise = op("work_revise", id).put("title", "新版作品").put("html", "<p>新内容</p>")
         SelfWorkshop.execute("owner", root, revise)
