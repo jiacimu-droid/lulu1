@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.database.SQLException
 import com.jiacimu.lulu.core.MemoryEntry
+import java.io.Closeable
 import java.io.File
 import java.security.MessageDigest
 
@@ -15,7 +16,7 @@ import java.security.MessageDigest
  */
 internal class MemoryRecallProjection(context: Context) : SQLiteOpenHelper(
     context, File(context.cacheDir, "memory-recall.db").absolutePath, null, 1,
-) {
+), Closeable { // Explicit contract for Android API 28, where SQLiteOpenHelper is not AutoCloseable.
     private var archive: List<MemoryEntry>? = null
     private var owner = ""
     private var indexed = emptyMap<String, MemoryEntry>()
