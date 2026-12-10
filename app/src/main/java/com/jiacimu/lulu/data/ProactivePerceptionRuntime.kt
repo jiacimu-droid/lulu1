@@ -65,8 +65,10 @@ internal fun shouldPersistProactivePresence(
     appearanceHasCause: Boolean,
     novelPrivateIdeas: Boolean,
     verifiedDeliveredMessageCount: Int,
+    acceptedInnerThought: String = "",
 ): Boolean = !readingUpdatedPresence &&
-    (appearanceHasCause || novelPrivateIdeas || verifiedDeliveredMessageCount > 0)
+    (appearanceHasCause || novelPrivateIdeas || acceptedInnerThought.isNotBlank() ||
+        verifiedDeliveredMessageCount > 0)
 
 internal fun verifiedRoleDeliveries(
     conversationId: String?,
@@ -2128,16 +2130,25 @@ object ProactivePerceptionRuntime {
         // may be lengthy but must not masquerade as "still typing".
         generationActivityId?.let(ChatGenerationActivity::markModelCompleted)
         currentCoroutineContext().ensureActive()
-        if (batchSuperseded()) return deferSupersededDecision()
+        fun recordDiscardedModelResult(reason: String) =
+            recordDeliveryTiming("已返回但未交付", 0, reason)
+        if (batchSuperseded()) {
+            recordDiscardedModelResult("未读批次已更新，旧决定未送达")
+            return deferSupersededDecision()
+        }
         // A manual reply or another worker may have delivered an answer while
         // this model was thinking. Never send a second reply to evidence that
         // is no longer unread; genuinely newer messages get their own batch.
-        if (!groupSourcesCurrent()) return null
+        if (!groupSourcesCurrent()) {
+            recordDiscardedModelResult("群聊来源已变动，旧决定未执行")
+            return null
+        }
         if (onlineUnread.messageIds.isNotEmpty() &&
             !CompanionOnlineStore.hasOriginalUnreadEvidence(
                 onlineUnread, CompanionOnlineStore.unreadChatSnapshot(characterId))) {
             CompanionPresenceStore.recordPerceptionAttempt(
                 characterId, "旧消息已由其他回复处理，本次不重复发言", Instant.now())
+            recordDiscardedModelResult("原未读已由另一回复处理")
             android.util.Log.d(
                 "ProactiveGateShadow",
                 "guardSilent characterId=$characterId reason=unreadAlreadyHandled trigger=$trigger",
@@ -2150,6 +2161,7 @@ object ProactivePerceptionRuntime {
             (onlineExpiryAtMillis > 0L &&
                 CompanionOnlineStore.states.value[characterId]?.onlineUntil?.toEpochMilli() != onlineExpiryAtMillis)
         ) {
+            recordDiscardedModelResult("通话已接管或在线窗口已变动，旧决定未执行")
             android.util.Log.d(
                 "ProactiveGateShadow",
                 "guardSilent characterId=$characterId reason=inCallOrOnlineExpired trigger=$trigger",
@@ -2537,6 +2549,7 @@ object ProactivePerceptionRuntime {
             (onlineExpiryAtMillis > 0L &&
                 CompanionOnlineStore.states.value[characterId]?.onlineUntil?.toEpochMilli() != onlineExpiryAtMillis)
         ) {
+            recordDiscardedModelResult("补正期间通话或在线窗口已变动，旧决定未执行")
             android.util.Log.d(
                 "ProactiveGateShadow",
                 "guardSilent characterId=$characterId reason=inCallOrOnlineExpiredFollowThrough trigger=$trigger",
@@ -2942,6 +2955,7 @@ object ProactivePerceptionRuntime {
             // If another event won the lease after the model generated its
             // response, its old action must not get sent into the new chat.
             if (!keptAwake && newerWindow) {
+                recordDiscardedModelResult("本轮结算前已有新在线窗口，旧决定未执行")
                 android.util.Log.d(
                     "ProactiveGateShadow",
                     "guardSilent characterId=$characterId reason=onlineWindowSuperseded trigger=$trigger",
@@ -3160,8 +3174,9 @@ object ProactivePerceptionRuntime {
             reason = decision.actionBasis()?.reason ?: decision.reason,
             now = now,
             alternatives = decision.alternatives,
-            recordInnerVoice = freshStimulus || previousEvidence.isNotBlank() ||
-                appraisedConcern || decision.action != Action.SILENT || canonicalInnerLife != null,
+            recordInnerVoice = groundedInnerThought.isNotBlank() || freshStimulus ||
+                previousEvidence.isNotBlank() || appraisedConcern ||
+                decision.action != Action.SILENT || canonicalInnerLife != null,
             voiceFingerprint = privateDelta.fingerprint,
             observationId = if (messageStimulus == null) awakeObservationId else "",
             historyTurnId = shadowRequestId,
@@ -3687,7 +3702,7 @@ object ProactivePerceptionRuntime {
         var committedMessageMoment: CompanionPresenceState? = null
         if (shouldPersistProactivePresence(
                 readingUpdatedPresence, appearanceHasCause || deliveredMood.isNotBlank(), novelPrivateIdeas,
-                verifiedDeliveries.size,
+                verifiedDeliveries.size, acceptedInnerThought = groundedInnerThought,
             )) {
             val momentWrittenAt = Instant.now()
             val physicalAction = decision.action in setOf(Action.DIGITAL_WORLD, Action.READING, Action.SOLO_GAME)
