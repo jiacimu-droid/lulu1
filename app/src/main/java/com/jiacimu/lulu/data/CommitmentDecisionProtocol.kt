@@ -65,6 +65,20 @@ internal object CommitmentDecisionProtocol {
         }
     }
 
+    // An autonomous turn may settle or review an existing duty with real
+    // timeline evidence, without impersonating a new owner instruction.
+    // Creation/rescheduling/cancellation retain their existing entry points.
+    internal fun backgroundOutcomeChanges(changes: JSONArray, active: List<CommitmentTask>): JSONArray {
+        val ids = active.map(CommitmentTask::id).toSet()
+        return JSONArray().apply {
+            for (index in 0 until changes.length()) {
+                val change = changes.optJSONObject(index) ?: continue
+                if (change.optString("action") in setOf("complete", "review") &&
+                    change.optString("targetTaskId") in ids) put(change)
+            }
+        }
+    }
+
     fun drafts(changes: JSONArray, active: List<CommitmentTask>): List<CommitmentTaskDraft> {
         // Foreground actions require exact model-authored executable clock
         // values. The compatibility BACKGROUND recovery may preserve an
