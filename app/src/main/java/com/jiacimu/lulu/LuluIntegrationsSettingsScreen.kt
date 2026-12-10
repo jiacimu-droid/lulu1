@@ -29,6 +29,10 @@ internal fun LuluIntegrationsSettingsScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var searchProvider by remember { mutableStateOf(WebSearchProvider.savedProvider(context)) }
+    var googleKey by remember { mutableStateOf(WebSearchProvider.savedGoogleKey(context)) }
+    var googleModel by remember { mutableStateOf(WebSearchProvider.savedGoogleModel(context)) }
+    var fallback by remember { mutableStateOf(WebSearchProvider.savedFallback(context)) }
     var deepSeekKey by remember { mutableStateOf(WebSearchProvider.savedDeepSeekKey(context)) }
     var tavilyKey by remember { mutableStateOf(WebSearchProvider.savedKey(context)) }
     var searchStatus by remember { mutableStateOf("") }
@@ -67,6 +71,40 @@ internal fun LuluIntegrationsSettingsScreen(
                     }
                 }
                 if (searchExpanded) {
+                    Text("搜索服务商", style = MaterialTheme.typography.labelLarge)
+                    WebSearchProvider.providerOptions.forEach { provider ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = searchProvider == provider, onClick = {
+                                searchProvider = provider; searchStatus = "尚未保存"
+                            })
+                            Text(provider)
+                        }
+                    }
+                    OutlinedTextField(
+                        value = googleKey,
+                        onValueChange = { googleKey = it.take(256); searchStatus = "尚未保存" },
+                        label = { Text("Google API Key（留空复用 AI Studio）") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().keepFocusedFieldVisible(),
+                    )
+                    Text(if (WebSearchProvider.hasGoogleLibraryKey()) "已找到官方 AI Studio API 配置，可留空复用"
+                        else "未找到官方 AI Studio 配置，请填写 Google API Key",
+                        style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(
+                        value = googleModel,
+                        onValueChange = { googleModel = it.take(100); searchStatus = "尚未保存" },
+                        label = { Text("Google 搜索专用模型 ID") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().keepFocusedFieldVisible(),
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("余额／权限／限额拒绝时使用其他已配置搜索服务", modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodySmall)
+                        Switch(checked = fallback, onCheckedChange = { fallback = it; searchStatus = "尚未保存" })
+                    }
+                    Text("搜索和网页提取可能产生 API 费用；Google 检索摘要不等于网页正文。",
+                        style = MaterialTheme.typography.bodySmall)
                     OutlinedTextField(
                         value = deepSeekKey,
                         onValueChange = { deepSeekKey = it.take(256); searchStatus = "" },
@@ -91,8 +129,8 @@ internal fun LuluIntegrationsSettingsScreen(
                         )
                         TextButton(onClick = {
                             searchStatus = runCatching {
-                                check(WebSearchProvider.saveDeepSeekKey(context, deepSeekKey))
-                                check(WebSearchProvider.saveKey(context, tavilyKey))
+                                check(WebSearchProvider.saveSearchSettings(context, searchProvider,
+                                    googleKey, googleModel, fallback, deepSeekKey, tavilyKey))
                                 "已保存"
                             }.getOrElse { "保存失败：" + it.message.orEmpty() }
                         }) { Text("保存") }
@@ -103,7 +141,7 @@ internal fun LuluIntegrationsSettingsScreen(
                                 searchStatus = "正在测试…"
                                 scope.launch {
                                     val outcome = withContext(Dispatchers.IO) {
-                                        runCatching { WebSearchProvider.search(context, "DeepSeek").size }
+                                        runCatching { WebSearchProvider.search(context, "Google Gemini API 官方文档").size }
                                     }
                                     searchStatus = outcome.fold(
                                         onSuccess = { "搜索成功 · ${it} 条结果" },
