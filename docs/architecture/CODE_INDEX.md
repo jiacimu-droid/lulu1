@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`33c8c99429b9d2297b821f94aff58664348c94ac`
+- 基准提交：`edf92058c071c047cf8caa7baa6d438dd0200bec`
 - 分支：`main`
 - 已索引文件：1585
-- 已索引代码/文本行：358019
+- 已索引代码/文本行：358138
 - 已发现符号：5479
 
 | 文件 | 行数 | 符号数 |
@@ -258,7 +258,7 @@
 | `app/src/main/java/com/jiacimu/lulu/RolePhoneMemos.kt` | 170 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/RolePhotoAlbumStore.kt` | 216 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/RoleWorkshopReview.kt` | 146 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/RoleWorkshopWorks.kt` | 341 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/RoleWorkshopWorks.kt` | 349 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SavedConfigurationModelPicker.kt` | 224 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ScheduleFeatureScreen.kt` | 421 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ScheduledCommitmentCard.kt` | 252 | 0 |
@@ -636,7 +636,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/WakeGoalVerification.kt` | 36 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/WakeMusicCoordinator.kt` | 124 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/WebSearchProvider.kt` | 349 | 16 |
-| `app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt` | 283 | 14 |
+| `app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt` | 376 | 14 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldBookJsonImporter.kt` | 139 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldEconomyChatReceipt.kt` | 25 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldFirstExplorationMemory.kt` | 154 | 9 |
@@ -1414,7 +1414,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/WakeGoalVerificationTest.kt` | 35 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WakeMusicCoordinatorTest.kt` | 23 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WanxiangCharacterContinuityTest.kt` | 197 | 5 |
-| `app/src/test/java/com/jiacimu/lulu/data/WorkshopHtmlWorksTest.kt` | 281 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/data/WorkshopHtmlWorksTest.kt` | 299 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorldBookFolderRepositoryTest.kt` | 366 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorldBookJsonImporterTest.kt` | 141 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorldInteractionRegressionTest.kt` | 190 | 1 |
