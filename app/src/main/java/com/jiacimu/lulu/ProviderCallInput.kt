@@ -21,7 +21,8 @@ internal class ProviderCallInput(private val context: Context, private val scope
     private val onLevel: (Float) -> Unit, private val onSpeech: () -> Unit,
     private val onCaptureFinished: () -> Unit = {},
     private val onPartial: (String) -> Unit, private val onText: (String, String?) -> Unit,
-    private val onStatus: (String) -> Unit, private val onError: (String) -> Unit) {
+    private val onStatus: (String) -> Unit, private val onError: (String) -> Unit,
+    private val onNoSpeech: () -> Unit = { onError("没有识别出文字，请再说一次") }) {
     private val microphone = CallAudioInput(scope)
     private val realtimeCapture = RealtimeCaptureOwner<ElevenLabsRealtimeStt>(microphone::stop)
     // Snapshot once per input instance; hot-switch creates a new instance after the utterance finishes.
@@ -177,7 +178,7 @@ internal class ProviderCallInput(private val context: Context, private val scope
                     val acousticNote = phraseAcoustics?.finish()
                     try {
                         if (!failed && phrase.isNotBlank()) onText(phrase.toString().trim(), acousticNote)
-                        else if (!failed) onError("没有识别出文字，请提高麦克风灵敏度或再说一次")
+                        else if (!failed) onNoSpeech()
                     } finally {
                         phrase.clear()
                         currentPhrase = ""
@@ -231,6 +232,13 @@ internal class ProviderCallInput(private val context: Context, private val scope
             onText = { if (epoch == generation) onText(it,
                 if (acousticEnabled) realtimeAcoustics.finish() else null) },
             onError = { if (epoch == generation && realtime === recognizer) onError(it) },
+            onNoSpeech = {
+                if (epoch == generation && realtime === recognizer) {
+                    capturingVoice = false
+                    realtimeAcoustics.finish()
+                    onNoSpeech()
+                }
+            },
             onTerminalFailure = { message ->
                 if (epoch == generation) {
                     // The transport can die after the call is already connected.

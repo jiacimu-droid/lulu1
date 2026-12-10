@@ -19,6 +19,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.animation.core.*
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -370,13 +373,13 @@ fun LuluVoiceCallScreen(
             } else {
                 CallEditorialStatusBar()
                 BoxWithConstraints(
-                    Modifier.fillMaxSize().background(Color.White).windowInsetsPadding(WindowInsets.navigationBars),
+                    Modifier.fillMaxSize().background(Color.White).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
                 ) {
                     // Cap the photo on tall screens, and give captions the spare height on short ones.
                     val statusHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
                     val toolbarHeight = statusHeight + 64.dp
                     val heroHeight = minOf(maxHeight * .28f, 220.dp)
-                    val lowerMist = 32.dp
+                    val lowerMist = 22.dp
                     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
                     val animated = lifecycle.isAtLeast(Lifecycle.State.RESUMED) &&
                         state.connected && (state.speaking || state.userSpeaking || state.replyActivity != null)
@@ -390,7 +393,7 @@ fun LuluVoiceCallScreen(
                     Column(
                         modifier = Modifier.fillMaxSize()
                             .padding(top = toolbarHeight + heroHeight + lowerMist + 4.dp)
-                            .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+                            .padding(start = 20.dp, end = 20.dp, bottom = 64.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(callName, color = CallInk, fontSize = 23.sp,
@@ -527,7 +530,7 @@ fun LuluVoiceCallScreen(
                     }
                     CallPhase.Idle -> Spacer(Modifier.height(24.dp))
                 }
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(8.dp))
                     }
                     CallTopBar(
                         onMinimize = onDismiss, connected = state.connected, sleepMode = state.sleepMode,
@@ -621,7 +624,7 @@ private fun CallEditorialStatusBar() {
         val oldLight = controller.isAppearanceLightStatusBars
         val oldColor = window.statusBarColor
         val oldContrast = if (android.os.Build.VERSION.SDK_INT >= 29) window.isStatusBarContrastEnforced else null
-        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        window.statusBarColor = android.graphics.Color.WHITE
         controller.isAppearanceLightStatusBars = true
         if (android.os.Build.VERSION.SDK_INT >= 29) window.isStatusBarContrastEnforced = false
         onDispose {
@@ -652,11 +655,12 @@ private fun CallEditorialPortrait(
         transition.animateFloat(1f, 1.012f,
             infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breath")
     } else null
-    BoxWithConstraints(modifier.background(Color.White)) {
+    // One overlapping composition: never butt a sharp photograph against a
+    // separate gradient rectangle. Fade actual image pixels into the mist.
+    val upperFeather = minOf(40.dp, heroHeight * .24f)
+    val lowerFeather = minOf(38.dp, heroHeight * .23f)
+    BoxWithConstraints(modifier.height(topExtension + heroHeight + bottomExtension).background(Color.White)) {
         val portrait = bitmap
-        // Sample the visible crop, not the original image's hidden edges.
-        // Thirteen interpolated colors give a soft extension without another
-        // full-size image allocation or expensive realtime blur.
         val edges = remember(portrait, maxWidth, heroHeight) {
             if (portrait == null || maxWidth.value <= 0f || heroHeight.value <= 0f) null
             else {
@@ -665,39 +669,70 @@ private fun CallEditorialPortrait(
                 val cropH = minOf(portrait.height.toFloat(), portrait.width / ratio)
                 val left = (portrait.width - cropW) * .5f
                 val top = (portrait.height - cropH) * .625f
-                fun edge(y: Float): List<Color> = (0..12).map { i ->
-                    Color(portrait.getPixel(
-                        (left + cropW * i / 12f).toInt().coerceIn(0, portrait.width - 1),
-                        y.toInt().coerceIn(0, portrait.height - 1)))
+                // Average a small patch rather than stretching individual
+                // black hairs or bright pixels into vertical streaks.
+                fun edge(fraction: Float): List<Color> = (0..8).map { i ->
+                    var red = 0; var green = 0; var blue = 0
+                    for (dy in -2..2) for (dx in -2..2) {
+                        val x = (left + cropW * i / 8f + cropW * dx / 80f)
+                            .toInt().coerceIn(0, portrait.width - 1)
+                        val y = (top + cropH * fraction + cropH * dy / 80f)
+                            .toInt().coerceIn(0, portrait.height - 1)
+                        val pixel = portrait.getPixel(x, y)
+                        red += android.graphics.Color.red(pixel)
+                        green += android.graphics.Color.green(pixel)
+                        blue += android.graphics.Color.blue(pixel)
+                    }
+                    Color(red / 25, green / 25, blue / 25)
                 }
-                runCatching { edge(top) to edge(top + cropH - 1) }.getOrNull()
+                runCatching { edge(.08f) to edge(.92f) }.getOrNull()
             }
         }
-        Column(Modifier.fillMaxWidth()) {
-            Box(Modifier.fillMaxWidth().height(topExtension)) {
-                if (edges != null) {
-                    Box(Modifier.matchParentSize().background(Brush.horizontalGradient(edges.first)))
-                    Box(Modifier.matchParentSize().background(Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = .78f), Color.White.copy(alpha = .45f), Color.Transparent))))
-                }
+        if (portrait != null && edges != null) {
+            Box(Modifier.fillMaxWidth().height(topExtension + upperFeather)) {
+                Box(Modifier.matchParentSize().background(Brush.horizontalGradient(edges.first)))
+                Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+                    0f to Color.White,
+                    .30f to Color.White.copy(alpha = .93f),
+                    .62f to Color.White.copy(alpha = .72f),
+                    1f to Color.White.copy(alpha = .28f))))
             }
-            Box(Modifier.fillMaxWidth().height(heroHeight).clipToBounds().clickable(onClick = onClick),
-                contentAlignment = Alignment.Center) {
-                if (portrait != null) {
-                    Image(bitmap = portrait.asImageBitmap(), contentDescription = name + " 的头像",
-                        modifier = Modifier.matchParentSize().graphicsLayer {
+            Box(Modifier.offset(y = topExtension + heroHeight - lowerFeather)
+                .fillMaxWidth().height(lowerFeather + bottomExtension)) {
+                Box(Modifier.matchParentSize().background(Brush.horizontalGradient(edges.second)))
+                Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+                    0f to Color.White.copy(alpha = .12f),
+                    .40f to Color.White.copy(alpha = .55f),
+                    .78f to Color.White.copy(alpha = .94f),
+                    1f to Color.White)))
+            }
+        }
+        Box(Modifier.offset(y = topExtension).fillMaxWidth().height(heroHeight)
+            .clipToBounds().clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+            if (portrait != null) {
+                Image(bitmap = portrait.asImageBitmap(), contentDescription = name + " 的头像",
+                    modifier = Modifier.matchParentSize()
+                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            val upper = (upperFeather.toPx() / size.height).coerceIn(.01f, .45f)
+                            val lower = (lowerFeather.toPx() / size.height).coerceIn(.01f, .45f)
+                            drawRect(brush = Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                upper * .35f to Color.Black.copy(alpha = .20f),
+                                upper * .70f to Color.Black.copy(alpha = .80f),
+                                upper to Color.Black,
+                                1f - lower to Color.Black,
+                                1f - lower * .70f to Color.Black.copy(alpha = .80f),
+                                1f - lower * .35f to Color.Black.copy(alpha = .20f),
+                                1f to Color.Transparent),
+                                blendMode = BlendMode.DstIn)
+                        }
+                        .graphicsLayer {
                             scaleX = scale?.value ?: 1f
                             scaleY = scale?.value ?: 1f
                         }, alignment = BiasAlignment(0f, .25f), contentScale = ContentScale.Crop)
-                } else Text(name.take(1), color = CallMuted.copy(alpha = .25f), fontSize = 64.sp)
-            }
-            Box(Modifier.fillMaxWidth().height(bottomExtension)) {
-                if (edges != null) {
-                    Box(Modifier.matchParentSize().background(Brush.horizontalGradient(edges.second)))
-                    Box(Modifier.matchParentSize().background(Brush.verticalGradient(
-                        0f to Color.Transparent, .5f to Color.White.copy(alpha = .62f), 1f to Color.White)))
-                }
-            }
+            } else Text(name.take(1), color = CallMuted.copy(alpha = .25f), fontSize = 64.sp)
         }
     }
 }
