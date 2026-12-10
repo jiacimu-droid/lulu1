@@ -26,7 +26,7 @@
 | `app/src/main/java/com/jiacimu/lulu/CallAudioInput.kt` | 266 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/CallAudioPlaybackClock.kt` | 42 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CallAudioRecoveryPolicy.kt` | 14 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/CallAudioRoute.kt` | 156 | 7 |
+| `app/src/main/java/com/jiacimu/lulu/CallAudioRoute.kt` | 99 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/CallAutonomousHangupGate.kt` | 74 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/CallCommitmentDecisionPolicy.kt` | 8 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/CallExternalResultPolicy.kt` | 44 | 4 |
@@ -967,7 +967,7 @@
 | `app/src/test/java/com/jiacimu/lulu/BundledCuteStickerCatalogTest.kt` | 33 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallAudioRecoveryPolicyTest.kt` | 16 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallCommitmentDecisionPolicyTest.kt` | 14 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/CallContractsTest.kt` | 284 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/CallContractsTest.kt` | 289 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallExternalResultPolicyTest.kt` | 150 | 4 |
 | `app/src/test/java/com/jiacimu/lulu/CallHangupGracePolicyTest.kt` | 24 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallRecognitionResilienceTest.kt` | 51 | 1 |
@@ -996,7 +996,7 @@
 | `app/src/test/java/com/jiacimu/lulu/DigitalStreetCollisionTest.kt` | 31 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/DigitalStreetJourneyTest.kt` | 40 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/DigitalWorldAtlasTest.kt` | 23 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/ElevenLabsAudioContractsTest.kt` | 103 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/ElevenLabsAudioContractsTest.kt` | 104 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ElevenLabsBatchLatencyPolicyTest.kt` | 19 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ElevenLabsDirectSingingTest.kt` | 78 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ElevenLabsMusicTest.kt` | 151 | 1 |

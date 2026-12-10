@@ -264,6 +264,18 @@ internal class ElevenLabsRealtimeStt(
             if (!closed.get() && active() && !muteFinishing.get() &&
                 synchronized(lock) { transcript.hasUncommittedPartial() }) {
                 enqueue(Packet(ByteArray(3_200), commit = true))
+                onCaptureFinished()
+                // A manual commit may itself receive no final event. Release
+                // the stale hypothesis rather than keep the call stuck in
+                // speaking state. Previously committed words still survive.
+                delay(3_500L)
+                if (!closed.get() && active() && !muteFinishing.get() &&
+                    synchronized(lock) { transcript.hasUncommittedPartial() }) {
+                    val stable = synchronized(lock) { transcript.discardPartial() }
+                    onPartial(stable)
+                    if (stable.isNotBlank()) completeAfterBreath()
+                    else onError("实时识别未确认刚才的声音，已结束本次识别")
+                }
             }
         }
     }
@@ -350,6 +362,8 @@ internal class ScribeRealtimeTranscriptState {
     fun pendingCommittedText(): String = stable.trim()
 
     fun hasUncommittedPartial(): Boolean = partial.isNotBlank()
+
+    fun discardPartial(): String { partial = ""; return stable.trim() }
 
     /** Only on an explicit microphone mute: recover visible words when the
      * remote endpoint never sends a final event. Return whether any words are

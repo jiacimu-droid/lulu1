@@ -113,6 +113,15 @@ class CallContractsTest {
         assertEquals(100, CallAudioRoute.headsetPriority(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO))
     }
 
+    @Test fun stalledRealtimePartialDoesNotEraseCommittedSpeech() {
+        val state = ScribeRealtimeTranscriptState()
+        state.commit("已经说完的话")
+        state.acceptPartial("嗯。")
+        assertEquals("已经说完的话", state.discardPartial())
+        assertFalse(state.hasUncommittedPartial())
+        assertEquals("已经说完的话", state.takeFinal())
+    }
+
     @Test fun newMessagePreservesLongContactGapAndFutureDatesAreIgnored() {
         val now = java.time.Instant.parse("2026-10-07T12:00:00Z")
         val old = now.minus(java.time.Duration.ofDays(30))
