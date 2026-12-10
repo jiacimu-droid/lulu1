@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-10T07:09:12.642472+00:00",
-  "commit": "0b32ca543c222f9af0ae9300562f0d1b05621c57",
+  "generatedAt": "2026-12-10T10:29:21.353311+00:00",
+  "commit": "5f0f76958c1b2e3b2ae11a37d88665b5f5e62454",
   "branch": "main",
-  "sourceFingerprint": "a010d3b5dddfe3030b18edd2627aefa0a6e9d0974ca0f585981e9593d9f3c62c",
+  "sourceFingerprint": "c935de7ae63d8d0bd8a1dcb579882f01222fa440a61636338327e5f614941a19",
   "summary": {
     "files": 1582,
-    "lines": 357144,
+    "lines": 357093,
     "symbols": 5466
   },
   "symbolIndex": {
@@ -215,7 +215,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CallAudioRoute.kt",
-        "line": 33
+        "line": 24
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CompanionSystemMiniWindows.kt",
@@ -291,7 +291,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CallAudioRoute.kt",
-        "line": 107
+        "line": 65
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ChatReplyTaskManager.kt",
@@ -375,19 +375,19 @@
     "microphone": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CallAudioRoute.kt",
-        "line": 56
+        "line": 43
       }
     ],
     "speaker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CallAudioRoute.kt",
-        "line": 57
+        "line": 44
       }
     ],
     "refresh": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CallAudioRoute.kt",
-        "line": 64
+        "line": 49
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WatchTogetherRoom.kt",
@@ -417,13 +417,13 @@
     "preferredMicrophoneType": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CallAudioRoute.kt",
-        "line": 130
+        "line": 81
       }
     ],
     "headsetPriority": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CallAudioRoute.kt",
-        "line": 137
+        "line": 84
       }
     ],
     "expectSpoken": [
@@ -30370,36 +30370,36 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CallAudioRoute.kt",
-      "lines": 156,
-      "sha256": "2694ae758fff59afd299793c1eaa57481109a8c70acae0fc53037ea16809085f",
+      "lines": 99,
+      "sha256": "eb024c7c38fd0d5b9616445b32d308734be985f8bba76cfa908b0eefd6148150",
       "symbols": [
         {
           "name": "start",
-          "line": 33
+          "line": 24
         },
         {
           "name": "microphone",
-          "line": 56
+          "line": 43
         },
         {
           "name": "speaker",
-          "line": 57
+          "line": 44
         },
         {
           "name": "refresh",
-          "line": 64
+          "line": 49
         },
         {
           "name": "stop",
-          "line": 107
+          "line": 65
         },
         {
           "name": "preferredMicrophoneType",
-          "line": 130
+          "line": 81
         },
         {
           "name": "headsetPriority",
-          "line": 137
+          "line": 84
         }
       ]
     },
@@ -31861,7 +31861,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsSpeech.kt",
       "lines": 338,
-      "sha256": "4b6f165bb5285d113644c9797adb94d6fdaaacd7247863b4f3b3d3e6b0c04c1c",
+      "sha256": "9b54e59a5983adf2de873412a5e09221fd6e9c170d10991c69e043f4a58450e6",
       "symbols": [
         {
           "name": "stop",
@@ -33302,7 +33302,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt",
       "lines": 619,
-      "sha256": "bf06eb7429e80520289d0a6b932a70eaee00c456fbb1a535e1be3ea17986ef96",
+      "sha256": "8317c8d8e4bd5b68e29057d1848a242a62b3f38c28acb927549250683cff6303",
       "symbols": [
         {
           "name": "speak",
@@ -33917,7 +33917,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/MiniMaxStreamingSpeech.kt",
       "lines": 123,
-      "sha256": "3a8c0eb2e2b8b4231ec5ecfac499ab5822e2e5dfbf4bb34265d6634010bbdb5e",
+      "sha256": "22922c076b43335490a1c6b3816e045646304ca154f754e57b1c426b35e6c616",
       "symbols": [
         {
           "name": "stop",
@@ -33981,7 +33981,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/MossSpeech.kt",
       "lines": 204,
-      "sha256": "5666966364bb1204458b159a2860eca74f0ba53149a30deade5d6382f054bae6",
+      "sha256": "747fa771da61c7097b32b7d04f20f9c628637efdafbcb59b37cf92b7dcb45d21",
       "symbols": [
         {
           "name": "stop",
@@ -54502,8 +54502,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/CallContractsTest.kt",
-      "lines": 284,
-      "sha256": "0a72cd33d6ed3cd05ae02f8f997ffdfee9b50b8296775eda60a23204b7715e39",
+      "lines": 289,
+      "sha256": "5083a8e259ef614fb84975b5bf997d4012fbd62ddbb2b8b8afed5531aba9d657",
       "symbols": [
         {
           "name": "CallContractsTest",
@@ -54849,8 +54849,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ElevenLabsAudioContractsTest.kt",
-      "lines": 103,
-      "sha256": "60405f80606705ed2f48415ca6a2baa30d991397aea26451eeec8b79c7a3a68a",
+      "lines": 104,
+      "sha256": "fe869041c609a5195726492e0eb28555618aafc154c8f2b32e7b1ab63ce3d46d",
       "symbols": [
         {
           "name": "ElevenLabsAudioContractsTest",
