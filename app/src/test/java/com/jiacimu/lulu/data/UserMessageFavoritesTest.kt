@@ -519,6 +519,29 @@ class UserMessageFavoritesTest {
         CompanionPresenceStore.clearCharacter(role)
     }
 
+    @Test fun acceptedQuietHeartVoiceReachesHistoryEvenWithoutAMessageOrANewMood() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        CompanionPresenceStore.initialize(context)
+        val role = "quiet-earned-heart-voice"
+        CompanionPresenceStore.clearCharacter(role)
+        val now = Instant.now()
+        val thought = "我想把那首没听完的曲子听完再回去。"
+        val basis = org.json.JSONObject().put("focus", "上次听到一半的曲子")
+            .put("change", "想先听完再走").put("unsaidWhy", "只想自己听一会儿")
+        val delta = PrivateStateDeltaEngine.evaluate(org.json.JSONObject(), null, null, basis, thought)
+        val accepted = CharacterHeartVoicePolicy.keepOrBlank(
+            thought = thought, basis = basis, delta = delta, hasFreshEvidence = false,
+        )
+        assertEquals(thought, accepted)
+        assertFalse(shouldPersistProactivePresence(false, false, false, 0, acceptedInnerThought = "  "))
+        assertTrue(shouldPersistProactivePresence(false, false, false, 0, acceptedInnerThought = accepted))
+        CompanionPresenceStore.update(role, null, null, accepted, null,
+            "后台主动感知", now, historyTurnId = "quiet-confirmed-turn")
+        assertEquals(accepted, CompanionPresenceStore.current(role)?.innerThought)
+        assertEquals(accepted, CompanionPresenceStore.histories.value[role]?.firstOrNull()?.innerThought)
+        CompanionPresenceStore.clearCharacter(role)
+    }
+
     @Test fun failedPrimaryToolStillPersistsAndBindsRealSideMessageVoice() {
         val context = RuntimeEnvironment.getApplication() as Context
         CompanionPresenceStore.initialize(context)

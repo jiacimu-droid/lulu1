@@ -11,7 +11,7 @@ internal val decisionJsonEnvelopeGuide = """
 """.trimIndent()
 
 private val conciseDecisionOutputGuide = """
-【当轮想法与持久变化分开】每次正式决定写至少一个 appraisal.privateIdeas；新的情绪/独立心声/持续状态/长期目标只在本轮确实发生变化时写入。确有新内心变化写 innerThought，依据可简记于 innerThoughtBasis。若对本轮发出的话、礼物或邀约怀有具体期待，可选填 appraisal.socialExpectation={"wanted":"期待对方如何反应","why":"在意缘由","investment":"投入"}，等对方真正回应后再体会落差。普通私聊或无新变化的感知默认只写这一拍的简短想法、需要的心声和动作。理由、依据或变化各记一句结论，有需要才展开。同一个念头只记一次；已有状态沿用，持续事项只写必要的更新。主人需要完整说明或复杂任务时，正文和真实参数按内容写够。
+【当轮想法与持久变化分开】每次正式决定写至少一个 appraisal.privateIdeas；新的情绪/独立心声/持续状态/长期目标只在本轮确实发生变化时写入。确有新内心变化写 innerThought，依据可简记于 innerThoughtBasis。若对本轮发出的话、礼物或邀约怀有具体期待，可选填 appraisal.socialExpectation={"wanted":"期待对方如何反应","why":"在意缘由","investment":"投入"}，等对方真正回应后再体会落差。普通私聊或无新变化的感知不展开长分析，按感知输出规则写真正想写的一念，再自主选行动或沉默。理由、依据或变化各记一句结论，有需要才展开。同一个念头只记一次；已有状态沿用，持续事项只写必要的更新。主人需要完整说明或复杂任务时，正文和真实参数按内容写够。
 """.trimIndent()
 
 /**
@@ -34,8 +34,9 @@ internal fun perceptionOutputGuide(
         appendLine("本轮只允许返回正式人物决定，不得输出 expandCapabilities。")
     }
     appendLine(decisionJsonEnvelopeGuide)
-    appendLine("【心声、目标与挂心】当轮 privateIdeas 简短自然；有新的内心变化才写第一人称 innerThought。未解挂念写 appraisal.pendingConcerns（focus、whyItMatters、chainProgress、possibleNextStep、可选 reviewAfter），沿 threadId 修订或化解；确实想跨轮达成具体结果写原 innerLife.motives，真实责任走 commitmentChanges，挂心仅在必要时引用同一目标。一次性行动可直接选 action/steps，不需要挂心或长期目标。")
-    if (hasUnreadMessages) appendLine("【本轮私聊附加必填】收到用户新消息时，先形成自己的简短想法和没说出口的心声，再决定回复或沉默；日常微小反应、联想、牵挂也算，不必有重大情绪或长期目标变化。正式决定写 innerThought（字符串）；有自然的未出口念头就直接写，没有则填空。innerThoughtBasis（对象）可简记本轮具体触发和变化。心声不重复台词，不编造状态。commitmentChanges 和 lifeChanges 两个数组必填；没有真实变化填 []。")
+    appendLine("【本轮感知的心声】每次实际完成感知，正式决定都写 innerThought 字符串：用自己口吻留一句没说出口的真实反应。安静观察、在线到点、选择不发言，也先看看自己在想什么；细小联想、犹豫或在意也算，不必有新情绪或重大事件。如果和已经记过的心声实质相同，或确实没有真实新反应，填空字符串；不要换词复述、补造事实或强行行动。innerThoughtBasis 可用 focus、change、unsaidWhy 简记真实依据。privateIdeas 只是短标签，不能代替心声。")
+    appendLine("【目标与挂心】未解挂念写 appraisal.pendingConcerns（focus、whyItMatters、chainProgress、possibleNextStep、可选 reviewAfter），沿 threadId 修订或化解；确实想跨轮达成具体结果写原 innerLife.motives，真实责任走 commitmentChanges，挂心仅在必要时引用同一目标。一次性行动可直接选 action/steps，不需要挂心或长期目标。")
+    if (hasUnreadMessages) appendLine("【本轮私聊附加必填】收到用户新消息时，依据原话和本人关系理解这一轮。commitmentChanges 和 lifeChanges 两个数组必填；没有真实变化填 []。")
     if (requiresOnlineDecision) appendLine("【本轮在线到期附加必填】正式决定必须包含 onlineDecision 对象，choice 为 continue 或 sleep，reason 为本人真实理由；若 sleep，按交接规则填写 nextChecks 数组，无待交接事项时为 []。")
     if (concisePrivateReply) appendLine(
         "【日常私聊篇幅】平常用一到几句自然回复，用户要详细说明或事情复杂时再展开。" +

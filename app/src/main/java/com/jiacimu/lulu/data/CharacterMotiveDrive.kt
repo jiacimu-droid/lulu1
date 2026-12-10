@@ -20,7 +20,7 @@ internal object CharacterMotiveDrive {
     private val momentKinds = DriveKind.entries.filterNot { it in setOf(DriveKind.FOOD, DriveKind.DRINK) }
         .associateBy { it.name.lowercase(java.util.Locale.ROOT) }
 
-    const val momentGuidance = """【本人欲求】只有主决策模型评价心理欲求，Decision只筛资料和工具。结合本人的长期性格偏好、关系、记忆、兴趣、当前情绪与互动质量，判断当下实际想要的程度(0无、100极强)，不是爱意分数、计时器或任务数。刚聊完仍可更想亲近；安静也可想念。首次普通感知时优先给亲近、伙伴交往、探索好奇、玩心、表达分享、关照六项有把握的初评；后续在相关体验或心境变化时更新受影响项，没变化沿用上次自评，不逐轮填表。用原 appraisal.drives=[{"kind":"affiliation","strength":85,"why":"本人简短缘由"}]，kind=affiliation|peer_affiliation|curiosity|user_curiosity|care|play|growth|rest|autonomy|creation|giving|collection|achievement|expression。饮食、饮水由身体模拟给出客观线索；口味、嘴馋和是否进食仍由本人理解和选择，不另写身体数值。无需为欲求建目标，不按数值自动行动，不增模型请求。"""
+    const val momentGuidance = """【本人欲求】主决策按性格、关系、记忆、兴趣、心情、互动自评欲求（0无、100极强）；Decision只筛资料和工具。数值不等于爱意、计时、任务或行动。首次感知可先评有把握的亲近、交往、好奇、玩心、分享、关照；有变才更新。appraisal.drives=[{"kind":"affiliation","strength":85,"why":"本人缘由"}]；kind=affiliation|peer_affiliation|curiosity|user_curiosity|care|play|growth|rest|autonomy|creation|giving|collection|achievement|expression。身体只给饮食线索，口味和行动本人决定，不另填身体数值。不强制建目标，不增调用。"""
 
     internal fun normalizeMoment(raw: JSONArray?): JSONArray = JSONArray().apply {
         val seen = mutableSetOf<String>()
