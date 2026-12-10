@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-10T17:14:13.673344+00:00",
-  "commit": "400ae2e4dc4211c0bafdc1ef4a98687c5a3d8534",
+  "generatedAt": "2026-12-10T17:15:00.808376+00:00",
+  "commit": "72db56540e328b4774b621842285da14fb897c49",
   "branch": "main",
-  "sourceFingerprint": "d0e3dcbc0a91ebb7f85973581db5e4207442f098be61ca1d3f2b8db1f7085e40",
+  "sourceFingerprint": "7562a8a8b5d927a8336c252f1e17e46539fc21d91ec36ddeb467ca63aeb7e8bd",
   "summary": {
     "files": 1585,
-    "lines": 358150,
+    "lines": 358151,
     "symbols": 5480
   },
   "symbolIndex": {
@@ -5141,7 +5141,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryRecallProjection.kt",
-        "line": 104
+        "line": 105
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluWirelessDebugging.kt",
@@ -5905,7 +5905,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryRecallProjection.kt",
-        "line": 176
+        "line": 177
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt",
@@ -15551,13 +15551,13 @@
     "lexical": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryRecallProjection.kt",
-        "line": 46
+        "line": 47
       }
     ],
     "related": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryRecallProjection.kt",
-        "line": 62
+        "line": 63
       }
     ],
     "observedSince": [
@@ -43406,24 +43406,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryRecallProjection.kt",
-      "lines": 189,
-      "sha256": "4d04911244b76fc5d11422b9f1df025d794ceca8b2b98586b602fa0b0b3bfb9c",
+      "lines": 190,
+      "sha256": "3d64caa5c73efdf0800406b9dcc9c4c2abac6a058ebf20de82bcecb0a527e81a",
       "symbols": [
         {
           "name": "lexical",
-          "line": 46
+          "line": 47
         },
         {
           "name": "related",
-          "line": 62
+          "line": 63
         },
         {
           "name": "forget",
-          "line": 104
+          "line": 105
         },
         {
           "name": "field",
-          "line": 176
+          "line": 177
         }
       ]
     },
