@@ -152,11 +152,13 @@ object RelevantMemoryRecall {
         // 超高频词没有区分度：出现在 15% 以上候选记忆里的词会让通用记忆挤掉具体记忆，
         // 所以先把它从关键词集合里拿掉。记忆太少时频率没有意义，直接跳过；如果拿掉后一个词
         // 都不剩，就保留原集合，绝不因为过滤把查询变成无词查询。
-        val lexicalIndex = memories.associate { it.id to MemorySearchTermCache.memoryTextAndTerms(it) }
-        val effectiveTerms = gateCommonTermSets(queryTerms, lexicalIndex.values.map { it.second })
-        val lexicalMatches = lexicalIndex.entries.mapNotNullTo(hashSetOf()) { (id, indexed) ->
-            id.takeIf { effectiveTerms.any(indexed.second::contains) }
+        // L0 locates exact lexical candidates without retaining every archive summary's
+        // token set. Temporal/affect/vector/pinned paths remain independently eligible.
+        val lexicalSelection = withContext(Dispatchers.Default) {
+            LayeredMemoryRecallIndex.select(memories, queryTerms)
         }
+        val effectiveTerms = lexicalSelection.effectiveTerms
+        val lexicalMatches = lexicalSelection.matchingIds
         val affectRanked = if (affect == null) emptyList() else memories.filter(affect::matches)
             .map { memory ->
                 val words = MemorySearchTermCache.memoryContentTerms(memory)
@@ -175,7 +177,8 @@ object RelevantMemoryRecall {
             range != null || memory.pinned || memory.id in lexicalMatches ||
                 (recentCue && (memory.occurredAt ?: memory.createdAt) >= recentCutoff)
         }.associate { memory ->
-            val (text, words) = lexicalIndex.getValue(memory.id)
+            // L1 only materializes the summary's terms when this ranking actually needs them.
+            val (text, words) = MemorySearchTermCache.memoryTextAndTerms(memory)
             memory.id to score(memory, text, words, effectiveTerms, recentCue, now,
                 usage[memory.id]?.successfulInjections ?: 0)
         }
@@ -221,6 +224,7 @@ object RelevantMemoryRecall {
             else emptyList()
         val contextIds = contextRanked.mapTo(hashSetOf()) { it.id }
         val notes = mutableListOf<String>()
+        notes += "分层本地定位：有效摘要 ${lexicalSelection.scannedRecords} 条，L0 词项精确核对 ${lexicalSelection.verifiedRecords} 条，关键词候选 ${lexicalMatches.size} 条（时间、向量、置顶及关联通道独立）"
         if (contextRanked.isNotEmpty()) notes += "命中本人设置的召回情境 " + contextRanked.size + " 条"
         val embeddingResult = if (!localOnly && paidRanking && MemoryModelRuntime.vectorEnabled()) {
             val connection = MemoryModelRuntime.embeddingConnection()
@@ -592,16 +596,7 @@ object RelevantMemoryRecall {
      * 里时拿掉；拿掉后为空则返回原集合。只影响关键词这一条腿，不动时间、向量与置顶。
      */
     internal fun gateCommonTerms(queryTerms: Set<String>, memories: List<MemoryEntry>): Set<String> {
-        if (queryTerms.isEmpty() || memories.size < 20) return queryTerms
-        return gateCommonTermSets(queryTerms, memories.map { MemorySearchTermCache.memoryTextAndTerms(it).second })
-    }
-
-    private fun gateCommonTermSets(queryTerms: Set<String>, memoryTermSets: Collection<Set<String>>): Set<String> {
-        if (queryTerms.isEmpty() || memoryTermSets.size < 20) return queryTerms
-        val gated = queryTerms.filter { term ->
-            memoryTermSets.count { term in it }.toDouble() / memoryTermSets.size <= 0.15
-        }.toSet()
-        return gated.ifEmpty { queryTerms }
+        return LayeredMemoryRecallIndex.select(memories, queryTerms).effectiveTerms
     }
 
     private fun hasLexicalSignal(memory: MemoryEntry, queryTerms: Set<String>): Boolean =

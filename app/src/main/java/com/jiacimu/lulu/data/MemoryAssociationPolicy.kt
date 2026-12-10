@@ -28,48 +28,59 @@ internal object MemoryAssociationPolicy {
     fun expand(memories: List<MemoryEntry>, seeds: List<MemoryEntry>, limit: Int = 16,
                replacements: Map<String, String> = emptyMap()): List<MemoryAssociationHit> {
         if (seeds.isEmpty() || limit <= 0) return emptyList()
-        val index = mutableMapOf<String, MutableList<MemoryEntry>>()
-        memories.forEach { memory -> keys(memory).forEach { index.getOrPut(it) { mutableListOf() }.add(memory) } }
-        // Only edges connecting authorized records in this exact working set survive.
-        // A replacement is evidence of revision, not proof that the old assertion was true.
-        val byId = memories.associateBy(MemoryEntry::id)
-        val revisions = mutableMapOf<String, MutableList<MemoryEntry>>()
-        replacements.forEach { (oldId, newId) ->
-            val old = byId[oldId]
-            val new = byId[newId]
-            if (old != null && new != null && oldId != newId && old.characterId == new.characterId) {
-                revisions.getOrPut(oldId) { mutableListOf() }.add(new)
-                revisions.getOrPut(newId) { mutableListOf() }.add(old)
+        fun identity(memory: MemoryEntry) = memory.characterId to memory.id
+        val byIdentity = memories.associateBy(::identity)
+        // Only exact, current seeds in the authorized working set may start a walk.
+        // A deleted/revised seed must not resurrect its old subject or evidence edges.
+        val validSeeds = seeds.filter { byIdentity[identity(it)] == it }.distinctBy(::identity)
+        if (validSeeds.isEmpty()) return emptyList()
+        val owners = validSeeds.mapTo(hashSetOf(), MemoryEntry::characterId)
+        val index = mutableMapOf<Pair<String, String>, MutableList<MemoryEntry>>()
+        memories.asSequence().filter { it.characterId in owners }.forEach { memory ->
+            keys(memory).forEach { key ->
+                index.getOrPut(memory.characterId to key) { mutableListOf() }.add(memory)
             }
         }
-        val seen = seeds.mapTo(mutableSetOf(), MemoryEntry::id)
+        // Replacement IDs are legacy global keys: fail closed if ambiguous across
+        // owners. A revision is evidence of a correction, not proof of its truth.
+        val byId = if (replacements.isEmpty()) emptyMap() else memories.groupBy(MemoryEntry::id)
+        val revisions = mutableMapOf<Pair<String, String>, MutableList<MemoryEntry>>()
+        replacements.forEach { (oldId, newId) ->
+            val old = byId[oldId]?.singleOrNull()
+            val new = byId[newId]?.singleOrNull()
+            if (old != null && new != null && oldId != newId && old.characterId == new.characterId) {
+                revisions.getOrPut(identity(old)) { mutableListOf() }.add(new)
+                revisions.getOrPut(identity(new)) { mutableListOf() }.add(old)
+            }
+        }
+        val seen = validSeeds.mapTo(mutableSetOf(), ::identity)
         val hits = mutableListOf<MemoryAssociationHit>()
         // Bound weak fanout across the entire two-hop expansion, per owner and key.
         // A crowded topic still yields its best records; it is never dropped wholesale.
         val weakFanout = mutableMapOf<Pair<String, String>, Int>()
-        var frontier = seeds.take(8)
+        var frontier = validSeeds.take(8)
         for (depth in 1..2) {
             val next = mutableListOf<MemoryEntry>()
             frontier.forEach { seed ->
-                revisions[seed.id].orEmpty()
+                revisions[identity(seed)].orEmpty()
                     .filter { it.characterId == seed.characterId }
                     .sortedByDescending { it.occurredAt ?: it.createdAt }
                     .forEach { memory ->
-                        if (hits.size < limit && seen.add(memory.id)) {
+                        if (hits.size < limit && seen.add(identity(memory))) {
                             hits += MemoryAssociationHit(memory, seed.id, "同一事实的真实修订关系", depth)
                             next += memory
                         }
                     }
                 keys(seed).sortedBy { if (it.startsWith("evidence:")) 0 else 1 }.forEach keyLoop@ { key ->
-                    val linked = index[key].orEmpty().filter { it.characterId == seed.characterId }
-                    val exact = key.startsWith("evidence:")
                     val ownerKey = seed.characterId to key
+                    val linked = index[ownerKey].orEmpty()
+                    val exact = key.startsWith("evidence:")
                     val maxPerKey = if (exact) limit else
                         ((if (key.startsWith("subject:")) 4 else 6) - (weakFanout[ownerKey] ?: 0))
                     if (maxPerKey <= 0) return@keyLoop
-                    linked.filter { it.id !in seen }.sortedWith(compareByDescending<MemoryEntry> { it.strength }
+                    linked.filter { identity(it) !in seen }.sortedWith(compareByDescending<MemoryEntry> { it.strength }
                         .thenByDescending { it.occurredAt ?: it.createdAt }.thenBy { it.id }).take(maxPerKey).forEach { memory ->
-                        if (hits.size < limit && seen.add(memory.id)) {
+                        if (hits.size < limit && seen.add(identity(memory))) {
                             hits += MemoryAssociationHit(memory, seed.id,
                                 when {
                                     key.startsWith("evidence:") -> "同一原始事件"
@@ -111,7 +122,10 @@ internal object MemoryAssociationPolicy {
         val terms = memorySearchTerms(query)
         if (terms.isEmpty()) return emptyList()
         val direct = memories.mapNotNull { memory ->
-            val overlap = terms.intersect(memorySearchTerms(memory.content + " " + memory.subject + " " + memory.slot)).size
+            // Use exactly the legacy local-recall fields; the preflight never establishes a hit.
+            val text = memory.content + " " + memory.subject + " " + memory.slot
+            if (!LayeredMemoryRecallIndex.mayContainAny(text, terms)) return@mapNotNull null
+            val overlap = terms.intersect(memorySearchTerms(text)).size
             if (overlap == 0) null else memory to priority(memory, overlap.toDouble() / (overlap + 3), now = now)
         }.sortedByDescending { it.second }.take(32)
         val graph = expand(memories, direct.map { it.first }, limit = 12)
