@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`edf92058c071c047cf8caa7baa6d438dd0200bec`
+- 基准提交：`400ae2e4dc4211c0bafdc1ef4a98687c5a3d8534`
 - 分支：`main`
 - 已索引文件：1585
-- 已索引代码/文本行：358138
-- 已发现符号：5479
+- 已索引代码/文本行：358150
+- 已发现符号：5480
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -524,7 +524,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/LegacyConversationMigration.kt` | 180 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/LegacyLuluBackupImporter.kt` | 551 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/LexiconMemoryContext.kt` | 77 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt` | 1985 | 21 |
+| `app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt` | 1987 | 21 |
 | `app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt` | 816 | 15 |
 | `app/src/main/java/com/jiacimu/lulu/data/LocationAddressCache.kt` | 41 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/LuluAppPreferences.kt` | 103 | 5 |
@@ -1313,7 +1313,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryPatternNotesTest.kt` | 220 | 16 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryPeriodSynthesisTest.kt` | 107 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryRecallGatingTest.kt` | 59 | 4 |
-| `app/src/test/java/com/jiacimu/lulu/data/MemoryRecallIntegrationTest.kt` | 350 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/data/MemoryRecallIntegrationTest.kt` | 360 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryRecallLifecycleTest.kt` | 145 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemorySearchTermCacheTest.kt` | 223 | 6 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemorySemanticConsolidationTest.kt` | 221 | 2 |
