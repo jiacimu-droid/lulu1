@@ -154,8 +154,11 @@ object RelevantMemoryRecall {
         // 都不剩，就保留原集合，绝不因为过滤把查询变成无词查询。
         // L0 locates exact lexical candidates without retaining every archive summary's
         // token set. Temporal/affect/vector/pinned paths remain independently eligible.
-        val lexicalSelection = withContext(Dispatchers.Default) {
-            LayeredMemoryRecallIndex.select(memories, queryTerms)
+        val lexicalSelection = withContext(Dispatchers.IO) {
+            if (queryTerms.isEmpty()) LayeredMemoryRecallIndex.select(memories, queryTerms)
+            else LuluRepositories.memory.withRecallProjection(characterId, memories) {
+                LayeredMemoryRecallIndex.select(memories, queryTerms, it)
+            } ?: LayeredMemoryRecallIndex.select(memories, queryTerms)
         }
         val effectiveTerms = lexicalSelection.effectiveTerms
         val lexicalMatches = lexicalSelection.matchingIds
@@ -224,7 +227,9 @@ object RelevantMemoryRecall {
             else emptyList()
         val contextIds = contextRanked.mapTo(hashSetOf()) { it.id }
         val notes = mutableListOf<String>()
-        notes += "分层本地定位：有效摘要 ${lexicalSelection.scannedRecords} 条，L0 词项精确核对 ${lexicalSelection.verifiedRecords} 条，关键词候选 ${lexicalMatches.size} 条（时间、向量、置顶及关联通道独立）"
+        val locator = if (lexicalSelection.persisted) "L0 持久索引" else
+            "L0 逐条定位，词项精确核对 ${lexicalSelection.verifiedRecords} 条"
+        notes += "分层本地定位：$locator，有效摘要 ${lexicalSelection.scannedRecords} 条，关键词候选 ${lexicalMatches.size} 条（时间、向量、置顶及关联通道独立）"
         if (contextRanked.isNotEmpty()) notes += "命中本人设置的召回情境 " + contextRanked.size + " 条"
         val embeddingResult = if (!localOnly && paidRanking && MemoryModelRuntime.vectorEnabled()) {
             val connection = MemoryModelRuntime.embeddingConnection()
@@ -306,9 +311,9 @@ object RelevantMemoryRecall {
                     vectorRanked.any { ranked -> ranked.id == it.id }
             }, now)
             else emptyList()
-        val graph = (MemoryAssociationPolicy.expand(memories, graphSeeds, limit = 24,
-            replacements = replacements) + authored)
-            .distinctBy { it.memory.id }
+        val graph = (withContext(Dispatchers.IO) {
+            LuluRepositories.memory.associatedMemories(characterId, memories, graphSeeds, 24, replacements)
+        } + authored).distinctBy { it.memory.id }
         // No extra recall, no synthetic emotions and no permanent memory edits:
         // only same-event evidence already in the relevant working set gets
         // a modest preference while this role's recorded feeling is still active.
@@ -372,11 +377,13 @@ object RelevantMemoryRecall {
         val sourceTerms = mutableMapOf<String, Set<String>>()
         val ranked = mutableMapOf<String, Pair<SharedTimelineEvent, Double>>()
         memories.forEachIndexed { memoryRank, memory ->
+            if (memory.characterId != characterId) return@forEachIndexed
             val rows = sourceIds[memoryRank].mapNotNull(sourceOrder::get).sortedBy { it.index }
             if (rows.isEmpty()) return@forEachIndexed
             val precise = memory.source.startsWith("timeline-events:")
             val semanticTerms = queryTerms + MemorySearchTermCache.memoryContentTerms(memory)
             rows.forEach { (_, event) ->
+                if (memory.sourceRevisions[event.id]?.let { it != event.revision } == true) return@forEach
                 val eventTerms = sourceTerms.getOrPut(event.id) {
                     MemorySearchTermCache.eventEvidenceTerms(event)
                 }

@@ -1,9 +1,11 @@
 package com.jiacimu.lulu.data
 
 import android.content.Context
+import com.jiacimu.lulu.LuluRepositories
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import org.json.JSONObject
 
 /**
@@ -37,27 +39,31 @@ internal object MemoryValidityStore {
 
     @Synchronized
     fun isActive(memoryId: String): Boolean =
-        memoryId !in supersededBy && memoryId !in equivalentBy && memoryId !in prunedReason
+        replacementId(memoryId) == null && memoryId !in equivalentBy && memoryId !in prunedReason
 
     /** An equivalent summary does not revoke access to its original evidence. */
     @Synchronized
     fun isValidRawSource(memoryId: String): Boolean =
-        memoryId !in supersededBy && memoryId !in prunedReason
+        replacementId(memoryId) == null && memoryId !in prunedReason
 
     /** Supersession is not equivalence. Old records may only re-enter a historical lookup. */
     @Synchronized
     fun isRecallable(memoryId: String, historical: Boolean): Boolean =
-        memoryId !in equivalentBy && memoryId !in prunedReason && (memoryId !in supersededBy || historical)
+        memoryId !in equivalentBy && memoryId !in prunedReason && (replacementId(memoryId) == null || historical)
 
     @Synchronized
     fun historicalLabel(memoryId: String): String =
-        if (memoryId in supersededBy) "旧记录，已更正/替代，非当前事实；" else ""
+        if (replacementId(memoryId) != null) "旧记录，已更正/替代，非当前事实；" else ""
 
     @Synchronized
-    fun replacementId(memoryId: String): String? = supersededBy[memoryId]
+    fun replacementId(memoryId: String): String? =
+        LuluRepositories.memory.extractedReplacement(memoryId) ?: supersededBy[memoryId]
 
     @Synchronized
-    fun supersessionSnapshot(): Map<String, String> = supersededBy.toMap()
+    fun supersessionSnapshot(): Map<String, String> = supersededBy + LuluRepositories.memory.extractedReplacements()
+
+    /** The canonical snapshot already committed both the summary and the edge. */
+    fun extractionChanged() { changeCounter.update { it + 1 } }
 
     @Synchronized
     fun equivalenceSnapshot(): Map<String, String> = equivalentBy.toMap()
@@ -92,13 +98,8 @@ internal object MemoryValidityStore {
         persist()
     }
 
-    @Synchronized
-    fun markSuperseded(oldMemoryId: String, replacementMemoryId: String) {
-        if (oldMemoryId.isBlank() || replacementMemoryId.isBlank() || oldMemoryId == replacementMemoryId) return
-        supersededBy = supersededBy + (oldMemoryId to replacementMemoryId)
-        MemoryEmbeddingIndex.removeMemory(oldMemoryId)
-        persist()
-    }
+    fun markSuperseded(oldMemoryId: String, replacementMemoryId: String) =
+        markSuperseded(listOf(oldMemoryId), replacementMemoryId)
 
     @Synchronized
     fun markSuperseded(oldMemoryIds: Collection<String>, replacementMemoryId: String) {
@@ -106,9 +107,15 @@ internal object MemoryValidityStore {
             .filter { it.isNotBlank() && it != replacementMemoryId }
             .distinct()
         if (clean.isEmpty() || replacementMemoryId.isBlank()) return
-        supersededBy = supersededBy + clean.associateWith { replacementMemoryId }
+        val previous = supersededBy
+        supersededBy = previous + clean.associateWith { replacementMemoryId }
+        try {
+            persist()
+        } catch (error: Exception) {
+            supersededBy = previous
+            throw error
+        }
         clean.forEach(MemoryEmbeddingIndex::removeMemory)
-        persist()
     }
 
     @Synchronized
@@ -131,7 +138,7 @@ internal object MemoryValidityStore {
 
     @Synchronized
     fun debugContext(memoryIds: Collection<String>): String {
-        val rows = memoryIds.mapNotNull { oldId -> supersededBy[oldId]?.let { newId -> oldId to newId } }
+        val rows = memoryIds.mapNotNull { oldId -> replacementId(oldId)?.let { newId -> oldId to newId } }
         val equivalents = memoryIds.mapNotNull { oldId -> equivalentBy[oldId]?.let { keptId -> oldId to keptId } }
         if (rows.isEmpty() && equivalents.isEmpty()) return ""
         return buildString {
@@ -161,7 +168,7 @@ internal object MemoryValidityStore {
                 .putString(KEY_EQUIVALENT_BY, duplicates.toString())
                 .putString(KEY_PRUNED_REASON, pruned.toString()).commit()) { "记忆失效关系未能持久保存" }
         }
-        changeCounter.value = changeCounter.value + 1
+        changeCounter.update { it + 1 }
     }
 
     private fun decode(raw: String?): Map<String, String> {

@@ -11,7 +11,7 @@ internal data class MemoryAssociationHit(val memory: MemoryEntry, val viaId: Str
 internal object MemoryAssociationPolicy {
     private val generic = setOf("用户", "角色", "本人", "我", "你", "偏好", "事实", "日常", "其他", "关系", "情绪")
     private fun normalized(value: String) = value.lowercase().filter(Char::isLetterOrDigit)
-    private fun keys(memory: MemoryEntry): Set<String> = buildSet {
+    internal fun keys(memory: MemoryEntry): Set<String> = buildSet {
         // A legacy batch covers many unrelated turns: it must not make a giant clique.
         if (memory.source.startsWith("timeline-events:")) memory.sourceIds().forEach { add("evidence:$it") }
         val subject = normalized(memory.subject)
@@ -26,7 +26,8 @@ internal object MemoryAssociationPolicy {
     }
 
     fun expand(memories: List<MemoryEntry>, seeds: List<MemoryEntry>, limit: Int = 16,
-               replacements: Map<String, String> = emptyMap()): List<MemoryAssociationHit> {
+               replacements: Map<String, String> = emptyMap(),
+               postings: MemoryRecallProjection.Reader? = null): List<MemoryAssociationHit> {
         if (seeds.isEmpty() || limit <= 0) return emptyList()
         fun identity(memory: MemoryEntry) = memory.characterId to memory.id
         val byIdentity = memories.associateBy(::identity)
@@ -36,7 +37,7 @@ internal object MemoryAssociationPolicy {
         if (validSeeds.isEmpty()) return emptyList()
         val owners = validSeeds.mapTo(hashSetOf(), MemoryEntry::characterId)
         val index = mutableMapOf<Pair<String, String>, MutableList<MemoryEntry>>()
-        memories.asSequence().filter { it.characterId in owners }.forEach { memory ->
+        memories.asSequence().filter { postings == null && it.characterId in owners }.forEach { memory ->
             keys(memory).forEach { key ->
                 index.getOrPut(memory.characterId to key) { mutableListOf() }.add(memory)
             }
@@ -73,7 +74,8 @@ internal object MemoryAssociationPolicy {
                     }
                 keys(seed).sortedBy { if (it.startsWith("evidence:")) 0 else 1 }.forEach keyLoop@ { key ->
                     val ownerKey = seed.characterId to key
-                    val linked = index[ownerKey].orEmpty()
+                    val linked = if (postings == null) index[ownerKey].orEmpty() else
+                        postings.related(key).mapNotNull { byIdentity[seed.characterId to it] }
                     val exact = key.startsWith("evidence:")
                     val maxPerKey = if (exact) limit else
                         ((if (key.startsWith("subject:")) 4 else 6) - (weakFanout[ownerKey] ?: 0))
@@ -118,7 +120,7 @@ internal object MemoryAssociationPolicy {
     }
 
     fun localRelevant(memories: List<MemoryEntry>, query: String, limit: Int = 18,
-                      now: Instant = Instant.now()): List<MemoryEntry> {
+                      now: Instant = Instant.now(), postings: MemoryRecallProjection.Reader? = null): List<MemoryEntry> {
         val terms = memorySearchTerms(query)
         if (terms.isEmpty()) return emptyList()
         val direct = memories.mapNotNull { memory ->
@@ -128,7 +130,7 @@ internal object MemoryAssociationPolicy {
             val overlap = terms.intersect(memorySearchTerms(text)).size
             if (overlap == 0) null else memory to priority(memory, overlap.toDouble() / (overlap + 3), now = now)
         }.sortedByDescending { it.second }.take(32)
-        val graph = expand(memories, direct.map { it.first }, limit = 12)
+        val graph = expand(memories, direct.map { it.first }, limit = 12, postings = postings)
         val scores = direct.associate { it.first.id to it.second }.toMutableMap()
         graph.forEach { hit -> scores[hit.memory.id] = maxOf(scores[hit.memory.id] ?: 0.0,
             priority(hit.memory, 0.10, associationWeight(hit), now)) }

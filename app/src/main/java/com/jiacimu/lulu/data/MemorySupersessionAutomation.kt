@@ -104,7 +104,8 @@ internal object MemorySupersessionAutomation {
 
         val processed = prefs?.getStringSet(KEY_PROCESSED, emptySet()).orEmpty()
         val pending = facts
-            .filterNot { it.id in processed }
+            .filter { it.id !in processed && !LuluRepositories.memory.extractionReviewed(it.id) &&
+                MemoryValidityStore.isActive(it.id) }
             .sortedBy(MemoryEntry::createdAt)
         for (newFact in pending) {
             // The original extractor already proposes explicit supersedes.
@@ -114,7 +115,7 @@ internal object MemorySupersessionAutomation {
             // to generate many redundant validation calls.
             val older = facts.filter { old ->
                 old.id != newFact.id && old.createdAt <= newFact.createdAt &&
-                    MemoryValidityStore.isActive(old.id) &&
+                    MemoryValidityStore.isActive(old.id) && old.perspective == newFact.perspective &&
                     newFact.slot.isNotBlank() &&
                     old.slot == newFact.slot &&
                     newFact.subject.isNotBlank() &&
@@ -180,8 +181,10 @@ internal object MemorySupersessionAutomation {
         val ids = parseIds(result.text)?.filter(allowed::contains) ?: return false
         synchronized(SharedExperienceTimeline) {
             val current = LuluRepositories.memory.snapshot(characterId)
-            if (newFact !in current || !memoryHasLiveSources(newFact, characterId)) return false
-            val valid = ids.filter { id -> candidates.any { it.id == id && it in current && memoryHasLiveSources(it, characterId) } }
+            if (newFact !in current || !MemoryValidityStore.isActive(newFact.id) ||
+                !memoryHasLiveSources(newFact, characterId)) return false
+            val valid = ids.filter { id -> MemoryValidityStore.isActive(id) &&
+                candidates.any { it.id == id && it in current && memoryHasLiveSources(it, characterId) } }
             if (valid.isNotEmpty()) MemoryValidityStore.markSuperseded(valid, newFact.id)
         }
         return true
@@ -200,8 +203,6 @@ internal object MemorySupersessionAutomation {
             }
         }.distinct()
     }.getOrNull()
-
-    internal fun rememberInspected(memoryId: String) = rememberProcessed(listOf(memoryId))
 
     @Synchronized
     private fun rememberProcessed(ids: Collection<String>) {

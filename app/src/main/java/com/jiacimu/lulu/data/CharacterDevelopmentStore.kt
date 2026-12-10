@@ -109,10 +109,21 @@ object CharacterDevelopmentStore {
     ): List<DevelopmentRecord> {
         val candidates = records.map { it to (it.evidence + it.counterEvidence) }
         val ids = candidates.flatMap { it.second.keys }.filterNot(unavailable::contains)
-        val revisions = SharedExperienceTimeline.eventsByIds(characterId, ids).associate { it.id to it.revision }
+        val events = SharedExperienceTimeline.withoutRecalledGroupSpeech(
+            SharedExperienceTimeline.eventsByIds(characterId, ids),
+        )
+        val revisions = events.associate { it.id to it.revision }
+        // Owner-knowledge recall shares the validity boundary of ordinary
+        // memory. A corrected conversation cannot keep surfacing by way of
+        // a previously consolidated impression of the user.
+        val visible = if (records.none { it.kind.isOwnerKnowledge }) emptySet() else
+            com.jiacimu.lulu.LuluRepositories.memory.filterRawRecall(events).mapTo(hashSetOf(), SharedTimelineEvent::id)
         return candidates.mapNotNull { (record, evidence) ->
             record.takeIf {
-                evidence.all { (id, revision) -> id !in unavailable && revisions[id.trim()] == revision }
+                evidence.all { (id, revision) ->
+                    id !in unavailable && revisions[id.trim()] == revision &&
+                        (!record.kind.isOwnerKnowledge || id.trim() in visible)
+                }
             }
         }
     }

@@ -154,15 +154,26 @@ internal object GrowthReflectionInput {
             .joinToString("\n") { (_, note) -> note }.take(1_800)
     }
 
-    /** Compact index of recent valid non-core memories for optional cross-episode DMN linking. */
-    fun memoryIndexForAssociation(characterId: String, limit: Int = 10): List<com.jiacimu.lulu.core.MemoryEntry> {
-        val all = LuluRepositories.memory.snapshot(characterId)
-        val valid = liveMemoryIds(all, characterId)
-        return all.asReversed().filter { m ->
-            m.characterId == characterId && m.id in valid && !m.isCoreMemory() &&
-                m.canRecallProactively && MemoryValidityStore.isActive(m.id) &&
-                DigitalLifeProfileStore.allowsTimestamp(characterId, m.occurredAt ?: m.createdAt)
-        }.take(limit)
+    /** Offer memories grounded in this reflection's selected evidence and its wider context. */
+    fun memoryIndexForAssociation(
+        characterId: String, evidence: List<SharedTimelineEvent>, limit: Int = 10,
+    ): List<com.jiacimu.lulu.core.MemoryEntry> {
+        val memory = LuluRepositories.memory
+        val valid = memoriesWithLiveSources(memory.snapshot(characterId), characterId).filter {
+            !it.isCoreMemory() && MemoryValidityStore.isActive(it.id)
+        }
+        val offered = evidence.associate { it.id to it.revision }
+        val grounded = valid.filter { entry ->
+            entry.sourceIds().any { id ->
+                val revision = offered[id]
+                revision != null && entry.sourceRevisions[id]?.let { it == revision } != false
+            }
+        }
+        val query = evidence.takeLast(6).joinToString(" ") { it.evidenceContent.take(160) }
+        val related = memory.locallyRelevantMemories(characterId, valid, query, limit)
+        val graph = memory.associatedMemories(characterId, valid, grounded + related, limit).map { it.memory }
+        return (grounded.take((limit + 1) / 2) + graph + related + grounded + valid)
+            .distinctBy { it.id }.take(limit)
     }
 
     /** Existing dispositions are a *reference index*, not an invitation to
@@ -335,7 +346,11 @@ object CharacterDevelopmentRuntime {
             note(characterId, "每日长期成长整理间隔中；新经历保留")
             return
         }
-        val timeline = SharedExperienceTimeline.all(characterId)
+        val visible = LuluRepositories.memory.filterRawRecall(
+            SharedExperienceTimeline.withoutRecalledGroupSpeech(SharedExperienceTimeline.all(characterId)),
+        )
+        val visibleIds = visible.mapTo(hashSetOf(), SharedTimelineEvent::id)
+        val timeline = visible.filter { it.presenceParentEventId()?.let(visibleIds::contains) != false }
         // Consolidating a repeated USER routine is distinct from learning the
         // companion's own Habit. Sample real messages across separate days so
         // a week of short conversations does not push out all recurring cues.
@@ -414,8 +429,8 @@ object CharacterDevelopmentRuntime {
             return
         }
         val growthEvidence = GrowthReflectionInput.select(events)
-        val memoryCandidates = GrowthReflectionInput.memoryIndexForAssociation(characterId)
-        val offeredMemoryIds = memoryCandidates.mapTo(hashSetOf()) { it.id }
+        val memoryCandidates = GrowthReflectionInput.memoryIndexForAssociation(characterId, growthEvidence)
+        val offeredMemories = memoryCandidates.associateBy { it.id }
         val currentProfile = CharacterDevelopmentStore.effectiveProfile(characterId)
         val editableFields = CharacterDevelopmentStore.writablePersonaFields.filterValues {
             CharacterDevelopmentStore.personaEditingAllowed(characterId) &&
@@ -494,6 +509,9 @@ object CharacterDevelopmentRuntime {
                 return
             }
         runCatching {
+            check(RawTimelineMemoryRecall.matchesLiveSnapshot(characterId, growthEvidence, emptySet())) {
+                "成长整理期间原始来源已变化"
+            }
             val array = decodeMemoryResponseArray(reply.text)
             var accepted = 0
             var associatedMemories = 0
@@ -508,9 +526,11 @@ object CharacterDevelopmentRuntime {
                     val fromId = item.optString("fromMemoryId").trim()
                     val toId = item.optString("toMemoryId").trim()
                     val why = item.optString("why").trim()
-                    if (associatedMemories < 1 && fromId in offeredMemoryIds && toId in offeredMemoryIds &&
+                    if (associatedMemories < 1 && fromId in offeredMemories && toId in offeredMemories &&
                         CharacterRuntime.personaConstraintSnapshot(characterId) == persona &&
-                        CharacterLifeStore.recordConsolidatedMemoryLink(characterId, fromId, toId, why)) {
+                        CharacterLifeStore.recordConsolidatedMemoryLink(
+                            characterId, fromId, toId, why, expected = offeredMemories,
+                        )) {
                         associatedMemories++
                         accepted++
                     }

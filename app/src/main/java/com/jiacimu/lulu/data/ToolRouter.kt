@@ -598,7 +598,13 @@ object ToolRouter {
                     JSONObject(confirmedResult).apply {
                         if (parsed.optBoolean("success")) put("memoryRefs",
                             PersonalMemoryRecall.memoryReceiptRefs(characterId,parsed,args.optString("op")))
+                        val page = parsed.optJSONObject("sourcePage")
+                        if (page != null) put("sourceRef", JSONObject()
+                            .put("eventId", page.getString("eventId"))
+                            .put("revision", page.getLong("revision"))
+                            .put("offset", page.getInt("offset")))
                         remove("content"); remove("memories"); remove("whenToRead"); remove("recallContext")
+                        remove("rawSources"); remove("sourcePage"); remove("memoryRevision")
                         if (parsed.optBoolean("success")) put("summary","记忆查询已执行；正文按原来源版本在感知时重新核实")
                     }.toString()
                 } else if (name == "recall_memory") {

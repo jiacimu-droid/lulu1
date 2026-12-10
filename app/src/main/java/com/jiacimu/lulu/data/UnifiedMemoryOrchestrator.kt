@@ -328,8 +328,12 @@ object UnifiedMemoryOrchestrator {
         } ?: (if (localOnly) null else recallSession?.takeRanked(characterId, request, paidRanking, recallLimit))
             ?: RelevantMemoryRecall.recallDetailed(characterId, query, recallLimit, localOnly = localOnly, paidRanking = paidRanking, excludedEvidence = excluded)
         val historical = historicalMemoryQuery(RelevantMemoryRecall.focusQuery(query))
+        val current = if (recall.memories.isEmpty()) emptyMap() else
+            LuluRepositories.memory.snapshot(characterId).associateBy(MemoryEntry::id)
         val recalled = memoriesWithLiveSources(
-            recall.memories.filter { memory -> MemoryValidityStore.isRecallable(memory.id, historical) },
+            recall.memories.filter { memory ->
+                current[memory.id] == memory && MemoryValidityStore.isRecallable(memory.id, historical)
+            },
             characterId,
         )
             .filterNot { memory -> shouldExcludeReplyDerivedMemory(memory.source, excluded) }
