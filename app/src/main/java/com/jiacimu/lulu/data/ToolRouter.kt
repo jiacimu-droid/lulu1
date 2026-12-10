@@ -295,45 +295,48 @@ object ToolRouter {
                             JSONObject().put("request", args.optString("request")).put("sources", args.optJSONArray("sources") ?: org.json.JSONArray()).put("notes", args.optString("notes")), requestId)
                         JSONObject().put("success", true).put("status", "pending").put("requestId", job.getString("requestId"))
                             .put("summary", "已保存云端任务请求，尚未生成文件").toString()
-                    } else if (name == "sing_song") {
-                        // Music generation is charged and non-retry-safe. Store the audio
-                        // before starting playback, and never regenerate on player failure.
-                        val prompt = args.optString("prompt").trim()
-                        val duration = args.optInt("durationSeconds", 30)
-                        val song = com.jiacimu.lulu.ElevenLabsMusic.generate(
-                            context, characterId, prompt, duration)
-                        val played = runCatching {
-                            withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                com.jiacimu.lulu.ElevenLabsMusic.play(song)
-                            }
+                    } else if (name == "sing_song" || name == "play_saved_song") {
+                        val sendCap = CapabilityRegistry.find("send_private_message")
+                        val blocked = when {
+                            sendCap == null || !CapabilityRegistry.allows(context, characterId, sendCap, userRequested) ->
+                                "本角色暂不能发送私聊"
+                            else -> GoalFollowUpPolicy.contactBlockReason(
+                                CharacterLifeStore.state(characterId).optJSONObject("intention"),
+                                "send_private_message", autonomousLifeTurn, intentionId, goalReviewMode)
                         }
-                        JSONObject().put("success", true).put("status", "succeeded")
-                            .put("model", song.model).put("songId", song.songId)
-                            .put("fileName", song.file.name)
-                            .put("usedFinetune", song.usedFinetune)
-                            .put("usedRoleVoice", song.usedRoleVoice)
-                            .put("playbackStarted", played.getOrDefault(false))
-                            .put("summary", if (played.getOrDefault(false))
-                                if (song.usedRoleVoice) "原创歌曲已换成角色音色并启动播放，实际声音相似度需试听" else
-                                    "原创歌曲已保存并开始播放，使用音乐模型人声"
-                            else "原创歌曲已生成并保存，但手机未能启动播放：" +
-                                played.exceptionOrNull()?.message.orEmpty().take(120))
+                        check(blocked == null) { blocked.orEmpty() }
+                        val song = if (name == "sing_song") {
+                            // Persist the billed audio before attempting durable chat delivery.
+                            com.jiacimu.lulu.ElevenLabsMusic.generate(context, characterId,
+                                args.optString("prompt").trim(), args.optInt("durationSeconds", 30))
+                        } else {
+                            val saved = com.jiacimu.lulu.ElevenLabsMusic.latestSong(context, characterId)
+                                ?: error("本角色没有已生成的歌曲；不会自动重新付费生成")
+                            if (com.jiacimu.lulu.ElevenLabsRoleSongPipeline.enabled(context) && !saved.usedRoleVoice)
+                                error("已保存的歌曲还不是角色原声；请到语音设置中只重试换声")
+                            saved
+                        }
+                        val delivery = runCatching {
+                            check(CapabilityRegistry.allows(context, characterId, requireNotNull(sendCap), userRequested))
+                            val currentBlock = GoalFollowUpPolicy.contactBlockReason(
+                                CharacterLifeStore.state(characterId).optJSONObject("intention"),
+                                "send_private_message", autonomousLifeTurn, intentionId, goalReviewMode)
+                            check(currentBlock == null) { currentBlock.orEmpty() }
+                            CompanionActionRuntime.sendSavedSong(characterId, song.file.name)
+                        }
+                            .getOrNull()
+                        val delivered = delivery?.success == true
+                        JSONObject().put("success", delivered).put("status", if (delivered) "succeeded" else "failed")
+                            .put("model", song.model).put("songId", song.songId).put("fileName", song.file.name)
+                            .put("usedFinetune", song.usedFinetune).put("usedRoleVoice", song.usedRoleVoice)
+                            .put("playbackStarted", false).put("sentToChat", delivered)
+                            .put("conversationId", delivery?.conversationId.orEmpty())
+                            .put("deliveredMessageIds", org.json.JSONArray(delivery?.deliveredMessageIds.orEmpty()))
+                            .put("summary", if (delivered) {
+                                if (song.usedRoleVoice) "原创歌曲已换成角色音色并作为点播卡片发到私聊，未播放，实际声音相似度需试听"
+                                else "点播卡片已发到私聊，未播放；音频来自音乐生成模型"
+                            } else "歌曲音频已保存，但卡片未送达；可发送已保存的歌曲，无需重新生成")
                             .toString()
-                    } else if (name == "play_saved_song") {
-                        val song = com.jiacimu.lulu.ElevenLabsMusic.latestSong(context, characterId)
-                            ?: error("本角色没有已生成的歌曲；不会自动重新付费生成")
-                        if (com.jiacimu.lulu.ElevenLabsRoleSongPipeline.enabled(context) && !song.usedRoleVoice)
-                            error("已保存的歌曲还不是角色原声；请到语音设置中只重试换声")
-                        val played = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                            com.jiacimu.lulu.ElevenLabsMusic.play(song)
-                        }
-                        JSONObject().put("success", played)
-                            .put("status", if (played) "succeeded" else "failed")
-                            .put("playbackStarted", played)
-                            .put("fileName", song.file.name)
-                            .put("usedRoleVoice", song.usedRoleVoice)
-                            .put("summary", if (played) "已经开始重播本人之前保存的歌曲，没有产生新的 Music API 调用"
-                                else "本机未能重播已保存的歌曲").toString()
                     } else if (name == "stop_song") {
                         com.jiacimu.lulu.ElevenLabsMusic.stop()
                         JSONObject().put("success", true).put("status", "succeeded")
@@ -728,7 +731,7 @@ object ToolRouter {
                 val outcome = parsed
                 // A delivered chat bubble does not automatically buy another five-minute
                 // online lease. Only the character's next expiry decision can do that.
-                val chatDelivery = (name in setOf("capture_screen", "read_screen") && outcome.optBoolean("sentToChat")) ||
+                val chatDelivery = (name in setOf("capture_screen", "read_screen", "sing_song", "play_saved_song") && outcome.optBoolean("sentToChat")) ||
                     name in setOf("send_private_message", "send_group_message",
                         "send_private_sticker", "send_group_sticker")
                 // An autonomous tool that finished while the role explicitly

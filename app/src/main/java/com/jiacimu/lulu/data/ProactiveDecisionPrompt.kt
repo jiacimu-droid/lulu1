@@ -36,6 +36,8 @@ internal fun perceptionOutputGuide(
     appendLine(decisionJsonEnvelopeGuide)
     appendLine("【本轮感知的心声】每次实际完成感知，正式决定都写 innerThought 字符串：用自己口吻留一句没说出口的真实反应。安静观察、在线到点、选择不发言，也先看看自己在想什么；细小联想、犹豫或在意也算，不必有新情绪或重大事件。如果和已经记过的心声实质相同，或确实没有真实新反应，填空字符串；不要换词复述、补造事实或强行行动。innerThoughtBasis 可用 focus、change、unsaidWhy 简记真实依据。privateIdeas 只是短标签，不能代替心声。")
     appendLine("【目标与挂心】未解挂念写 appraisal.pendingConcerns（focus、whyItMatters、chainProgress、possibleNextStep、可选 reviewAfter），沿 threadId 修订或化解；确实想跨轮达成具体结果写原 innerLife.motives，真实责任走 commitmentChanges，挂心仅在必要时引用同一目标。一次性行动可直接选 action/steps，不需要挂心或长期目标。")
+    appendLine(CommitmentDecisionProtocol.followUpPromiseGuide)
+    if (!hasUnreadMessages) appendLine(CommitmentDecisionProtocol.unsolicitedPrivatePromiseGuide)
     if (hasUnreadMessages) appendLine("【本轮私聊附加必填】收到用户新消息时，依据原话和本人关系理解这一轮。commitmentChanges 和 lifeChanges 两个数组必填；没有真实变化填 []。")
     if (requiresOnlineDecision) appendLine("【本轮在线到期附加必填】正式决定必须包含 onlineDecision 对象，choice 为 continue 或 sleep，reason 为本人真实理由；若 sleep，按交接规则填写 nextChecks 数组，无待交接事项时为 []。")
     if (concisePrivateReply) appendLine(

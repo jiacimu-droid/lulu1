@@ -6,9 +6,13 @@ import java.time.ZoneId
 
 /** The model owns meaning; this contract only defines typed changes and concrete execution evidence. */
 internal object CommitmentDecisionProtocol {
+    const val followUpPromiseGuide = "【口头约定与真实记录同轮对齐】自己在回复中明确答应日后交付具体结果，即使对方没要求你“记下来”、没有约定钟点，也用 commitmentChanges 记录；同一件事沿原 taskId，不再次 create。纯设想、礼貌、玩笑、暂时不承诺或拒绝时不建立责任。仅约定某个真实事件之后行动，不编造时刻：一次性交付用 promiseKind=promise、repeat=once、dueAt 为空、needsClarification=false，在 goal 写实际约定和触发条件，在 completionCondition 写真正交付的证据（只约定交付用 verificationMode=delivery；明确需要发送链接可用 link_delivery）。现行待办随本人正常感知继续；本人可用已有日程/复查协议另选下次检查。说过、挂心或登记都不等于交付。"
+    const val unsolicitedPrivatePromiseGuide = "没有新用户消息时，私聊正文若是你自愿承担的具体一次性站内交付，可以附自己的 create（selfAuthored=true、promiseKind=promise、repeat=once、deliveryAction=send_private_message、dueAt 为空、needsClarification=false，写明条件及完成证据、verificationMode=delivery 或 link_delivery）；只有原发言实际送达才登记。此字段不表示用户授权，不能建立来电、闹钟、外部操作或替用户创建安排。"
+
     val instruction = """
         【理解与落地】理解整段对话的意思和指代，不靠某几个词决定是否记录。
-        一闪而过的想法写 innerLife.thoughts；心里惦记或需要分步推进的动机链写 appraisal.pendingConcerns；真正向对方承担的定时约定或跨日长期义务才写 commitmentChanges。像「去搜一下某游戏、查条资料」这种做完一次就结束的小事，当轮直接调工具做掉或放进 appraisal.pendingConcerns，严禁记为长期责任（long_term_supervision）。愿望、条件句、玩笑、建议或拒绝不能冒充已接受的约定。
+        一闪而过的想法写 innerLife.thoughts；心里惦记或需要分步推进的动机链写 appraisal.pendingConcerns；真正向对方承担的具体后续交付或其他责任写 commitmentChanges，不以有整点、由对方先来委托、或必须长期持续为条件。像「去搜一下某游戏、查条资料」这种做完一次就结束的小事，当轮直接调工具做掉或放进 appraisal.pendingConcerns，严禁记为长期责任（long_term_supervision）。
+        ${followUpPromiseGuide}愿望、条件句、玩笑、建议或拒绝不能冒充已接受的约定。
         【一段话里的多个责任要逐项落地】用户可能在同一段话里一起托付起床、学习、吃饭、休息、睡觉等多件事。先由你理解每件事是否真的被接受，再按独立完成条件、执行时机或行动方式分别创建 commitmentChanges 的多个 create；绝不能为了省事把几件可独立履行、取消或核实的责任压缩成一个笼统 goal 或 steps。不同责任即使同一时刻、属于同一生活主题，也各有 taskId、重复规则、实际执行与结果回执；同一责任的提醒/结果复查则沿同一 taskId，不能伪装成另一项新责任。旧任务存在时精确引用 targetTaskId 修订，不重复建立。\n        每轮额外返回 commitmentChanges 数组；没有约定变化就 []。有变化时每项为：
         {"action":"create|reschedule|skip_occurrence|cancel|complete|review","targetTaskId":"修改/取消/完成旧任务必须用真实id","goal":"完整的约定内容","dueAt":"带时区ISO时间，或空字符串","timezone":"IANA时区","promiseKind":"promise|responsibility|reminder|long_term_supervision","needsClarification":false,"completionCondition":"真正完成的依据","verificationMode":"outcome|delivery|subjective_report","completionEvidenceIds":[],"verificationReason":"证据如何证明目标达成","steps":[],"deliveryAction":"send_private_message|start_call|alarm_only","repeat":"once|daily","permanent":false}。
         先结合当地时间、前后文和生活语境判断具体日期。凌晨未睡时“明天叫我起床”可能指这次睡醒的早晨，不机械把日历加一天；用户明确的日期优先。若不确定用户究竟要求什么，应确认，不可编造用户指定的时间；但角色已经自主决定承担的一次行动，可以明确选择自己的未来执行时刻，无须向用户追问几点。用户纠正日期或条件时修改原id，并给出修正后的完整goal/dueAt，保留没改的条件，不能只口头认错或另建一条。最终在 text/speechIntent 口头确认的具体日期、距现在多久与 commitmentChanges.dueAt 必须一致：例如「再过几小时是今天早上」不能同时登记次日。时间语义只以本轮最新更正为准；在同一轮结构化输出中不能继续沿用被否定的旧日期。你就是此轮时间含义的唯一解释者：同一决策必须先确定唯一的实际执行时刻，再用该结果同时编写口头确认与 commitmentChanges，不要让两个字段各自重新解释；如果发现现有任务日期不对，必须返回针对真实任务ID的 reschedule。程序不会按“明天”“几小时后”等关键词再修正你的时间判断。
@@ -76,6 +80,27 @@ internal object CommitmentDecisionProtocol {
                 if (change.optString("action") in setOf("complete", "review") &&
                     change.optString("targetTaskId") in ids) put(change)
             }
+        }
+    }
+
+    /** A principal's own delivered promise cannot act as owner authorization. */
+    fun deliveredPrivatePromiseChanges(
+        changes: JSONArray, hasDeliveredPrimaryMessage: Boolean,
+    ): JSONArray = JSONArray().apply {
+        if (!hasDeliveredPrimaryMessage) return@apply
+        for (index in 0 until changes.length()) {
+            val change = changes.optJSONObject(index) ?: continue
+            if (change.opt("selfAuthored") != true ||
+                change.optString("action") != "create" ||
+                change.optString("promiseKind") != "promise" ||
+                change.optString("repeat") != "once" ||
+                change.optString("deliveryAction") != "send_private_message" ||
+                change.optString("goal").isBlank() || change.optString("completionCondition").isBlank() ||
+                change.optString("targetTaskId").isNotBlank() || change.optBoolean("startNow") ||
+                change.optBoolean("permanent")) continue
+            if (change.optString("dueAt").isNotBlank() || change.opt("needsClarification") != false ||
+                change.optString("verificationMode") !in setOf("delivery", "link_delivery")) continue
+            put(change)
         }
     }
 

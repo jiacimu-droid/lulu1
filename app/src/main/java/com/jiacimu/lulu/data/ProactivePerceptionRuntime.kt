@@ -380,6 +380,7 @@ object ProactivePerceptionRuntime {
         val stepsCompleted: Boolean = false,
         val deliveredMessageIds: List<String> = emptyList(),
         val sideDeliveredMessages: List<DeliveredRoleMessageRef> = emptyList(),
+        val primaryPrivateDelivery: List<DeliveredRoleMessageRef> = emptyList(),
         val incompleteMailTargets: Set<String> = emptySet(),
         val readHandedOff: Boolean = false)
 
@@ -3497,6 +3498,18 @@ object ProactivePerceptionRuntime {
                 "含实际设备动作、工具后续和可能的气泡入库",
                 traceId = turnTraceId)
         }
+        // No-new-user outcome changes above never grant new permissions. A promise
+        // is different: if the SAME model decision authored both the typed duty
+        // and an actually delivered primary bubble, anchor it to that bubble.
+        // Do this even if newer input arrived after the bubble was committed.
+        if (persistBackgroundOutcome && changes != null && execution.primaryPrivateDelivery.isNotEmpty()) {
+            CommitmentDecisionRuntime.applyDeliveredPrivatePromises(
+                appContext, characterId, execution.primaryPrivateDelivery, changes
+            )?.let { verifiedReceipt ->
+                CompanionPresenceStore.recordPerceptionAttempt(
+                    characterId, verifiedReceipt.take(140), Instant.now())
+            }
+        }
         // Run non-blocking learning/afterglow persistence AFTER action & first bubble delivery
         // so slow SharedPreferences/ledger disk commits never delay the user's visible chat reply.
         if (freshStimulus) {
@@ -4674,6 +4687,10 @@ object ProactivePerceptionRuntime {
             primarySummary = result.summary, stepsCompleted = stepReport.anyCompleted,
             deliveredMessageIds = (primaryDeliveredIds + extraDeliveredIds).distinct(),
             sideDeliveredMessages = stepReport.deliveredMessageRefs,
+            primaryPrivateDelivery = if (tool == "send_private_message" && result.success)
+                result.conversationId?.takeIf(String::isNotBlank)?.let { destination ->
+                    primaryDeliveredIds.map { DeliveredRoleMessageRef(destination, it) }
+                }.orEmpty() else emptyList(),
             incompleteMailTargets = incompleteMailTargets)
     }
 

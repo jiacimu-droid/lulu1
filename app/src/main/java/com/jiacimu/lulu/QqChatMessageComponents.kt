@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,7 +61,10 @@ import com.jiacimu.lulu.data.MeetingExperienceStore
 import com.jiacimu.lulu.data.MeetingInvitationStatus
 import com.jiacimu.lulu.data.WorldLifeEpisodeStore
 import com.jiacimu.lulu.data.MigratedDomainStores
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Duration
 import java.time.Instant
 import com.jiacimu.lulu.system.LuluSharedWebLinks
@@ -101,6 +105,11 @@ internal fun QqMessageRow(
         if (!mine && walletPeerId != null && (message.authorCharacterId == null || message.authorCharacterId == walletPeerId))
             com.jiacimu.lulu.data.WorkshopHtmlWorks.giftRef(message.content) else null
     }
+    val songFile = remember(message.content, message.sender, message.authorCharacterId, walletPeerId, message.onBehalfByOwner) {
+        if (message.sender == LuluChatMessage.Sender.Character && !message.onBehalfByOwner &&
+            walletPeerId != null && message.authorCharacterId == walletPeerId)
+            RoleSongChatCard.fileName(message.content) else null
+    }
     val walletCard = remember(message.id, message.content, walletPeerId) {
         walletPeerId?.let { peer -> com.jiacimu.lulu.data.WorldEconomyChatReceipt.resolve(context, message.content,
             if (mine) "user" else "role:$peer", if (mine) "role:$peer" else "user") }
@@ -117,9 +126,9 @@ internal fun QqMessageRow(
     val worldInvite = remember(message.content, mine, forwardBundle) {
         if (mine || forwardBundle != null || xhsShare != null || shoppingLink != null) null else parseWorldInvite(message.content)
     }
-    val visibleContent = remember(message.content, gameInvite, worldInvite, forwardBundle, xhsShare, shoppingLink, giftRef) {
+    val visibleContent = remember(message.content, gameInvite, worldInvite, forwardBundle, xhsShare, shoppingLink, giftRef, songFile) {
         when {
-            giftRef != null || forwardBundle != null || xhsShare != null || shoppingLink != null -> ""
+            songFile != null || giftRef != null || forwardBundle != null || xhsShare != null || shoppingLink != null -> ""
             gameInvite != null -> gameInvite.message
             worldInvite != null -> worldInvite.message
             else -> stripCharacterReplyDirective(message.content)
@@ -252,6 +261,11 @@ internal fun QqMessageRow(
                 if (giftRef != null && walletPeerId != null) {
                     MessageLineWithTime(mine, showTime, timeText) { bubbleModifier ->
                         WorkshopGiftCard(walletPeerId, giftRef, bubbleModifier, onLongClick)
+                    }
+                }
+                if (songFile != null && walletPeerId != null) {
+                    MessageLineWithTime(mine, showTime, timeText) { bubbleModifier ->
+                        RoleSongPlayCard(walletPeerId, songFile, message, bubbleModifier, onLongClick)
                     }
                 }
                 if (walletCard != null) {
@@ -1114,4 +1128,46 @@ internal fun QqSystemReceiptRow(message: LuluChatMessage) {
             }
         }
 
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun RoleSongPlayCard(characterId: String, fileName: String, message: LuluChatMessage, modifier: Modifier, onLongClick: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var preparing by remember(characterId, fileName) { mutableStateOf(false) }
+    Surface(
+        modifier = modifier.combinedClickable(enabled = !preparing, onLongClick = onLongClick, onClick = {
+            preparing = true
+            scope.launch {
+                try {
+                    if (MigratedDomainStores.chat.messages(message.conversationId).value.none {
+                        it.id == message.id && it.status == LuluChatMessage.Status.Sent &&
+                            it.authorCharacterId == characterId && !it.onBehalfByOwner &&
+                            RoleSongChatCard.fileName(it.content) == fileName
+                    }) return@launch
+                    val played = withContext(Dispatchers.IO) {
+                        runCatching {
+                            ElevenLabsMusic.savedSong(context, characterId, fileName)?.let(ElevenLabsMusic::play) == true
+                        }.getOrDefault(false)
+                    }
+                    if (!played) android.widget.Toast.makeText(context, "本机没有可播放的这首歌曲",
+                        android.widget.Toast.LENGTH_SHORT).show()
+                } finally {
+                    preparing = false
+                }
+            }
+        }),
+        shape = RoundedCornerShape(15.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+    ) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(Icons.Outlined.PlayArrow, contentDescription = "播放原创歌曲")
+            Column {
+                Text("原创歌曲", style = MaterialTheme.typography.titleSmall)
+                Text(if (preparing) "准备播放…" else "点击播放 · 可重听", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
 }

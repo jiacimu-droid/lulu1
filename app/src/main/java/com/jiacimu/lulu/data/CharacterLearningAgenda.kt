@@ -280,6 +280,8 @@ internal object CharacterLearningAgenda {
             .take(4)
         if (goals.isEmpty()) return ""
         val budget = budget(role, now)
+        val progress = CharacterLearningLedger.applicationProgress(role,
+            goals.map { it.optString("materialId") }.filter(String::isNotBlank).toSet(), unavailableEventIds)
         return buildString {
             appendLine("【本人自主想改进的事｜不是每日必做学习计划】")
             appendLine("自主研究调用保护：今日已用${budget.used}/${budget.limit}；搜索、阅读或明确选择复习实际执行才扣额度，失败也计入。不要求每天学习。")
@@ -288,10 +290,16 @@ internal object CharacterLearningAgenda {
                 val available = LearningCyclePolicy.available(g.optString("status"), instant(g, "retryAt"), now)
                 val material = g.optString("materialId")
                 val next = nextOperation(role, g)
+                val stage = when {
+                    g.optString("status") !in setOf("applicable", "practice") -> g.optString("status")
+                    material in progress -> "已有暂定理解，实际试用见证据"
+                    else -> understandingLabel(g)
+                }
                 appendLine("- goalId=${g.optString("id")}；${g.optString("topic")}：${g.optString("question")}；" +
-                    "本人缘由=${g.optString("why").take(120)}；阶段=${if (g.optString("status") in setOf("applicable", "practice")) understandingLabel(g) else g.optString("status")}；材料证据=$material；" +
+                    "本人缘由=${g.optString("why").take(120)}；阶段=$stage；材料证据=$material；" +
                     "同一课题真实材料数=${g.optJSONArray("sourceIds")?.length() ?: 0}；" +
                     "本人上次打算（设想不是已具备能力）=${g.optString("nextStep").take(150)}；${g.optString("error").take(100)}")
+                progress[material]?.let { appendLine("  上次实际试用：$it") }
                 if (available && budget.remaining > 0 && canSuggestNext(role, g)) appendLine("  仅当本人真的想继续，才可选一步：tool=learn_topic，args=" +
                     JSONObject().put("op", next).put("goalId", g.optString("id")) +
                     "；也可重新研究、暂缓、放下或自然应用/分享；候选不是必须执行的命令。")

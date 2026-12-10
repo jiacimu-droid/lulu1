@@ -64,6 +64,12 @@ private suspend fun skipCommitmentOccurrence(
         "${due}：$DAILY_SKIP_RECEIPT")
 }
 
+/** An explicitly accepted event-based delivery is not missing a clock time. */
+internal fun CommitmentTaskDraft.isUntimedDeliveryPromise(): Boolean =
+    action == "create" && promiseKind == "promise" && dueAt == null &&
+        repeat != "daily" && deliveryAction == "send_private_message" &&
+        !needsClarification && !startNow && completionCondition.isNotBlank()
+
 private suspend fun createCommitmentTask(
     characterId: String,
     sourceTurnId: String,
@@ -140,8 +146,9 @@ private suspend fun createCommitmentTask(
         listOf("叫醒", "起床", "喊醒", "醒来", "睡醒", "wake").any {
             (draft.goal + draft.completionCondition).contains(it, ignoreCase = true)
         } && draft.deliveryAction !in setOf("start_call", "alarm_only")
+    val pendingFollowUp = draft.isUntimedDeliveryPromise()
     val needsClarification = draft.needsClarification || wakeChoiceMissing ||
-        (draft.dueAt == null && !ongoing)
+        (draft.dueAt == null && !ongoing && !pendingFollowUp)
     var task = CommitmentTask(
         characterId = characterId,
         lexiconEntryId = lexiconId,
@@ -149,7 +156,7 @@ private suspend fun createCommitmentTask(
         sourceTurnId = sourceTurnId,
         goal = draft.goal,
         status = if (needsClarification) CommitmentTaskStatus.NeedsClarification
-            else if (ongoing) CommitmentTaskStatus.WaitingForFeedback else CommitmentTaskStatus.Scheduled,
+            else if (ongoing || pendingFollowUp) CommitmentTaskStatus.WaitingForFeedback else CommitmentTaskStatus.Scheduled,
         dueAt = draft.dueAt,
         timezone = draft.timezone,
         nextCheckAt = draft.dueAt,
@@ -165,6 +172,7 @@ private suspend fun createCommitmentTask(
             "已识别叫醒约定，但尚未选出真实来电或有声闹钟；没有登记叫醒任务"
             else if (needsClarification) "缺少必要条件，需要后续自然确认"
             else if (draft.startNow) "已承担当下责任，等待实际执行与结果证据"
+            else if (pendingFollowUp) "约定已保存，等约定条件成立后由本人跟进；未创建固定闹钟"
             else if (ongoing) "持续约定已保存，可在日程的未定时约定中查看；按真实进展跟进，未创建固定闹钟" else "",
     )
     task = CommitmentTaskStore.save(task)

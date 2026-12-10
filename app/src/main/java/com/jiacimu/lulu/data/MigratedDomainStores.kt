@@ -653,7 +653,8 @@ class InMemoryLuluChatStore(private val incrementalStorage: Boolean = false) : L
         ).also { message ->
             val visible = CharacterMessageNotifications.visibleConversation(conversationId)
             append(conversationId, message, incrementUnread = !visible,
-                durable = !visible || WorkshopHtmlWorks.giftRef(message.content) != null)
+                durable = !visible || WorkshopHtmlWorks.giftRef(message.content) != null ||
+                    com.jiacimu.lulu.RoleSongChatCard.fileName(message.content) != null)
             if (!onBehalfByOwner) {
                 // Freeze the exact decision's authored heart voice as soon as
                 // this bubble is real. Tool-first turns can keep operating for

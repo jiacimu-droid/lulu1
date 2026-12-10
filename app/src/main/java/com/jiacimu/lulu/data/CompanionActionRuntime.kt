@@ -404,9 +404,9 @@ internal object CompanionActionRuntime {
         appendLine("- send_private_message，args={\"text\":\"私聊内容\"}：一对一找用户说话。适合明确有一件事想对用户本人说、继续两人的话题或关系，不是公开生活播报。")
         if (com.jiacimu.lulu.ElevenLabsMusic.isEnabledAndConfigured(context, characterId)) {
             val vocal = com.jiacimu.lulu.ElevenLabsMusic.finetuneId(context, characterId)
-            appendLine("- sing_song，args={\"prompt\":\"本人想创作的原创歌曲，注明语言、曲风、歌词方向\",\"durationSeconds\":30}：自主选择为主人唱原创歌，真实调用 Eleven Music，生成成功保存到本机再开始播放；可3～600秒，会消耗 Music API 额度。" +
+            appendLine("- sing_song，args={\"prompt\":\"本人想创作的原创歌曲，注明语言、曲风、歌词方向\",\"durationSeconds\":30}：自主选择为主人唱原创歌，真实调用 Eleven Music，生成后保存并发点播卡片到私聊，由用户点击播放；可3～600秒，会消耗 Music API 额度。" +
                 if (vocal.isNotBlank()) "当前角色已配置独立 Music Finetune，可尝试自己的固定歌声；不能把普通TTS Voice ID当歌声。" else "尚未配置角色 Music Finetune，生成的是模型歌声，不得声称用了本人现有的TTS音色。")
-            appendLine("- play_saved_song，args={}：重播本人最近一次成功保存的原创歌曲，不再消耗Music生成额度。- stop_song，args={}：停止本机音乐播放。")
+            appendLine("- play_saved_song，args={}：发送本人最近保存的原创歌曲的点播卡片，不自动播放、不消耗新的Music生成额度。- stop_song，args={}：停止本机音乐播放。")
             appendLine("不能保证复现现成热门歌曲的原版旋律或原唱；如无合法使用权，请创作新歌，而不是假装生成了某歌曲翻唱。")
         }
 
@@ -588,6 +588,19 @@ internal object CompanionActionRuntime {
             MigratedDomainStores.chat.appendCharacterMessage(conversation.id, payload, characterId)
         }
         return CompanionActionResult(true, "已将本次真实复制的链接发到主人私聊",
+            conversation.id, delivered.id, deliveredMessageIds = listOf(delivered.id))
+    }
+
+    /** Native persisted card, deliberately not sent via spoken-reply/TTS projection. */
+    internal suspend fun sendSavedSong(characterId: String, fileName: String): CompanionActionResult {
+        require(characterId.isNotBlank() && !characterId.startsWith("resident:"))
+        val card = com.jiacimu.lulu.RoleSongChatCard.encode(fileName)
+        val character = MigratedDomainStores.characters.get(characterId)
+        val conversation = privateConversation(characterId, character.displayName)
+        val delivered = ChatGenerationActivity.during(characterId, setOf(conversation.id)) {
+            MigratedDomainStores.chat.appendCharacterMessage(conversation.id, card, characterId)
+        }
+        return CompanionActionResult(true, "原创歌曲已作为可点播卡片送达私聊，未开始播放",
             conversation.id, delivered.id, deliveredMessageIds = listOf(delivered.id))
     }
 

@@ -59,6 +59,46 @@ class CommitmentSemanticPersistenceTest {
         MemoryTestEnvironment.release()
     }
 
+    @Test fun roleOwnDeliveredFollowUpSurvivesWithoutAClockAndDoesNotDuplicate() = runBlocking {
+        MigratedDomainStores.initialize(context)
+        val conversation = MigratedDomainStores.chat.ensureConversation(role, "后续交付验收")
+        val first = MigratedDomainStores.chat.appendCharacterMessage(
+            conversation.id, "明天等你醒了我再给你补一份。", role)
+        val second = MigratedDomainStores.chat.appendCharacterMessage(
+            conversation.id, "等你醒了，答应补的那份我还记得。", role)
+        val other = MigratedDomainStores.characters.create("别的角色").characterId
+        val wrongRole = MigratedDomainStores.chat.appendCharacterMessage(
+            conversation.id, "这不是本人说的。", other)
+        val changes = JSONArray("""[{
+            "action":"create","selfAuthored":true,"goal":"用户明天醒来后补送一份新作品",
+            "promiseKind":"promise","repeat":"once","deliveryAction":"send_private_message",
+            "completionCondition":"真实发送该新作品的站内交付回执","dueAt":"",
+            "needsClarification":false,"verificationMode":"delivery"
+        }]""")
+
+        assertNull(CommitmentDecisionRuntime.applyDeliveredPrivatePromises(context, role,
+            listOf(DeliveredRoleMessageRef(conversation.id, "not-a-delivered-message")), changes))
+        assertNull(CommitmentDecisionRuntime.applyDeliveredPrivatePromises(context, role,
+            listOf(DeliveredRoleMessageRef(conversation.id, wrongRole.id)), changes))
+        assertTrue(CommitmentTaskStore.active(role).isEmpty())
+
+        val delivery = listOf(DeliveredRoleMessageRef(conversation.id, first.id))
+        assertNotNull(CommitmentDecisionRuntime.applyDeliveredPrivatePromises(context, role, delivery, changes))
+        val pending = CommitmentTaskStore.snapshot(role).single()
+        assertEquals(CommitmentTaskStatus.WaitingForFeedback, pending.status)
+        assertTrue(pending.needsUndatedActionReview())
+        assertEquals(listOf(first.id), pending.sourceEventIds)
+        assertNull(pending.dueAt)
+        assertNull(pending.linkedAlarmId)
+
+        CommitmentDecisionRuntime.applyDeliveredPrivatePromises(context, role, delivery, changes)
+        CommitmentDecisionRuntime.applyDeliveredPrivatePromises(context, role,
+            listOf(DeliveredRoleMessageRef(conversation.id, second.id)), changes)
+        assertEquals(pending.id, CommitmentTaskStore.snapshot(role).single().id)
+        assertEquals(CommitmentTaskStatus.WaitingForFeedback, CommitmentTaskStore.snapshot(role).single().status)
+        assertTrue(CommitmentTaskStore.snapshot(other).isEmpty())
+    }
+
     @Test fun commitmentExtractionUsesBackgroundModelAndNeverPaysForChatArchive() = runBlocking {
         val chat = MockWebServer()
         val globalDefault = MockWebServer()

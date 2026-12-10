@@ -73,6 +73,25 @@ class CommitmentOutcomeVerificationTest {
             "本次真实分享回执证明链接卡片已送达", listOf(delivered)).accepted)
     }
 
+    @Test fun successfulPromiseMessageCannotBeReusedAsItsOwnDelivery() {
+        val promise = task.copy(goal = "用户醒后补送作品", createdAt = at, promiseKind = "promise",
+            sourceEventIds = listOf("initial-chat"), verificationMode = "delivery")
+        fun toolReceipt(messageId: String) = org.json.JSONObject()
+            .put("status", "completed")
+            .put("result", org.json.JSONObject().put("success", true)
+                .put("deliveredMessageIds", org.json.JSONArray().put(messageId)).toString())
+            .toString()
+        val original = event("tool-original", EventEvidenceKind.ToolResult, "tool-router")
+            .copy(content = toolReceipt("initial-chat"))
+        val delivered = original.copy(id = "tool-actual", occurredAt = at.plusSeconds(3600),
+            content = toolReceipt("new-work-gift"))
+        assertFalse(CommitmentOutcomeVerification.eligibleEvidence(promise, original))
+        assertFalse(CommitmentOutcomeVerification.eligibleEvidence(promise,
+            delivered.copy(occurredAt = at.minusSeconds(1))))
+        assertTrue(CommitmentOutcomeVerification.evaluate(promise, listOf(delivered.id),
+            "稍后真实发出了新作品，工具给出独立送达回执", listOf(delivered)).accepted)
+    }
+
     @Test fun successfulToolCannotProveSeparateRealWorldOutcome() {
         val receipt = event("alarm-success", EventEvidenceKind.ToolResult, "tool-router")
             .copy(content = """{"status":"succeeded","result":"{\"success\":true}","tool":"create_alarm"}""")
