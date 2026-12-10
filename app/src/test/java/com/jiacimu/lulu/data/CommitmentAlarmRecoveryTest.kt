@@ -220,6 +220,25 @@ class CommitmentAlarmRecoveryTest {
         assertNull(current(task).linkedAlarmId)
     }
 
+    @Test fun legacyInterruptedWakeIsReopenedForVerificationWithoutReplayingAlarm() {
+        val now = Instant.now()
+        val task = CommitmentTaskStore.save(CommitmentTask(
+            characterId = "role", goal = "叫醒起床", dueAt = now.minusSeconds(8 * 3600L),
+            status = CommitmentTaskStatus.Blocked, attemptCount = 1,
+            lastActionResult = "应用上次在任务动作已领取后中断；无法确认附加消息/来电是否完成，为避免重复执行已停止自动重放，等待用户反馈",
+        ))
+        CommitmentTaskStore.reconcileAfterRestart(now)
+        val recovered = current(task)
+        assertEquals(CommitmentTaskStatus.Blocked, recovered.status)
+        assertEquals(task.dueAt, recovered.dueAt)
+        assertEquals(task.attemptCount, recovered.attemptCount)
+        assertNull(recovered.linkedAlarmId)
+        assertTrue(recovered.completionEvidenceIds.isEmpty())
+        assertTrue(recovered.lastActionResult.contains("核对目标证据"))
+        CommitmentTaskStore.reconcileAfterRestart(now.plusSeconds(1))
+        assertEquals(recovered.revision, current(task).revision)
+    }
+
     @Test fun coldBroadcastStartsIndependentServiceWithoutActivityBootstrap() {
         val task = saveTask(Instant.now().minusSeconds(1))
         writeAlarm(task)
