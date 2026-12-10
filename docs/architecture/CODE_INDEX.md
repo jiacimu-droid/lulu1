@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`17e38df80fc3ad65989e49b40251cae26f414678`
+- 基准提交：`0b32ca543c222f9af0ae9300562f0d1b05621c57`
 - 分支：`main`
 - 已索引文件：1582
-- 已索引代码/文本行：357098
+- 已索引代码/文本行：357144
 - 已发现符号：5466
 
 | 文件 | 行数 | 符号数 |
@@ -1242,7 +1242,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/CommitmentCallRetryPolicyTest.kt` | 144 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CommitmentDecisionProtocolTest.kt` | 176 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CommitmentOutcomeVerificationTest.kt` | 212 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/CommitmentSemanticPersistenceTest.kt` | 582 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/CommitmentSemanticPersistenceTest.kt` | 628 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CommitmentTaskCallScopeTest.kt` | 35 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CompanionPresenceFreshnessTest.kt` | 186 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CompanionPresenceThoughtHistoryTest.kt` | 165 | 2 |

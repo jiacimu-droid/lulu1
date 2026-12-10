@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-10T06:44:32.428583+00:00",
-  "commit": "17e38df80fc3ad65989e49b40251cae26f414678",
+  "generatedAt": "2026-12-10T07:09:12.642472+00:00",
+  "commit": "0b32ca543c222f9af0ae9300562f0d1b05621c57",
   "branch": "main",
-  "sourceFingerprint": "a3034bc594cc3e0b88100e72c1ec24e0ed83bdf32a93c9ad76f57898bf60758a",
+  "sourceFingerprint": "a010d3b5dddfe3030b18edd2627aefa0a6e9d0974ca0f585981e9593d9f3c62c",
   "summary": {
     "files": 1582,
-    "lines": 357098,
+    "lines": 357144,
     "symbols": 5466
   },
   "symbolIndex": {
@@ -58171,8 +58171,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentSemanticPersistenceTest.kt",
-      "lines": 582,
-      "sha256": "a0d008880c8e496bbdf4d49763bcb913d534b66391c6340c2c484b395c36147f",
+      "lines": 628,
+      "sha256": "d9b5df4d77a070d1a15f3ee077845f285827c5c7e7de5a5ef3e7bfad300df931",
       "symbols": [
         {
           "name": "CommitmentSemanticPersistenceTest",
