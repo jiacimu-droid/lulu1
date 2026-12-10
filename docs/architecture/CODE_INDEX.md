@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`9f4b5bef5335d4d24a95e8e0757fefc1b5360913`
+- 基准提交：`5695db3def17e52f9fd9399138ffa1e98130661e`
 - 分支：`main`
 - 已索引文件：1582
-- 已索引代码/文本行：357147
-- 已发现符号：5468
+- 已索引代码/文本行：357243
+- 已发现符号：5471
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -102,7 +102,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsDirectSinging.kt` | 119 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsModels.kt` | 66 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsMusic.kt` | 265 | 9 |
-| `app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt` | 383 | 15 |
+| `app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt` | 444 | 18 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsRoleSongPipeline.kt` | 310 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsSingingSvc.kt` | 204 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsSongAudioMix.kt` | 223 | 2 |
@@ -971,7 +971,7 @@
 | `app/src/test/java/com/jiacimu/lulu/BundledCuteStickerCatalogTest.kt` | 33 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallAudioRecoveryPolicyTest.kt` | 16 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallCommitmentDecisionPolicyTest.kt` | 14 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/CallContractsTest.kt` | 298 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/CallContractsTest.kt` | 310 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallExternalResultPolicyTest.kt` | 150 | 4 |
 | `app/src/test/java/com/jiacimu/lulu/CallHangupGracePolicyTest.kt` | 24 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallRecognitionResilienceTest.kt` | 51 | 1 |
@@ -1082,7 +1082,7 @@
 | `app/src/test/java/com/jiacimu/lulu/ScreenRecordViewerGeometryTest.kt` | 25 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeFailurePolicyTest.kt` | 20 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTranscriptStateTest.kt` | 30 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTransportTest.kt` | 393 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTransportTest.kt` | 416 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/SelfPrefaceHomeSummaryTest.kt` | 125 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/SelfThoughtNotebookTest.kt` | 41 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/SelfTodoCalendarTest.kt` | 179 | 15 |
