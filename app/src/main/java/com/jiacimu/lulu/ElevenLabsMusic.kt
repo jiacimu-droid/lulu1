@@ -225,6 +225,15 @@ internal object ElevenLabsMusic {
             ?.maxByOrNull(File::lastModified)
             ?.let { Song(it, DEFAULT_MODEL, false, "", usedRoleVoice = it.name.endsWith(".wav")) }
 
+    /** A changed voice setting or newer recording cannot change an old card's audio. */
+    fun savedSong(context: Context, characterId: String, fileName: String): Song? {
+        if (characterId.isBlank() || characterId.startsWith("resident:") || !RoleSongChatCard.validFileName(fileName)) return null
+        val folder = roleFolder(context, characterId).canonicalFile
+        val file = File(folder, fileName).canonicalFile
+        if (file.name != fileName || file.parentFile != folder || !file.isFile || file.length() <= 44L) return null
+        return Song(file, DEFAULT_MODEL, false, "", usedRoleVoice = fileName.endsWith(".wav"))
+    }
+
     @Synchronized
     fun stop() {
         currentPlayer?.let { runCatching { it.stop() }; runCatching { it.release() } }

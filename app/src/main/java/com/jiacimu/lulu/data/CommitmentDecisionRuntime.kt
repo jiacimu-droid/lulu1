@@ -88,12 +88,42 @@ internal object CommitmentDecisionRuntime {
     private fun scheduleUndatedFollowThroughIfNeeded(
         context: Context, characterId: String, changed: List<CommitmentTask>,
     ) {
-        if (changed.any { !it.startNow && it.needsUndatedActionReview() } &&
+        if (changed.any { !it.startNow && it.needsUndatedActionReview() &&
+                !(it.promiseKind == "promise" && it.status == CommitmentTaskStatus.WaitingForFeedback) } &&
             RoleDayScheduleStore.undatedCommitmentsToPlan(context, characterId).isNotEmpty()) {
             // Save the accepted responsibility first; ask its owner to choose
             // an actual next action through the existing unified decision loop.
             // This never manufactures a clock time or promises an already-run tool.
             ProactivePerceptionScheduler.scheduleOwnIdeaFollowThrough(context, characterId)
+        }
+    }
+
+    suspend fun applyDeliveredPrivatePromises(
+        context: Context,
+        characterId: String,
+        delivery: List<DeliveredRoleMessageRef>,
+        changes: JSONArray,
+    ): String? {
+        val conversationId = delivery.firstOrNull()?.conversationId ?: return null
+        val conversation = MigratedDomainStores.chat.conversations.value.firstOrNull {
+            it.id == conversationId && it.characterId == characterId && it.groupChat == null
+        } ?: return null
+        val candidateIds = delivery.filter { it.conversationId == conversationId }
+            .mapTo(hashSetOf(), DeliveredRoleMessageRef::messageId)
+        val evidenceIds = MigratedDomainStores.chat.messages(conversation.id).value.filter {
+            it.id in candidateIds && it.sender == LuluChatMessage.Sender.Character &&
+                it.status == LuluChatMessage.Status.Sent && it.authorCharacterId == characterId && !it.onBehalfByOwner
+        }.map(LuluChatMessage::id)
+        val authored = CommitmentDecisionProtocol.deliveredPrivatePromiseChanges(
+            changes, hasDeliveredPrimaryMessage = evidenceIds.isNotEmpty())
+        if (authored.length() == 0) return null
+        return try {
+            val turnId = "$conversationId:self-promise:${evidenceIds.last()}:$characterId"
+            "同轮自主承诺：${apply(context, characterId, turnId, evidenceIds, authored)}"
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            "同轮自主承诺未保存：${failure.javaClass.simpleName}；真实发言仍保留。"
         }
     }
 

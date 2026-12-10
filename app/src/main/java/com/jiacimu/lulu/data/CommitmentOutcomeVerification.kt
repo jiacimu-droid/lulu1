@@ -54,8 +54,8 @@ internal object CommitmentOutcomeVerification {
         return when (task.verificationMode) {
             "subjective_report" -> e.evidenceKind == EventEvidenceKind.UserStatement ||
                 isObservedOutcome(e)
-            "delivery" -> executedResult(e) != null
-            "link_delivery" -> executedResult(e)?.optBoolean("linkSent") == true
+            "delivery" -> deliveredProof(task, e) != null
+            "link_delivery" -> deliveredProof(task, e)?.optBoolean("linkSent") == true
             else -> isObservedOutcome(e) ||
                 // A current first-person wake report is a valid candidate for
                 // a wake goal, unlike a claim of having fallen asleep. The
@@ -131,6 +131,19 @@ internal object CommitmentOutcomeVerification {
 
     private fun proofFloor(task: CommitmentTask) =
         task.immediateRetryAt ?: if (task.startNow) task.createdAt else task.createdAt.minusSeconds(3)
+
+    private fun deliveredProof(task: CommitmentTask, event: SharedTimelineEvent): JSONObject? {
+        val result = executedResult(event) ?: return null
+        if (task.dueAt == null && !task.startNow && task.promiseKind == "promise") {
+            // The tool receipt for saying the promise may be a success.
+            // It proves the promise was spoken, not that the future delivery
+            // happened. Never accept a receipt replay of that opening message.
+            val ids = result.optJSONArray("deliveredMessageIds")
+            if (event.occurredAt.isBefore(task.createdAt) || event.id in task.sourceEventIds ||
+                (ids != null && (0 until ids.length()).any { ids.optString(it) in task.sourceEventIds })) return null
+        }
+        return result
+    }
 
     private fun executedResult(e: SharedTimelineEvent): JSONObject? {
         if (e.evidenceKind != EventEvidenceKind.ToolResult || e.source != "tool-router") return null

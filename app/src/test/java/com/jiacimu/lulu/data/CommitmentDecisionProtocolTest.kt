@@ -54,6 +54,32 @@ class CommitmentDecisionProtocolTest {
         assertEquals(Instant.parse("2026-12-10T12:00:00Z"), drafts.last().dueAt)
     }
 
+    @Test fun roleOwnDeliveredPromiseCannotImplyNewOwnerAuthorization() {
+        val promise = """{"action":"create","selfAuthored":true,"goal":"睡醒后补送作品",
+            "promiseKind":"promise","repeat":"once","deliveryAction":"send_private_message",
+            "completionCondition":"真实送达作品","dueAt":"","needsClarification":false,"verificationMode":"delivery"}"""
+        val changes = JSONArray().put(org.json.JSONObject(promise))
+            .put(org.json.JSONObject(promise).put("deliveryAction", "start_call"))
+            .put(org.json.JSONObject(promise).put("repeat", "daily"))
+            .put(org.json.JSONObject(promise).put("action", "complete"))
+            .put(org.json.JSONObject(promise).put("selfAuthored", false))
+            .put(org.json.JSONObject(promise).put("needsClarification", true))
+            .put(org.json.JSONObject(promise).put("dueAt", "2026-12-11T10:00:00Z"))
+        assertEquals(0, CommitmentDecisionProtocol.deliveredPrivatePromiseChanges(
+            changes, hasDeliveredPrimaryMessage = false).length())
+        val allowed = CommitmentDecisionProtocol.deliveredPrivatePromiseChanges(
+            changes, hasDeliveredPrimaryMessage = true)
+        assertEquals(1, allowed.length())
+        val draft = CommitmentDecisionProtocol.drafts(allowed, emptyList()).single()
+        assertTrue(draft.isUntimedDeliveryPromise())
+        assertNull(draft.dueAt)
+        assertEquals("create", draft.action)
+        assertTrue(perceptionOutputGuide(hasUnreadMessages = false, requiresOnlineDecision = true)
+            .contains("selfAuthored=true"))
+        assertTrue(perceptionOutputGuide(hasUnreadMessages = true, requiresOnlineDecision = false)
+            .contains("没有约定钟点"))
+    }
+
     @Test fun singleDailySkipIsAnExactOccurrenceNotAWholeSeriesCancellation() {
         val old = CommitmentTask(id = "bed", characterId = "role", goal = "督睡", repeat = "daily")
         val draft = CommitmentDecisionProtocol.drafts(JSONArray(

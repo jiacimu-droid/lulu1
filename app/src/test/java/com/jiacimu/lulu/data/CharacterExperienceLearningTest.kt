@@ -410,6 +410,11 @@ class CharacterExperienceLearningTest {
         assertTrue(CharacterLearningLedger.recordExperience(role,
             strategy("first", "feedback-first", "unhelpful", "只发消息", ineffective)))
         assertFalse(CharacterLearningLedger.context(role, "叫起床").contains("避坑 只发消息"))
+        val first = CharacterLearningLedger.context(role, "叫起床")
+        assertTrue(first.contains("本次低效 只发消息"))
+        assertTrue(first.contains(ineffective))
+        assertTrue(CharacterLearningLedger.decisionCues(role, "叫起床", emptySet()).first.contains(ineffective))
+        assertFalse(CharacterLearningLedger.context(role, "观测行星").contains("已验证的目标策略经验"))
         assertTrue(CharacterLearningLedger.recordExperience(role,
             strategy("second", "feedback-second", "unhelpful", "只发消息", ineffective)))
         assertTrue(CharacterLearningLedger.recordExperience(role,
@@ -424,6 +429,36 @@ class CharacterExperienceLearningTest {
             .contains("有效 放音乐"))
         SharedExperienceTimeline.deleteEvent("feedback-second")
         assertFalse(CharacterLearningLedger.context(role, "叫起床").contains("避坑 只发消息"))
+        assertTrue(CharacterLearningLedger.context(role, "叫起床").contains("本次低效 只发消息"))
+        SharedExperienceTimeline.deleteEvent("feedback-first")
+        assertFalse(CharacterLearningLedger.context(role, "叫起床").contains("本次低效 只发消息"))
+    }
+
+    @Test fun aMergedTurnDoesNotTurnAmbiguousDuplicateFeedbackIntoTwoGrowthVotes() {
+        tool("music")
+        assertTrue(CharacterLearningLedger.recordExperience(role, experience()))
+        val applied = tool("try-music", seconds = 25)
+        assertTrue(CharacterLearningLedger.recordApplication(role, apply("music"), applied.id,
+            "control_music", true, "开始播放"))
+        val quote = "写题时别放歌"
+        user("feedback-a", quote, 35)
+        user("feedback-b", quote, 36)
+        val proposal = JSONObject().put("sourceEvidenceId", "music").put("actionEvidenceId", applied.id)
+            .put("quote", quote).put("evaluation", "unhelpful")
+        fun progress(excluded: Set<String> = emptySet()) =
+            CharacterLearningLedger.applicationProgress(role, setOf("music"), excluded).getValue("music")
+        val both = listOf("feedback-a", "feedback-b", "feedback-a")
+        CharacterLearningLedger.observeInteraction(role, null, proposal, null, both)
+        assertTrue(progress().contains("效果待对方反馈"))
+        CharacterLearningLedger.observeInteraction(role, null, proposal.put("feedbackEvidenceId", "feedback-b"), null, both)
+        assertTrue(progress().contains("应用证据=try-music"))
+        assertTrue(progress().contains("本次不适用"))
+        assertTrue(progress().contains("反馈ID=feedback-b；原话=$quote"))
+        assertFalse(CharacterLearningLedger.growthTrace(role, sourceEvidenceId = "music").any { it.evidenceId == "feedback-a" })
+        assertFalse(progress(setOf("feedback-b")).contains(quote))
+        assertTrue(CharacterLearningLedger.applicationProgress(role, setOf("music"), setOf("try-music")).isEmpty())
+        SharedExperienceTimeline.deleteEvent("feedback-b")
+        assertTrue(progress().contains("效果待对方反馈"))
     }
 
     @Test fun everydayToolExperienceNeedsNoArticleAndSurvivesRestart() {

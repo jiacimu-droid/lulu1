@@ -23,8 +23,8 @@ object CapabilityRegistry {
         Capability("cancel_alarm", "phone", "alarm", "character-owned alarm cancellation", false),
         Capability("list_media_sessions", "phone", "device_read", "active Android media sessions via user-enabled notification listener", true),
         Capability("control_music", "phone", "media", "Android MediaController dispatch and observable playback state; app support varies", false),
-        Capability("sing_song", "music", "music_generation", "Eleven Music original audio saved locally and playback start reported separately", false),
-        Capability("play_saved_song", "music", "music_generation", "previously generated role-owned MP3 playback without another API request", false),
+        Capability("sing_song", "music", "music_generation", "Eleven Music original audio saved locally and delivered in private chat for manual playback", false),
+        Capability("play_saved_song", "music", "music_generation", "send saved role-owned song as a chat card without another API request", false),
         Capability("stop_song", "music", "music_generation", "local stop command for a playing role song", false),
         Capability("control_volume", "phone", "media", "Observed, capped STREAM_MUSIC volume; restores previous volume on request", false),
         Capability("ring_in_call_wake", "phone", "alarm", "short native ringtone inside the current connected call; never redials", false),
@@ -152,7 +152,7 @@ object CapabilityRegistry {
         "look_camera" to "经独立授权查看前后摄像头，或拍摄真实照片发送主人私聊；后台需打开通知",
         "cancel_alarm" to "取消角色已有的闹钟",
         "list_media_sessions" to "查看当前真实媒体播放会话",
-        "play_saved_song" to "播放本人已创作并保存的歌曲",
+        "play_saved_song" to "把本人已保存的原创歌曲发到私聊，由用户点击收听",
         "stop_song" to "停止本人歌曲播放",
         "ring_in_call_wake" to "在当前已接通的电话中短暂响铃叫醒用户",
         "summon_lulu" to "发出用户可点击的通知以召回露露机",
@@ -461,8 +461,8 @@ object CapabilityRegistry {
         return described.joinToString("\n", "统一手机/云端能力（离线手机操作不能由云端宣称成功）：主动允许=true 即已有许可，可自主直接调用，无需重复请示；false 不得视为自主授权。独立单次许可按工具协议处理。\n") { cap ->
         "- ${cap.name}；主动允许=${allows(context, characterId, cap, false)}；依据=${cap.successEvidence}" +
             if (cap.name == "cloud_task") "；args={kind:research|pptx|docx,request:需求,sources:[真实HTTPS网址],notes:提供的原文}；服务已配置=${CloudTaskBridge.isConfigured()}"
-            else if (cap.name == "sing_song") "；args={prompt:原创歌曲的语言/歌词/曲风/唱法要求,durationSeconds:3..600}；不使用普通TTS Voice ID，需单独配置 Music Finetune ID 才有专属歌声；生成消耗Music额度"
-            else if (cap.name == "play_saved_song") "；args={}；重播本角色最后一次成功保存的原创歌曲，不再消耗音乐生成额度"
+            else if (cap.name == "sing_song") "；args={prompt:原创歌曲的语言/歌词/曲风/唱法要求,durationSeconds:3..600}；不使用普通TTS Voice ID，需单独配置 Music Finetune ID 才有专属歌声；生成消耗Music额度；成功后以私聊卡片交付，由主人点击播放"
+            else if (cap.name == "play_saved_song") "；args={}；发送本角色最后一次成功保存的原创歌曲；不自动播放，不再消耗音乐生成额度"
             else if (cap.name == "stop_song") "；args={}；立即停止本机正在播放的生成歌曲"
             else if (cap.name == "bring_lulu_front") "；args={}；仅在主人于权限与能力独立开启直接切回授权、无障碍连接、主屏解锁且当前非敏感应用时，可由角色选择一次真实切回露露机；只核实主屏前台，不强行停止第三方App，也不保证用户之后不会再次打开。"
             else if (cap.name == "create_alarm") "；args={triggerAt:带时区ISO时间,label:用途}"
