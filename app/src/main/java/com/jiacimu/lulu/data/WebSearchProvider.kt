@@ -271,21 +271,30 @@ internal object WebSearchProvider {
         }.distinctBy { it.url }.take(5)
     }
 
-    fun search(context: Context, query: String): List<WebSearchHit> {
+    fun search(context: Context, query: String): List<WebSearchHit> = searchRoutes(context, query, providers(context))
+
+    // A settings test must verify the selected provider, not silently pass via a backup.
+    fun testSearch(context: Context, query: String): List<WebSearchHit> = searchRoutes(context, query,
+        orderedProviders(savedProvider(context), resolvedGoogleKey(context).isNotBlank(),
+            resolvedDeepSeekKey(context).isNotBlank(), savedKey(context).isNotBlank(), false))
+
+    private fun searchRoutes(context: Context, query: String, routes: List<String>): List<WebSearchHit> {
         val text = query.trim().take(128)
         require(text.length >= 2) { "请输入具体搜索词" }
-        val routes = providers(context)
         require(routes.isNotEmpty()) { "尚未配置所选网络搜索服务，请检查联网与阅读设置" }
         val failures = mutableListOf<String>()
         for ((index, provider) in routes.withIndex()) {
             try {
-                return when (provider) {
+                val hits = when (provider) {
                     "Google Search" -> googleSearch(resolvedGoogleKey(context), savedGoogleModel(context), text)
                     "DeepSeek Search" -> parseDeepSeekSearch(deepSeekPost(
                         resolvedDeepSeekKey(context), "search", JSONObject().put("query", text)
                             .put("count", 5).put("need_content", false),
                     )).also { require(it.isNotEmpty()) { "DeepSeek Search 没有有效 HTTPS 搜索结果" } }
                     else -> tavilySearch(savedKey(context), text)
+                }
+                return if (index == 0) hits else hits.map { hit ->
+                    hit.copy(preview = "备用 $provider（首选服务拒绝请求）：" + hit.preview)
                 }
             } catch (error: SearchHttpException) {
                 failures.add(error.message.orEmpty())

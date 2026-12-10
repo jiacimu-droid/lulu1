@@ -135,13 +135,13 @@ internal fun LuluIntegrationsSettingsScreen(
                             }.getOrElse { "保存失败：" + it.message.orEmpty() }
                         }) { Text("保存") }
                         TextButton(
-                            enabled = !searchBusy && WebSearchProvider.isConfigured(context),
+                            enabled = !searchBusy && searchStatus != "尚未保存" && WebSearchProvider.isConfigured(context),
                             onClick = {
                                 searchBusy = true
                                 searchStatus = "正在测试…"
                                 scope.launch {
                                     val outcome = withContext(Dispatchers.IO) {
-                                        runCatching { WebSearchProvider.search(context, "Google Gemini API 官方文档").size }
+                                        runCatching { WebSearchProvider.testSearch(context, "Google Gemini API 官方文档").size }
                                     }
                                     searchStatus = outcome.fold(
                                         onSuccess = { "搜索成功 · ${it} 条结果" },
