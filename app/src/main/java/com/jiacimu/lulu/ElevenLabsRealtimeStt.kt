@@ -58,6 +58,7 @@ internal class ElevenLabsRealtimeStt(
     private val reported = AtomicBoolean(false)
     private val lock = Any()
     private val transcript = ScribeRealtimeTranscriptState()
+    private val fillerEvidence = RealtimeFillerEvidence()
     private var worker: Job? = null
     private var turnDelay: Job? = null
     private var stalledCommit: Job? = null
@@ -109,6 +110,7 @@ internal class ElevenLabsRealtimeStt(
                         // Empty/repeated keepalives are not new speech. A real
                         // changed partial cancels a pending conversational commit.
                         dispatch {
+                            if (fillerEvidence.isUnsupportedFiller(partial, SystemClock.elapsedRealtime())) return@dispatch
                             if (!synchronized(lock) { transcript.acceptPartial(partial) }) return@dispatch
                             turnDelay?.cancel()
                             if (!muteFinishing.get()) {
@@ -125,6 +127,20 @@ internal class ElevenLabsRealtimeStt(
                         val committed = event.optString("text").trim()
                         if (committed.isNotBlank()) dispatch {
                             stalledCommit?.cancel()
+                            val unsupported = fillerEvidence.isUnsupportedFiller(committed, SystemClock.elapsedRealtime())
+                            fillerEvidence.resetTurn()
+                            if (unsupported) {
+                                val hadPartial = synchronized(lock) { transcript.hasUncommittedPartial() }
+                                val stable = synchronized(lock) { transcript.discardPartial() }
+                                if (hadPartial) {
+                                    onPartial(stable)
+                                    onCaptureFinished()
+                                }
+                                if (stable.isNotBlank()) {
+                                    if (muteFinishing.get()) scheduleMuteFinish(650L) else completeAfterBreath()
+                                } else if (hadPartial) onError("未检测到可确认的语音，已结束本次识别")
+                                return@dispatch
+                            }
                             val rendered = synchronized(lock) { transcript.commit(committed) }
                             // Short speech can be committed without a preceding partial.
                             if (!muteFinishing.get()) onSpeech()
@@ -197,6 +213,7 @@ internal class ElevenLabsRealtimeStt(
     /** Every real capture frame, including low-volume speech and silence. */
     fun audioFrame(pcm: ByteArray) {
         if (closed.get() || muteFinishing.get() || !active()) return
+        fillerEvidence.observe(pcm, SystemClock.elapsedRealtime())
         capturedPcmBytes.addAndGet(pcm.size.toLong())
         enqueue(Packet(pcm))
     }
@@ -379,4 +396,48 @@ internal class ScribeRealtimeTranscriptState {
     fun hasPendingText(): Boolean = stable.isNotBlank() || partial.isNotBlank()
 
     fun takeFinal(): String = stable.trim().also { stable = ""; partial = "" }
+}
+
+
+// Continuous PCM still goes to Scribe unchanged. Local evidence only checks
+// isolated acknowledgement-like hypotheses, which silence/noise can invent.
+// Real short replies with an acoustic onset remain valid.
+internal class RealtimeFillerEvidence {
+    private var noiseFloor = 8.0
+    private var voiceFrames = 0
+    private var lastVoiceAt: Long? = null
+
+    @Synchronized
+    fun observe(pcm: ByteArray, now: Long) {
+        if (pcm.size < 2) return
+        var sum = 0.0
+        var i = 0
+        while (i + 1 < pcm.size) {
+            val sample = ((pcm[i].toInt() and 255) or (pcm[i + 1].toInt() shl 8)).toShort().toDouble()
+            sum += sample * sample
+            i += 2
+        }
+        val rms = kotlin.math.sqrt(sum / (i / 2))
+        val gate = maxOf(30.0, noiseFloor * 1.6 + 12.0)
+        if (rms >= gate) {
+            voiceFrames++
+            if (voiceFrames >= 2 || rms >= gate * 2.0) lastVoiceAt = now
+            // Slowly adapt to persistent background rather than treat it as
+            // a new utterance indefinitely.
+            noiseFloor = noiseFloor * .96 + rms * .04
+        } else {
+            voiceFrames = 0
+            noiseFloor = noiseFloor * .8 + rms * .2
+        }
+    }
+
+    @Synchronized
+    fun isUnsupportedFiller(text: String, now: Long): Boolean {
+        val normalized = text.trim { it.isWhitespace() || it in "，,。.!！?？、…~～" }
+        if (normalized !in setOf("嗯", "啊", "呃", "哦", "唔", "嗯嗯")) return false
+        return lastVoiceAt?.let { now - it !in 0L..8_000L } ?: true
+    }
+
+    @Synchronized
+    fun resetTurn() { lastVoiceAt = null; voiceFrames = 0 }
 }

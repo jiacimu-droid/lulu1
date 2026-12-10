@@ -223,7 +223,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
-        "line": 85
+        "line": 86
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DGpuSurfacePresentation.kt",
@@ -299,7 +299,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
-        "line": 317
+        "line": 346
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsSpeech.kt",
@@ -2522,6 +2522,10 @@
         "line": 56
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
+        "line": 411
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DeviceSituationHistory.kt",
         "line": 34
       },
@@ -2677,37 +2681,37 @@
     "sentAudioMillis": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
-        "line": 76
+        "line": 77
       }
     ],
     "sentKeepaliveMillis": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
-        "line": 78
+        "line": 79
       }
     ],
     "audioFrame": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
-        "line": 198
+        "line": 214
       }
     ],
     "finishCaptureOnMute": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
-        "line": 210
+        "line": 227
       }
     ],
     "acceptPartial": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
-        "line": 335
+        "line": 364
       }
     ],
     "preview": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
-        "line": 341
+        "line": 370
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ReadingChatReceiptFormatter.kt",
@@ -2717,7 +2721,7 @@
     "commit": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
-        "line": 343
+        "line": 372
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
@@ -2747,31 +2751,49 @@
     "pendingCommittedText": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
-        "line": 349
+        "line": 378
       }
     ],
     "hasUncommittedPartial": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
-        "line": 351
+        "line": 380
+      }
+    ],
+    "discardPartial": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
+        "line": 382
       }
     ],
     "takeBestOnExplicitMute": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
-        "line": 357
+        "line": 388
       }
     ],
     "hasPendingText": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
-        "line": 364
+        "line": 395
       }
     ],
     "takeFinal": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
-        "line": 366
+        "line": 397
+      }
+    ],
+    "isUnsupportedFiller": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
+        "line": 435
+      }
+    ],
+    "resetTurn": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
+        "line": 442
       }
     ],
     "voiceStyle": [
@@ -5187,7 +5209,17 @@
     "appendCaption": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-        "line": 586
+        "line": 589
+      }
+    ],
+    "edge": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
+        "line": 668
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
+        "line": 188
       }
     ],
     "scheduleDeferredMedia": [
@@ -5293,37 +5325,37 @@
     "sameReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 1747
+        "line": 1748
       }
     ],
     "clearWhenHeard": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 1749
+        "line": 1750
       }
     ],
     "enqueueSpoken": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 1768
+        "line": 1769
       }
     ],
     "sameSession": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 2287
+        "line": 2288
       }
     ],
     "retryListening": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 2453
+        "line": 2454
       }
     ],
     "LuluVoiceCallService": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 2599
+        "line": 2600
       }
     ],
     "LuluWidgetDailyWorker": [
@@ -25591,7 +25623,7 @@
     "receive": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTransportTest.kt",
-        "line": 375
+        "line": 398
       }
     ],
     "SelfPrefaceHomeSummaryTest": [
@@ -26496,12 +26528,6 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
         "line": 144
-      }
-    ],
-    "edge": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 188
       }
     ],
     "args": [
@@ -31712,64 +31738,80 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt",
-      "lines": 369,
-      "sha256": "eedd02bd1cba7e9e4530621fb8b85bad3d7032cfb728df4a88f78cda0e8f1f0d",
+      "lines": 444,
+      "sha256": "bde2df09ca3b37a5fd7d57003f9f932503f2aaa1d71cbca0e4294e26d00b0859",
       "symbols": [
         {
           "name": "sentAudioMillis",
-          "line": 76
+          "line": 77
         },
         {
           "name": "sentKeepaliveMillis",
-          "line": 78
+          "line": 79
         },
         {
           "name": "start",
-          "line": 85
+          "line": 86
         },
         {
           "name": "audioFrame",
-          "line": 198
+          "line": 214
         },
         {
           "name": "finishCaptureOnMute",
-          "line": 210
+          "line": 227
         },
         {
           "name": "stop",
-          "line": 317
+          "line": 346
         },
         {
           "name": "acceptPartial",
-          "line": 335
-        },
-        {
-          "name": "preview",
-          "line": 341
-        },
-        {
-          "name": "commit",
-          "line": 343
-        },
-        {
-          "name": "pendingCommittedText",
-          "line": 349
-        },
-        {
-          "name": "hasUncommittedPartial",
-          "line": 351
-        },
-        {
-          "name": "takeBestOnExplicitMute",
-          "line": 357
-        },
-        {
-          "name": "hasPendingText",
           "line": 364
         },
         {
+          "name": "preview",
+          "line": 370
+        },
+        {
+          "name": "commit",
+          "line": 372
+        },
+        {
+          "name": "pendingCommittedText",
+          "line": 378
+        },
+        {
+          "name": "hasUncommittedPartial",
+          "line": 380
+        },
+        {
+          "name": "discardPartial",
+          "line": 382
+        },
+        {
+          "name": "takeBestOnExplicitMute",
+          "line": 388
+        },
+        {
+          "name": "hasPendingText",
+          "line": 395
+        },
+        {
           "name": "takeFinal",
-          "line": 366
+          "line": 397
+        },
+        {
+          "name": "observe",
+          "line": 411
+        },
+        {
+          "name": "isUnsupportedFiller",
+          "line": 435
+        },
+        {
+          "name": "resetTurn",
+          "line": 442
         }
       ]
     },
@@ -33510,8 +33552,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-      "lines": 815,
-      "sha256": "64edd5bb8e5e42070cc3caa95fac81be78096df1f23a3961a404b1723fb9e15a",
+      "lines": 845,
+      "sha256": "ff67893c86e134f799b0c3be718dfa2fbe468dbd375412419c076bfdbeb83f97",
       "symbols": [
         {
           "name": "LuluVoiceCallScreen",
@@ -33523,14 +33565,18 @@
         },
         {
           "name": "appendCaption",
-          "line": 586
+          "line": 589
+        },
+        {
+          "name": "edge",
+          "line": 668
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-      "lines": 2764,
-      "sha256": "68280a939d7b430525a29b8df7082daf790ae91193e646940fda8dc302ee20a6",
+      "lines": 2765,
+      "sha256": "28fb7417eafbb6b06483e157fc4a13dcdd8b6048cac1a3006a723253cb7de62a",
       "symbols": [
         {
           "name": "scheduleDeferredMedia",
@@ -33602,27 +33648,27 @@
         },
         {
           "name": "sameReply",
-          "line": 1747
+          "line": 1748
         },
         {
           "name": "clearWhenHeard",
-          "line": 1749
+          "line": 1750
         },
         {
           "name": "enqueueSpoken",
-          "line": 1768
+          "line": 1769
         },
         {
           "name": "sameSession",
-          "line": 2287
+          "line": 2288
         },
         {
           "name": "retryListening",
-          "line": 2453
+          "line": 2454
         },
         {
           "name": "LuluVoiceCallService",
-          "line": 2599
+          "line": 2600
         }
       ]
     },
@@ -54323,8 +54369,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/CallContractsTest.kt",
-      "lines": 289,
-      "sha256": "5083a8e259ef614fb84975b5bf997d4012fbd62ddbb2b8b8afed5531aba9d657",
+      "lines": 310,
+      "sha256": "acac8a4b04f60e526e4480b79e0a218c8e7a8251787ed6a339a78f4a05330909",
       "symbols": [
         {
           "name": "CallContractsTest",
@@ -55612,8 +55658,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTransportTest.kt",
-      "lines": 393,
-      "sha256": "8a393818b3eb8edafe75773fda88167b67abaab6fef67d8af56c019bde4ac7a2",
+      "lines": 416,
+      "sha256": "22e6f71b384bebce9b1a7d15fc5eb35433096d6c4ffede905737891c87fb6d12",
       "symbols": [
         {
           "name": "ScribeRealtimeTransportTest",
@@ -55621,7 +55667,7 @@
         },
         {
           "name": "receive",
-          "line": 375
+          "line": 398
         }
       ]
     },
