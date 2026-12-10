@@ -1402,7 +1402,7 @@ if(config)try{
  runtime.orbit(cameraYaw,-.06);
  // A stick finger never enters this pointer map, so the other hand can orbit
  // during movement, and a third finger can pinch without commandeering the stick.
- let cabinetTap=null,bedTap=null;
+ let cabinetTap=null,bedTap=null,lostTap=null;
  canvas.onpointerdown=e=>{
   if(runtime.status().vendingFocus){
    if(e.isPrimary&&e.button===0){pickupTap={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);}
@@ -1412,6 +1412,9 @@ if(config)try{
   if(e.button!==0)return;
   canvas.setPointerCapture(e.pointerId);
   const side=runtime.arcadeFocused(),view=side?currentArcade():null;
+  const slot=!side&&e.isPrimary&&points.size===0&&!isMoving()&&actor==='player'&&
+    !$('#chrome').classList.contains('clean')?lostUI?.pickSlot(e.clientX,e.clientY):null;
+  lostTap=Number.isInteger(slot)?{id:e.pointerId,x:e.clientX,y:e.clientY,slot}:null;
   bedTap=!side&&e.isPrimary&&points.size===0&&!isMoving()&&actor==='player'&&
    !$('#chrome').classList.contains('clean')&&!document.querySelector('dialog[open]')&&
    runtime.pickOwnBed(e.clientX,e.clientY)?{id:e.pointerId,x:e.clientX,y:e.clientY}:null;
@@ -1426,6 +1429,7 @@ if(config)try{
    return;
   }
   if(!points.has(e.pointerId))return;
+  if(lostTap&&Math.hypot(e.clientX-lostTap.x,e.clientY-lostTap.y)>9)lostTap=null;
   if(bedTap&&Math.hypot(e.clientX-bedTap.x,e.clientY-bedTap.y)>9)bedTap=null;
   if(cabinetTap){
    if(Math.hypot(e.clientX-cabinetTap.x,e.clientY-cabinetTap.y)<=9)return;
@@ -1446,8 +1450,13 @@ if(config)try{
    }
    return;
   }
-  const tap=cabinetTap,bed=bedTap;cabinetTap=null;bedTap=null;
+  const tap=cabinetTap,bed=bedTap,found=lostTap;cabinetTap=null;bedTap=null;lostTap=null;
   const wasSingle=points.size===1;endCamera(e);
+  if(found&&wasSingle&&found.id===e.pointerId&&Math.hypot(e.clientX-found.x,e.clientY-found.y)<=9&&
+     !isMoving()&&viewState==='ready'&&actor==='player'&&!$('#chrome').classList.contains('clean')&&
+     lostUI?.pickSlot(e.clientX,e.clientY)===found.slot){
+   lostUI.chooseSlot(found.slot);return;
+  }
   if(bed&&wasSingle&&bed.id===e.pointerId&&Math.hypot(e.clientX-bed.x,e.clientY-bed.y)<=9&&
      !isMoving()&&viewState==='ready'&&!document.hidden&&!document.querySelector('dialog[open]')&&
      actor==='player'&&!$('#chrome').classList.contains('clean')){
@@ -1458,7 +1467,7 @@ if(config)try{
   const key=runtime.pickArcade(tap.side,e.clientX,e.clientY);
   if(key!==null)pressArcade(tap.side,key,tap.turn);
  };
- canvas.onpointercancel=canvas.onlostpointercapture=e=>{cabinetTap=null;pickupTap=null;bedTap=null;endCamera(e);};
+ canvas.onpointercancel=canvas.onlostpointercapture=e=>{cabinetTap=null;pickupTap=null;bedTap=null;lostTap=null;endCamera(e);};
  canvas.addEventListener('wheel',e=>{e.preventDefault();if(!runtime.status().vendingFocus)runtime.zoom(Math.max(-2,Math.min(2,e.deltaY*.006)))},{passive:false});
  stick.onpointerdown=e=>{
   if(e.button!==0||stickId!==null||book.open||vending.open||envelope.open||consent.open)return;
