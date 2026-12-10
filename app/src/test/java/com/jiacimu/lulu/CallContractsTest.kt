@@ -91,7 +91,7 @@ class CallContractsTest {
     }
     @Test fun outputSelectionPrefersHeadsetsOverBuiltInSpeaker() {
         assertTrue(CallAudioRoute.headsetPriority(android.media.AudioDeviceInfo.TYPE_USB_HEADSET) < CallAudioRoute.headsetPriority(android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER))
-        assertTrue(CallAudioRoute.headsetPriority(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO) < CallAudioRoute.headsetPriority(android.media.AudioDeviceInfo.TYPE_BUILTIN_EARPIECE))
+        assertTrue(CallAudioRoute.headsetPriority(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) < CallAudioRoute.headsetPriority(android.media.AudioDeviceInfo.TYPE_BUILTIN_EARPIECE))
     }
     @Test fun mediaPlaybackAlwaysKeepsHandsetMic() {
         assertEquals(android.media.AudioDeviceInfo.TYPE_BUILTIN_MIC,
@@ -111,6 +111,18 @@ class CallContractsTest {
     @Test fun mediaOutputNeverPrefersSco() {
         assertTrue(CallAudioRoute.headsetPriority(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) < 100)
         assertEquals(100, CallAudioRoute.headsetPriority(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO))
+    }
+
+    @Test fun isolatedFillerRequiresAcousticEvidenceWithoutBlockingRealShortSpeech() {
+        val evidence = RealtimeFillerEvidence()
+        evidence.observe(ByteArray(3200), 100L)
+        assertTrue(evidence.isUnsupportedFiller("嗯。", 100L))
+        assertFalse(evidence.isUnsupportedFiller("我吃完了", 100L))
+        val voiced = ByteArray(3200) { if (it % 2 == 0) 100 else 0 }
+        evidence.observe(voiced, 200L)
+        assertFalse(evidence.isUnsupportedFiller("嗯。", 200L))
+        evidence.resetTurn()
+        assertTrue(evidence.isUnsupportedFiller("嗯。", 201L))
     }
 
     @Test fun stalledRealtimePartialDoesNotEraseCommittedSpeech() {

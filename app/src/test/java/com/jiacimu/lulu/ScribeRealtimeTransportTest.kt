@@ -22,6 +22,29 @@ import java.util.concurrent.TimeUnit
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
 class ScribeRealtimeTransportTest {
+    @Test fun silentPcmDoesNotInventAnAcknowledgement() {
+        val wire = FakeWire()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+        val partials = mutableListOf<String>()
+        val finals = mutableListOf<String>()
+        var starts = 0
+        val recognizer = ElevenLabsRealtimeStt(scope, "test-key", { true }, { starts++ }, {},
+            onPartial = { partials += it }, onText = { finals += it }, onError = { fail(it) }, socketFactory = wire)
+        try {
+            recognizer.start()
+            recognizer.audioFrame(ByteArray(3200))
+            wire.receive("partial_transcript", "嗯。")
+            wire.receive("committed_transcript", "嗯。")
+            shadowOf(Looper.getMainLooper()).idleFor(5, TimeUnit.SECONDS)
+            assertEquals(0, starts)
+            assertTrue(partials.isEmpty())
+            assertTrue(finals.isEmpty())
+        } finally {
+            recognizer.stop()
+            scope.cancel()
+        }
+    }
+
     @Test fun quietPcmReachesScribeAndOnlyCommittedSpeechCreatesATurn() {
         // Isolate the external socket, not the transport, PCM or transcript logic.
         // No native server reader can mask a failing protocol assertion during teardown.
