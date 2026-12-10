@@ -53,6 +53,7 @@ import {mountRiverTheatre} from '../../wander/river-theatre-ui.mjs';
 import {mountGameConversations} from '../../wander/game-conversations.mjs';
 import {readScoutFrame} from '../../wander/scout-frame.mjs';
 import {wardrobePortraitChoice} from '../../wander/wardrobe-portrait.mjs';
+import {isLookPhotoStorageKey,wardrobeLookPhotoChoices} from '../../wander/wardrobe-looks.mjs';
 import {mountUniformColors} from '../../wander/uniform-colors.mjs';
 import {withHashiraResidents} from '../../wander/hashira-residents.mjs';
 import {withResidents} from '../../wander/residents.mjs';
@@ -1862,12 +1863,17 @@ if(config)try{
   canAsk:()=>activityRolePort?.available()===true&&!isMoving()&&!conversations?.isOpen,
  }):null;
  let streetCamera=null,wardrobePhoto=wardrobePortraitChoice(localStorage),scoutFrame=readScoutFrame(localStorage);
+ let lookFrames=wardrobeLookPhotoChoices(localStorage);
+ const refreshLookFrames=()=>{lookFrames=wardrobeLookPhotoChoices(localStorage);};
+ window.addEventListener('storage',e=>{
+  if(e.storageArea===localStorage&&isLookPhotoStorageKey(e.key))refreshLookFrames();
+ });
  const programmeFrame=config.layout.riverHome&&postcardUI?observeProgrammeFrame(window,localStorage):()=>null;
  const houseUI=config.layout.riverHome?mountHomeRoom(document,{
   runtime,notice:roleNotice,rolePort:activityRolePort,photos:()=>{
    const programme=programmeFrame();
    return [...wallPhotoChoices(sofaPhoto,riverPhoto,album),...(programme?[programme]:[]),
-    ...(postcardUI?.choices()??[]),...(streetCamera?.photoChoices()??[]),...(wardrobePhoto?[wardrobePhoto]:[]),...(scoutFrame?[scoutFrame]:[])];
+    ...(postcardUI?.choices()??[]),...(streetCamera?.photoChoices()??[]),...(wardrobePhoto?[wardrobePhoto]:[]),...lookFrames,...(scoutFrame?[scoutFrame]:[])];
   },
   pause(){parcelUI?.pause();orienteerUI?.pause();tofuUI?.pause();streetUI?.pause();},
   walk(role,id){
@@ -1899,7 +1905,7 @@ if(config)try{
    return runtime.command(role,{type:'move',node:id,requireClear:true});
   },
  });
- const outfits=mountUniformColors(document,runtime,localStorage,choice=>{wardrobePhoto=choice;});
+ const outfits=mountUniformColors(document,runtime,localStorage,choice=>{wardrobePhoto=choice;},refreshLookFrames);
  const conversations=window.WanderRoleNative?mountGameConversations(document,{native,session,stopDrive,roleSelect:select,companionVoiceLevel:runtime.companionVoiceLevel,canCompanionVoiceLevel:runtime.canCompanionVoiceLevel,companionVisuals:runtime.companionVisuals,playCompanionVisual:runtime.playCompanionVisual,residents:config.residentPlan?.filter(p=>!p.visitor)}):null;
  const talkPartner=$('#talkPartner'),messageHint=$('#messageHint');
  const bedroomStory=document.createElement('button');bedroomStory.type='button';bedroomStory.id='bedroomStory';
