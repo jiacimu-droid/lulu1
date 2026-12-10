@@ -83,6 +83,7 @@ class ElevenLabsAudioContractsTest {
         val route = CallAudioRoute(manager, { _, _ -> }, {})
         try {
             route.start()
+            assertEquals(AudioManager.MODE_NORMAL, manager.mode)
             // A phone call may not globally unmute another app or overwrite the
             // operating system's microphone privacy state. Muting belongs to the
             // recorder / WebRTC session, not AudioManager.isMicrophoneMute.
