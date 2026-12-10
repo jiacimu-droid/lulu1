@@ -172,6 +172,52 @@ class CommitmentSemanticPersistenceTest {
     }
 
 
+    @Test fun interruptedWakeCanCloseFromRealLaterUserEvidenceWithoutTouchingFutureDuty() = runBlocking {
+        val now = Instant.now()
+        val due = now.minusSeconds(7 * 3600L)
+        val interrupted = CommitmentTaskStore.save(CommitmentTask(
+            characterId = role, goal = "七点半打电话叫醒主人",
+            dueAt = due, createdAt = due.minusSeconds(3600), timezone = zone.id,
+            status = CommitmentTaskStatus.Blocked, deliveryAction = "start_call",
+            completionCondition = "确认主人已经起床", verificationMode = "outcome",
+            attemptCount = 1,
+            lastActionResult = "应用上次在任务动作已领取后中断；无法确认附加消息/来电是否完成，为避免重复执行已停止自动重放，等待用户反馈",
+        ))
+        val tomorrow = CommitmentTaskStore.save(CommitmentTask(
+            characterId = role, goal = "明早打电话叫醒主人",
+            dueAt = now.plusSeconds(18 * 3600L), timezone = zone.id,
+            status = CommitmentTaskStatus.Scheduled, deliveryAction = "start_call",
+            completionCondition = "确认主人已经起床",
+        ))
+        val evidenceId = "awake-after-interruption-" + interrupted.id
+        SharedExperienceTimeline.record(
+            eventId = evidenceId, characterId = role, channel = "私聊",
+            speaker = "用户", content = "我早上已经起床了，现在坐着听歌。",
+            source = "message", evidenceKind = EventEvidenceKind.UserStatement,
+            triggerExtraction = false,
+        )
+        // A normal role decision can close an old blocked task using existing
+        // evidence, without demanding a second confirmation or replaying a call.
+        val outcome = applyCommitmentTaskDrafts(
+            role, "verify-after-interruption-" + interrupted.id, emptyList(),
+            listOf(CommitmentTaskDraft(
+                action = "complete", goal = interrupted.goal, targetTaskId = interrupted.id,
+                completionEvidenceIds = listOf(evidenceId),
+                verificationReason = "用户明确确认本次早晨已经起床，来电结果仍未知",
+            )),
+        ).single()
+        assertEquals(interrupted.id, outcome.appliedTaskId)
+        val completed = CommitmentTaskStore.snapshot(role).single { it.id == interrupted.id }
+        assertEquals(CommitmentTaskStatus.Completed, completed.status)
+        assertEquals(listOf(evidenceId), completed.completionEvidenceIds)
+        assertEquals(due, completed.dueAt)
+        assertEquals(1, completed.attemptCount)
+        assertNull(completed.nextCheckAt)
+        assertNull(completed.linkedAlarmId)
+        assertEquals(tomorrow, CommitmentTaskStore.snapshot(role).single { it.id == tomorrow.id })
+        assertTrue(LuluAlarmSystem.list().none { it.commitmentTaskId == interrupted.id })
+    }
+
     @Test fun sleepWakeWithoutCallPermissionDoesNotRegisterATextOrLocalAlarm() = runBlocking {
         setProactiveCalls(false)
         val due = Instant.now().plusSeconds(20 * 60L)
