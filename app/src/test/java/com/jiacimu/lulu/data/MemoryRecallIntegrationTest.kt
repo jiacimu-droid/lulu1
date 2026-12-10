@@ -83,7 +83,17 @@ class MemoryRecallIntegrationTest {
         val terms = memorySearchTerms("蓝釉陶罐 院子")
         val expected = LayeredMemoryRecallIndex.select(workingSet, terms)
 
-        MemoryRecallProjection(context).use { index ->
+        // SQLiteOpenHelper is not AutoCloseable on the API 28 runtime.
+        fun withProjection(block: (MemoryRecallProjection) -> Unit) {
+            val index = MemoryRecallProjection(context)
+            try {
+                block(index)
+            } finally {
+                index.close()
+            }
+        }
+
+        withProjection { index ->
             index.read(role, workingSet, { archive }) { postings ->
                 val found = LayeredMemoryRecallIndex.select(workingSet, terms, postings)
                 assertTrue(found.persisted)
@@ -93,7 +103,7 @@ class MemoryRecallIntegrationTest {
                     workingSet, listOf(seed), postings = postings).map { it.memory.id })
             } ?: fail("The first read must create the persisted postings")
         }
-        MemoryRecallProjection(context).use { index ->
+        withProjection { index ->
             index.read(role, listOf(seed, downstream), { archive }) { postings ->
                 assertTrue(seed.id in postings.lexical(setOf("蓝釉"))["蓝釉"].orEmpty())
                 assertTrue(MemoryAssociationPolicy.expand(listOf(seed, downstream), listOf(seed), postings = postings)

@@ -578,10 +578,12 @@ class LocalMemoryRepository internal constructor(
                 val old = older[oldId] ?: continue
                 val oldAt = old.sourceIds().mapNotNull(observedAt::get).maxOrNull()
                     ?: old.occurredAt ?: old.createdAt
+                // Timeline evidence is persisted at millisecond precision; compare both clocks
+                // at that precision so a same-instant correction is not rejected as older.
                 if (oldId == id || !replacement.canReviseCurrentUnderstanding() ||
                     old.kind != replacement.kind || old.perspective != replacement.perspective ||
                     (old.kind == MemoryKind.Timeline && (old.subject != replacement.subject || old.slot != replacement.slot)) ||
-                    old.characterId != characterId || oldAt > at || oldId in replacements ||
+                    old.characterId != characterId || oldAt.toEpochMilli() > at.toEpochMilli() || oldId in replacements ||
                     id in replacements || !MemoryValidityStore.isActive(oldId) || !MemoryValidityStore.isActive(id)) continue
                 replacements[oldId] = id
             }
