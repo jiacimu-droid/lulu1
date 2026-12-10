@@ -139,6 +139,7 @@ object CommitmentTaskStore {
         // These are real missed deliveries, not inferred from goal wording.
         // Preserve their original due times while the daily task advances.
         val missedByRole = linkedMapOf<String, Instant>()
+        val interruptedRoles = mutableSetOf<String>()
         val next = mutableTasks.value.map { task ->
             when {
                 // Old releases could schedule a new call for an instruction to
@@ -162,6 +163,13 @@ object CommitmentTaskStore {
                     changed = true
                     val pending = ProactiveIncomingCallStore.pending.value
                         ?.takeIf { it.commitmentTaskId == task.id && it.active(now) }
+                    if (pending == null) {
+                        // A claimed action with no receipt is a real recovery event,
+                        // not a failed goal. Do not replay it or let a different
+                        // personal plan stand in for outcome verification.
+                        missedByRole.putIfAbsent(task.characterId, task.dueAt ?: now)
+                        interruptedRoles.add(task.characterId)
+                    }
                     task.copy(
                         status = if (pending != null) CommitmentTaskStatus.WaitingForFeedback else CommitmentTaskStatus.Blocked,
                         nextCheckAt = null,
@@ -169,8 +177,19 @@ object CommitmentTaskStore {
                         revision = task.revision + 1L,
                         updatedAt = now,
                         lastActionResult = if (pending != null) "已恢复此前实际发出的来电，等待接听；没有重新拨号"
-                            else "应用上次在任务动作已领取后中断；无法确认附加消息/来电是否完成，为避免重复执行已停止自动重放，等待用户反馈",
+                            else "应用上次在任务动作已领取后中断；动作结果未知，不自动重放；已交回原角色核对目标证据并决定后续",
                     )
+                }
+                task.status == CommitmentTaskStatus.Blocked &&
+                    task.linkedAlarmId == null && task.nextCheckAt == null &&
+                    task.lastActionResult == "应用上次在任务动作已领取后中断；无法确认附加消息/来电是否完成，为避免重复执行已停止自动重放，等待用户反馈" -> {
+                    // Migrate the old stranded receipt once, including already
+                    // persisted cards. No new alarm, call, or proof is invented.
+                    changed = true
+                    missedByRole.putIfAbsent(task.characterId, task.dueAt ?: now)
+                    interruptedRoles.add(task.characterId)
+                    task.copy(revision = task.revision + 1L, updatedAt = now,
+                        lastActionResult = "应用上次在任务动作已领取后中断；动作结果未知，不自动重放；已交回原角色核对目标证据并决定后续")
                 }
                 task.status == CommitmentTaskStatus.Scheduled &&
                     task.dueAt?.let { CommitmentAlarmTiming.expired(it, now) } == true -> {
@@ -289,7 +308,11 @@ object CommitmentTaskStore {
                 }.forEach { role ->
                     ProactivePerceptionScheduler.scheduleUnfinishedCommitmentRecovery(it, role)
                 }
-            missedByRole.filterValues { it.isAfter(now.minusSeconds(24 * 60 * 60L)) }.forEach { (characterId, missedAt) ->
+            missedByRole.filter { (role, at) ->
+                role in interruptedRoles || at.isAfter(now.minusSeconds(24 * 60 * 60L)) ||
+                    mutableTasks.value.any { task -> task.characterId == role &&
+                        task.retainsUnverifiedResponsibility() && task.needsUnverifiedCommitmentRecoveryCandidate(now) }
+            }.forEach { (characterId, missedAt) ->
                 runCatching {
                     ProactivePerceptionScheduler.scheduleMissedCommitmentReview(
                         it, characterId, missedAt)
