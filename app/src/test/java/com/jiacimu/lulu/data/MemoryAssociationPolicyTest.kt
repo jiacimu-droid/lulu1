@@ -107,6 +107,25 @@ class MemoryAssociationPolicyTest {
             replacements = links).map { it.memory.id })
     }
 
+    @Test fun missingOrRevisedSeedCannotResurrectOldGraphEdges() {
+        val old = memory("seed", "原来喜欢咖啡", "timeline-events:old", "咖啡", "饮料")
+        val changed = old.copy(content = "现在喜欢茶", source = "timeline-events:new", subject = "茶")
+        val neighbor = memory("neighbor", "另一次喝咖啡", "timeline-events:old", "咖啡", "饮料")
+        assertTrue(MemoryAssociationPolicy.expand(listOf(neighbor), listOf(old)).isEmpty())
+        assertTrue(MemoryAssociationPolicy.expand(listOf(changed, neighbor), listOf(old)).isEmpty())
+        assertTrue(MemoryAssociationPolicy.expand(listOf(changed, neighbor), listOf(changed)).isEmpty())
+    }
+
+    @Test fun duplicateIdsAcrossOwnersDoNotSuppressOwnedGraphHits() {
+        val a = memory("seed", "甲的猫", "timeline-events:a", "橘猫", "相遇")
+        val b = a.copy(characterId = "other-role", content = "乙的猫", source = "timeline-events:b")
+        val aNeighbor = memory("same-id", "甲的后续", "timeline-events:a")
+        val bNeighbor = aNeighbor.copy(characterId = "other-role", content = "乙的后续", source = "timeline-events:b")
+        val hits = MemoryAssociationPolicy.expand(listOf(a, b, aNeighbor, bNeighbor), listOf(a, b))
+        assertEquals(setOf("role", "other-role"), hits.map { it.memory.characterId }.toSet())
+        assertTrue(hits.all { it.memory.id == "same-id" })
+    }
+
     @Test fun historicalWindowUsesObservedTimesAndDoesNotInventMissingBoundaries() {
         val old = memory("old-window", "喜欢茶").copy(occurredAt = now.minusSeconds(100))
         val changed = memory("new-window", "改喝水").copy(occurredAt = now)
