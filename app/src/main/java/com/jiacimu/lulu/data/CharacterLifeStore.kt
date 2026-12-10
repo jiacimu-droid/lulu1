@@ -146,11 +146,12 @@ object CharacterLifeStore {
         toMemoryId: String,
         why: String,
         now: Instant = Instant.now(),
+        expected: Map<String, com.jiacimu.lulu.core.MemoryEntry>? = null,
     ): Boolean {
         if (prefs == null || characterId.isBlank()) return false
         val root = state(characterId)
         val changed = PersonalMemoryRecall.linkConsolidatedAssociation(
-            characterId, root, fromMemoryId, toMemoryId, why, now)
+            characterId, root, fromMemoryId, toMemoryId, why, now, expected = expected)
         if (changed) save(characterId, root)
         return changed
     }

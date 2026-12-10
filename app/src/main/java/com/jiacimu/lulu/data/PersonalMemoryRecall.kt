@@ -36,11 +36,11 @@ internal object PersonalMemoryRecall {
     private fun matchesPair(row: JSONObject, from: String, to: String): Boolean =
         row.optString("from") == from && row.optString("to") == to
 
-    private fun validMemories(role: String): List<MemoryEntry> {
+    private fun validMemories(role: String, includeCore: Boolean = false): List<MemoryEntry> {
         val all = LuluRepositories.memory.snapshot(role)
         val valid = liveMemoryIds(all, role)
         return all.filter { it.characterId == role && it.id in valid &&
-            it.canRecallProactively && !it.isCoreMemory() && MemoryValidityStore.isActive(it.id) &&
+            it.canRecallProactively && (includeCore || !it.isCoreMemory()) && MemoryValidityStore.isActive(it.id) &&
             DigitalLifeProfileStore.allowsTimestamp(role, it.occurredAt ?: it.createdAt) }
     }
 
@@ -231,9 +231,14 @@ internal object PersonalMemoryRecall {
     internal fun memoryReceiptRefs(role: String, result: JSONObject, op: String): JSONArray {
         val ids = if (op == "memory_read") listOf(result.optString("id")) else
             rows(arr(result,"memories")).map { it.optString("id") }
-        val byId = validMemories(role).associateBy { it.id }
+        val reading = op == "memory_read"
+        val byId = validMemories(role, includeCore = reading).associateBy { it.id }
         return JSONArray(ids.distinct().take(8).mapNotNull { id ->
-            byId[id]?.let { JSONObject().put("id",id).put("revision",associationVersion(it)) }
+            val memory = byId[id] ?: return@mapNotNull null
+            val revision = associationVersion(memory)
+            if (reading && !matchesAssociationVersion(memory, result.optString("memoryRevision", revision)))
+                return@mapNotNull null
+            JSONObject().put("id", id).put("revision", revision)
         })
     }
 
@@ -248,7 +253,54 @@ internal object PersonalMemoryRecall {
 
     internal fun memoryFeedback(role: String, result: JSONObject): String {
         val refs = result.optJSONArray("memoryRefs") ?: return "旧回执未保存有效引用；若仍需要可主动重新查询。"
-        return renderMemoryRefs(refs,validMemories(role))
+        val query = result.optJSONObject("sourceRef")
+        val memories = validMemories(role, includeCore = true)
+        val readRef = refs.optJSONObject(0)
+        if (query != null) {
+            val memory = readRef?.let { ref ->
+                memories.firstOrNull {
+                    it.id == ref.optString("id") && matchesAssociationVersion(it, ref.optString("revision"))
+                }
+            } ?: return "原文来源已失效或不可召回。"
+            val page = readEvidencePage(role, memory, query) ?: return "原文来源已失效或不可召回。"
+            return "memoryId=${memory.id} eventId=${page.getString("eventId")}@${page.getLong("revision")}；" +
+                "[${page.getString("evidenceLabel")}] 原文范围 [${page.getInt("offset")}, " +
+                "${page.getInt("endOffset")})／${page.getInt("length")}：\n" +
+                page.getString("excerpt")
+        }
+        val summary = renderMemoryRefs(refs, memories)
+        if (!result.optBoolean("readSources") || readRef == null) return summary
+        val memory = memories.firstOrNull {
+            it.id == readRef.optString("id") && matchesAssociationVersion(it, readRef.optString("revision"))
+        } ?: return summary
+        val sources = visibleSources(role, memory, memory.sourceIds().take(6))
+        if (sources.isEmpty()) return summary
+        return summary + "\n有效原文编号：" + sources.joinToString("；") { "${it.id}@${it.revision}（${it.channel}）" }
+    }
+
+    private fun visibleSources(role: String, memory: MemoryEntry, ids: Collection<String>): List<SharedTimelineEvent> =
+        SharedExperienceTimeline.eventsByIds(role, ids).filter { event ->
+            memory.sourceRevisions[event.id]?.let { it == event.revision } != false &&
+                !event.occurredAt.isAfter(Instant.now()) &&
+                RawTimelineMemoryRecall.matchesLiveSnapshot(role, listOf(event), emptySet())
+        }
+
+    private fun readEvidencePage(role: String, memory: MemoryEntry, args: JSONObject): JSONObject? {
+        val id = args.optString("eventId").trim()
+        val expected = args.optLong("revision", -1L)
+        val requested = args.optInt("offset", 0)
+        if (id !in memory.sourceIds() || expected < 1 || requested < 0) return null
+        val event = visibleSources(role, memory, listOf(id)).singleOrNull { it.revision == expected } ?: return null
+        val text = event.content
+        if (requested >= text.length) return null
+        // Page boundaries never divide a supplementary Unicode character.
+        val start = if (requested > 0 && Character.isLowSurrogate(text[requested])) requested - 1 else requested
+        val bound = start + minOf(1_000, text.length - start)
+        val end = if (bound < text.length && Character.isLowSurrogate(text[bound])) bound - 1 else bound
+        return JSONObject().put("eventId", id).put("revision", event.revision)
+            .put("channel", event.channel).put("occurredAt", event.occurredAt.toString())
+            .put("evidenceLabel", event.evidenceLabel).put("offset", start).put("endOffset", end).put("length", text.length)
+            .put("excerpt", text.substring(start, end))
     }
 
     /** Resolve an explicit or natural dateWindow for character-initiated active memory recall. */
@@ -298,7 +350,7 @@ internal object PersonalMemoryRecall {
         if (targetId.isNotBlank()) {
             val memory = byId[targetId] ?: error("不是本人有效记忆")
             observeRead(root, memory, now)
-            val graphNeighbors = (MemoryAssociationPolicy.expand(valid, listOf(memory), limit = 6) +
+            val graphNeighbors = (LuluRepositories.memory.associatedMemories(role, valid, listOf(memory), 6) +
                 associations(root, valid, listOf(memory), now))
                 .distinctBy { it.memory.id }.take(6)
             val sourceEvents = SharedExperienceTimeline.eventsByIds(role, memory.sourceIds())
@@ -346,7 +398,7 @@ internal object PersonalMemoryRecall {
         val directMemories = when {
             query.isNotBlank() && range != null -> {
                 val matched = (contextMatches(root, datedMemories, query) +
-                    MemoryAssociationPolicy.localRelevant(datedMemories, query, 10, now))
+                    LuluRepositories.memory.locallyRelevantMemories(role, datedMemories, query, 10, now))
                     .distinctBy { it.id }
                 val coverage = memoryTemporalCoverage(
                     datedMemories.sortedByDescending { it.strength },
@@ -356,9 +408,9 @@ internal object PersonalMemoryRecall {
             }
             query.isNotBlank() -> {
                 val matched = (contextMatches(root, valid, query) +
-                    MemoryAssociationPolicy.localRelevant(valid, query, 10, now))
+                    LuluRepositories.memory.locallyRelevantMemories(role, valid, query, 10, now))
                     .distinctBy { it.id }
-                val graph = (MemoryAssociationPolicy.expand(valid, matched, limit = 6) +
+                val graph = (LuluRepositories.memory.associatedMemories(role, valid, matched, 6) +
                     associations(root, valid, matched, now)).map { it.memory }
                 (matched + graph).distinctBy { it.id }.take(12)
             }
@@ -463,6 +515,7 @@ internal object PersonalMemoryRecall {
         why: String,
         now: Instant = Instant.now(),
         validOverride: List<MemoryEntry>? = null,
+        expected: Map<String, MemoryEntry>? = null,
     ): Boolean {
         val from = fromMemoryId.trim()
         val to = toMemoryId.trim()
@@ -471,6 +524,7 @@ internal object PersonalMemoryRecall {
         val all = (validOverride ?: validMemories(role)).filter { it.characterId == role }.associateBy { it.id }
         val a = all[from] ?: return false
         val b = all[to] ?: return false
+        if (expected != null && (expected[from] != a || expected[to] != b)) return false
         val av = associationVersion(a)
         val bv = associationVersion(b)
         val rejected = rows(arr(root, "workshopRejectedLinks"))
@@ -530,19 +584,29 @@ internal object PersonalMemoryRecall {
                 val query = args.getString("query").trim()
                 require(query.length in 1..160)
                 val valid = validMemories(role)
-                val hits = (contextMatches(root,valid,query) + MemoryAssociationPolicy.localRelevant(valid,query,8))
+                val hits = (contextMatches(root,valid,query) + LuluRepositories.memory.locallyRelevantMemories(role, valid, query, 8))
                     .distinctBy { it.id }.take(8)
                 val result = JSONArray()
                 hits.forEach { result.put(JSONObject().put("id",it.id).put("content",it.content.take(350))) }
                 return ok("已本地检索有效记忆").put("memories",result) to false
             }
             "memory_read" -> {
-                val memory = validMemories(role).firstOrNull { it.id == id } ?: error("不是本人有效记忆")
-                observeRead(root,memory,Instant.now())
-                return ok("已主动读取本人有效记忆").put("id",memory.id)
-                    .put("content",memory.content.take(1000))
+                val memory = validMemories(role, includeCore = true).firstOrNull { it.id == id }
+                    ?: error("不是本人有效记忆")
+                val result = ok("已主动读取本人有效记忆").put("id", memory.id)
+                    .put("memoryRevision", associationVersion(memory))
+                if (args.optString("eventId").isNotBlank()) {
+                    val page = readEvidencePage(role, memory, args) ?: error("原文版本、范围或访问权限已失效")
+                    return result.put("sourcePage", page) to false
+                }
+                observeRead(root, memory, Instant.now())
+                val sources = visibleSources(role, memory, memory.sourceIds().take(6))
+                return result.put("content", memory.content.take(1000)).put("readSources", true)
+                    .put("rawSources", JSONArray(sources.map {
+                        JSONObject().put("eventId", it.id).put("revision", it.revision).put("channel", it.channel)
+                    }))
                     .put("recallContext", rows(memoryCues).firstOrNull {
-                        it.optString("id")==id && matchesAssociationVersion(memory,it.optString("revision"))
+                        it.optString("id") == id && matchesAssociationVersion(memory,it.optString("revision"))
                     }?.optString("when").orEmpty()) to true
             }
             "link", "unlink" -> {

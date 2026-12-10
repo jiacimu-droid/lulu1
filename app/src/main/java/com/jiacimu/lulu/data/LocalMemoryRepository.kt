@@ -13,6 +13,8 @@ import com.jiacimu.lulu.core.MemoryTier
 import com.jiacimu.lulu.core.MemoryPerspective
 import com.jiacimu.lulu.core.MemoryPolicy
 import com.jiacimu.lulu.core.MemoryRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -49,6 +51,7 @@ class LocalMemoryRepository internal constructor(
     private var prefs: android.content.SharedPreferences? = null
     private var advancedPrefs: android.content.SharedPreferences? = null
     private var appContext: Context? = null
+    @Volatile private var recallProjection: MemoryRecallProjection? = null
     private val lock = Any()
     private var persistenceReadFailure: Exception? = null
 
@@ -58,6 +61,8 @@ class LocalMemoryRepository internal constructor(
         synchronized(lock) {
             if (prefs != null) return
             appContext = context.applicationContext
+            recallProjection?.close()
+            recallProjection = MemoryRecallProjection(context.applicationContext)
             prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             advancedPrefs = context.applicationContext.getSharedPreferences("lulu_advanced_settings", Context.MODE_PRIVATE)
             state.value = try {
@@ -134,6 +139,7 @@ class LocalMemoryRepository internal constructor(
                 deletedMemoryKeys = current.deletedMemoryKeys.filterNot { it.startsWith("$characterId:") }.toSet(),
             )
         }
+        recallProjection?.forget(characterId)
         MemoryInspectionStore.clearCharacter(characterId)
         MemoryRecallUsageStore.clearCharacter(characterId)
         prefs?.edit()?.remove("lastExtractionAt:$characterId")?.commit()
@@ -261,20 +267,14 @@ class LocalMemoryRepository internal constructor(
                 update.memory.kind == MemoryKind.Fact && update.memory.sourceIds().any(targetIds::contains)
             }
             check(SharedExperienceTimeline.commitIfEvidenceUnchanged(characterId, context) {
-                val committedIds = mutableMapOf<String, String>()
                 mutate { current ->
                     if ((historyGenerations[characterId] ?: 0L) != generation) return@mutate current
-                    val valid = parsed.map { it.memory }.map { memory ->
-                        memory.copy(sourceRevisions = context.filter { it.id in memory.sourceIds() }.associate { it.id to it.revision })
-                    }
-                    current.withExtractionRetry(
+                    integrateExtraction(current, characterId, parsed, prior, context).withExtractionRetry(
                         characterId, targetIds, response.hasRejectedRows, extractionClock(),
-                    ).copy(entries = mergeExtractedEntries(current, valid, committedIds),
-                        immediateProcessedIds = if (response.hasRejectedRows) current.immediateProcessedIds
+                    ).copy(immediateProcessedIds = if (response.hasRejectedRows) current.immediateProcessedIds
                         else current.immediateProcessedIds +
                             (characterId to (current.immediateProcessedIds[characterId].orEmpty() + targetIds)))
                 }
-                applyUnderstandingUpdates(characterId, parsed, prior, context.associate { it.id to it.revision }, committedIds)
             }) { "原始上下文已改变，重要信息保留等待重新理解" }
             if (synchronized(lock) { historyGenerations[characterId] ?: 0L } != generation) return
             if (response.hasRejectedRows) return
@@ -434,6 +434,7 @@ class LocalMemoryRepository internal constructor(
                 每条 {"kind":"Fact|Emotion|Timeline","content":"人物、事情及必要语境","sourceEventIds":["eventId"]}。
                 Fact 保留明确的长期事实、偏好、关系、边界与安排。临时情况按当时经历记录。主人明确要求长久记住的稳定事实用 tier=Core（包括结合语境明确的“记一下”“放在心上”），普通偏好用 Stable，阶段性安排和经历保留实际时间及条件，用 Episode；不因请求记忆而推断角色已接受责任或产生挂心。单次责任结果复查和未确认状态只保留为当次经历，不写入核心或长期事实。
                 每条是可独立检索的语义单元：不同事件、不同时间、不同对象或不同稳定事实分开，保留各自人物、条件、地点、结果和原话关键词；同一事件的因果或条件不得被切断，不重复写无新信息的摘要。明确区分事件发生时间与聊天提到该事件的时间；不清楚实际时间则不要编造 occurredAt。
+                用户自述的原因写作“用户认为／用户说是因为”，实际观察与本人推断单独归属。阶段性状态写出其适用时期，跟同一件事相关的原因、结果与条件一起保留。
                 Emotion 写明是谁、当时的感受、已知诱因。若前因或后果在本批另有原话或工具回执，可一起引用，方便从情绪想起整件事。
                 Timeline 记录有辨识细节的真实经历，包括普通日常小事（例如一起吃了什么饭、提过的具体物品/物件、尚未做完或约定稍后再继续的事情）。若某件事明显未完成或留待后续，请在 content 里明确写清“尚未完成/待续”及具体对象。寒暄、重复陪伴、睡前故事、假设和虚构演绎不提取为现实经历。已交由任务系统执行的约定无需再摘录。
                 perspective 默认为 Record，按原话或回执注明主体，区分当事人陈述、实际观察与执行结果。只有角色本人实际说出或在「此刻」记录的感受才能使用 Subjective，并引用本人那条记录。
@@ -450,7 +451,11 @@ class LocalMemoryRepository internal constructor(
             readTimeoutMillis = MEMORY_EXTRACTION_HTTP_DEADLINE_MILLIS,
             connectionOverride = extractionConnection(),
         )
-        return readExtractionResult(result, characterId, evidenceView.visibleSources)
+        val offered = prior.mapTo(hashSetOf(), MemoryEntry::id)
+        val decoded = readExtractionResult(result, characterId, evidenceView.visibleSources)
+        return decoded.copy(updates = decoded.updates.map { update ->
+            update.copy(supersedes = update.supersedes?.filter(offered::contains))
+        })
     }
 
     private fun commitExtraction(
@@ -461,22 +466,16 @@ class LocalMemoryRepository internal constructor(
         prior: List<MemoryEntry>,
         remainingTurns: Int,
     ): Int {
-        val revisions = batch.associate { it.id to it.revision }
-        val ids = revisions.keys
+        val ids = batch.mapTo(hashSetOf(), SharedTimelineEvent::id)
         var added = 0
         var committed = false
-        val committedIds = mutableMapOf<String, String>()
         check(SharedExperienceTimeline.commitIfEvidenceUnchanged(characterId, batch) {
             mutate { current ->
                 if ((historyGenerations[characterId] ?: 0L) != generation) return@mutate current
-                val valid = response.updates.map { it.memory }.map { entry ->
-                    entry.copy(sourceRevisions = revisions.filterKeys { it in entry.sourceIds() })
-                }
-                val merged = mergeExtractedEntries(current, valid, committedIds)
-                added = (merged.size - current.entries.size).coerceAtLeast(0)
+                val integrated = integrateExtraction(current, characterId, response.updates, prior, batch)
+                added = (integrated.entries.size - current.entries.size).coerceAtLeast(0)
                 committed = true
-                current.withExtractionRetry(characterId, ids, response.hasRejectedRows, extractionClock()).copy(
-                    entries = merged,
+                integrated.withExtractionRetry(characterId, ids, response.hasRejectedRows, extractionClock()).copy(
                     processedMessageIds = if (response.hasRejectedRows) current.processedMessageIds else
                         current.processedMessageIds + (characterId to (current.processedMessageIds[characterId].orEmpty() + ids)),
                     extractionContinuationTurns = if (remainingTurns == 0)
@@ -484,7 +483,6 @@ class LocalMemoryRepository internal constructor(
                     else current.extractionContinuationTurns + (characterId to remainingTurns),
                 )
             }
-            if (committed) applyUnderstandingUpdates(characterId, response.updates, prior, revisions, committedIds)
         }) { "原始上下文已改变，整批保留等待重新理解" }
         // State and source checkpoint were committed first. Usage diagnostics
         // are best-effort: a failed timestamp write must not re-buy this batch.
@@ -505,54 +503,99 @@ class LocalMemoryRepository internal constructor(
         val hasRejectedRows: Boolean = false,
     )
 
-    private fun currentUnderstandingCandidates(characterId: String, query: String): List<MemoryEntry> {
-        val terms = memorySearchTerms(query)
-        return memoriesWithLiveSources(
-            snapshot(characterId).filter { it.kind == MemoryKind.Fact && MemoryValidityStore.isActive(it.id) },
-            characterId,
-        )
-            .sortedByDescending { terms.intersect(memorySearchTerms(it.content)).size }
-            .let { selectMemoryWithinBudget(it, characterBudget = 6_000, safetyLimit = 20) }
-    }
+    private suspend fun currentUnderstandingCandidates(characterId: String, query: String): List<MemoryEntry> =
+        withContext(Dispatchers.IO) {
+            val terms = memorySearchTerms(query)
+            val valid = memoriesWithLiveSources(
+                snapshot(characterId).filter { it.canReviseCurrentUnderstanding() && MemoryValidityStore.isActive(it.id) },
+                characterId,
+            )
+            val matching = withRecallProjection(characterId, valid) { index ->
+                index.lexical(terms).values.flatMapTo(hashSetOf()) { it }
+            }
+            val ranked = valid.map { memory ->
+                val score = if (matching != null && memory.id !in matching) 0
+                else terms.count(MemorySearchTermCache.memoryContentTerms(memory)::contains)
+                memory to score
+            }.filter { (memory, score) -> memory.kind == MemoryKind.Fact || score > 0 }
+                .sortedByDescending { it.second }.map { it.first }
+            selectMemoryWithinBudget(ranked, characterBudget = 6_000, safetyLimit = 20)
+        }
 
     private fun renderPriorUnderstanding(prior: List<MemoryEntry>): String = if (prior.isEmpty()) "" else
         "\n已有当前理解（不是新的原始依据）：\n" + prior.joinToString("\n") {
-            "memoryId=${it.id}；perspective=${it.perspective}；subject=${it.subject}；slot=${it.slot}；${it.content}"
+            "memoryId=${it.id}；kind=${it.kind}；时间=${it.occurredAt ?: it.createdAt}；" +
+                "perspective=${it.perspective}；subject=${it.subject}；slot=${it.slot}；${it.content}"
         }
 
     private fun understandingUpdateInstruction(): String =
-        "新事实明确纠正或更新同一槽位时，在 supersedes 中填已有理解的真实 memoryId；主题相关、补充细节、临时状态或过去情绪都不算替代。不确定返回空数组。旧理解只能作比较，不能当作新事件的来源。"
+        "新 Fact 明确纠正或更新同一稳定事实时，在 supersedes 中填旧 Fact 的真实 memoryId。" +
+            "若用户明确报告同一阶段状态后来改变，使用 Timeline，并沿用该状态的 subject 和 slot，" +
+            "以 supersedes 引用旧 Timeline。旧经历仍保留，日期与缘由须如实记录。" +
+            "主题相似、补充细节、另一次独立经历或过去情绪都不算替代。不确定返回空数组。" +
+            "旧理解仅供比较，不能作为新经历的事实来源。"
 
-    /** Versioned current understanding is a projection of existing memories, never a second fact DB. */
-    private fun applyUnderstandingUpdates(characterId: String, updates: List<ExtractedMemoryUpdate>, prior: List<MemoryEntry>, expected: Map<String, Long>, committedIds: Map<String, String>) {
-        if (committedIds.isEmpty() || updates.none { it.supersedes != null }) return
-        synchronized(SharedExperienceTimeline) {
-            // Reuse the actual merge result; never normalize the entire archive again
-            // or mistake a matching 320-character tombstone prefix for a fact.
-            val current = state.value.entries
-            val priorById = prior.associateBy { it.id }
-            val liveIds = liveRevisionIds(characterId, expected)
-            updates.forEach { update ->
-                val proposed = update.supersedes ?: return@forEach
-                val committedId = committedIds[update.memory.id] ?: return@forEach
-                if (update.memory.sourceIds().any { it !in liveIds }) return@forEach
-                val memory = current.firstOrNull { it.id == committedId && it.characterId == characterId } ?: return@forEach
-                if (!memoryHasLiveSources(memory, characterId)) return@forEach
-                val oldIds = proposed.filter { id ->
-                    val before = priorById[id]
-                    before != null && before.kind == MemoryKind.Fact && memory.kind == MemoryKind.Fact &&
-                        before.perspective == memory.perspective &&
-                        before.id != memory.id && current.any { it == before } && memoryHasLiveSources(before, characterId)
-                }
-                MemoryValidityStore.markSuperseded(oldIds, memory.id)
-                MemorySupersessionAutomation.rememberInspected(memory.id)
+    /**
+     * Called inside the raw timeline's evidence commit. Save the L1 summaries,
+     * their validity transitions, and the extraction watermark in one snapshot.
+     */
+    private fun integrateExtraction(
+        current: MemoryStoreState,
+        characterId: String,
+        updates: List<ExtractedMemoryUpdate>,
+        prior: List<MemoryEntry>,
+        batch: List<SharedTimelineEvent>,
+    ): MemoryStoreState {
+        val evidence = batch.associateBy(SharedTimelineEvent::id)
+        val ids = mutableMapOf<String, String>()
+        val entries = mergeExtractedEntries(current, updates.map { update ->
+            val memory = update.memory
+            memory.copy(sourceRevisions = memory.sourceIds().associateWith { evidence.getValue(it).revision })
+        }, ids)
+        val reviewed = updates.filter { it.supersedes != null && it.memory.canReviseCurrentUnderstanding() }
+        if (reviewed.isEmpty() || ids.isEmpty()) return current.copy(entries = entries)
+
+        val proposed = reviewed.flatMapTo(hashSetOf()) { it.supersedes.orEmpty() }
+        val updatedIds = ids.values.toSet()
+        val currentById = entries.asSequence().filter { it.id in proposed || it.id in updatedIds }
+            .groupBy(MemoryEntry::id)
+        val older = memoriesWithLiveSources(prior.filter { it.id in proposed && currentById[it.id]?.singleOrNull() == it },
+            characterId).associateBy(MemoryEntry::id)
+        val observedAt = SharedExperienceTimeline.eventsByIds(characterId, older.values.flatMap { it.sourceIds() })
+            .associate { it.id to it.occurredAt }
+        val eligibleReplacements = memoriesWithLiveSources(
+            updatedIds.mapNotNull { currentById[it]?.singleOrNull()?.takeIf { entry -> entry.characterId == characterId } },
+            characterId,
+        ).associateBy(MemoryEntry::id)
+        val replacements = current.extractedReplacements.toMutableMap()
+        val reviewedIds = current.extractionReviewedIds.toMutableSet()
+        for (update in reviewed) {
+            val id = ids[update.memory.id] ?: continue
+            val replacement = eligibleReplacements[id] ?: continue
+            reviewedIds += id
+            val at = update.memory.sourceIds().maxOf { evidence.getValue(it).occurredAt }
+            for (oldId in update.supersedes.orEmpty()) {
+                val old = older[oldId] ?: continue
+                val oldAt = old.sourceIds().mapNotNull(observedAt::get).maxOrNull()
+                    ?: old.occurredAt ?: old.createdAt
+                if (oldId == id || !replacement.canReviseCurrentUnderstanding() ||
+                    old.kind != replacement.kind || old.perspective != replacement.perspective ||
+                    (old.kind == MemoryKind.Timeline && (old.subject != replacement.subject || old.slot != replacement.slot)) ||
+                    old.characterId != characterId || oldAt > at || oldId in replacements ||
+                    id in replacements || !MemoryValidityStore.isActive(oldId) || !MemoryValidityStore.isActive(id)) continue
+                replacements[oldId] = id
             }
         }
+        return current.copy(entries = entries, extractedReplacements = replacements, extractionReviewedIds = reviewedIds)
     }
 
-    private fun liveRevisionIds(characterId: String, expected: Map<String, Long>): Set<String> =
-        SharedExperienceTimeline.eventsByIds(characterId, expected.keys)
-            .filter { expected[it.id] == it.revision }.mapTo(mutableSetOf()) { it.id }
+    private fun MemoryEntry.canReviseCurrentUnderstanding(): Boolean =
+        kind == MemoryKind.Fact ||
+            (kind == MemoryKind.Timeline && tier == MemoryTier.Episode && subject.isNotBlank() && slot.isNotBlank())
+
+    internal fun extractedReplacement(memoryId: String): String? = state.value.extractedReplacements[memoryId]
+    internal fun extractedReplacements(): Map<String, String> = state.value.extractedReplacements
+    internal fun extractionReviewed(memoryId: String): Boolean = memoryId in state.value.extractionReviewedIds
 
     private fun mergeExtractedEntries(current: MemoryStoreState, incoming: List<MemoryEntry>, committedIds: MutableMap<String, String>): List<MemoryEntry> {
         if (incoming.isEmpty()) return current.entries
@@ -596,6 +639,29 @@ class LocalMemoryRepository internal constructor(
                 .thenByDescending { entry -> entry.strength }
                 .thenByDescending { entry -> entry.occurredAt ?: entry.createdAt },
         )
+
+    internal fun <T> withRecallProjection(
+        characterId: String, eligible: List<MemoryEntry>, block: (MemoryRecallProjection.Reader) -> T,
+    ): T? = recallProjection?.read(characterId, eligible, { state.value.entries }, block)
+
+    internal fun associatedMemories(
+        characterId: String,
+        memories: List<MemoryEntry>,
+        seeds: List<MemoryEntry>,
+        limit: Int,
+        replacements: Map<String, String> = emptyMap(),
+    ): List<MemoryAssociationHit> {
+        if (seeds.isEmpty()) return emptyList()
+        return withRecallProjection(characterId, memories) {
+            MemoryAssociationPolicy.expand(memories, seeds, limit, replacements, it)
+        } ?: MemoryAssociationPolicy.expand(memories, seeds, limit, replacements)
+    }
+
+    internal fun locallyRelevantMemories(
+        characterId: String, memories: List<MemoryEntry>, query: String, limit: Int, now: Instant = Instant.now(),
+    ): List<MemoryEntry> = withRecallProjection(characterId, memories) {
+        MemoryAssociationPolicy.localRelevant(memories, query, limit, now, it)
+    } ?: MemoryAssociationPolicy.localRelevant(memories, query, limit, now)
 
     /** Explicit editor save may intentionally restore a previously deleted wording. */
     suspend fun save(entry: MemoryEntry) {
@@ -683,6 +749,7 @@ class LocalMemoryRepository internal constructor(
             )
         }
         val removed = target ?: return false
+        recallProjection?.forget(removed.characterId, setOf(id))
         CoreMemoryInjectionAudit.removeMemory(removed.characterId, id)
         MemoryValidityStore.removeMemory(id)
         MemoryRecallUsageStore.removeMemory(removed.characterId, id)
@@ -721,6 +788,9 @@ class LocalMemoryRepository internal constructor(
                     current.forgottenSourceIds[characterId].orEmpty() + memories.flatMap { it.sourceIds() }
                 },
             )
+        }
+        removedEntries.groupBy(MemoryEntry::characterId).forEach { (role, entries) ->
+            recallProjection?.forget(role, entries.mapTo(hashSetOf(), MemoryEntry::id))
         }
         removedEntries.forEach {
             CoreMemoryInjectionAudit.removeMemory(it.characterId, it.id)
@@ -897,6 +967,9 @@ class LocalMemoryRepository internal constructor(
                     .filterValues { it.isNotEmpty() },
             )
         }
+        removedEntries.groupBy(MemoryEntry::characterId).forEach { (role, entries) ->
+            recallProjection?.forget(role, entries.mapTo(hashSetOf(), MemoryEntry::id))
+        }
         removedEntries.forEach {
             CoreMemoryInjectionAudit.removeMemory(it.characterId, it.id)
             MemoryValidityStore.removeMemory(it.id)
@@ -992,7 +1065,7 @@ class LocalMemoryRepository internal constructor(
         val current = state.value
         val roles = events.mapTo(hashSetOf()) { it.characterId }
         val blocked = current.entries.asSequence()
-            .filter { it.characterId in roles && (!it.canRecallProactively || !MemoryValidityStore.isActive(it.id)) }
+            .filter { it.characterId in roles && (!it.canRecallProactively || !MemoryValidityStore.isValidRawSource(it.id)) }
             .groupBy { it.characterId }.mapValues { (_, memories) ->
                 memories.flatMapTo(hashSetOf()) { it.sourceIds() }
             }
@@ -1225,7 +1298,16 @@ class LocalMemoryRepository internal constructor(
         synchronized(lock) {
             check(persistenceReadFailure == null) { "记忆存档读取失败，已禁止覆盖原记录" }
             val previous = state.value
-            val next = transform(previous)
+            var next = transform(previous)
+            if (next.entries !== previous.entries &&
+                (next.extractedReplacements.isNotEmpty() || next.extractionReviewedIds.isNotEmpty())) {
+                val retained = next.entries.mapTo(hashSetOf(), MemoryEntry::id)
+                next = next.copy(
+                    // Removing a correction keeps the older account historical.
+                    extractedReplacements = next.extractedReplacements.filterKeys(retained::contains),
+                    extractionReviewedIds = next.extractionReviewedIds.intersect(retained),
+                )
+            }
             // Maintenance and empty extraction frequently return the same state.
             // Do not allocate a second full archive for a no-op.
             if (next === previous || next == previous) return
@@ -1237,6 +1319,7 @@ class LocalMemoryRepository internal constructor(
                 )
             }
             state.value = next
+            if (next.extractedReplacements != previous.extractedReplacements) MemoryValidityStore.extractionChanged()
         }
     }
 
@@ -1353,6 +1436,8 @@ class LocalMemoryRepository internal constructor(
         .put("immediateProcessedIds", JSONObject().apply {
             value.immediateProcessedIds.forEach { (characterId, ids) -> put(characterId, JSONArray(ids.toList())) }
         })
+        .put("extractedReplacements", JSONObject(value.extractedReplacements))
+        .put("extractionReviewedIds", JSONArray(value.extractionReviewedIds.toList()))
         .put("deletedMemoryKeys", JSONArray(value.deletedMemoryKeys.toList()))
         .put("deletedMemoryIds", JSONObject().apply {
             value.deletedMemoryIds.forEach { (role, ids) -> put(role, JSONArray(ids.toList())) }
@@ -1441,6 +1526,13 @@ class LocalMemoryRepository internal constructor(
                 immediateProcessedIds = immediateProcessed,
                 forgottenSourceIds = forgotten,
                 deletedMemoryKeys = deleted,
+                extractedReplacements = root.optJSONObject("extractedReplacements")?.let { rows ->
+                    rows.keys().asSequence().filter(String::isNotBlank)
+                        .associateWith { rows.optString(it) }.filter { (old, new) -> new.isNotBlank() && old != new }
+                }.orEmpty(),
+                extractionReviewedIds = root.optJSONArray("extractionReviewedIds")?.let { ids ->
+                    (0 until ids.length()).map { ids.optString(it) }.filter(String::isNotBlank).toSet()
+                }.orEmpty(),
                 deletedMemoryIds = root.optJSONObject("deletedMemoryIds")?.let { roles ->
                     roles.keys().asSequence().associateWith { role ->
                         val ids = roles.optJSONArray(role) ?: JSONArray()
@@ -1698,6 +1790,8 @@ private data class MemoryStoreState(
     val forgottenSourceIds: Map<String, Set<String>> = emptyMap(),
     val deletedMemoryKeys: Set<String> = emptySet(),
     val deletedMemoryIds: Map<String, Set<String>> = emptyMap(),
+    val extractedReplacements: Map<String, String> = emptyMap(),
+    val extractionReviewedIds: Set<String> = emptySet(),
 )
 
 // At or below the transport's short-request threshold, this is a total

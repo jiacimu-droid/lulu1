@@ -195,17 +195,68 @@ class MemoryEvidenceCommitIntegrationTest {
         try {
             val context = initialize(server)
             LuluRepositories.memory.save(entry("old-tea", "用户喜欢浓茶").copy(tier = MemoryTier.Core))
-            event("target", "以后只喝淡茶了，浓茶会让我难受")
+            SharedExperienceTimeline.record("target", role, "电话", "用户", "以后只喝淡茶了，浓茶会让我难受",
+                now, triggerExtraction = false, evidenceKind = EventEvidenceKind.UserStatement)
             LuluRepositories.memory.summarizeNow(role)
+            val stored = LuluRepositories.memory.snapshot(role)
+            val correction = stored.single { it.id != "old-tea" }
             assertFalse(MemoryValidityStore.isActive("old-tea"))
-            assertEquals(2, LuluRepositories.memory.snapshot(role).size) // History is retained.
+            assertEquals(2, stored.size)
             assertFalse(CoreMemoryDelivery.active(role).any { it.id == "old-tea" })
+            val restored = LocalMemoryRepository().apply { initialize(context) }
+            assertEquals(correction.id, restored.extractedReplacement("old-tea"))
+            assertTrue(restored.extractionReviewed(correction.id))
+            assertEquals(mapOf("target" to 1L), restored.snapshot(role).single { it.id == correction.id }.sourceRevisions)
+            val recall = UnifiedMemoryOrchestrator.assemble(role,
+                UnifiedMemoryRequest(currentInput = "淡茶"), localOnly = true)
+            assertTrue(recall.memories.any { it.id == correction.id })
+            assertTrue(recall.sourceEvents.any { it.id == "target" && it.channel == "电话" })
+            assertTrue(recall.memories.none { it.id == "old-tea" })
+            assertEquals(listOf(correction.id), LuluRepositories.memory.associatedMemories(role, stored,
+                stored.filter { it.id == "old-tea" }, 6, MemoryValidityStore.supersessionSnapshot()).map { it.memory.id })
             val request = server.takeRequest(5, java.util.concurrent.TimeUnit.SECONDS)!!.body.readUtf8()
             assertTrue(request.contains("memoryId=old-tea"))
             assertEquals(1, server.requestCount) // No separate correction/classification call.
             MemoryValidityStore.javaClass.getDeclaredField("prefs").apply { isAccessible = true }.set(MemoryValidityStore, null)
             MemoryValidityStore.initialize(context)
             assertFalse(MemoryValidityStore.isActive("old-tea"))
+        } finally { server.shutdown() }
+    }
+
+    @Test(timeout = 60000) fun changedStudyAndSleepStateUpdatesRecallButKeepsTheOldEpisode() = runBlocking {
+        val server = MockWebServer()
+        fun state(text: String, source: String, supersedes: List<String> = emptyList()): MockResponse {
+            val result = JSONObject().put("kind", "Timeline").put("tier", "Episode")
+                .put("subject", "学习与睡眠").put("slot", "阶段状态").put("content", text)
+                .put("sourceEventIds", JSONArray().put(source)).put("supersedes", JSONArray(supersedes))
+            return MockResponse().setHeader("Content-Type", "application/json").setBody(
+                JSONObject().put("choices", JSONArray().put(JSONObject()
+                    .put("message", JSONObject().put("content", JSONArray().put(result).toString()))
+                    .put("finish_reason", "stop"))).toString(),
+            )
+        }
+        val original = "我最近学习效率很低，因为我睡眠不太好。"
+        server.enqueue(state("用户说这段时间学习效率低，因为睡眠不佳。", "study-chat"))
+        server.start()
+        try {
+            initialize(server)
+            event("study-chat", original, at = now.minusSeconds(86_400))
+            LuluRepositories.memory.flushNow(role)
+            val earlier = LuluRepositories.memory.snapshot(role).single()
+            server.enqueue(state("用户在电话里说这几天睡眠好转，学习效率也恢复。", "study-phone", listOf(earlier.id)))
+            SharedExperienceTimeline.record("study-phone", role, "电话", "用户", "这几天睡眠好多了，学习效率也恢复了。",
+                now, triggerExtraction = false, evidenceKind = EventEvidenceKind.UserStatement)
+            LuluRepositories.memory.flushNow(role)
+            val archived = LuluRepositories.memory.snapshot(role)
+            val latest = archived.single { it.id != earlier.id }
+            val active = RelevantMemoryRecall.recallDetailed(role, "学习睡眠", now = now, localOnly = true)
+            assertTrue(latest.id in active.memories.map { it.id })
+            assertFalse(earlier.id in active.memories.map { it.id })
+            assertEquals(latest.id, MemoryValidityStore.replacementId(earlier.id))
+            val past = RelevantMemoryRecall.recallDetailed(role, "昨天的学习和睡眠", now = now, localOnly = true)
+            assertTrue(past.memories.any { it.id == earlier.id })
+            assertEquals(original, SharedExperienceTimeline.eventsByIds(role, listOf("study-chat")).single().content)
+            assertEquals(2, server.requestCount)
         } finally { server.shutdown() }
     }
 

@@ -3,7 +3,7 @@ package com.jiacimu.lulu.data
 import com.jiacimu.lulu.core.MemoryEntry
 
 /**
- * L0: a query-local, streaming lexical locator over an already-authorized snapshot.
+ * L0: persisted exact term postings, with streaming lookup when unavailable.
  * L1: the canonical MemoryEntry summaries (ranked only when needed).
  * L2: the existing raw timeline evidence selected by UnifiedMemoryOrchestrator.
  *
@@ -18,6 +18,7 @@ internal object LayeredMemoryRecallIndex {
         val matchingIds: Set<String>,
         val scannedRecords: Int,
         val verifiedRecords: Int,
+        val persisted: Boolean = false,
     )
 
     internal fun mayContainAny(text: String, queryTerms: Set<String>): Boolean {
@@ -29,9 +30,19 @@ internal object LayeredMemoryRecallIndex {
     private fun searchableText(memory: MemoryEntry): String =
         listOf(memory.subject, memory.slot, memory.sceneKey, memory.content).joinToString(" ")
 
-    fun select(memories: List<MemoryEntry>, queryTerms: Set<String>): Selection {
+    fun select(
+        memories: List<MemoryEntry>, queryTerms: Set<String>, postings: MemoryRecallProjection.Reader? = null,
+    ): Selection {
         if (queryTerms.isEmpty() || memories.isEmpty())
             return Selection(queryTerms, emptySet(), memories.size, 0)
+
+        if (postings != null) {
+            val eligible = memories.mapTo(hashSetOf(), MemoryEntry::id)
+            val byTerm = postings.lexical(queryTerms).mapValues { (_, ids) -> ids.filter(eligible::contains) }
+            val effective = effectiveTerms(queryTerms, memories.size) { byTerm[it].orEmpty().size }
+            val selected = effective.flatMapTo(hashSetOf()) { byTerm[it].orEmpty() }
+            return Selection(effective, selected, memories.size, 0, persisted = true)
+        }
 
         val counts = hashMapOf<String, Int>()
         val matches = hashSetOf<String>()
@@ -51,9 +62,7 @@ internal object LayeredMemoryRecallIndex {
             }
             if (matched) matches += memory.id
         }
-        val effective = if (memories.size < 20) queryTerms else queryTerms.filter { term ->
-            (counts[term] ?: 0).toDouble() / memories.size <= 0.15
-        }.toSet().ifEmpty { queryTerms }
+        val effective = effectiveTerms(queryTerms, memories.size) { counts[it] ?: 0 }
 
         // If frequent terms were removed, recheck only actual first-pass matches.
         // The bounded existing term cache handles warm reads. No full posting matrix.
@@ -67,4 +76,9 @@ internal object LayeredMemoryRecallIndex {
             .mapTo(hashSetOf(), MemoryEntry::id)
         return Selection(effective, selected, memories.size, verified)
     }
+
+    private fun effectiveTerms(queryTerms: Set<String>, size: Int, frequency: (String) -> Int): Set<String> =
+        if (size < 20) queryTerms else queryTerms.filterTo(linkedSetOf()) { term ->
+            frequency(term).toDouble() / size <= 0.15
+        }.ifEmpty { queryTerms }
 }

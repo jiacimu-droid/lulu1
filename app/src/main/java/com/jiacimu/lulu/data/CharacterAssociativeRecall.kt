@@ -49,7 +49,7 @@ internal object CharacterAssociativeRecall {
         }.distinctBy { it.id }
         if (valid.isEmpty()) return emptyList()
         val related = if (query.isBlank()) emptyList()
-            else MemoryAssociationPolicy.localRelevant(valid, query, limit = limit, now = now)
+            else LuluRepositories.memory.locallyRelevantMemories(characterId, valid, query, limit, now)
         val byImportance = valid.sortedWith(
             compareByDescending<MemoryEntry> { it.pinned }
                 .thenByDescending { it.strength }

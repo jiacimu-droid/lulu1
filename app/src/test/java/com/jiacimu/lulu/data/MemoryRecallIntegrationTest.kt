@@ -70,6 +70,87 @@ class MemoryRecallIntegrationTest {
         assertTrue(memoriesWithLiveSources(listOf(duplicate, original, other), role).isEmpty())
     }
 
+    @Test fun durablePostingsRespectTheWorkingSetAndSurviveReopening() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        val role = "recall-integration"
+        val seed = memory("seed", "蓝釉陶罐").copy(source = "timeline-events:arrival")
+        val bridge = memory("bridge", "在石榴巷见面").copy(source = "timeline-events:arrival|follow-up")
+        val downstream = memory("next", "后来给猫送了食物").copy(source = "timeline-events:follow-up")
+        val foreign = bridge.copy(characterId = "another-role", content = "另一角色的小猫")
+        val ordinary = (1..25).map { memory("ordinary-$it", "院子里有新叶子") }
+        var archive = listOf(seed, bridge, downstream, foreign) + ordinary
+        val workingSet = archive.filter { it.characterId == role }
+        val terms = memorySearchTerms("蓝釉陶罐 院子")
+        val expected = LayeredMemoryRecallIndex.select(workingSet, terms)
+
+        MemoryRecallProjection(context).use { index ->
+            index.read(role, workingSet, { archive }) { postings ->
+                val found = LayeredMemoryRecallIndex.select(workingSet, terms, postings)
+                assertTrue(found.persisted)
+                assertEquals(expected.effectiveTerms, found.effectiveTerms)
+                assertEquals(setOf(seed.id), found.matchingIds)
+                assertEquals(listOf(bridge.id, downstream.id), MemoryAssociationPolicy.expand(
+                    workingSet, listOf(seed), postings = postings).map { it.memory.id })
+            } ?: fail("The first read must create the persisted postings")
+        }
+        MemoryRecallProjection(context).use { index ->
+            index.read(role, listOf(seed, downstream), { archive }) { postings ->
+                assertTrue(seed.id in postings.lexical(setOf("蓝釉"))["蓝釉"].orEmpty())
+                assertTrue(MemoryAssociationPolicy.expand(listOf(seed, downstream), listOf(seed), postings = postings)
+                    .isEmpty()) // An excluded bridge cannot join two eligible memories.
+            } ?: fail("A reopened database must serve postings")
+            val edited = seed.copy(content = "青石花盆", source = "timeline-events:revised")
+            archive = listOf(edited, downstream, foreign) + ordinary
+            assertNull(index.read(role, listOf(seed), { archive }) { it.lexical(setOf("蓝釉"))["蓝釉"].orEmpty() })
+            index.read(role, listOf(edited, downstream), { archive }) { postings ->
+                assertTrue(postings.lexical(setOf("蓝釉"))["蓝釉"].orEmpty().isEmpty())
+                assertEquals(setOf(edited.id), postings.lexical(setOf("青石"))["青石"].orEmpty())
+                assertTrue(postings.related("evidence:arrival").isEmpty())
+            } ?: fail("Edits and deletion must update the persisted postings")
+            index.read(foreign.characterId, listOf(foreign), { archive }) { postings ->
+                assertEquals(setOf(foreign.id), postings.related("evidence:arrival"))
+                assertTrue(postings.lexical(setOf("青石"))["青石"].orEmpty().isEmpty())
+            } ?: fail("Lookup must remain scoped to the requested role")
+        }
+    }
+
+    @Test fun activeReadingPagesOnlyTheExactOwnedSourceAndInvalidatesTheReceiptAfterAnEdit() = runBlocking {
+        initialize()
+        val role = "recall-integration"
+        val original = "甲".repeat(999) + "📗" + "乙".repeat(300)
+        SharedExperienceTimeline.record("study-call", role, "电话", "用户", original, triggerExtraction = false,
+            evidenceKind = EventEvidenceKind.UserStatement)
+        SharedExperienceTimeline.record("other-call", "other-role", "电话", "用户", "另一人的内容",
+            triggerExtraction = false, evidenceKind = EventEvidenceKind.UserStatement)
+        val event = SharedExperienceTimeline.eventsByIds(role, listOf("study-call")).single()
+        val saved = memory("study-memory", "学习期间的电话").copy(source = "timeline-events:${event.id}",
+            sourceRevisions = mapOf(event.id to event.revision))
+        LuluRepositories.memory.upsert(saved)
+        val args = org.json.JSONObject().put("op", "memory_read").put("id", saved.id)
+        val root = org.json.JSONObject()
+        val heading = SelfWorkshop.execute(role, root, args).first
+        assertEquals(event.id, heading.getJSONArray("rawSources").getJSONObject(0).getString("eventId"))
+        val start = args.put("eventId", event.id).put("revision", event.revision)
+        val response = SelfWorkshop.execute(role, root, start).first
+        val first = response.getJSONObject("sourcePage")
+        val next = SelfWorkshop.execute(role, root, start.put("offset", first.getInt("endOffset"))).first
+            .getJSONObject("sourcePage")
+        assertEquals(999, first.getInt("endOffset")) // First page ends before the emoji's surrogate pair.
+        assertEquals(original, first.getString("excerpt") + next.getString("excerpt"))
+        val receipt = org.json.JSONObject()
+            .put("memoryRefs", PersonalMemoryRecall.memoryReceiptRefs(role, response, "memory_read"))
+            .put("sourceRef", org.json.JSONObject().put("eventId", event.id).put("revision", event.revision)
+                .put("offset", next.getInt("offset")))
+        assertTrue(PersonalMemoryRecall.memoryFeedback(role, receipt).contains("📗乙"))
+        assertTrue(runCatching {
+            SelfWorkshop.execute(role, root, start.put("eventId", "other-call"))
+        }.isFailure)
+        SharedExperienceTimeline.record(event.id, role, "电话", "用户", "用户改写了原话",
+            triggerExtraction = false, evidenceKind = EventEvidenceKind.UserStatement)
+        assertTrue(PersonalMemoryRecall.memoryFeedback(role, receipt).contains("失效"))
+        assertFalse(PersonalMemoryRecall.memoryFeedback(role, receipt).contains("📗"))
+    }
+
     @Test fun smallUnSummarizedLifeEventsCanBeRecalledByAShortSpecificCue() = runBlocking {
         initialize()
         SharedExperienceTimeline.record("orange-cat", "recall-integration", "私聊", "用户",
