@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-10T11:13:05.417139+00:00",
-  "commit": "cd1c0f9629c64b626fd2618e86da1ca598cf1027",
+  "generatedAt": "2026-12-10T16:21:48.511323+00:00",
+  "commit": "3591321b0abc58263ce9a583ee1913ad8ab7774b",
   "branch": "main",
-  "sourceFingerprint": "6d5259e6647c4f4dcd46cc6acacd9eb4ad69c758bca096155e94e7410e6851a6",
+  "sourceFingerprint": "79171d0af33d4b52c51933894591eea2e6ada1fac3d9d5cd368895dbbd072d7c",
   "summary": {
-    "files": 1582,
-    "lines": 357306,
-    "symbols": 5470
+    "files": 1584,
+    "lines": 357467,
+    "symbols": 5473
   },
   "symbolIndex": {
     "compatible": [
@@ -6618,6 +6618,10 @@
         "line": 169
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/LayeredMemoryRecallIndex.kt",
+        "line": 31
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LexiconMemoryContext.kt",
         "line": 9
       },
@@ -11414,6 +11418,10 @@
         "line": 118
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryAssociationPolicy.kt",
+        "line": 31
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicTreasureGallery.kt",
         "line": 34
       },
@@ -15283,19 +15291,19 @@
     "associationWeight": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryAssociationPolicy.kt",
-        "line": 92
+        "line": 103
       }
     ],
     "priority": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryAssociationPolicy.kt",
-        "line": 101
+        "line": 112
       }
     ],
     "localRelevant": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryAssociationPolicy.kt",
-        "line": 108
+        "line": 119
       }
     ],
     "learningId": [
@@ -17199,19 +17207,19 @@
     "sourceEvidenceEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt",
-        "line": 354
+        "line": 358
       }
     ],
     "sourceEvidenceForPrompt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt",
-        "line": 391
+        "line": 395
       }
     ],
     "formatForPrompt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt",
-        "line": 417
+        "line": 421
       }
     ],
     "characterId": [
@@ -27734,6 +27742,12 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/KeyedWorkMutexTest.kt",
         "line": 11
+      }
+    ],
+    "LayeredMemoryRecallIndexTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/LayeredMemoryRecallIndexTest.kt",
+        "line": 8
       }
     ],
     "LearningCompetencyPolicyTest": [
@@ -42117,6 +42131,17 @@
       "symbols": []
     },
     {
+      "path": "app/src/main/java/com/jiacimu/lulu/data/LayeredMemoryRecallIndex.kt",
+      "lines": 71,
+      "sha256": "ea7c997a834cae6d5745074d0a02b1d1f8a2d85d7ce2f3418db07e69332f68e8",
+      "symbols": [
+        {
+          "name": "select",
+          "line": 31
+        }
+      ]
+    },
+    {
       "path": "app/src/main/java/com/jiacimu/lulu/data/LearningCompetencyPolicy.kt",
       "lines": 19,
       "sha256": "fc1dcfd63e097f76eabb6eba1f88b10ecbda8983be80fafb8f713b8eee91de43",
@@ -43006,24 +43031,28 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryAssociationPolicy.kt",
-      "lines": 125,
-      "sha256": "2c457bfc18901acb49eb4d6e9503c36281488b485fd7148b037e7d4f7c3c92fd",
+      "lines": 139,
+      "sha256": "229663cc0afbaf8c4bd87804fefb6cc45c76c0e6e440779baf36963ed9b9d317",
       "symbols": [
         {
           "name": "expand",
           "line": 27
         },
         {
+          "name": "identity",
+          "line": 31
+        },
+        {
           "name": "associationWeight",
-          "line": 92
+          "line": 103
         },
         {
           "name": "priority",
-          "line": 101
+          "line": 112
         },
         {
           "name": "localRelevant",
-          "line": 108
+          "line": 119
         }
       ]
     },
@@ -45039,8 +45068,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt",
-      "lines": 755,
-      "sha256": "e1f46c3e5869080d34dfa08d647d15e454aa6ed81beacff8ae3bc4a877346c22",
+      "lines": 750,
+      "sha256": "d913d05e0f6ed48504c1e3ff8b8cf1c2e18fe7d58bf3fd70690fc4023bb23667",
       "symbols": [
         {
           "name": "MemoryRecallResult",
@@ -45056,15 +45085,15 @@
         },
         {
           "name": "sourceEvidenceEvents",
-          "line": 354
+          "line": 358
         },
         {
           "name": "sourceEvidenceForPrompt",
-          "line": 391
+          "line": 395
         },
         {
           "name": "formatForPrompt",
-          "line": 417
+          "line": 421
         }
       ]
     },
@@ -58883,6 +58912,17 @@
       ]
     },
     {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/LayeredMemoryRecallIndexTest.kt",
+      "lines": 62,
+      "sha256": "f68ece743f9338c039819d4335f93626495cf99a0c063925550a2793dfd4a2bd",
+      "symbols": [
+        {
+          "name": "LayeredMemoryRecallIndexTest",
+          "line": 8
+        }
+      ]
+    },
+    {
       "path": "app/src/test/java/com/jiacimu/lulu/data/LearningCompetencyPolicyTest.kt",
       "lines": 24,
       "sha256": "d38057be2d970e353b7ef3f8d792096b26c960180f602287e9731878aa5db65a",
@@ -59080,8 +59120,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/MemoryAssociationPolicyTest.kt",
-      "lines": 148,
-      "sha256": "e87423e9f4753f65d2edf61b126bdb53cb9ab904424b80ebfd20f18e25094155",
+      "lines": 167,
+      "sha256": "45da1ba97abe0eb7786d201d034a8b2437cd35eb32c57af4fc4203b3e0a24705",
       "symbols": [
         {
           "name": "MemoryAssociationPolicyTest",
