@@ -251,14 +251,18 @@ internal fun QqChatComposer(
                     onClick = {
                         // This is the same durable send path as the old "只发送"
                         // button; private/group reply scheduling stays in its store.
-                        if (canSend && onSendOnly(payload())) {
+                        // Read the live draft at tap time, not a previous composition.
+                        // Rapid taps after acceptance must not resend the same payload.
+                        val current = payload()
+                        if (!importingPhoto && qqComposerHasDraft(current.text, current.imageUri) &&
+                            onSendOnly(current)) {
                             clearAttachment()
                             showTools = false
                             showStickerShelf = false
                         }
                     },
                     enabled = canSend,
-                    modifier = Modifier.luluCssElement("composer-send").height(48.dp),
+                    modifier = Modifier.widthIn(min = 64.dp).luluCssElement("composer-send").heightIn(min = 48.dp),
                     contentPadding = PaddingValues(horizontal = 13.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
@@ -274,7 +278,7 @@ internal fun QqChatComposer(
                         showStickerShelf = false
                         showTools = opening
                     },
-                    modifier = Modifier.luluCssElement("composer-tools").size(48.dp),
+                    modifier = Modifier.widthIn(min = 64.dp).luluCssElement("composer-tools").heightIn(min = 48.dp),
                 ) {
                     Icon(
                         Icons.Outlined.AddCircleOutline,
