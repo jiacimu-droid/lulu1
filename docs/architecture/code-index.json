@@ -3647,7 +3647,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 611
+        "line": 622
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
@@ -5211,61 +5211,61 @@
     "LuluVoiceCallScreen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-        "line": 79
+        "line": 81
       }
     ],
     "installCoreIfNeeded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-        "line": 124
+        "line": 126
       }
     ],
     "appendCaption": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-        "line": 589
+        "line": 572
       }
     ],
     "scheduleDeferredMedia": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 199
+        "line": 201
       }
     ],
     "announceScheduledReminder": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 244
+        "line": 246
       }
     ],
     "exitSleepForWake": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 304
+        "line": 306
       }
     ],
     "onLive2DTouch": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 357
+        "line": 359
       }
     ],
     "isActiveForChat": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 406
+        "line": 408
       }
     ],
     "onTextChatMessage": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 411
+        "line": 421
       }
     ],
     "showReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 458
+        "line": 469
       }
     ],
     "dial": [
@@ -5281,85 +5281,85 @@
     "cancelDial": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 687
+        "line": 698
       }
     ],
     "toggleMicrophone": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 691
+        "line": 702
       }
     ],
     "setMicrophoneMuted": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 695
+        "line": 706
       }
     ],
     "toggleSleepMode": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 767
+        "line": 778
       }
     ],
     "selectSleepFocus": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 800
+        "line": 811
       }
     ],
     "toggleSpeaker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 882
+        "line": 893
       }
     ],
     "reportPermissionDenied": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 886
+        "line": 897
       }
     ],
     "endCall": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 890
+        "line": 901
       }
     ],
     "sameReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 1748
+        "line": 1762
       }
     ],
     "clearWhenHeard": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 1750
+        "line": 1764
       }
     ],
     "enqueueSpoken": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 1769
+        "line": 1783
       }
     ],
     "sameSession": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 2288
+        "line": 2303
       }
     ],
     "retryListening": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 2469
+        "line": 2484
       }
     ],
     "LuluVoiceCallService": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 2615
+        "line": 2630
       }
     ],
     "LuluWidgetDailyWorker": [
@@ -5957,7 +5957,31 @@
     "isConfirmedSpeech": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneCallTranscriptFilter.kt",
-        "line": 47
+        "line": 62
+      }
+    ],
+    "portraitHeightDp": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/PhoneEditorialLayout.kt",
+        "line": 4
+      }
+    ],
+    "portraitVeil": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/PhoneEditorialLayout.kt",
+        "line": 9
+      }
+    ],
+    "ease": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/PhoneEditorialLayout.kt",
+        "line": 11
+      }
+    ],
+    "currentTop": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/PhoneEditorialLayout.kt",
+        "line": 24
       }
     ],
     "PhoneInspectionScreen": [
@@ -25492,6 +25516,12 @@
         "line": 7
       }
     ],
+    "PhoneEditorialLayoutTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/PhoneEditorialLayoutTest.kt",
+        "line": 5
+      }
+    ],
     "PhoneInspectionProjectionTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/PhoneInspectionProjectionTest.kt",
@@ -33642,119 +33672,119 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-      "lines": 855,
-      "sha256": "dedc559159b8283e4ddfd6b9b3e637b948aecfc47f5d069da86d30e20ba85835",
+      "lines": 843,
+      "sha256": "77e2434956dc39eec08e2558f8894c41ca915dff56a9fb75b9a6812cefa66082",
       "symbols": [
         {
           "name": "LuluVoiceCallScreen",
-          "line": 79
+          "line": 81
         },
         {
           "name": "installCoreIfNeeded",
-          "line": 124
+          "line": 126
         },
         {
           "name": "appendCaption",
-          "line": 589
+          "line": 572
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-      "lines": 2780,
-      "sha256": "41cee52ce120dfaa30959a213e60aa8893a766477c48146f2588fd21bc4869e6",
+      "lines": 2795,
+      "sha256": "5938c4d500402d9e1b240f894db188eaecbb5072cfe5a4a9e747b3aad5ef0a62",
       "symbols": [
         {
           "name": "scheduleDeferredMedia",
-          "line": 199
+          "line": 201
         },
         {
           "name": "announceScheduledReminder",
-          "line": 244
+          "line": 246
         },
         {
           "name": "exitSleepForWake",
-          "line": 304
+          "line": 306
         },
         {
           "name": "onLive2DTouch",
-          "line": 357
+          "line": 359
         },
         {
           "name": "isActiveForChat",
-          "line": 406
+          "line": 408
         },
         {
           "name": "onTextChatMessage",
-          "line": 411
+          "line": 421
         },
         {
           "name": "showReceipt",
-          "line": 458
+          "line": 469
         },
         {
           "name": "prepare",
-          "line": 611
+          "line": 622
         },
         {
           "name": "dial",
-          "line": 631
+          "line": 642
         },
         {
           "name": "cancelDial",
-          "line": 687
+          "line": 698
         },
         {
           "name": "toggleMicrophone",
-          "line": 691
+          "line": 702
         },
         {
           "name": "setMicrophoneMuted",
-          "line": 695
+          "line": 706
         },
         {
           "name": "toggleSleepMode",
-          "line": 767
+          "line": 778
         },
         {
           "name": "selectSleepFocus",
-          "line": 800
+          "line": 811
         },
         {
           "name": "toggleSpeaker",
-          "line": 882
+          "line": 893
         },
         {
           "name": "reportPermissionDenied",
-          "line": 886
+          "line": 897
         },
         {
           "name": "endCall",
-          "line": 890
+          "line": 901
         },
         {
           "name": "sameReply",
-          "line": 1748
+          "line": 1762
         },
         {
           "name": "clearWhenHeard",
-          "line": 1750
+          "line": 1764
         },
         {
           "name": "enqueueSpoken",
-          "line": 1769
+          "line": 1783
         },
         {
           "name": "sameSession",
-          "line": 2288
+          "line": 2303
         },
         {
           "name": "retryListening",
-          "line": 2469
+          "line": 2484
         },
         {
           "name": "LuluVoiceCallService",
-          "line": 2615
+          "line": 2630
         }
       ]
     },
@@ -34322,12 +34352,35 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PhoneCallTranscriptFilter.kt",
-      "lines": 57,
-      "sha256": "b765111a5b56871bbf5fb7ff9257fc52dae5536e0f9491bf868d8878514e159c",
+      "lines": 72,
+      "sha256": "0a64f22933cd8fac79240dfcfe9bd87d5d9900733486ce364945b15438efa8e3",
       "symbols": [
         {
           "name": "isConfirmedSpeech",
-          "line": 47
+          "line": 62
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/PhoneEditorialLayout.kt",
+      "lines": 27,
+      "sha256": "c7e8f200556cd2435ea8d57f007335a037f1b75f85028f29796eee67ede4b530",
+      "symbols": [
+        {
+          "name": "portraitHeightDp",
+          "line": 4
+        },
+        {
+          "name": "portraitVeil",
+          "line": 9
+        },
+        {
+          "name": "ease",
+          "line": 11
+        },
+        {
+          "name": "currentTop",
+          "line": 24
         }
       ]
     },
@@ -55496,12 +55549,23 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/PhoneCallTranscriptFilterTest.kt",
-      "lines": 53,
-      "sha256": "d8a7bcfb90ecdbcdbd934754662f48cca807765ab5d1352864f8a9b3f337a49c",
+      "lines": 69,
+      "sha256": "a0c3cc227600a38c0b91b9e5dd4217f776fb6de0ad313824b1dc5ae31f85d6cc",
       "symbols": [
         {
           "name": "PhoneCallTranscriptFilterTest",
           "line": 7
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/PhoneEditorialLayoutTest.kt",
+      "lines": 39,
+      "sha256": "89327267b047d0a0faebbaff0577e43713f7f01d20402c772052fda668b19f01",
+      "symbols": [
+        {
+          "name": "PhoneEditorialLayoutTest",
+          "line": 5
         }
       ]
     },

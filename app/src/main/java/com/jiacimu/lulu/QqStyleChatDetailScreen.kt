@@ -66,6 +66,19 @@ internal fun isImeSpeechCaptureSource(source: Int): Boolean = source == MediaRec
 
 private val ownerChatWriteDispatcher = Dispatchers.IO.limitedParallelism(1)
 
+// Only edit the owner's ordinary text, never rewrite the role's own words,
+// original audio, or structured receipts/cards as though they were plain text.
+internal fun qqCanEditOwnerMessage(message: LuluChatMessage): Boolean =
+    message.sender == LuluChatMessage.Sender.User &&
+        message.status == LuluChatMessage.Status.Sent &&
+        !message.voiceNote && !message.id.startsWith("voice-") &&
+        !message.content.contains("[数字币凭证|") &&
+        !message.content.contains("[世界币凭证|") &&
+        decodeQqChatImage(message.content) == null &&
+        decodeQqForwardedChat(message.content) == null &&
+        decodeQqXhsSharedNote(message.content) == null &&
+        decodeQqShoppingProductLink(message.content) == null
+
 internal val QqPage: Color @Composable get() = MaterialTheme.colorScheme.background
 internal val QqHeader: Color @Composable get() = MaterialTheme.colorScheme.surface
 internal val QqMine: Color @Composable get() = MaterialTheme.colorScheme.primary
@@ -320,12 +333,12 @@ fun QqStyleChatDetailScreen(
                 snapshotFlow { Triple(inputState.value, composerFocused, latestKeyboardVisible.value) }
                     .collectLatest { (draft, focused, imeVisible) ->
                         if (!focused || !imeVisible) {
-                            OnlineChatBatchStore.onComposerIdle(context, characterId)
+                            withContext(Dispatchers.IO) { OnlineChatBatchStore.onComposerIdle(context, characterId) }
                             return@collectLatest
                         }
                         val editedAt = android.os.SystemClock.elapsedRealtime()
                         if (draft.isNotBlank() && (lastEditSignal == 0L || editedAt - lastEditSignal >= 350L)) {
-                            OnlineChatBatchStore.onComposerEdit(context, characterId)
+                            withContext(Dispatchers.IO) { OnlineChatBatchStore.onComposerEdit(context, characterId) }
                             lastEditSignal = editedAt
                         }
                         var wasDictating = false
@@ -344,10 +357,10 @@ fun QqStyleChatDetailScreen(
                             val now = android.os.SystemClock.elapsedRealtime()
                             val last = lastDictationSignal
                             if (dictating && (!wasDictating || last == null || now - last >= 15_000L)) {
-                                OnlineChatBatchStore.onComposerEdit(context, characterId)
+                                withContext(Dispatchers.IO) { OnlineChatBatchStore.onComposerEdit(context, characterId) }
                                 lastDictationSignal = now
                             } else if (!dictating && draft.isBlank() && (wasDictating || last == null)) {
-                                OnlineChatBatchStore.onComposerIdle(context, characterId)
+                                withContext(Dispatchers.IO) { OnlineChatBatchStore.onComposerIdle(context, characterId) }
                                 lastDictationSignal = now
                                 lastEditSignal = 0L
                             }
@@ -357,13 +370,17 @@ fun QqStyleChatDetailScreen(
                     }
             } finally {
                 // Do not keep a stale local input hold after leaving the chat.
-                OnlineChatBatchStore.onComposerIdle(context, characterId)
+                withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) { OnlineChatBatchStore.onComposerIdle(context, characterId) }
             }
         } else if (groupChat == null) {
-            OnlineChatBatchStore.onComposerIdle(context, characterId)
+            withContext(Dispatchers.IO) { OnlineChatBatchStore.onComposerIdle(context, characterId) }
         }
     }
     var selectedMessage by remember { mutableStateOf<LuluChatMessage?>(null) }
+    var editingMessage by remember(conversationId) { mutableStateOf<LuluChatMessage?>(null) }
+    var editedText by remember(conversationId) { mutableStateOf("") }
+    var editSaving by remember(conversationId) { mutableStateOf(false) }
+    var editError by remember(conversationId) { mutableStateOf("") }
     var replyingToId by rememberSaveable(conversationId) { mutableStateOf<String?>(null) }
     val replyingTo = remember(replyingToId, messages) { replyingToId?.let { id -> messages.lastOrNull { it.id == id } } }
     var multiSelectMode by remember { mutableStateOf(false) }
@@ -1180,6 +1197,16 @@ fun QqStyleChatDetailScreen(
                         ChatAutoVoicePlayback.remove(message.id); MigratedDomainStores.chat.deleteMessage(message.id); selectedMessage = null
                     }
                 }
+                if (qqCanEditOwnerMessage(message)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        QqMessageAction(Icons.Outlined.Edit, "编辑") {
+                            editedText = message.content
+                            editError = ""
+                            editingMessage = message
+                            selectedMessage = null
+                        }
+                    }
+                }
                 if (message.sender == LuluChatMessage.Sender.Character && decodeQqChatImage(message.content) == null) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         QqMessageAction(Icons.Outlined.Refresh, "重新回复") { regenerateLatestReply(message) }
@@ -1203,6 +1230,61 @@ fun QqStyleChatDetailScreen(
                 Spacer(Modifier.navigationBarsPadding())
             }
         }
+    }
+
+    editingMessage?.let { original ->
+        AlertDialog(
+            onDismissRequest = { if (!editSaving) editingMessage = null },
+            title = { Text("编辑消息") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = editedText,
+                        onValueChange = { editedText = it; editError = "" },
+                        enabled = !editSaving,
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 2,
+                        maxLines = 8,
+                    )
+                    if (editError.isNotBlank()) Text(editError, color = MaterialTheme.colorScheme.error)
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !editSaving && editedText.isNotBlank() && editedText.trim() != original.content,
+                    onClick = {
+                        if (!editSaving) {
+                            editSaving = true
+                            editError = ""
+                            val replacement = editedText.trim()
+                            scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+                                val result = withContext(kotlinx.coroutines.NonCancellable + ownerChatWriteDispatcher) {
+                                    runCatching {
+                                        val snapshot = MigratedDomainStores.chat.messages(conversationId).value
+                                        val current = snapshot.firstOrNull { it.id == original.id }
+                                        current != null && current.content == original.content &&
+                                            qqCanEditOwnerMessage(current) &&
+                                            current.id !in recalledMessageIds(snapshot) &&
+                                            qqCanEditOwnerMessage(current.copy(content = replacement)) &&
+                                            MigratedDomainStores.chat.editMessage(current.id, replacement)
+                                    }.getOrDefault(false)
+                                }
+                                editSaving = false
+                                if (result) {
+                                    editingMessage = null
+                                    snackbar.showSnackbar("消息已编辑")
+                                } else {
+                                    editError = "保存失败，消息可能已变更或不支持此内容。请保留修改并重试。"
+                                }
+                            }
+                        }
+                    },
+                ) { Text(if (editSaving) "保存中…" else "保存") }
+            },
+            dismissButton = {
+                TextButton(enabled = !editSaving, onClick = { editingMessage = null }) { Text("取消") }
+            },
+        )
     }
 
     forwardingMessages?.let { values ->
