@@ -44,6 +44,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.graphics.Color
@@ -365,20 +367,20 @@ fun LuluVoiceCallScreen(
                     val statusHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
                     val toolbarHeight = statusHeight + 64.dp
                     val heroHeight = PhoneEditorialLayout.portraitHeightDp(maxHeight.value).dp
-                    val lowerMist = 22.dp
+                    val lowerExtension = 22.dp
                     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
                     val animated = lifecycle.isAtLeast(Lifecycle.State.RESUMED) &&
                         state.connected && (state.speaking || state.userSpeaking || state.replyActivity != null)
                     CallEditorialPortrait(character.avatarUri, callName, animated,
                         Modifier.fillMaxWidth(), topExtension = toolbarHeight,
-                        heroHeight = heroHeight, bottomExtension = lowerMist,
+                        heroHeight = heroHeight, bottomExtension = lowerExtension,
                         onClick = {
                             com.jiacimu.lulu.data.CompanionPresenceStore.clearMessageAnchor()
                             showPresence = true
                         })
                     Column(
                         modifier = Modifier.fillMaxSize()
-                            .padding(top = toolbarHeight + heroHeight + lowerMist + 4.dp)
+                            .padding(top = toolbarHeight + heroHeight + lowerExtension + 4.dp)
                             .padding(start = 20.dp, end = 20.dp, bottom = 64.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -674,13 +676,19 @@ private fun CallEditorialPortrait(
         transition.animateFloat(1f, 1.012f,
             infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breath")
     } else null
-    val veilStops = remember {
-        PhoneEditorialLayout.portraitVeil().map { (at, alpha) ->
-            at to Color.White.copy(alpha = alpha)
-        }.toTypedArray()
+    val portrait = bitmap
+    val edgePaint = if (portrait == null) Modifier else Modifier.drawWithCache {
+        val top = topExtension.roundToPx()
+        val height = heroHeight.roundToPx()
+        val width = size.width.toInt()
+        if (width <= 0 || height <= 0) return@drawWithCache onDrawBehind {}
+        val bands = PhonePortraitEdgePaint(portrait, width, top, height, size.height)
+        onDrawBehind {
+            val breathe = scale?.value ?: 1f
+            drawIntoCanvas { bands.draw(it.nativeCanvas, breathe) }
+        }
     }
-    Box(modifier.height(topExtension + heroHeight + bottomExtension).background(Color.White)) {
-        val portrait = bitmap
+    Box(modifier.height(topExtension + heroHeight + bottomExtension).background(Color.White).then(edgePaint)) {
         Box(Modifier.offset(y = topExtension).fillMaxWidth().height(heroHeight)
             .clipToBounds().clickable(onClick = onClick), contentAlignment = Alignment.Center) {
             if (portrait != null) {
@@ -688,13 +696,8 @@ private fun CallEditorialPortrait(
                     modifier = Modifier.matchParentSize().graphicsLayer {
                         scaleX = scale?.value ?: 1f
                         scaleY = scale?.value ?: 1f
-                    }, alignment = BiasAlignment(0f, .25f), contentScale = ContentScale.Crop)
-                // Match the actual image box pixel-for-pixel. The veil is one
-                // draw-only layer, not two independently rounded overlays.
-                Box(Modifier.matchParentSize().drawWithCache {
-                    val brush = Brush.verticalGradient(*veilStops, startY = 0f, endY = size.height)
-                    onDrawBehind { drawRect(brush) }
-                })
+                    }, alignment = BiasAlignment(0f, PhoneEditorialLayout.portraitVerticalBias),
+                    contentScale = ContentScale.Crop)
             } else Text(name.take(1), color = CallMuted.copy(alpha = .25f), fontSize = 64.sp)
         }
     }
