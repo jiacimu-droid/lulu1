@@ -76,6 +76,8 @@ internal data class LuluVoiceCallState(
     val statusMessage: String = "",
     val elapsedSeconds: Long = 0L,
     val callStartMessageCount: Int = 0,
+    /** Presentation-only signal after a real line is saved to the conversation. */
+    val captionSourceRevision: Long = 0L,
     val callStartedAt: Instant? = null,
     val callExperienceId: String = "",
     val everConnected: Boolean = false,
@@ -409,9 +411,18 @@ internal object LuluVoiceCallSession {
         return call.connected && call.conversationId == conversationId
     }
 
+    private fun refreshCaptionSource(callId: String) {
+        mutableState.update { live ->
+            if (live.connected && callId.isNotBlank() && live.callExperienceId == callId)
+                live.copy(captionSourceRevision = live.captionSourceRevision + 1)
+            else live
+        }
+    }
+
     fun onTextChatMessage(conversationId: String, content: String, evidenceId: String): Boolean {
         if (!isActiveForChat(conversationId) || content.isBlank()) return false
         val callId = mutableState.value.callExperienceId
+        refreshCaptionSource(callId)
         incomingChatDrafts.add(content.trim())
         incomingChatEvidenceIds.add(evidenceId)
         incomingChatJob?.cancel()
@@ -1679,8 +1690,11 @@ internal object LuluVoiceCallSession {
         if (!autonomousSilence && providerInput == null) pauseRecognition()
         if (!opening && !autonomousSleep && !autonomousSilence) {
             resetSystemRecognitionTurn()
-            if (!alreadyPersisted) MigratedDomainStores.chat.appendVoiceMessage(current.conversationId,
-                "voice-${current.callExperienceId}-user-$generation", spoken, false)
+            if (!alreadyPersisted) {
+                MigratedDomainStores.chat.appendVoiceMessage(current.conversationId,
+                    "voice-${current.callExperienceId}-user-$generation", spoken, false)
+                refreshCaptionSource(current.callExperienceId)
+            }
         }
         val turnUserEvidenceIds = if (opening || autonomousSleep || autonomousSilence) emptyList()
         else if (!alreadyPersisted) listOf("voice-${current.callExperienceId}-user-$generation")
@@ -1843,6 +1857,7 @@ internal object LuluVoiceCallSession {
                                 sleepFailures = 0
                                 MigratedDomainStores.chat.appendVoiceMessage(latest.conversationId,
                                     voiceMessageId, plainSpeech, true)
+                                refreshCaptionSource(latest.callExperienceId)
                                 replyMoment?.let { moment ->
                                     com.jiacimu.lulu.data.CompanionPresenceStore.bindVerifiedDeliveredMessageMoment(
                                         latest.characterId, voiceMessageId, moment,
