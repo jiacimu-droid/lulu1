@@ -18,17 +18,32 @@ internal fun actualPhoneCaptions(
 }
 
 
-/** Same ordering/filter as actualPhoneCaptions(...).takeLast(limit), without copying the whole call. */
-internal fun recentPhoneCaptions(messages: List<LuluChatMessage>, connectedAt: Instant?, limit: Int): List<LuluChatMessage> {
-    val start = connectedAt ?: return emptyList()
-    if (limit <= 0) return emptyList()
+// The producer gives actual spoken messages a call ID. Time alone is
+// insufficient around clock adjustments or when the store is reconnected.
+private val voiceCaptionId = Regex(
+    """voice-(?:sleep-)?([0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})-(?:user|agent)-.+"""
+)
+
+internal fun recentPhoneCaptions(
+    messages: List<LuluChatMessage>,
+    connectedAt: Instant?,
+    limit: Int,
+    callId: String? = null,
+    conversationId: String? = null,
+): List<LuluChatMessage> {
+    if (limit <= 0 || (connectedAt == null && callId.isNullOrBlank())) return emptyList()
     val result = ArrayList<LuluChatMessage>(minOf(limit, messages.size))
     for (index in messages.indices.reversed()) {
         val item = messages[index]
-        if (item.createdAt >= start && item.sender != LuluChatMessage.Sender.System) {
-            result.add(item)
-            if (result.size == limit) break
-        }
+        if (item.sender == LuluChatMessage.Sender.System ||
+            (conversationId != null && item.conversationId != conversationId)) continue
+        val ownerCall = if (callId != null && item.id.startsWith("voice-"))
+            voiceCaptionId.matchEntire(item.id)?.groupValues?.get(1) else null
+        val isCurrent = if (ownerCall != null) ownerCall == callId
+            else connectedAt != null && item.createdAt >= connectedAt
+        if (!isCurrent) continue
+        result.add(item)
+        if (result.size == limit) break
     }
     result.reverse()
     return result

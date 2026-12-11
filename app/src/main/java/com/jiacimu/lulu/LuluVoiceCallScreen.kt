@@ -14,11 +14,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.animation.core.*
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -35,7 +37,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.collect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
@@ -44,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -245,10 +247,7 @@ fun LuluVoiceCallScreen(
     )
     val library by LuluAiServices.connectionStore.library.collectAsState()
     val activeConversationId = state.conversationId.ifBlank { conversationId }
-    val messagesFlow = remember(activeConversationId) { MigratedDomainStores.chat.messages(activeConversationId) }
-    val messages by messagesFlow.collectAsState()
     val character = MigratedDomainStores.characters.get(state.characterId.ifBlank { characterId })
-    val listState = rememberLazyListState()
 
     LaunchedEffect(conversationId, characterId, characterName) {
         LuluVoiceCallSession.prepare(context, conversationId, characterId, characterName)
@@ -262,34 +261,24 @@ fun LuluVoiceCallScreen(
     val voiceArchiveId = com.jiacimu.lulu.ai.ScopedModelSelections
         .selectedPhoneArchiveId(currentCharacterId, state.sleepMode, library)
     val activeArchive = library.archives.firstOrNull { it.id == voiceArchiveId }
-    // Only messages belonging to this *connected* call may appear as call
-    // captions. List position alone leaked old chat after a cold screen restore.
-    val visibleCallMessages by key(state.callExperienceId, state.callStartedAt, activeConversationId) {
-        produceState<List<LuluChatMessage>>(emptyList(), messages, videoEnabled) {
-            value = if (videoEnabled) emptyList() else withContext(Dispatchers.Default) {
-                recentPhoneCaptions(messages, state.callStartedAt, 12)
+    val captionCallId = state.callExperienceId
+    val captionStartedAt = state.callStartedAt
+    val visibleCallMessages by key(captionCallId, activeConversationId, videoEnabled) {
+        produceState<List<LuluChatMessage>>(emptyList(), captionStartedAt, state.captionSourceRevision) {
+            if (videoEnabled || captionCallId.isBlank() || captionStartedAt == null) return@produceState
+            // Reacquire the authoritative flow after a saved line. A dialog
+            // opened before store restore must not stay subscribed to the
+            // empty holder that was replaced by that restore.
+            MigratedDomainStores.chat.messages(activeConversationId).collect { messages ->
+                value = withContext(Dispatchers.Default) {
+                    recentPhoneCaptions(messages, captionStartedAt, 12, captionCallId, activeConversationId)
+                }
             }
         }
     }
-
     val callName = state.characterName.ifBlank { characterName }
     val captionRows = remember(visibleCallMessages, state.playingTranscript, state.partialTranscript, callName) {
         buildCallCaptionRows(visibleCallMessages, state.playingTranscript, state.partialTranscript, callName)
-    }
-    val latestCaptionRows by rememberUpdatedState(captionRows)
-    LaunchedEffect(listState, state.callExperienceId, state.callStartedAt, activeConversationId, videoEnabled) {
-        if (videoEnabled) return@LaunchedEffect
-        snapshotFlow { latestCaptionRows }.conflate().collect { rows ->
-            if (rows.isNotEmpty() && !listState.isScrollInProgress) {
-                withFrameNanos { it }
-                val last = listState.layoutInfo.totalItemsCount - 1
-                if (last >= 0) {
-                    if (last - listState.firstVisibleItemIndex <= 5) listState.animateScrollToItem(last)
-                    else listState.scrollToItem(last)
-                }
-            }
-            delay(120L)
-        }
     }
     LaunchedEffect(state.phase) {
         if (state.phase == CallPhase.Ended) {
@@ -375,7 +364,7 @@ fun LuluVoiceCallScreen(
                     // Cap the photo on tall screens, and give captions the spare height on short ones.
                     val statusHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
                     val toolbarHeight = statusHeight + 64.dp
-                    val heroHeight = minOf(maxHeight * .28f, 220.dp)
+                    val heroHeight = PhoneEditorialLayout.portraitHeightDp(maxHeight.value).dp
                     val lowerMist = 22.dp
                     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
                     val animated = lifecycle.isAtLeast(Lifecycle.State.RESUMED) &&
@@ -450,24 +439,18 @@ fun LuluVoiceCallScreen(
                         }
                     }
                 }
-                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    if (captionRows.isEmpty()) {
-                        Text("等待对话开始…", color = Color(0xFFB4B4BB), fontSize = 13.sp,
-                            textAlign = TextAlign.Center)
-                    } else {
-                        LazyColumn(state = listState, modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-                            horizontalAlignment = Alignment.CenterHorizontally) {
-                            itemsIndexed(captionRows, key = { _, row -> row.id }) { index, row ->
-                                CallCaptionLine(row, captionRows.lastIndex - index)
-                            }
-                        }
-                        Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(12.dp)
-                            .background(Brush.verticalGradient(listOf(Color.White, Color.White.copy(alpha = 0f)))))
-                        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(12.dp)
-                            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0f), Color.White))))
-                    }
+                key(captionCallId, activeConversationId) {
+                    EditorialCaptions(
+                        captionRows,
+                        when {
+                            state.speaking -> "正在播放语音…"
+                            state.userSpeaking -> "正在听你说话…"
+                            state.replyActivity != null -> state.replyActivity.orEmpty()
+                            state.connected -> "本次通话还没有字幕"
+                            else -> "等待通话接通…"
+                        },
+                        Modifier.weight(1f).fillMaxWidth(),
+                    )
                 }
                 Spacer(Modifier.height(8.dp))
                 when (state.phase) {
@@ -579,7 +562,7 @@ fun LuluVoiceCallScreen(
 
 }
 
-private data class EditorialCaption(val id: String, val prefix: String?, val text: String)
+private data class EditorialCaption(val id: String, val prefix: String?, val speaker: String, val text: String)
 
 /** Display grouping only: consecutive utterances from the same speaker share a label. */
 private fun buildCallCaptionRows(
@@ -588,10 +571,9 @@ private fun buildCallCaptionRows(
     var previousMine: Boolean? = null
     fun appendCaption(id: String, content: String, mine: Boolean) {
         PhoneSubtitleLayout.lines(content).forEachIndexed { index, line ->
-            val prefix = if (previousMine != mine) {
-                if (mine) "我：" else "$characterName："
-            } else null
-            add(EditorialCaption("$id-$index", prefix, line))
+            val speaker = if (mine) "我：" else "$characterName："
+            val prefix = speaker.takeIf { previousMine != mine }
+            add(EditorialCaption("$id-$index", prefix, speaker, line))
             previousMine = mine
         }
     }
@@ -603,12 +585,52 @@ private fun buildCallCaptionRows(
 }
 
 @Composable
-private fun CallCaptionLine(row: EditorialCaption, age: Int) {
-    val size = when (age) { 0 -> 17; 1 -> 14; else -> 12 }
-    Text(row.prefix.orEmpty() + row.text, modifier = Modifier.fillMaxWidth(),
-        color = when (age) { 0 -> CallInk; 1 -> CallMuted; else -> Color(0xFF747C88) },
-        fontSize = size.sp, fontWeight = if (age == 0) FontWeight.Medium else FontWeight.Normal,
-        lineHeight = (size + 8).sp, textAlign = TextAlign.Center)
+private fun EditorialCaptions(rows: List<EditorialCaption>, emptyLabel: String, modifier: Modifier) {
+    val latest = rows.lastOrNull()
+    if (latest == null) {
+        Box(modifier, contentAlignment = Alignment.Center) {
+            Text(emptyLabel, color = CallMuted, fontSize = 14.sp, textAlign = TextAlign.Center)
+        }
+        return
+    }
+    val previous = remember(rows) { rows.dropLast(1).asReversed() }
+    val historyState = rememberLazyListState()
+    LaunchedEffect(latest.id) {
+        if (!historyState.isScrollInProgress) historyState.scrollToItem(0)
+    }
+    Layout(modifier = modifier, content = {
+        Box(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), contentAlignment = Alignment.Center) {
+            CallCaptionLine(latest, current = true)
+        }
+        LazyColumn(
+            state = historyState, reverseLayout = true,
+            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Bottom),
+        ) {
+            items(previous, key = { it.id }) { CallCaptionLine(it, current = false) }
+        }
+    }) { children, bounds ->
+        val height = bounds.maxHeight
+        val width = bounds.maxWidth
+        val contentBounds = bounds.copy(minWidth = width, minHeight = 0)
+        val line = children[0].measure(contentBounds.copy(maxHeight = (height * .64f).toInt()))
+        val top = PhoneEditorialLayout.currentTop(height, line.height)
+        val gap = 8.dp.roundToPx()
+        val historyBottom = (top - gap).coerceAtLeast(0)
+        val history = children[1].measure(contentBounds.copy(maxHeight = historyBottom))
+        layout(width, height) {
+            history.placeRelative(0, historyBottom - history.height)
+            line.placeRelative(0, top)
+        }
+    }
+}
+
+@Composable
+private fun CallCaptionLine(row: EditorialCaption, current: Boolean) {
+    val prefix = if (current) row.speaker else row.prefix.orEmpty()
+    Text(prefix + row.text, modifier = Modifier.fillMaxWidth(),
+        color = if (current) CallInk else CallMuted,
+        fontSize = 15.sp, fontWeight = FontWeight.Normal,
+        lineHeight = 23.sp, textAlign = TextAlign.Center)
 }
 
 /** Scope status bar styling to the voice dialog; restore it when switching to video. */
@@ -652,43 +674,10 @@ private fun CallEditorialPortrait(
         transition.animateFloat(1f, 1.012f,
             infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breath")
     } else null
-    // Keep the original image frame, crop and breathing animation exactly as
-    // before. Only a stationary white veil changes the edge presentation.
-    // The long, eased alpha ramp meets white at the actual photo boundary,
-    // not at the far end of an empty spacer (which would leave a hard seam).
-    val topFade = heroHeight * .36f
-    val bottomFade = heroHeight * .30f
-    val topMaskHeight = topExtension + topFade
-    val bottomMaskHeight = bottomFade + bottomExtension
-    val topEdge = topExtension.value / topMaskHeight.value
-    val bottomEdge = bottomFade.value / bottomMaskHeight.value
-    val topMask = remember(topEdge) {
-        Brush.verticalGradient(
-            0f to Color.White,
-            topEdge to Color.White,
-            (topEdge + (1f - topEdge) * .125f) to Color.White.copy(alpha = .957f),
-            (topEdge + (1f - topEdge) * .25f) to Color.White.copy(alpha = .844f),
-            (topEdge + (1f - topEdge) * .375f) to Color.White.copy(alpha = .684f),
-            (topEdge + (1f - topEdge) * .50f) to Color.White.copy(alpha = .50f),
-            (topEdge + (1f - topEdge) * .625f) to Color.White.copy(alpha = .316f),
-            (topEdge + (1f - topEdge) * .75f) to Color.White.copy(alpha = .156f),
-            (topEdge + (1f - topEdge) * .875f) to Color.White.copy(alpha = .043f),
-            1f to Color.White.copy(alpha = 0f),
-        )
-    }
-    val bottomMask = remember(bottomEdge) {
-        Brush.verticalGradient(
-            0f to Color.White.copy(alpha = 0f),
-            bottomEdge * .125f to Color.White.copy(alpha = .043f),
-            bottomEdge * .25f to Color.White.copy(alpha = .156f),
-            bottomEdge * .375f to Color.White.copy(alpha = .316f),
-            bottomEdge * .50f to Color.White.copy(alpha = .50f),
-            bottomEdge * .625f to Color.White.copy(alpha = .684f),
-            bottomEdge * .75f to Color.White.copy(alpha = .844f),
-            bottomEdge * .875f to Color.White.copy(alpha = .957f),
-            bottomEdge to Color.White,
-            1f to Color.White,
-        )
+    val veilStops = remember {
+        PhoneEditorialLayout.portraitVeil().map { (at, alpha) ->
+            at to Color.White.copy(alpha = alpha)
+        }.toTypedArray()
     }
     Box(modifier.height(topExtension + heroHeight + bottomExtension).background(Color.White)) {
         val portrait = bitmap
@@ -700,14 +689,13 @@ private fun CallEditorialPortrait(
                         scaleX = scale?.value ?: 1f
                         scaleY = scale?.value ?: 1f
                     }, alignment = BiasAlignment(0f, .25f), contentScale = ContentScale.Crop)
+                // Match the actual image box pixel-for-pixel. The veil is one
+                // draw-only layer, not two independently rounded overlays.
+                Box(Modifier.matchParentSize().drawWithCache {
+                    val brush = Brush.verticalGradient(*veilStops, startY = 0f, endY = size.height)
+                    onDrawBehind { drawRect(brush) }
+                })
             } else Text(name.take(1), color = CallMuted.copy(alpha = .25f), fontSize = 64.sp)
-        }
-        if (portrait != null) {
-            // These are draw-only siblings: they neither resize nor intercept
-            // taps on the photo. The existing toolbar sits above this layer.
-            Box(Modifier.fillMaxWidth().height(topMaskHeight).background(topMask))
-            Box(Modifier.offset(y = topExtension + heroHeight - bottomFade)
-                .fillMaxWidth().height(bottomMaskHeight).background(bottomMask))
         }
     }
 }

@@ -44,6 +44,22 @@ class PhoneCallTranscriptFilterTest {
         assertTrue(recentPhoneCaptions(emptyList(), start, 12).isEmpty())
     }
 
+    @Test fun savedCurrentVoiceReceiptsSurviveClockChangesWithoutLeakingAnotherCall() {
+        val active = "6b78f449-643e-493e-a2c3-34dd77cb71ce"
+        val other = "924f92f2-44ae-4d80-8b28-c2eb43147ed5"
+        val user = item(-900, LuluChatMessage.Sender.User).copy(id = "voice-$active-user-2")
+        val role = item(-899, LuluChatMessage.Sender.Character).copy(id = "voice-sleep-$active-agent-abc")
+        val accidental = item(1, LuluChatMessage.Sender.Character).copy(id = "voice-$other-agent-def")
+        val wrongConversation = role.copy(conversationId = "other")
+        val typed = item(2, LuluChatMessage.Sender.User)
+        val messages = listOf(wrongConversation, user, role, accidental, typed)
+        assertEquals(listOf(user, role, typed), recentPhoneCaptions(messages, start, 12, active, "private"))
+        assertEquals(listOf(role, typed), recentPhoneCaptions(messages, start, 2, active, "private"))
+        assertEquals(listOf(user, role), recentPhoneCaptions(messages, null, 12, active, "private"))
+        // A deleted message stays deleted; no caption cache can revive it.
+        assertEquals(listOf(typed), recentPhoneCaptions(listOf(accidental, typed), start, 12, active, "private"))
+    }
+
     @Test fun systemNoticesNeverAppearAsPhoneSpeech() {
         val all = listOf(item(0, LuluChatMessage.Sender.System),
             item(2, LuluChatMessage.Sender.Character))
