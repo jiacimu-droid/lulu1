@@ -2895,6 +2895,7 @@ if(config)try{
   if(placement.open&&!placementScope())placement.close();
   hudDatum('drinkTable',status.drinkTableVisible?'placed':status.drinkTableReady?'empty':'unavailable');
   hudDatum('drinkTableFocus',String(status.drinkTableFocus));
+  hudDatum('carriedVendingCans',String(status.carriedVendingCans));
   if(!teaOn)hudFlag(teaMessage,'hidden',true);
   if(!ts?.indoors)teaManualFallback=false;
   hudFlag(teaHelp,'hidden',!teaOn||!ts?.player||ts.partner||!!select.value&&!teaManualFallback);
