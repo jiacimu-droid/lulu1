@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`d8f5a00029382f1a762c5b6388e0b4645e0cf509`
+- 基准提交：`b4681e09303accf593d6e338a99e3d531e1c98a9`
 - 分支：`main`
-- 已索引文件：1589
-- 已索引代码/文本行：358734
-- 已发现符号：5493
+- 已索引文件：1591
+- 已索引代码/文本行：358881
+- 已发现符号：5496
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -178,7 +178,7 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluUpdateNotesDialog.kt` | 38 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluUsageLockSettingsSection.kt` | 15 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluVisionSettingsScreen.kt` | 121 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt` | 843 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt` | 846 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt` | 2795 | 23 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetDailyRole.kt` | 311 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetFrame.kt` | 112 | 0 |
@@ -215,9 +215,10 @@
 | `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 596 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneBargeInPolicy.kt` | 63 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneCallTranscriptFilter.kt` | 72 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/PhoneEditorialLayout.kt` | 27 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/PhoneEditorialLayout.kt` | 44 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneInspectionScreen.kt` | 943 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt` | 96 | 17 |
+| `app/src/main/java/com/jiacimu/lulu/PhonePortraitEdgePaint.kt` | 63 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneSpokenContentBoundary.kt` | 39 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneSubtitleLayout.kt` | 128 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneSubtitleProgress.kt` | 19 | 1 |
@@ -1060,10 +1061,11 @@
 | `app/src/test/java/com/jiacimu/lulu/PhoneBargeInPolicyTest.kt` | 54 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneCallMediaSafetyTest.kt` | 67 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneCallTranscriptFilterTest.kt` | 69 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/PhoneEditorialLayoutTest.kt` | 39 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/PhoneEditorialLayoutTest.kt` | 52 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneInspectionProjectionTest.kt` | 148 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneMicSegmentPolicyTest.kt` | 81 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneOnBehalfSourceTest.kt` | 74 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/PhonePortraitEdgePaintTest.kt` | 51 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneSubtitleLayoutTest.kt` | 60 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneSubtitleProgressTest.kt` | 37 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneTranscriptAssemblerTest.kt` | 21 | 1 |
