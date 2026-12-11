@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`022712354a211854e1824d59002d7f173e70ce1c`
+- 基准提交：`d8f5a00029382f1a762c5b6388e0b4645e0cf509`
 - 分支：`main`
 - 已索引文件：1589
-- 已索引代码/文本行：358635
+- 已索引代码/文本行：358734
 - 已发现符号：5493
 
 | 文件 | 行数 | 符号数 |
@@ -228,7 +228,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt` | 600 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatAnimatedGif.kt` | 43 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatBubble.kt` | 87 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/QqChatComposer.kt` | 495 | 2 |
+| `app/src/main/java/com/jiacimu/lulu/QqChatComposer.kt` | 499 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatImageCodec.kt` | 77 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatImageModelInput.kt` | 95 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatImageRow.kt` | 173 | 0 |
@@ -246,7 +246,7 @@
 | `app/src/main/java/com/jiacimu/lulu/QqShoppingProductLinkCodec.kt` | 36 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqShoppingProductLinkOpener.kt` | 83 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/QqStickerShelf.kt` | 582 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt` | 1322 | 12 |
+| `app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt` | 1404 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/QqXhsShareCodec.kt` | 120 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqXhsSharedNoteCard.kt` | 206 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/RainyConvenienceDiorama.kt` | 782 | 6 |
@@ -1069,7 +1069,7 @@
 | `app/src/test/java/com/jiacimu/lulu/PhoneTranscriptAssemblerTest.kt` | 21 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PresenceGoalPresentationTest.kt` | 83 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/PresencePresentationTest.kt` | 120 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/QqChatComposerDisplayTest.kt` | 26 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/QqChatComposerDisplayTest.kt` | 39 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/QqChatImageDisplayTest.kt` | 62 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/QqChatImageViewerTest.kt` | 55 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/QqChatPhotoAttachmentStoreTest.kt` | 57 | 1 |
