@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`571331aa087707476d2b76a8945174373879efbc`
+- 基准提交：`022712354a211854e1824d59002d7f173e70ce1c`
 - 分支：`main`
-- 已索引文件：1587
-- 已索引代码/文本行：358535
-- 已发现符号：5488
+- 已索引文件：1589
+- 已索引代码/文本行：358635
+- 已发现符号：5493
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -178,8 +178,8 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluUpdateNotesDialog.kt` | 38 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluUsageLockSettingsSection.kt` | 15 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluVisionSettingsScreen.kt` | 121 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt` | 855 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt` | 2780 | 23 |
+| `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt` | 843 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt` | 2795 | 23 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetDailyRole.kt` | 311 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetFrame.kt` | 112 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetRoleActions.kt` | 105 | 4 |
@@ -214,7 +214,8 @@
 | `app/src/main/java/com/jiacimu/lulu/PersonalLedgerModel.kt` | 48 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 596 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneBargeInPolicy.kt` | 63 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/PhoneCallTranscriptFilter.kt` | 57 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/PhoneCallTranscriptFilter.kt` | 72 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/PhoneEditorialLayout.kt` | 27 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneInspectionScreen.kt` | 943 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt` | 96 | 17 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneSpokenContentBoundary.kt` | 39 | 1 |
@@ -1058,7 +1059,8 @@
 | `app/src/test/java/com/jiacimu/lulu/PersonalLedgerTest.kt` | 29 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneBargeInPolicyTest.kt` | 54 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneCallMediaSafetyTest.kt` | 67 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/PhoneCallTranscriptFilterTest.kt` | 53 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/PhoneCallTranscriptFilterTest.kt` | 69 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/PhoneEditorialLayoutTest.kt` | 39 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneInspectionProjectionTest.kt` | 148 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneMicSegmentPolicyTest.kt` | 81 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneOnBehalfSourceTest.kt` | 74 | 1 |
