@@ -1,5 +1,6 @@
 package com.jiacimu.lulu
 
+import com.jiacimu.lulu.data.LuluChatMessage
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,4 +23,16 @@ class QqChatComposerDisplayTest {
     @Test fun noPhantomSendForEmptyPhoto() {
         assertFalse(qqComposerHasDraft("", ""))
     }
+
+    @Test fun ordinaryOwnerTextCanBeEditedButOriginalAudioAndReceiptsCannot() {
+        val message = LuluChatMessage(conversationId = "chat", sender = LuluChatMessage.Sender.User, content = "你好")
+        assertTrue(qqCanEditOwnerMessage(message))
+        assertFalse(qqCanEditOwnerMessage(message.copy(sender = LuluChatMessage.Sender.Character)))
+        assertFalse(qqCanEditOwnerMessage(message.copy(sender = LuluChatMessage.Sender.System)))
+        assertFalse(qqCanEditOwnerMessage(message.copy(voiceNote = true)))
+        assertFalse(qqCanEditOwnerMessage(message.copy(id = "voice-example")))
+        assertFalse(qqCanEditOwnerMessage(message.copy(status = LuluChatMessage.Status.Sending)))
+        assertFalse(qqCanEditOwnerMessage(message.copy(content = "已转账 [数字币凭证|test]")))
+    }
+
 }
