@@ -5211,19 +5211,19 @@
     "LuluVoiceCallScreen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-        "line": 81
+        "line": 83
       }
     ],
     "installCoreIfNeeded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-        "line": 126
+        "line": 128
       }
     ],
     "appendCaption": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-        "line": 572
+        "line": 574
       }
     ],
     "scheduleDeferredMedia": [
@@ -5963,25 +5963,25 @@
     "portraitHeightDp": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneEditorialLayout.kt",
-        "line": 4
+        "line": 6
       }
     ],
-    "portraitVeil": [
+    "sourceY": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneEditorialLayout.kt",
-        "line": 9
+        "line": 12
       }
     ],
-    "ease": [
+    "portraitCrop": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneEditorialLayout.kt",
-        "line": 11
+        "line": 17
       }
     ],
     "currentTop": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneEditorialLayout.kt",
-        "line": 24
+        "line": 41
       }
     ],
     "PhoneInspectionScreen": [
@@ -6116,6 +6116,18 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneMicSegmentPolicy.kt",
         "line": 93
+      }
+    ],
+    "draw": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/PhonePortraitEdgePaint.kt",
+        "line": 45
+      }
+    ],
+    "extend": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/PhonePortraitEdgePaint.kt",
+        "line": 48
       }
     ],
     "leaksInternalAnalysis": [
@@ -25540,6 +25552,12 @@
         "line": 14
       }
     ],
+    "PhonePortraitEdgePaintTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/PhonePortraitEdgePaintTest.kt",
+        "line": 18
+      }
+    ],
     "PhoneSubtitleLayoutTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/PhoneSubtitleLayoutTest.kt",
@@ -33672,20 +33690,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-      "lines": 843,
-      "sha256": "77e2434956dc39eec08e2558f8894c41ca915dff56a9fb75b9a6812cefa66082",
+      "lines": 846,
+      "sha256": "4eb1d163e1cb7272d4f645165658eb3d11d9685e9081771d4871b32586a4ab5a",
       "symbols": [
         {
           "name": "LuluVoiceCallScreen",
-          "line": 81
+          "line": 83
         },
         {
           "name": "installCoreIfNeeded",
-          "line": 126
+          "line": 128
         },
         {
           "name": "appendCaption",
-          "line": 572
+          "line": 574
         }
       ]
     },
@@ -34363,24 +34381,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PhoneEditorialLayout.kt",
-      "lines": 27,
-      "sha256": "c7e8f200556cd2435ea8d57f007335a037f1b75f85028f29796eee67ede4b530",
+      "lines": 44,
+      "sha256": "b1dc9292a94aeaa2188f0947994e3715bce8c281618f3647529971581ebc271e",
       "symbols": [
         {
           "name": "portraitHeightDp",
-          "line": 4
+          "line": 6
         },
         {
-          "name": "portraitVeil",
-          "line": 9
+          "name": "sourceY",
+          "line": 12
         },
         {
-          "name": "ease",
-          "line": 11
+          "name": "portraitCrop",
+          "line": 17
         },
         {
           "name": "currentTop",
-          "line": 24
+          "line": 41
         }
       ]
     },
@@ -34471,6 +34489,21 @@
         {
           "name": "uploadChunkFull",
           "line": 93
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/PhonePortraitEdgePaint.kt",
+      "lines": 63,
+      "sha256": "c23fe8b46fb09859ac59f07e5faa8167625b4effbf7895b0764c73b985f6cc66",
+      "symbols": [
+        {
+          "name": "draw",
+          "line": 45
+        },
+        {
+          "name": "extend",
+          "line": 48
         }
       ]
     },
@@ -55560,8 +55593,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/PhoneEditorialLayoutTest.kt",
-      "lines": 39,
-      "sha256": "89327267b047d0a0faebbaff0577e43713f7f01d20402c772052fda668b19f01",
+      "lines": 52,
+      "sha256": "a1fe7da5e9307d29b168f7be22167cb783d398af326e93f1c9ce8ffb0b9e4157",
       "symbols": [
         {
           "name": "PhoneEditorialLayoutTest",
@@ -55599,6 +55632,17 @@
         {
           "name": "PhoneOnBehalfSourceTest",
           "line": 14
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/PhonePortraitEdgePaintTest.kt",
+      "lines": 51,
+      "sha256": "112d5864c2a5321b87d4bad0154091536b1edbd80c04629dddea87383e32b165",
+      "symbols": [
+        {
+          "name": "PhonePortraitEdgePaintTest",
+          "line": 18
         }
       ]
     },

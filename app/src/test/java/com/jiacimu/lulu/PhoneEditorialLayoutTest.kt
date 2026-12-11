@@ -13,17 +13,30 @@ class PhoneEditorialLayoutTest {
         }
     }
 
-    @Test fun veilIsContinuousWithFlatEdgesAndAClearCenter() {
-        val stops = PhoneEditorialLayout.portraitVeil()
-        assertEquals(0f, stops.first().first, 0f)
-        assertEquals(1f, stops.last().first, .000001f)
-        assertEquals(1f, stops.first().second, 0f)
-        assertEquals(1f, stops.last().second, 0f)
-        assertTrue(stops.any { it.first == .40f && it.second == 0f })
-        assertTrue(stops.any { it.first == .62f && it.second == 0f })
-        assertTrue(stops.zipWithNext().all { (a, b) -> a.first < b.first })
-        assertTrue(stops[1].second > .999f && stops[stops.lastIndex - 1].second > .999f)
-        assertTrue(stops.all { it.second in 0f..1f })
+    @Test fun whiteOnlyIncreasesAwayFromThePhotoEdge() {
+        val samples = PhoneEditorialLayout.edgeWhiteAlpha
+        assertEquals(0f, samples.first(), 0f)
+        assertEquals(.5f, samples[samples.size / 2], .000001f)
+        assertEquals(1f, samples.last(), 0f)
+        assertTrue(samples[1] < .01f)
+        assertTrue(samples[samples.lastIndex - 1] > .99f)
+        assertTrue(samples.asList().zipWithNext().all { (a, b) -> a < b })
+    }
+
+    @Test fun croppedBandsSampleVisibleRowsRatherThanTheOriginalImageEnds() {
+        val crop = PhoneEditorialLayout.portraitCrop(360, 500, 360, 240, 1f)
+        assertEquals(0f, crop.left, 0f)
+        assertEquals(162.5f, crop.sourceY(.5f), .0001f)
+        assertEquals(401.5f, crop.sourceY(239.5f), .0001f)
+
+        val breathing = PhoneEditorialLayout.portraitCrop(360, 500, 360, 240, 1.012f)
+        assertTrue(breathing.left < 0f)
+        assertTrue(breathing.sourceY(.5f) > crop.sourceY(.5f))
+        assertTrue(breathing.sourceY(239.5f) < crop.sourceY(239.5f))
+
+        val wide = PhoneEditorialLayout.portraitCrop(720, 240, 360, 240, 1f)
+        assertEquals(-180f, wide.left, 0f)
+        assertEquals(.5f, wide.sourceY(.5f), 0f)
     }
 
     @Test fun newestCaptionStaysAtTheActualCenterAtDifferentLineHeights() {
