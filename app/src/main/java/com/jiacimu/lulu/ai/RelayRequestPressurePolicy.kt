@@ -100,6 +100,32 @@ internal object RelayRequestPressurePolicy {
     private const val OMITTED =
         "【本轮 Relay 请求压力保护：其他较早材料暂未提供，原始记录仍在手机】"
 
+    /** Working-set evidence arrives in rank order, not in timeline order. Use
+     * only exact whole records already in this request, including on a second
+     * ACP reduction. Legacy unranked timelines keep their newest-first suffix. */
+    private fun excerptEvidence(text: String, allowed: Int, ranked: List<String>): String {
+        if (text.length <= allowed) return text
+        val header = MemoryWorkingSet.EVIDENCE
+        if (ranked.isEmpty() || !text.startsWith("$header\n"))
+            return excerptWholeLines(text, allowed, mostRecentFirst = true)
+        val omitted = "\n【本轮 Relay 请求压力保护：其余证据暂未提供，原始记录仍在手机】"
+        val limit = minOf(allowed - omitted.length, text.length - omitted.toByteArray().size)
+        var cursor = header.length
+        var keep = cursor
+        var index = 0
+        while (cursor < text.length) {
+            if (text.length - cursor == omitted.length && text.endsWith(omitted)) break
+            // Even a matching first line may now have an appended correction.
+            // Validate the complete framing, never re-inject a stale fragment.
+            val record = ranked.getOrNull(index++)
+            if (record == null || text[cursor] != '\n' || !text.startsWith(record, cursor + 1))
+                return header + omitted
+            cursor += 1 + record.length
+            if (cursor <= limit) keep = cursor
+        }
+        return text.substring(0, keep) + omitted
+    }
+
     /** Select complete source lines, never cut an utterance or a negation mid-line. */
     private fun excerptWholeLines(text: String, allowed: Int, mostRecentFirst: Boolean): String {
         if (text.length <= allowed) return text
@@ -296,20 +322,23 @@ internal object RelayRequestPressurePolicy {
      * must never collapse a trimmed request into an anonymous system blob.
      * Static contracts, core memories and ongoing responsibilities stay intact.
      */
-    fun compactSectionPairs(sections: List<Pair<String, String>>): List<Pair<String, String>> =
+    fun compactSectionPairs(
+        sections: List<Pair<String, String>>,
+        rankedEvidence: List<String> = emptyList(),
+    ): List<Pair<String, String>> =
         sections.mapNotNull { (label, content) ->
             if (content.isBlank()) return@mapNotNull null
             val selected = if (label in protected) content
                 else if (label == "本轮背景依据")
                     excerptBackgroundBySource(content, limit(label))
+                else if (label == MemoryWorkingSet.EVIDENCE)
+                    excerptEvidence(content, limit(label), rankedEvidence)
                 else excerptWholeLines(content, limit(label),
                     // Direction follows the *actual* section identity. The
                     // summary title says "以原始依据为准" as a caution, but is not
                     // raw evidence; substring matching silently evicted its
                     // highest-priority entries from the final relay request.
-                    mostRecentFirst = label == "本轮背景依据" ||
-                        label == MemoryWorkingSet.RECENT ||
-                        label == MemoryWorkingSet.EVIDENCE)
+                    mostRecentFirst = label == MemoryWorkingSet.RECENT)
             selected.takeIf(String::isNotBlank)?.let { label to it }
         }
 
@@ -352,14 +381,22 @@ internal object RelayRequestPressurePolicy {
         sections: List<Pair<String, String>>,
         otherTextBytes: Int,
         phoneInstruction: () -> String,
+    ): List<Pair<String, String>> =
+        compactPhoneForLocalAcp(sections, otherTextBytes, emptyList(), phoneInstruction)
+
+    fun compactPhoneForLocalAcp(
+        sections: List<Pair<String, String>>,
+        otherTextBytes: Int,
+        rankedEvidence: List<String>,
+        phoneInstruction: () -> String,
     ): List<Pair<String, String>> {
-        val first = compactForLocalAcp(sections, otherTextBytes)
+        val first = compactForLocalAcp(sections, otherTextBytes, rankedEvidence = rankedEvidence)
         if (utf8BytesOf(first) + otherTextBytes <= LOCAL_ACP_SAFE_TEXT_BYTES) return first
         val phoneSections = sections.map { section ->
             if (section.first == "本轮任务指令") section.first to phoneInstruction() else section
         }
         // Start from the original sections: the smaller task may free room for memories.
-        return compactForLocalAcp(phoneSections, otherTextBytes)
+        return compactForLocalAcp(phoneSections, otherTextBytes, rankedEvidence = rankedEvidence)
     }
 
     private fun utf8BytesOf(sections: List<Pair<String, String>>): Int =
@@ -376,6 +413,7 @@ internal object RelayRequestPressurePolicy {
         otherTextBytes: Int,
         targetTextBytes: Int = LOCAL_ACP_SAFE_TEXT_BYTES,
         preserveActiveLife: Boolean = false,
+        rankedEvidence: List<String> = emptyList(),
     ): List<Pair<String, String>> {
         val liveProtected = if (preserveActiveLife)
             setOf("主人今日计划与时间约束", "成长与持续动机", "当前状态", "跨场景连续性锚点")
@@ -393,13 +431,13 @@ internal object RelayRequestPressurePolicy {
                 if (content.length <= cap) continue
                 val trimmed = if (label == "本轮背景依据") {
                     excerptBackgroundBySource(content, cap)
+                } else if (label == MemoryWorkingSet.EVIDENCE) {
+                    excerptEvidence(content, cap, rankedEvidence)
                 } else {
                     excerptWholeLines(
                         content,
                         cap,
-                        mostRecentFirst = label == "本轮背景依据" ||
-                            label == MemoryWorkingSet.RECENT ||
-                            label == MemoryWorkingSet.EVIDENCE ||
+                        mostRecentFirst = label == MemoryWorkingSet.RECENT ||
                             label == "近期自身行动连续性",
                     )
                 }

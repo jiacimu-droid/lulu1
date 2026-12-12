@@ -29,7 +29,7 @@ internal fun legacyIntentionLastOutcome(outcomes: JSONArray?): String {
 
 /** Subjective motives are never evidence of an action or a fulfilled promise. */
 object CharacterLifeStore {
-    private var prefs: android.content.SharedPreferences? = null
+    @Volatile private var prefs: android.content.SharedPreferences? = null
     private var appContext: Context? = null
     private val mutable = MutableStateFlow<Map<String, String>>(emptyMap())
     val states = mutable.asStateFlow()
@@ -289,44 +289,54 @@ object CharacterLifeStore {
     }
 
     /**
-     * One-time idempotent migration: moves any non-empty retired legacy profile
-     * fields into the main `persona` box so zero authored data is lost while the
-     * UI stays streamlined to the 6 core modules.
+     * Keep the old source until the real character atomically owns the text
+     * and its receipt. Do not hold the life monitor while acquiring settings.
      */
     fun mergeLegacyProfileIntoPersona(characterId: String): Boolean {
-        if (prefs == null || characterId.isBlank()) return false
-        val root = state(characterId)
-        if (root.optBoolean("legacyProfileMergedV2", false)) return false
-        val profile = root.optJSONObject("profile") ?: JSONObject()
-        val legacyLines = mutableListOf<String>()
-        var changed = false
-        CharacterProfileSchema.retiredLegacyLabels.forEach { (key, label) ->
-            val v = profile.optString(key).trim()
-            if (v.isNotEmpty()) {
-                legacyLines.add("【$label】$v")
-                profile.remove(key)
-                changed = true
-            } else if (profile.has(key)) {
-                profile.remove(key)
-                changed = true
-            }
+        if (characterId.isBlank()) return false
+        val (storage, app, fields) = synchronized(this) {
+            val source = prefs ?: return false
+            val root = migrationRoot(source, characterId) ?: return false
+            Triple(source, appContext ?: return false, LegacyPersonaFields.read(characterId, root) ?: return false)
         }
+        val people = MigratedDomainStores.characters
+        val accepted = people.acceptLegacyProfile(app, fields) {
+            // Lock-free source qualification only. Re-read under our lock for cleanup below.
+            val root = migrationRoot(storage, characterId)
+            root != null && LegacyPersonaFields.read(characterId, root)?.values == fields.values
+        } ?: return false
+
         synchronized(this) {
-            root.put("profile", profile)
-            root.put("legacyProfileMergedV2", true)
-            save(characterId, root)
-        }
-        if (legacyLines.isNotEmpty()) {
-            val current = runCatching { MigratedDomainStores.characters.get(characterId) }.getOrNull()
-            if (current != null) {
-                val mergedBlock = "【已合并的原分类设定】\n" + legacyLines.joinToString("\n")
-                val nextPersona = listOf(current.persona.trim(), mergedBlock)
-                    .filter(String::isNotBlank)
-                    .joinToString("\n\n")
-                MigratedDomainStores.characters.update(current.copy(persona = nextPersona))
+            if (people.isDeleted(characterId) || characterId !in people.settings.value) return false
+            val root = migrationRoot(storage, characterId) ?: return false
+            val latest = LegacyPersonaFields.read(characterId, root) ?: return false
+            val remove = accepted.filter { key -> latest.values[key] == fields.values[key] }
+            if (remove.isEmpty() && latest.values.isNotEmpty()) return false
+            remove.forEach { root.getJSONObject("profile").remove(it) }
+            // New or changed values stay visible at source, never retired under an old receipt.
+            if (remove.size == latest.values.size) root.put(LegacyPersonaFields.DONE, true)
+
+            val before = mutable.value[characterId] ?: return false
+            val next = root.toString()
+            val ok = runCatching { storage.edit().putString(characterId, next).commit() }.getOrDefault(false)
+            // A failed SharedPreferences commit can still mutate its process cache.
+            val echoed = runCatching { storage.getString(characterId, null) == next }.getOrDefault(false)
+            if (!ok) {
+                if (echoed && mutable.value[characterId] == before)
+                    runCatching { storage.edit().putString(characterId, before).commit() }
+                return false
             }
+            if (prefs !== storage || !echoed || mutable.value[characterId] != before) return false
+            mutable.value = mutable.value + (characterId to next)
+            return remove.isNotEmpty()
         }
-        return changed
+    }
+
+    private fun migrationRoot(storage: android.content.SharedPreferences, id: String): JSONObject? {
+        if (prefs !== storage) return null
+        val raw = mutable.value[id] ?: return null
+        // state() is deliberately lenient for UI; it must not normalize this write.
+        return runCatching { if (storage.getString(id, null) == raw) JSONObject(raw) else null }.getOrNull()
     }
 
     fun setProfile(characterId: String, key: String, value: String) {

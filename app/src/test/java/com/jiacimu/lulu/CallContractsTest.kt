@@ -248,13 +248,23 @@ class CallContractsTest {
         val invitation = com.jiacimu.lulu.data.ProactiveIncomingCall(
             "role", "conversation", "09:45 叫醒", now, now.plusSeconds(90), "task-1")
         val base = LuluVoiceCallState(conversationId = "conversation", characterId = "role",
-            callExperienceId = "call-1", callStartedAt = now)
+            callExperienceId = "call-1", callStartedAt = now, incomingReason = invitation.reason,
+            incomingCommitmentTaskId = invitation.commitmentTaskId,
+            incomingAnswer = IncomingAnswer(invitation, "call-1", 0L))
         for (phase in listOf(CallPhase.Ready, CallPhase.Dialing, CallPhase.Ended, CallPhase.Idle)) {
             assertFalse(IncomingCallAnswerPolicy.genuinelyConnected(
                 invitation, invitation, base.copy(phase = phase)))
         }
         val connected = base.copy(phase = CallPhase.Connected)
         assertTrue(IncomingCallAnswerPolicy.genuinelyConnected(invitation, invitation, connected))
+        assertFalse(IncomingCallAnswerPolicy.genuinelyConnected(invitation, invitation,
+            connected.copy(incomingAnswer = null)))
+        assertFalse(IncomingCallAnswerPolicy.genuinelyConnected(invitation, invitation,
+            connected.copy(incomingCommitmentTaskId = null)))
+        assertFalse(IncomingCallAnswerPolicy.genuinelyConnected(invitation, invitation,
+            connected.copy(incomingCommitmentTaskId = "another")))
+        assertFalse(IncomingCallAnswerPolicy.genuinelyConnected(invitation, invitation,
+            connected.copy(callExperienceId = "call-2")))
         assertFalse(IncomingCallAnswerPolicy.genuinelyConnected(invitation, null, connected))
         assertFalse(IncomingCallAnswerPolicy.genuinelyConnected(invitation, invitation,
             connected.copy(conversationId = "wrong")))

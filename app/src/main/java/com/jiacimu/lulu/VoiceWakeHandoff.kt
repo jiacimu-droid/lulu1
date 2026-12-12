@@ -9,20 +9,24 @@ import com.jiacimu.lulu.data.MigratedDomainStores
 
 /** In-process handoff only; exported Activity intent extras cannot manufacture a voice invocation. */
 internal object VoiceWakeHandoff {
-    private data class Request(val conversationId: String, val text: String, val at: Long)
+    private data class Request(val conversationId: String, val text: String, val at: Long,
+        val capture: VoiceWakePolicy.Window)
+    private fun available(capture: VoiceWakePolicy.Window) =
+        VoiceWakePolicy.canListen(LuluVoiceCallSession.state.value.phase, capture)
     private var pending: Request? = null
     private val handler = Handler(Looper.getMainLooper())
     var activityVisible = false
     var onCleared: (() -> Unit)? = null
 
-    fun offer(context: Context, conversationId: String, text: String) {
-        pending = Request(conversationId, text.take(500), SystemClock.elapsedRealtime())
+    fun offer(context: Context, conversationId: String, text: String, capture: VoiceWakePolicy.Window) {
+        if (!available(capture)) return
+        pending = Request(conversationId, text.take(500), SystemClock.elapsedRealtime(), capture)
         val request = pending
         handler.postDelayed({ if (pending === request) clear(context) }, 60_000L)
         consumeIfVisible(context)
     }
 
-    fun hasPending(): Boolean = pending != null
+    fun hasPending(): Boolean = pending?.let { available(it.capture) } == true
 
     fun clear(context: Context) {
         pending = null
@@ -31,8 +35,9 @@ internal object VoiceWakeHandoff {
     }
 
     fun consumeIfVisible(context: Context) {
-        if (!activityVisible) return
         val request = pending ?: return
+        if (!available(request.capture)) { clear(context); return }
+        if (!activityVisible) return
         clear(context)
         if (!VoiceWakePolicy.validAge(request.at, SystemClock.elapsedRealtime())) return
         val conversation = MigratedDomainStores.chat.conversations.value.firstOrNull {
@@ -40,7 +45,7 @@ internal object VoiceWakeHandoff {
         } ?: return
         if (!MigratedDomainStores.characters.settings.value.containsKey(conversation.characterId) ||
             !VoiceWakeConfig.allowed(context, conversation.characterId) || !VoiceWakeService.running.value) return
-        if (VoiceWakePolicy.isCallBusy(LuluVoiceCallSession.state.value.phase)) return
+        if (!available(request.capture)) return
         val role = MigratedDomainStores.characters.get(conversation.characterId)
         LuluVoiceCallSession.prepare(context, conversation.id, role.characterId, role.displayName,
             voiceWakeText = request.text)

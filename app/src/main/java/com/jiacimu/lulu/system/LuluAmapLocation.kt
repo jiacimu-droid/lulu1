@@ -24,6 +24,7 @@ import org.json.JSONObject
 import org.json.JSONArray
 import java.net.URLEncoder
 import com.jiacimu.lulu.data.PersonalPlacesStore
+import com.jiacimu.lulu.data.LocationReadPermit
 import kotlin.coroutines.resume
 
 /** A real AMap Android SDK source. No initialization before explicit consent.
@@ -52,6 +53,7 @@ internal object LuluAmapLocation {
     private var abort: (() -> Unit)? = null
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    fun sourceVersion(context: Context): Long = prefs(context).getLong("location_source_epoch_v1", 0L)
     fun enabled(context: Context): Boolean = prefs(context).getBoolean("consent", false) && key(context).isNotBlank()
     private fun key(context: Context): String = prefs(context).getString("key", "").orEmpty()
     fun hasKey(context: Context) = key(context).isNotBlank()
@@ -60,7 +62,7 @@ internal object LuluAmapLocation {
         enabled(context) && webMode(context) && prefs(context).getBoolean("navigation", false)
     fun setNavigationEnabled(context: Context, allow: Boolean) {
         check(!allow || (enabled(context) && webMode(context))) { "请先启用高德 Web 服务" }
-        check(prefs(context).edit().putBoolean("navigation", allow).commit())
+        check(LocationReadPermit.changeSource(prefs(context), prefs(context).edit().putBoolean("navigation", allow)))
         updates.value += 1
     }
 
@@ -68,8 +70,8 @@ internal object LuluAmapLocation {
     fun configure(context: Context, key: String, web: Boolean = false) {
         require(key.trim().matches(Regex("[A-Za-z0-9]{16,128}"))) { "请输入高德 Key" }
         val previousSdk = enabled(context) && !webMode(context)
-        check(prefs(context).edit().putString("key", key.trim())
-            .putString("mode", if (web) "web" else "sdk").remove("navigation").putBoolean("consent", true).commit())
+        check(LocationReadPermit.changeSource(prefs(context), prefs(context).edit().putString("key", key.trim())
+            .putString("mode", if (web) "web" else "sdk").remove("navigation").putBoolean("consent", true)))
         if (previousSdk && web) {
             activeClient?.let { runCatching { it.stopLocation() } }
             runCatching { AMapLocationClient.updatePrivacyAgree(context.applicationContext, false) }
@@ -82,7 +84,8 @@ internal object LuluAmapLocation {
 
     fun disable(context: Context) {
         val wasEnabled = enabled(context) && !webMode(context)
-        check(prefs(context).edit().remove("key").remove("mode").remove("navigation").putBoolean("consent", false).commit())
+        check(LocationReadPermit.changeSource(prefs(context),
+            prefs(context).edit().remove("key").remove("mode").remove("navigation").putBoolean("consent", false)))
         abort?.invoke()
         last = null
         if (wasEnabled) {
@@ -275,7 +278,7 @@ internal object LuluAmapLocation {
         }
         val fix = LuluLocationProvider.bestSystemLocation(context)?.takeIf {
             LuluLocationProvider.valid(it, 30_000L) && it.accuracy <= 100f
-        } ?: LuluLocationProvider.freshLocation(context)
+        } ?: LuluLocationProvider.freshLocation(context, allowed)
         check(allowed()) { "位置权限已关闭" }
         require(fix != null && LuluLocationProvider.valid(fix, 120_000L) && fix.accuracy <= 100f) {
             "当前位置不够新鲜或不够准确，不能据此推荐附近路线"
@@ -368,7 +371,7 @@ internal object LuluAmapLocation {
 
     private suspend fun freshWeb(app: Context, requestedKey: String, precise: Boolean, permitted: () -> Boolean): Location? {
         diagnostic.value = "设备定位中（高德 Web 地址模式）…"
-        val device = LuluLocationProvider.freshDeviceFix(app, precise)
+        val device = LuluLocationProvider.freshDeviceFix(app, precise, permitted)
         if (!permitted()) return null
         if (device == null) {
             last = null
@@ -418,9 +421,9 @@ internal object LuluAmapLocation {
         return Location(fix)
     }
 
-    suspend fun fresh(context: Context, precise: Boolean = true): Location? = mutex.withLock {
+    suspend fun fresh(context: Context, precise: Boolean = true, roleAllowed: () -> Boolean = { true }): Location? = mutex.withLock {
         val app = context.applicationContext
-        if (!enabled(app)) return@withLock null
+        if (!roleAllowed() || !enabled(app)) return@withLock null
         if (!LuluLocationProvider.preciseAllowed(app) || !LuluLocationProvider.systemEnabled(app)) {
             last = null
             diagnostic.value = "请开启系统位置并授权精确定位"
@@ -429,11 +432,11 @@ internal object LuluAmapLocation {
         val requestedKey = key(app)
         val revision = revisions.value
         if (webMode(app)) return@withLock freshWeb(app, requestedKey, precise) {
-            enabled(app) && webMode(app) && requestedKey == key(app) && revision == revisions.value &&
+            roleAllowed() && enabled(app) && webMode(app) && requestedKey == key(app) && revision == revisions.value &&
                 LuluLocationProvider.preciseAllowed(app) && LuluLocationProvider.systemEnabled(app)
         }
         withContext(Dispatchers.Main.immediate) {
-            if (!enabled(app) || webMode(app) || requestedKey != key(app) || revision != revisions.value) return@withContext null
+            if (!roleAllowed() || !enabled(app) || webMode(app) || requestedKey != key(app) || revision != revisions.value) return@withContext null
             diagnostic.value = if (precise) "高德高精度定位中…" else "高德低功耗定位中…"
             try {
                 val located = withTimeoutOrNull(16_000L) {
@@ -459,7 +462,7 @@ internal object LuluAmapLocation {
                             client.setLocationOption(options)
                             client.setLocationListener { raw ->
                                 if (!continuation.isActive) return@setLocationListener
-                                if (!enabled(app) || webMode(app) || requestedKey != key(app) || revision != revisions.value) {
+                                if (!roleAllowed() || !enabled(app) || webMode(app) || requestedKey != key(app) || revision != revisions.value) {
                                     continuation.resume(null)
                                     return@setLocationListener
                                 }
@@ -473,20 +476,20 @@ internal object LuluAmapLocation {
                                     continuation.resume(sample(fix, raw) to raw)
                                 } else continuation.resume(null)
                             }
-                            client.startLocation()
+                            if (roleAllowed()) client.startLocation() else if (continuation.isActive) continuation.resume(null)
                         } catch (_: Exception) {
                             diagnostic.value = "高德定位初始化失败，请检查 SDK Key 和定位权限"
                             if (continuation.isActive) continuation.resume(null)
                         }
                     }
                 }
-                if (!enabled(app) || webMode(app) || requestedKey != key(app) || revision != revisions.value) return@withContext null
+                if (!roleAllowed() || !enabled(app) || webMode(app) || requestedKey != key(app) || revision != revisions.value) return@withContext null
                 if (located == null) {
                     last = null
                     if (diagnostic.value.endsWith("定位中…")) diagnostic.value = "高德定位超时，未使用旧位置"
                     return@withContext null
                 }
-                val permitted = { enabled(app) && !webMode(app) && requestedKey == key(app) && revision == revisions.value &&
+                val permitted = { roleAllowed() && enabled(app) && !webMode(app) && requestedKey == key(app) && revision == revisions.value &&
                     LuluLocationProvider.preciseAllowed(app) && LuluLocationProvider.systemEnabled(app) }
                 if (!permitted()) return@withContext null
                 val base = located.first

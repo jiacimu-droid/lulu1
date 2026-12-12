@@ -18,7 +18,9 @@ internal class WatchPlaybackEvidence private constructor(private val ranges: Mut
         anchor = if (isPlaying) at else null
         if (!isPlaying || previous == null || at <= previous || at - previous > 2_500L) return
         val latest = ranges.lastOrNull()
-        if (latest != null && previous >= latest.fromMs && previous <= latest.toMs + 1_000L) {
+        // A new anchor after a seek can be less than a polling interval away.
+        // A positive gap is still unseen; only touching or overlapping evidence joins.
+        if (latest != null && previous >= latest.fromMs && previous <= latest.toMs) {
             ranges[ranges.lastIndex] = latest.copy(toMs = maxOf(latest.toMs, at))
         } else ranges += WatchedRange(previous, at)
     }
@@ -40,8 +42,9 @@ internal class WatchPlaybackEvidence private constructor(private val ranges: Mut
         if (bounded.isEmpty()) return emptyList()
         val edge = (atMs - 120_000L).coerceAtLeast(0L)
         val recent = bounded.mapNotNull {
-            WatchedRange(maxOf(it.fromMs, edge), it.toMs).takeIf { span -> span.toMs > span.fromMs }
-        }
+            val start = maxOf(it.fromMs, edge)
+            if (start >= it.toMs) null else WatchedRange(start, it.toMs)
+        }.sortedBy { it.fromMs }
         if (recent.isEmpty()) return emptyList()
         val covered = recent.sumOf { it.toMs - it.fromMs }
         if (covered == 0L) return emptyList()
@@ -59,7 +62,7 @@ internal class WatchPlaybackEvidence private constructor(private val ranges: Mut
                 remainder -= length
             }
             selected.coerceAtLeast(0L).coerceAtMost(atMs)
-        }.distinct()
+        }.distinct().sorted()
     }
 
     companion object {

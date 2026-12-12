@@ -1660,6 +1660,7 @@ internal object CompanionActionRuntime {
                 source = "reading:${slice.book.id}",
                 evidenceKind = EventEvidenceKind.Observation,
                 sessionId = record.id,
+                expectedRevision = 0L,
             )
             check(SharedExperienceTimeline.eventsByIds(character.characterId, listOf(record.id)).isNotEmpty()) {
                 "阅读原始记录未能保存，进度保留"
@@ -1668,6 +1669,7 @@ internal object CompanionActionRuntime {
         // The committed reflection and source event are authoritative.
         // All following personal interpretation and notifications are optional.
         runCatching {
+        if (ReadingReflectionStore.get(record.id) !== record) return@runCatching
         CharacterMotivationOwnership.updateLegacyIfPresent(
             character.characterId, response.optJSONObject("intention"), now,
         )
@@ -1731,20 +1733,7 @@ internal object CompanionActionRuntime {
                 .trim().removePrefix("《").removeSuffix("》").take(54)
             val chapter = if (slice.book.chapterNumber > 0) "第${slice.book.chapterNumber}章"
                 else record.chapterTitle
-            val conversation = chat.conversations.value
-                .filter { it.characterId == character.characterId && it.groupChat == null }
-                .maxByOrNull(LuluConversation::updatedAt)
-            val last = conversation?.let { chat.messages(it.id).value.lastOrNull() }
-            val recentSameBook = last != null &&
-                last.sender == LuluChatMessage.Sender.System &&
-                !last.favorite &&
-                ReadingChatReceiptFormatter.isReadingNotice(last.content) &&
-                last.content.contains("《$title》") &&
-                java.time.Duration.between(last.createdAt, Instant.now()).toMillis() in 0L..180_000L
-            val count = if (recentSameBook) ReadingChatReceiptFormatter.consecutiveCount(last!!.content) + 1 else 1
-            val receipt = ReadingChatReceiptFormatter.create(record.id, title, chapter, reaction.brief(), count)
-            val updated = recentSameBook && chat.editMessage(last!!.id, "[共同活动] $receipt")
-            if (!updated) chat.appendPrivateActivityNotice(character.characterId, receipt)
+            chat.deliverReadingNotice(record, title, chapter, reaction.brief())
         }.onFailure { error ->
             android.util.Log.w("LuluReading", "Reading saved, chat activity notice not delivered", error)
         }

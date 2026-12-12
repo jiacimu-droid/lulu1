@@ -56,6 +56,7 @@ import com.jiacimu.lulu.design.luluCssDecor
 import com.jiacimu.lulu.design.cssFontSize
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -437,17 +438,20 @@ internal object LuluDesktopWidgetStore {
     }
 }
 
+/** Reuse the desktop's existing 30 s pulse; align it to local minute boundaries. */
 @Composable
-internal fun rememberLuluDesktopDate(): LocalDate {
-    var today by remember { mutableStateOf(LocalDate.now()) }
-    LaunchedEffect(Unit) {
+internal fun rememberLuluDesktopClock(): State<ZonedDateTime> =
+    produceState(ZonedDateTime.now()) {
         while (true) {
-            delay(30_000)
-            val newDate = LocalDate.now()
-            if (newDate != today) today = newDate
+            delay(30_000L - Math.floorMod(System.currentTimeMillis(), 30_000L))
+            value = ZonedDateTime.now()
         }
     }
-    return today
+
+@Composable
+internal fun rememberLuluDesktopDate(): LocalDate {
+    val clock = rememberLuluDesktopClock()
+    return remember(clock) { derivedStateOf(structuralEqualityPolicy()) { clock.value.toLocalDate() } }.value
 }
 
 @Composable
@@ -783,10 +787,10 @@ private fun LuluWidgetPlanner(
                 color = ink.copy(alpha = ink.alpha * .10f))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { onCompleteTask(occurrence) }, modifier = Modifier.size(38.dp)) {
-                    Icon(Icons.Outlined.RadioButtonUnchecked, "完成 " + occurrence.task.title,
+                    Icon(Icons.Outlined.RadioButtonUnchecked, "完成 " + occurrence.plannerTitle(),
                         tint = subdued, modifier = Modifier.size(17.dp))
                 }
-                Text(occurrence.task.title, color = ink, fontSize = 13.sp, maxLines = 1,
+                Text(occurrence.plannerTitle(), color = ink, fontSize = 13.sp, maxLines = 1,
                     overflow = TextOverflow.Ellipsis)
             }
         }
@@ -1233,7 +1237,8 @@ internal fun LuluDesktopPlannerDialog(
 ) {
     LuluWidgetSheet(
         title = "今日计划",
-        subtitle = "今天还有 ${tasks.size} 项未完成",
+        subtitle = if (tasks.none { it.carriedOver }) "今天还有 ${tasks.size} 项未完成"
+            else "今天还有 ${tasks.count { !it.carriedOver }} 项未完成 · 昨日跨夜 ${tasks.count { it.carriedOver }} 项",
         graphic = Icons.Outlined.Checklist, onClose = onClose, heightFraction = 0.75f,
         actions = {
             TextButton(onClick = onClose) { Text("关闭") }
@@ -1255,7 +1260,7 @@ internal fun LuluDesktopPlannerDialog(
                             tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(occurrence.task.title, style = MaterialTheme.typography.bodyMedium)
+                            Text(occurrence.plannerTitle(), style = MaterialTheme.typography.bodyMedium)
                             occurrence.task.timeLabel()?.let { time ->
                                 Text(time,
                                     style = MaterialTheme.typography.labelSmall)

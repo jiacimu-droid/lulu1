@@ -33,6 +33,7 @@ internal class CallAudioInput(private val scope: CoroutineScope) {
             var echo: AcousticEchoCanceler? = null
             var noise: NoiseSuppressor? = null
             try {
+                if (wakePhraseMode && !accept()) return@launch
                 val minimum = AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
                 check(minimum > 0) { "手机不支持 16kHz 单声道录音" }
                 // VOICE_RECOGNITION is intended for speech capture. On many Android
@@ -61,6 +62,7 @@ internal class CallAudioInput(private val scope: CoroutineScope) {
                 bindInput()
                 if (AcousticEchoCanceler.isAvailable()) echo = AcousticEchoCanceler.create(audio.audioSessionId)?.apply { enabled = true }
                 if (!continuousFrames && NoiseSuppressor.isAvailable()) noise = NoiseSuppressor.create(audio.audioSessionId)?.apply { enabled = true }
+                if (wakePhraseMode && !accept()) return@launch
                 audio.startRecording()
                 check(audio.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "系统未允许录音" }
                 withContext(Dispatchers.Main) { if (epoch == generation) onReady() }
@@ -88,6 +90,7 @@ internal class CallAudioInput(private val scope: CoroutineScope) {
                 // Split uploads into continuous PCM chunks; a chunk boundary is NOT
                 // a silence or a conversational turn boundary.
                 while (isActive && epoch == generation) {
+                    if (wakePhraseMode && !accept()) return@launch
                     bindInput()
                     val count = audio.read(samples, 0, samples.size)
                     check(count > 0) { "麦克风读取失败（$count）" }

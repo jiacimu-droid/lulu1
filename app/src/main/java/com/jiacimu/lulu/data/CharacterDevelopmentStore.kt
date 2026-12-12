@@ -379,8 +379,8 @@ object CharacterDevelopmentStore {
             val timeline = SharedExperienceTimeline.all(characterId)
             val matched = positiveFeedback.any { feedback ->
                 claimedMessages.any { action ->
-                    val minutes = Duration.between(action.occurredAt, feedback.occurredAt).toMinutes()
-                    minutes in 0..30 && action.channel == feedback.channel &&
+                    val elapsed = Duration.between(action.occurredAt, feedback.occurredAt)
+                    elapsed > Duration.ZERO && elapsed <= Duration.ofMinutes(30) && action.channel == feedback.channel &&
                         // One conversational scene: do not credit a distant message
                         // when another character reply came in between.
                         timeline.none { later ->

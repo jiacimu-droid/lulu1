@@ -13,6 +13,11 @@ internal object LuluMediaVolume {
     fun control(
         context: Context, characterId: String, action: String,
         targetPercent: Int = 0, deltaPercent: Int = 0,
+    ): String = control(context, characterId, action, targetPercent, deltaPercent, null)
+
+    fun control(
+        context: Context, characterId: String, action: String, targetPercent: Int, deltaPercent: Int,
+        phone: com.jiacimu.lulu.data.PhoneMediaDispatch?,
     ): String {
         val result = JSONObject()
         val authorized = context.getSharedPreferences("lulu_execution_policy", Context.MODE_PRIVATE)
@@ -52,6 +57,7 @@ internal object LuluMediaVolume {
                         result.put("error", "本角色没有可恢复的原始媒体音量")
                     } else {
                         requestedIndex = saved.coerceIn(0, max)
+                        check(phone?.current(context) != false) { "本次电话的媒体授权已失效" }
                         manager.setStreamVolume(AudioManager.STREAM_MUSIC, requestedIndex, 0)
                         if (manager.getStreamVolume(AudioManager.STREAM_MUSIC) == requestedIndex)
                             prefs.edit().remove("before:$characterId").commit()
@@ -60,8 +66,10 @@ internal object LuluMediaVolume {
                 "set", "adjust" -> {
                     val bounded = requestedPercent.coerceIn(0, maxPercent)
                     requestedIndex = (bounded * max / 100f).roundToInt().coerceIn(0, max)
+                    check(phone?.current(context) != false) { "本次电话的媒体授权已失效" }
                     if (!prefs.contains("before:$characterId"))
                         prefs.edit().putInt("before:$characterId", before).commit()
+                    check(phone?.current(context) != false) { "本次电话的媒体授权已失效" }
                     manager.setStreamVolume(AudioManager.STREAM_MUSIC, requestedIndex, 0)
                 }
                 else -> {

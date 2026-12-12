@@ -89,8 +89,7 @@ internal object UserDevicePerception {
 
     suspend fun read(context: Context, characterId: String, now: Instant): Reading = withContext(Dispatchers.IO) {
         UserInteractionPresenceStore.initialize(context)
-        HealthRolePerception.initialize(context)
-        HealthRolePerception.recordLatestSleep(characterId)
+        HealthRolePerception.recordLatestSleep(context, characterId)
         val observedAt = Instant.now()
         val sampledScreen = readScreen(context, characterId)
         val sampleApps = appObservationAllowed(context, characterId)
@@ -142,7 +141,7 @@ internal object UserDevicePerception {
                 LuluMediaPlayback.observation(context) else "角色尚未得到主动读取或控制音乐授权；当前状态未知")
             LuluMusicSensoryRuntime.roleContext(context, characterId, now)
                 .takeIf(String::isNotBlank)?.let(::appendLine)
-            appendLine("用户健康/手环数据：${HealthRolePerception.context(now).ifBlank { "未连接健康 App" }}")
+            appendLine("用户健康/手环数据：${HealthRolePerception.context(context, characterId, now).ifBlank { "未连接健康 App" }}")
             appendLine(fusionGuidance)
         }.trim()
         Reading(
@@ -185,8 +184,7 @@ internal object UserDevicePerception {
         context: Context, characterId: String, now: Instant = Instant.now(),
     ): String = withContext(Dispatchers.IO) {
         UserInteractionPresenceStore.initialize(context)
-        HealthRolePerception.initialize(context)
-        HealthRolePerception.recordLatestSleep(characterId)
+        HealthRolePerception.recordLatestSleep(context, characterId)
         val screen = readScreen(context, characterId)
         val tracking = appObservationAllowed(context, characterId)
         val interaction = if (tracking)
@@ -196,15 +194,16 @@ internal object UserDevicePerception {
         val appObservation = if (tracking) foregroundObservation(context, now, screen) else null
         val foreground = appObservation?.render() ?: "未授权或前台应用暂不可读"
         val sampledTouch = recentTouch(now)
-        val health = HealthRolePerception.reviewContext(now).ifBlank { "未连接健康 App" }
         val environment = AndroidEnvironmentPerception.read(context, characterId, now, compact = true)
         val deviceReadAllowed = AndroidEnvironmentPerception.roleAllowed(context, characterId)
         val effectiveScreen = if (deviceReadAllowed) screen else ScreenReading(null, screen.interactive, null)
         val lastTouch = if (deviceReadAllowed) sampledTouch else "角色未获设备读取授权"
+        val situation = situationContext(context, characterId, now, effectiveScreen.interactive, appObservation, null)
+        val health = HealthRolePerception.reviewContext(context, characterId, now).ifBlank { "未连接健康 App" }
         commitmentReviewEvidenceCue(
             now.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME),
             effectiveScreen, interaction, foreground, lastTouch, health, environment.sensors,
-        ) + situationContext(context, characterId, now, effectiveScreen.interactive, appObservation, null)
+        ) + situation
             .takeIf(String::isNotBlank)?.let { "\n" + it }.orEmpty() + environment.other
             .takeIf(String::isNotBlank)?.let { "\n" + it }.orEmpty()
     }

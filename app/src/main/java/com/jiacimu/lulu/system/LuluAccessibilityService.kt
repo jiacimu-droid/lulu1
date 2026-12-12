@@ -222,9 +222,7 @@ class LuluAccessibilityService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val source = event ?: return
-        // The passive feed is exclusively display 0. Owned virtual-screen
-        // observation uses its explicit independent-display tool path.
-        if (Build.VERSION.SDK_INT >= 30 && source.displayId > Display.DEFAULT_DISPLAY) return
+        if (instance !== this) return
         // AccessibilityService callbacks run on the application's MAIN
         // thread. Virtual apps can emit dozens of scroll/text/content events
         // per second; traversing the entire tree for every one causes ANRs.
@@ -239,10 +237,13 @@ class LuluAccessibilityService : AccessibilityService() {
             AccessibilityEvent.TYPE_VIEW_CLICKED -> Unit
             else -> return
         }
+        // Check origin once, after the cheap type filter and before reading any
+        // event payload. Unverified events cannot become display-0 evidence.
+        val owner = OwnerWindowEvent.verify(this, source) ?: return
         // This narrow window handler runs before passive screenshot/text throttling.
-        appLockEnforcer.onWindow(source)
-        LuluStrictMode.onWindowChanged(applicationContext, source)
-        LuluUsageLock.onWindowChanged(applicationContext, source)
+        appLockEnforcer.onOwnerWindow(owner)
+        LuluStrictMode.onOwnerWindowChanged(applicationContext, owner)
+        LuluUsageLock.onOwnerWindowChanged(applicationContext, owner)
         if (!pulseScheduled && (source.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
                 source.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED)) scheduleSupervisionPulse()
         val packageName = source.packageName?.toString().orEmpty()
@@ -255,9 +256,7 @@ class LuluAccessibilityService : AccessibilityService() {
         // Same verified identity is a no-op. Explicit observe()/observeDisplay()
         // still read their own current text; the passive feed never scans text
         // just to tell consumers that the app is connected/in the foreground.
-        val matchingOwnerEvent = if (Build.VERSION.SDK_INT >= 30 &&
-            source.displayId == Display.DEFAULT_DISPLAY) source.windowId else -1
-        val root = if (needsIdentity) ownerRoot(packageName, matchingOwnerEvent) else null
+        val root = if (needsIdentity) ownerRoot(packageName, source.windowId) else null
         if (root != null) {
             val verifiedChange = passiveIdentity.verified(packageName, source.windowId, title, root.windowId)
             if (verifiedChange || previous.packageName != packageName || previous.windowTitle != title) {
@@ -386,8 +385,7 @@ class LuluAccessibilityService : AccessibilityService() {
          */
         fun observe(): AccessibilitySnapshot {
             val service = instance ?: return AccessibilitySnapshot()
-            val displays = service.windowsOnAllDisplays
-            val ownerWindows = displays.get(Display.DEFAULT_DISPLAY).orEmpty()
+            val ownerWindows = service.ownerDisplayWindows()
             val foreground = ownerWindows.filterNot {
                 it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD ||
                     it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY ||
@@ -397,11 +395,13 @@ class LuluAccessibilityService : AccessibilityService() {
             // An OEM can expose only the virtual-display window in this array
             // while rootInActiveWindow still points to the real owner screen.
             // An older 'displays.size()>0' check rejected that valid owner
-            // root. Trust the active-root fallback ONLY when its window is
-            // explicitly tagged as display 0, never an independent VM display.
+            // root. Since API 30 require an explicit display-0 window. Older
+            // systems only expose default-display windows: if a top window is
+            // known, never read an unrelated root behind it.
             val visibleRoot = foreground?.root
             val root = visibleRoot ?: service.rootInActiveWindow?.takeIf {
-                it.window?.displayId == Display.DEFAULT_DISPLAY
+                if (Build.VERSION.SDK_INT >= 30) it.window?.displayId == Display.DEFAULT_DISPLAY
+                else foreground == null || foreground.id == it.windowId
             }
             return AccessibilitySnapshot(
                 connected = true,
@@ -417,7 +417,7 @@ class LuluAccessibilityService : AccessibilityService() {
          * Android permission dialog is a barrier and must not be skipped. */
         fun ownerForegroundPackage(): String? {
             val service = instance ?: return null
-            val window = service.windowsOnAllDisplays.get(Display.DEFAULT_DISPLAY).orEmpty()
+            val window = service.ownerDisplayWindows()
                 .filterNot {
                     it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD ||
                         it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY ||
@@ -437,16 +437,18 @@ class LuluAccessibilityService : AccessibilityService() {
                 ?.activityInfo?.packageName?.takeIf { it.isNotBlank() && it != "android" }
         }
 
+        internal fun ownerEvent(event: AccessibilityEvent): OwnerWindowEvent? =
+            OwnerWindowEvent.verify(instance, event)
+
         /** A positive self-visibility signal overrides a stale foreign root.
          * Only display 0 may affect the owner's app-lock decisions. */
         internal fun ownerAppVisible(context: android.content.Context, event: AccessibilityEvent? = null): Boolean {
             if (com.jiacimu.lulu.AutomaticVoiceForeground.ownerActivityVisible()) return true
             val runtime = context.applicationContext.packageName
-            if (event != null && (Build.VERSION.SDK_INT < 30 || event.displayId == Display.DEFAULT_DISPLAY) &&
+            if (event != null && ownerEvent(event) != null &&
                 LuluStrictMode.isOwnPackage(event.packageName?.toString().orEmpty(), runtime)) return true
             val service = instance ?: return false
-            val windows = if (Build.VERSION.SDK_INT >= 30)
-                service.windowsOnAllDisplays.get(Display.DEFAULT_DISPLAY).orEmpty() else service.windows.orEmpty()
+            val windows = service.ownerDisplayWindows()
             return windows.any { window ->
                 (window.isActive || window.isFocused) &&
                     window.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION &&

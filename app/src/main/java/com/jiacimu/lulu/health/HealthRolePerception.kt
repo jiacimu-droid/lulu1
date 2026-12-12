@@ -2,6 +2,7 @@ package com.jiacimu.lulu.health
 
 import android.content.Context
 import com.jiacimu.lulu.data.SharedExperienceTimeline
+import com.jiacimu.lulu.data.RoleDeviceGrants
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -61,8 +62,25 @@ internal object HealthRolePerception {
         GadgetbridgeHealthStore.initialize(context.applicationContext)
     }
 
-    fun recentSleeps(limit: Int = 7, now: Instant = Instant.now()): List<HealthSleepObservation> {
+    private const val NO_GRANT = "角色未获健康读取授权"
+
+    private fun allowed(context: Context, role: String): Boolean =
+        RoleDeviceGrants.allowed(context, role, RoleDeviceGrants.HEALTH)
+
+    // One immutable source per projection. A refresh, disconnect or revocation
+    // during assembly must not mix two exports or publish stale observations.
+    private fun current(context: Context, role: String, state: GadgetbridgeHealthState): Boolean =
+        GadgetbridgeHealthStore.state.value === state && allowed(context, role)
+
+    private inline fun projection(context: Context, role: String, render: (GadgetbridgeHealthState) -> String): String {
+        if (!allowed(context, role)) return NO_GRANT
+        initialize(context)
         val state = GadgetbridgeHealthStore.state.value
+        val body = if (state.connected) render(state) else ""
+        return if (current(context, role, state)) body else if (!allowed(context, role)) NO_GRANT else "健康来源已变化，等待重新读取"
+    }
+
+    private fun recentSleeps(state: GadgetbridgeHealthState, limit: Int = 7, now: Instant = Instant.now()): List<HealthSleepObservation> {
         return state.days
             .asSequence()
             .filter { value ->
@@ -78,8 +96,6 @@ internal object HealthRolePerception {
             .takeLast(limit.coerceIn(1, 30))
             .map { day -> day.toSleepObservation(state.lastImportedAt) }
     }
-
-    fun latestSleep(): HealthSleepObservation? = recentSleeps(limit = 1).lastOrNull()
 
     private fun GadgetbridgeDaySummary.toSleepObservation(importedAt: Instant?): HealthSleepObservation {
         val start = sleepStartEpochSeconds?.let(Instant::ofEpochSecond)
@@ -101,25 +117,31 @@ internal object HealthRolePerception {
         )
     }
 
-    fun sleepJudgmentContext(observation: HealthSleepObservation): String = buildString {
-        appendLine("本次真实记录：${observation.rawFact()}")
-        val history = recentSleeps().filter { it.date < observation.date }.takeLast(6)
-        if (history.isNotEmpty()) {
-            appendLine("此前睡眠趋势（用于判断真实进步，不是固定达标线）：")
-            history.forEach { item ->
-                val sleepAt = item.clock(item.sleepStart)
-                val wakeAt = item.clock(item.wakeTime)
-                appendLine("- ${item.date}：入睡$sleepAt，起床$wakeAt，睡眠${item.durationLabel()}")
-            }
+    fun sleepJudgmentContext(context: Context, role: String, observation: HealthSleepObservation): String =
+        projection(context, role) { state ->
+            val sleeps = recentSleeps(state)
+            if (observation !in sleeps) return@projection ""
+            buildString {
+                appendLine("本次真实记录：${observation.rawFact()}")
+                val history = sleeps.filter { it.date < observation.date }.takeLast(6)
+                if (history.isNotEmpty()) {
+                    appendLine("此前睡眠趋势（用于判断真实进步，不是固定达标线）：")
+                    history.forEach { item ->
+                        val sleepAt = item.clock(item.sleepStart)
+                        val wakeAt = item.clock(item.wakeTime)
+                        appendLine("- ${item.date}：入睡$sleepAt，起床$wakeAt，睡眠${item.durationLabel()}")
+                    }
+                }
+            }.trim()
         }
-    }.trim()
 
-    fun context(now: Instant = Instant.now()): String {
-        val state = GadgetbridgeHealthStore.state.value
-        if (!state.connected) return ""
+    fun context(context: Context, role: String, now: Instant = Instant.now()): String =
+        projection(context, role) { state -> render(state, now) }
+
+    private fun render(state: GadgetbridgeHealthState, now: Instant): String {
         val today = now.atZone(ZoneId.systemDefault()).toLocalDate()
         val day = state.days.filter { !it.date.isAfter(today) }.maxByOrNull { it.date }
-        val sleeps = recentSleeps(now = now)
+        val sleeps = recentSleeps(state, now = now)
         val sleep = sleeps.lastOrNull()
         if (day == null && sleep == null && state.activitySamples.isEmpty())
             return "健康 App 已连接，但暂时没有可读数据"
@@ -216,24 +238,28 @@ internal object HealthRolePerception {
     }
 
     /** Review gets fresh samples and dated sleep first; daily summaries cannot crowd them out. */
-    fun reviewContext(now: Instant = Instant.now()): String {
-        val state = GadgetbridgeHealthStore.state.value
-        if (!state.connected) return ""
-        return buildList {
-            add("已导入健康记录（测量时间不等于同步时间）")
-            recentSleeps(limit = 1, now = now).lastOrNull()?.let { add("最近睡眠：${it.rawFact()}") }
-            add(recentActivityContext(state.activitySamples, now))
-        }.joinToString("；")
-    }
+    fun reviewContext(context: Context, role: String, now: Instant = Instant.now()): String =
+        projection(context, role) { state ->
+            buildList {
+                add("已导入健康记录（测量时间不等于同步时间）")
+                recentSleeps(state, limit = 1, now = now).lastOrNull()?.let { add("最近睡眠：${it.rawFact()}") }
+                add(recentActivityContext(state.activitySamples, now))
+            }.joinToString("；")
+        }
 
-    fun recordLatestSleep(characterId: String): HealthSleepObservation? {
-        val observations = recentSleeps()
+    fun recordLatestSleep(context: Context, characterId: String): HealthSleepObservation? {
+        if (!allowed(context, characterId)) return null
+        initialize(context)
+        val state = GadgetbridgeHealthStore.state.value
+        if (!state.connected) return null
+        val observations = recentSleeps(state)
         observations.forEach { observation ->
             val identity = listOf(
                 observation.date.toString(),
                 observation.sleepStart?.epochSecond?.toString().orEmpty(),
                 observation.wakeTime?.epochSecond?.toString().orEmpty(),
             ).joinToString("-")
+            if (!current(context, characterId, state)) return null
             SharedExperienceTimeline.record(
                 eventId = "health-sleep-${characterId.hashCode()}-$identity",
                 characterId = characterId,
@@ -244,6 +270,6 @@ internal object HealthRolePerception {
                 triggerExtraction = false,
             )
         }
-        return observations.lastOrNull()
+        return observations.lastOrNull()?.takeIf { current(context, characterId, state) }
     }
 }

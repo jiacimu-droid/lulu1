@@ -13,7 +13,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.PowerManager
 import android.os.SystemClock
-import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -173,11 +172,16 @@ object LuluUsageLock {
         if (enabled(context)) showNotice(context, "角色应用监管已恢复，等待新的真实使用证据")
     }
 
-    @Synchronized
     fun onWindowChanged(context: Context, event: AccessibilityEvent) {
+        val owner = LuluAccessibilityService.ownerEvent(event) ?: return
+        onOwnerWindowChanged(context, owner)
+    }
+
+    @Synchronized
+    internal fun onOwnerWindowChanged(context: Context, owner: OwnerWindowEvent) {
+        val event = owner.event
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
             event.eventType != AccessibilityEvent.TYPE_WINDOWS_CHANGED) return
-        if (Build.VERSION.SDK_INT >= 30 && event.displayId != Display.DEFAULT_DISPLAY) return
         if (!enabled(context)) return
         observe(context, event.packageName?.toString())
     }

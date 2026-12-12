@@ -24,8 +24,8 @@ import com.jiacimu.lulu.data.CharacterDecisionProtocol
 import com.jiacimu.lulu.data.CharacterRuntime
 import com.jiacimu.lulu.data.LuluChatMessage
 import com.jiacimu.lulu.data.MigratedDomainStores
+import com.jiacimu.lulu.data.LocationReadPermit
 import com.jiacimu.lulu.data.UnifiedMemoryRequest
-import com.jiacimu.lulu.health.HealthRolePerception
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -306,8 +306,7 @@ object LuluDeviceToolBridge {
                 appContext, characterId, now
             )
         } else null
-        HealthRolePerception.initialize(appContext)
-        if (!rewriting) HealthRolePerception.recordLatestSleep(characterId)
+        // UserDevicePerception owns the single grant-checked health observation.
         val deviceContext = com.jiacimu.lulu.data.UserDevicePerception.context(appContext, characterId, now)
         val pendingObservations = if (rewriting) emptyList() else
             com.jiacimu.lulu.data.CharacterPerceptionContext.pending(appContext, characterId, now)
@@ -1940,13 +1939,21 @@ object LuluDeviceToolBridge {
         )
     }
 
-    suspend fun executeRegistered(context: Context, characterId: String, tool: String, args: JSONObject, requestId: String): String = runCatching {
+    suspend fun executeRegistered(context: Context, characterId: String, tool: String, args: JSONObject, requestId: String): String =
+        executeRegistered(context, characterId, tool, args, requestId,
+            LocationReadPermit.capture(context, characterId, tool.trim().lowercase()))
+
+    internal suspend fun executeRegistered(context: Context, characterId: String, tool: String, args: JSONObject,
+                                           requestId: String, permit: LocationReadPermit?): String = runCatching {
         val characterName = MigratedDomainStores.characters.get(characterId).displayName
         when (tool.trim().lowercase()) {
             "get_battery" -> battery(context)
-            "get_location" -> location(context, characterId)
-            "search_nearby", "walking_route" -> LuluAmapLocation.mapTool(context, tool.trim().lowercase(), args) {
-                com.jiacimu.lulu.data.UserDevicePerception.locationObservationAllowed(context, characterId)
+            "get_location" -> location(context, characterId, checkNotNull(permit))
+            "search_nearby", "walking_route" -> {
+                val selected = tool.trim().lowercase()
+                checkNotNull(permit)
+                if (!permit.current(characterId, selected)) permit.revoked().toString()
+                else permit.deliver(LuluAmapLocation.mapTool(context, selected, args) { permit.current() })
             }
             "get_current_app" -> currentApp(context)
             "read_recent_notifications" -> notifications(args.optInt("limit", 10))
@@ -2001,14 +2008,21 @@ object LuluDeviceToolBridge {
                         .put("error", "用户已停止本通电话的音乐；需要新的明确播放请求，不能根据旧指令自动续播")
                         .toString()
                 }
+                // A one-off owner command need not imply an ongoing grant.
+                // Capture the epoch BEFORE this control; never mint ownership
+                // from a regrant that arrived during player discovery.
+                val dispatch = if (phone.connected && phone.characterId == characterId &&
+                    phone.callExperienceId.isNotBlank())
+                    com.jiacimu.lulu.data.PhoneMediaGrant.current(context, characterId)?.let {
+                        com.jiacimu.lulu.data.PhoneMediaDispatch(it, phone.callExperienceId)
+                    } else null
                 val result = LuluMediaPlayback.control(
-                    context, args.optString("command"), args.optString("packageName"))
-                if (phone.connected && phone.characterId == characterId &&
-                    phone.callExperienceId.isNotBlank()) {
+                    context, args.optString("command"), args.optString("packageName"), dispatch)
+                if (dispatch != null) {
                     runCatching {
                         com.jiacimu.lulu.data.DeferredCallMediaAction.notePhoneMediaControl(
                             characterId, phone.callExperienceId, args.optString("command"),
-                            JSONObject(result))
+                            JSONObject(result), dispatch)
                     }
                 }
                 result
@@ -2110,21 +2124,22 @@ object LuluDeviceToolBridge {
         return JSONObject().put("success", percent >= 0).put("percent", percent).put("charging", charging).toString()
     }
 
-    private suspend fun location(context: Context, characterId: String): String {
-        check(ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-            "尚未授予精确位置权限"
-        }
-        val best = LuluLocationProvider.freshLocation(context)
-            ?: error("暂时没有可用定位，请确认系统定位已开启后再试")
+    private suspend fun location(context: Context, characterId: String, permit: LocationReadPermit): String {
+        if (!permit.current(characterId, "get_location")) return permit.revoked().toString()
+        val fix = LuluLocationProvider.freshLocation(context) { permit.current() }
+        if (!permit.current()) return permit.revoked().toString()
+        val best = fix ?: error("暂时没有可用定位，请确认系统定位已开启后再试")
 
         val ageMillis = LuluLocationProvider.ageMillis(best).coerceAtLeast(0L)
         val stale = ageMillis > 2 * 60_000L
         val address = if (best.provider == LuluAmapLocation.PROVIDER) null else runCatching {
             if (!Geocoder.isPresent()) return@runCatching null
-            Geocoder(context, Locale.getDefault())
-                .getFromLocation(best.latitude, best.longitude, 1)
+            val service = Geocoder(context, Locale.getDefault())
+            if (!permit.current()) return@runCatching null
+            service.getFromLocation(best.latitude, best.longitude, 1)
                 ?.firstOrNull()
         }.getOrNull()
+        if (!permit.current()) return permit.revoked().toString()
         val readableAddress = LuluAmapLocation.readableAddress(best).ifBlank { address?.let { value ->
             listOfNotNull(
                 value.subLocality,
@@ -2152,8 +2167,8 @@ object LuluDeviceToolBridge {
 
         // The explicit tool and passive perception must describe the same user-labelled places.
         // Recheck the role's ongoing location grant before exposing its saved labels.
-        val places = if (com.jiacimu.lulu.data.UserDevicePerception.locationObservationAllowed(context, characterId))
-            com.jiacimu.lulu.data.PersonalPlacesStore.places(context) else emptyList()
+        if (!permit.current()) return permit.revoked().toString()
+        val places = com.jiacimu.lulu.data.PersonalPlacesStore.places(context)
         val place = if (places.isEmpty()) null else com.jiacimu.lulu.data.PersonalPlacesStore.observe(
             places, best, System.currentTimeMillis(),
         )
@@ -2180,7 +2195,7 @@ object LuluDeviceToolBridge {
             .put("addressGranularity", if (best.provider == LuluAmapLocation.PROVIDER)
                 LuluAmapLocation.addressGranularity(best) else if (readableAddress.isBlank()) "unavailable" else "administrative_area")
             .put("note", reliabilityNote)
-            .toString()
+            .toString().let { permit.deliver(it) }
     }
 
     private fun currentApp(context: Context): String {

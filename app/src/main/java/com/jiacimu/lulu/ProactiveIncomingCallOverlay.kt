@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.CallEnd
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -35,90 +36,33 @@ internal fun ProactiveIncomingCallOverlay() {
     val context = LocalContext.current
     LaunchedEffect(Unit) { ProactiveIncomingCallStore.initialize(context) }
     val pending by ProactiveIncomingCallStore.pending.collectAsState()
-    var permissionTarget by remember { mutableStateOf<ProactiveIncomingCall?>(null) }
-    var notice by remember { mutableStateOf("") }
-    var connectingCall by remember { mutableStateOf<ProactiveIncomingCall?>(null) }
+    // One outstanding system dialog. Never overwrite its owner with a later tap.
+    var permissionTarget by rememberSaveable { mutableStateOf<String?>(null) }
+    var permissionEpoch by rememberSaveable { mutableStateOf<String?>(null) }
+    var requestedMic by rememberSaveable { mutableStateOf(false) }
+    var notice by remember(pending?.invitationId) { mutableStateOf("") }
     val session by LuluVoiceCallSession.state.collectAsState()
 
     fun connect(call: ProactiveIncomingCall) {
-        if (connectingCall != null) return
-        val before = LuluVoiceCallSession.state.value
-        val retrySameReady = before.phase == CallPhase.Ready &&
-            before.conversationId == call.conversationId &&
-            before.characterId == call.characterId
-        if (before.phase in setOf(CallPhase.Dialing, CallPhase.Connected)) {
-            notice = "另一通电话正在准备或进行，请先结束那通电话"
-            return
-        }
-        val character = MigratedDomainStores.characters.get(call.characterId)
-        if (!retrySameReady) LuluVoiceCallSession.prepare(
-            context = context,
-            conversationId = call.conversationId,
-            characterId = call.characterId,
-            characterName = character.displayName,
-            incomingReason = call.reason,
-            incomingCommitmentTaskId = call.commitmentTaskId,
-        )
-        // Choose the invited medium BEFORE dialing. The opening role reply
-        // starts from the Connected callback; setting video only after it
-        // connected used to make a video invitation's first turn voice-only.
-        LuluCallWindowController.setVideoMode(call.mediaMode == "video")
-        LuluVoiceCallSession.dial()
-        val started = LuluVoiceCallSession.state.value
-        if (started.phase !in setOf(CallPhase.Dialing, CallPhase.Connected)) {
-            notice = started.errorMessage.ifBlank { started.statusMessage.ifBlank { "电话尚未接通，请检查设置后重试" } }
-            return
-        }
-        connectingCall = call
-        // The user tapped Answer, but the audio session is still dialing.
-        // Start preparing the video renderer behind the ringing overlay now,
-        // rather than after startOpening() has already begun its first reply.
-        // This does NOT mark the call answered: only the Connected check does.
-        LuluCallWindowController.start(video = call.mediaMode == "video")
-        notice = "正在连接电话…"
-    }
-
-    // Dialing is asynchronous (especially cloud STT). Clicking Answer is not
-    // evidence of a connected call. Preserve the ringing invitation on failure.
-    LaunchedEffect(connectingCall, session.phase, session.callExperienceId, session.errorMessage) {
-        val call = connectingCall ?: return@LaunchedEffect
-        val matching = session.conversationId == call.conversationId &&
-            session.characterId == call.characterId
-        when {
-            matching && IncomingCallAnswerPolicy.genuinelyConnected(
-                call, ProactiveIncomingCallStore.pending.value, session) -> {
-                ProactiveIncomingCallStore.respond(call, answered = true)
-                connectingCall = null
-                notice = ""
-                // The same real session opens in the character's offered medium.
-                LuluCallWindowController.start(video = call.mediaMode == "video")
-            }
-            !matching || session.phase in setOf(CallPhase.Idle, CallPhase.Ended) ||
-                session.phase == CallPhase.Ready || !call.active() -> {
-                connectingCall = null
-                LuluCallWindowController.minimize()
-                notice = session.errorMessage.ifBlank { "这次接通失败，来电仍可重试" }
-            }
-        }
-    }
-    LaunchedEffect(connectingCall) {
-        val call = connectingCall ?: return@LaunchedEffect
-        kotlinx.coroutines.delay(30_000L)
-        if (connectingCall == call && LuluVoiceCallSession.state.value.phase == CallPhase.Dialing) {
-            LuluVoiceCallSession.cancelDial()
-            connectingCall = null
-            LuluCallWindowController.minimize()
-            notice = "连接超时，未记为已接听；请检查收音线路后重试"
-        }
+        notice = LuluVoiceCallSession.answerIncoming(context, call)
     }
 
     val microphonePermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
-    ) {
-        val call = permissionTarget
+    ) { result ->
+        val target = permissionTarget
+        val epoch = permissionEpoch
+        val granted = (!requestedMic || result[Manifest.permission.RECORD_AUDIO] == true) &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         permissionTarget = null
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED && call != null) connect(call)
-        else notice = "需要麦克风权限才能接听电话"
+        permissionEpoch = null
+        requestedMic = false
+        val live = ProactiveIncomingCallStore.pending.value
+        val call = IncomingCallAnswerPolicy.permissionTarget(
+            target, epoch, live, LuluVoiceCallSession.preparationEpoch, granted)
+        if (call != null) connect(call)
+        else if (target != null && live?.invitationId == target && !granted)
+            notice = "需要麦克风权限才能接听电话"
     }
 
     val visiblePending = pending?.takeIf { it.active() }
@@ -127,11 +71,11 @@ internal fun ProactiveIncomingCallOverlay() {
         activity?.setIncomingCallWindow(visiblePending != null)
         onDispose { activity?.setIncomingCallWindow(false) }
     }
-    LaunchedEffect(pending?.createdAt, pending?.expiresAt) {
+    LaunchedEffect(pending?.invitationId, pending?.expiresAt) {
         val active = pending ?: return@LaunchedEffect
         val millis = java.time.Duration.between(java.time.Instant.now(), active.expiresAt)
             .toMillis().coerceAtLeast(0L)
-        kotlinx.coroutines.delay(millis)
+        kotlinx.coroutines.delay(millis + 1L) // toMillis truncates a fractional millisecond
         ProactiveIncomingCallStore.reconcileExpired()
     }
 
@@ -175,9 +119,14 @@ internal fun ProactiveIncomingCallOverlay() {
                     Spacer(Modifier.height(7.dp))
                     Text(if (call.mediaMode == "video") "Live2D 视频来电" else "语音来电",
                         color = Color(0xFF72757C), fontSize = 14.sp)
-                    if (notice.isNotBlank()) {
+                    val message = when {
+                        session.incomingAnswer?.invitation != call -> notice
+                        session.phase == CallPhase.Dialing -> "正在连接电话…"
+                        else -> notice.ifBlank { session.errorMessage }
+                    }
+                    if (message.isNotBlank()) {
                         Spacer(Modifier.height(10.dp))
-                        Text(notice, color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
+                        Text(message, color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
                     }
                     Spacer(Modifier.height(44.dp))
                     Row(
@@ -201,10 +150,14 @@ internal fun ProactiveIncomingCallOverlay() {
                                 add(Manifest.permission.RECORD_AUDIO)
                                 if (android.os.Build.VERSION.SDK_INT >= 31) add(Manifest.permission.BLUETOOTH_CONNECT)
                             }.filter { ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED }
-                            if (permissions.isEmpty()) {
+                            if (permissionTarget != null) {
+                                notice = "请先完成当前权限确认"
+                            } else if (permissions.isEmpty()) {
                                 connect(call)
-                            } else {
-                                permissionTarget = call
+                            } else if (call == ProactiveIncomingCallStore.pending.value && call.active()) {
+                                permissionTarget = call.invitationId
+                                permissionEpoch = LuluVoiceCallSession.preparationEpoch
+                                requestedMic = Manifest.permission.RECORD_AUDIO in permissions
                                 microphonePermission.launch(permissions.toTypedArray())
                             }
                         }

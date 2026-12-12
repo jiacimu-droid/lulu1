@@ -67,6 +67,24 @@ private fun TodoDateTile(
     }
 }
 
+/** The same projection drives validation and save, including title-only edits. */
+internal data class TodoEditorSchedule(
+    val dateSpecified: Boolean, val endDate: LocalDate?, val start: Int?, val end: Int?, val error: String?,
+)
+
+internal fun todoEditorSchedule(
+    date: LocalDate, endDate: LocalDate?, minutes: Int?, endMinutes: Int?,
+    repeat: TodoRepeat, dateSpecified: Boolean,
+): TodoEditorSchedule {
+    val scheduled = repeat != TodoRepeat.ONCE || dateSpecified
+    val spanEnd = endDate?.takeIf { repeat == TodoRepeat.ONCE && scheduled }
+    val start = minutes.takeIf { scheduled }
+    val end = endMinutes.takeIf { scheduled }
+    val error = todoSpanError(date, spanEnd, repeat)
+        ?: todoClockError(start, end, repeat, spanEnd != null)
+    return TodoEditorSchedule(scheduled, spanEnd, start, end, error)
+}
+
 @Composable
 internal fun TodoEditorDialog(
     original: TodoTask?,
@@ -91,8 +109,8 @@ internal fun TodoEditorDialog(
         mutableStateOf(original?.dateSpecified ?: false)
     }
 
-    val showRoutineFields = repeat == TodoRepeat.DAILY && (routinePage || minutes != null)
-    val hasSameTimes = showRoutineFields && minutes != null && endMinutes == minutes
+    val showClockFields = minutes != null || endMinutes != null || (routinePage && repeat == TodoRepeat.DAILY)
+    val schedule = todoEditorSchedule(date, endDate, minutes, endMinutes, repeat, dateSpecified)
 
     fun selectTime(current: Int, onPicked: (Int) -> Unit) {
         TimePickerDialog(context, { _, hour, minute -> onPicked(hour * 60 + minute) },
@@ -112,7 +130,6 @@ internal fun TodoEditorDialog(
             DatePickerDialog(context, { _, year, month, day ->
                 val picked = LocalDate.of(year, month + 1, day)
                 date = picked
-                if (endDate != null && !endDate!!.isAfter(picked)) endDate = null
                 dateSpecified = true
             }, date.year, date.monthValue - 1, date.dayOfMonth).show()
         }
@@ -204,16 +221,20 @@ internal fun TodoEditorDialog(
                             }
                         }
                     }
-                    if (showRoutineFields) {
+                    if (showClockFields) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                             TodoDateTile(Icons.Outlined.Schedule, "开始时间",
                                 minutes?.let(::todoClockTime) ?: "选择时间", Modifier.weight(1f)) {
-                                selectTime(minutes ?: 9 * 60) { minutes = it }
+                                selectTime(minutes ?: 9 * 60) { minutes = it; dateSpecified = true }
                             }
                             TodoDateTile(Icons.Outlined.Schedule, "结束时间（选填）",
                                 endMinutes?.let { end ->
-                                    val nextDay = minutes?.let { end < it } == true
-                                    (if (nextDay) "次日 " else "") + todoClockTime(end)
+                                    val day = when {
+                                        schedule.endDate != null -> "结束日 "
+                                        repeat == TodoRepeat.DAILY && minutes?.let { end < it } == true -> "次日 "
+                                        else -> ""
+                                    }
+                                    day + todoClockTime(end)
                                 } ?: "不设结束时间", Modifier.weight(1f)) {
                                 selectTime(endMinutes ?: ((minutes ?: 9 * 60) + 60) % 1440) {
                                     endMinutes = it
@@ -226,10 +247,7 @@ internal fun TodoEditorDialog(
                                 Text("清除结束时间", fontSize = 12.sp, color = TodoInk.secondary)
                             }
                         }
-                        if (hasSameTimes) {
-                            Text("结束时间需与开始时间不同", color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
-                        }
-                        if (!routinePage) {
+                        if (!routinePage && repeat == TodoRepeat.DAILY) {
                             Text("每天固定时间的安排会保存到「$DAILY_TIMETABLE_TITLE」", color = TodoInk.violet, fontSize = 13.sp)
                         }
                     } else {
@@ -243,9 +261,9 @@ internal fun TodoEditorDialog(
                                 }
                             }
                         }
-                        if (routinePage) {
-                            Text("修改后会移到「所行」待办清单", color = TodoInk.violet, fontSize = 13.sp)
-                        }
+                    }
+                    if (routinePage && repeat != TodoRepeat.DAILY) {
+                        Text("修改后会移到「所行」待办清单", color = TodoInk.violet, fontSize = 13.sp)
                     }
                     if (repeat == TodoRepeat.ONCE) {
                         if (dateSpecified) {
@@ -253,13 +271,15 @@ internal fun TodoEditorDialog(
                             TodoDateTile(Icons.Outlined.CalendarMonth, "跨日结束日期（选填）",
                                 if (spanEnd != null) {
                                     val days = java.time.temporal.ChronoUnit.DAYS.between(date, spanEnd).toInt() + 1
-                                    "${spanEnd.format(todoVisualDate)}（共${days}天）"
+                                    if (days > 1) "${spanEnd.format(todoVisualDate)}（共${days}天）"
+                                    else spanEnd.format(todoVisualDate)
                                 } else "不设跨日 · 单日待办",
                                 Modifier.fillMaxWidth()) {
                                 val base = spanEnd ?: date.plusDays(4)
                                 DatePickerDialog(context, { _, year, month, day ->
-                                    val picked = LocalDate.of(year, month + 1, day)
-                                    endDate = picked.takeIf { it.isAfter(date) }
+                                    // Keep a bad selection visible for correction rather than
+                                    // silently turning an existing multi-day plan into one day.
+                                    endDate = LocalDate.of(year, month + 1, day)
                                 }, base.year, base.monthValue - 1, base.dayOfMonth).show()
                             }
                         }
@@ -276,7 +296,7 @@ internal fun TodoEditorDialog(
                                         Text("清除跨日结束日", fontSize = 11.sp, color = TodoInk.secondary)
                                     }
                                 }
-                                TextButton(onClick = { dateSpecified = false; endDate = null; minutes = null },
+                                TextButton(onClick = { dateSpecified = false; endDate = null; minutes = null; endMinutes = null },
                                     contentPadding = PaddingValues(horizontal = 4.dp)) {
                                     Text("改为不设截止日", fontSize = 11.sp, color = TodoInk.violet)
                                 }
@@ -288,6 +308,9 @@ internal fun TodoEditorDialog(
                             contentPadding = PaddingValues(horizontal = 4.dp)) {
                             Text("清除具体时间", fontSize = 11.sp, color = TodoInk.secondary)
                         }
+                    }
+                    if (schedule.error != null) {
+                        Text(schedule.error, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                     }
                     if (saveFailed) Text("保存失败，请重试", color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                 }
@@ -307,15 +330,12 @@ internal fun TodoEditorDialog(
                     Spacer(Modifier.weight(1f))
                     Button(
                         onClick = {
-                            val start = if (repeat == TodoRepeat.ONCE && !dateSpecified) null else minutes
-                            val end = endMinutes.takeIf { repeat == TodoRepeat.DAILY && start != null }
-                            val spanEnd = endDate?.takeIf { repeat == TodoRepeat.ONCE && dateSpecified && it.isAfter(date) }
-                            if (onSave(title.trim(), note.trim(), date, spanEnd, start, end,
-                                    repeat, repeat != TodoRepeat.ONCE || dateSpecified)) {
+                            if (onSave(title.trim(), note.trim(), date, schedule.endDate, schedule.start,
+                                    schedule.end, repeat, schedule.dateSpecified)) {
                                 onDismiss()
                             } else saveFailed = true
                         },
-                        enabled = title.isNotBlank() && (!newRoutine || minutes != null) && !hasSameTimes,
+                        enabled = title.isNotBlank() && (!newRoutine || minutes != null) && schedule.error == null,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = TodoInk.violet,
                             disabledContainerColor = TodoInk.lavender,

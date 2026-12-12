@@ -155,16 +155,32 @@ internal fun WatchTogetherRoom(
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("lulu_watch_together_v1", Context.MODE_PRIVATE) }
     val key = remember(conversationId) { "chat:" + conversationId + ":" }
-    var videoUri by remember(key) { mutableStateOf(prefs.getString(key + "video", "").orEmpty()) }
-    var subtitleUri by remember(key) { mutableStateOf(prefs.getString(key + "subtitle", "").orEmpty()) }
-    var roomId by remember(key) {
-        mutableStateOf(prefs.getString(key + "room", "").orEmpty().ifBlank { UUID.randomUUID().toString() })
+    var selected by remember(prefs, key, characterId) {
+        mutableStateOf(WatchRoomSession.open(prefs, key))
     }
-    var video by remember { mutableStateOf<VideoView?>(null) }
-    var loadedUri by remember { mutableStateOf("") }
+    val room = selected
+    // Key the entire player, launchers, snapshot jobs and UI by this *instance*.
+    // Re-selecting even the same URI is a new viewing session.
+    androidx.compose.runtime.key(room) {
+        WatchSessionContent(room, prefs, characterId, characterName,
+            onChange = { if (selected === room) selected = it }, onClose = onClose)
+    }
+}
+
+@Composable
+private fun WatchSessionContent(
+    room: WatchRoomSession, prefs: android.content.SharedPreferences,
+    characterId: String, characterName: String, onChange: (WatchRoomSession) -> Unit, onClose: () -> Unit,
+) {
+    val context = LocalContext.current
+    val key = room.key
+    val roomId = room.roomId
+    val videoUri = room.videoUri
+    var subtitleUri by remember { mutableStateOf(prefs.getString(key + "subtitle", "").orEmpty()) }
+    var player by remember { mutableStateOf<WatchRoomSession.Player?>(null) }
     var ready by remember { mutableStateOf(false) }
     var playing by remember { mutableStateOf(false) }
-    var progress by remember { mutableLongStateOf(0L) }
+    var progress by remember { mutableLongStateOf(room.position) }
     var duration by remember { mutableLongStateOf(0L) }
     var cues by remember { mutableStateOf(emptyList<WatchSubtitleCue>()) }
     var notes by remember { mutableStateOf(emptyList<SharedTimelineEvent>()) }
@@ -173,11 +189,8 @@ internal fun WatchTogetherRoom(
     var error by remember { mutableStateOf("") }
     var auto by remember(key) { mutableStateOf(prefs.getBoolean(key + "automatic", true)) }
     var observedAt by remember(roomId) { mutableLongStateOf(prefs.getLong(key + roomId + ":observed", 0L)) }
-    val evidence = remember(roomId) {
-        WatchPlaybackEvidence.restore(prefs.getString(key + roomId + ":watched", "").orEmpty())
-    }
+    val evidence = room.evidence
     var observationSerial by remember(roomId) { mutableIntStateOf(0) }
-    var requestRevision by remember(roomId) { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val videoTitle = remember(videoUri) {
         if (videoUri.isBlank()) "" else watchFilename(context, Uri.parse(videoUri))
@@ -187,87 +200,80 @@ internal fun WatchTogetherRoom(
         notes = SharedExperienceTimeline.sessionEvents(characterId, roomId, 160)
             .filter { it.channel == "一起看" && it.source == "watch-together" }
     }
-    fun record(speaker: String, message: String, kind: EventEvidenceKind, id: String = UUID.randomUUID().toString()) {
+    fun record(
+        speaker: String, message: String, kind: EventEvidenceKind,
+        id: String = UUID.randomUUID().toString(), target: WatchRoomSession = room,
+    ) {
+        if (!target.open) return
         SharedExperienceTimeline.record(
-            eventId = "watch:" + roomId + ":" + id, characterId = characterId,
+            eventId = "watch:" + target.roomId + ":" + id, characterId = characterId,
             channel = "一起看", speaker = speaker, content = message, occurredAt = Instant.now(),
-            triggerExtraction = false, sessionId = roomId, source = "watch-together", evidenceKind = kind,
+            triggerExtraction = false, sessionId = target.roomId, source = "watch-together", evidenceKind = kind,
         )
-        refresh()
+        if (target === room) refresh()
     }
-    fun save() {
-        prefs.edit()
-            .putLong(key + roomId + ":position", video?.currentPosition?.toLong() ?: progress)
-            .putString(key + roomId + ":watched", evidence.encode())
-            .apply()
-    }
+    fun save() { player?.let(room::save) }
     fun moveTo(position: Long) {
+        val current = player?.takeIf(room::owns) ?: return
         val to = position.coerceIn(0L, duration.coerceAtLeast(0L))
-        requestRevision += 1
-        evidence.pause()
-        video?.seekTo(to.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+        room.seek(current, to)
         progress = to
-        if (playing) evidence.begin(to)
-        save()
+        busy = false
     }
     fun exit() {
-        save()
-        video?.pause()
-        evidence.pause()
+        if (!room.open) return
+        room.close()
         playing = false
         onClose()
     }
 
     LaunchedEffect(roomId) {
+        if (!room.open) return@LaunchedEffect
         prefs.edit().putString(key + "room", roomId).apply()
         refresh()
         record("观影状态", characterName + "和你进入了同一个观影房间；片源尚未开始时一起等候。",
             EventEvidenceKind.Observation, id = "room-arrival")
     }
     LaunchedEffect(subtitleUri) {
+        val selectedSubtitle = subtitleUri
         cues = emptyList()
-        if (subtitleUri.isNotBlank()) {
-            runCatching { watchSubtitleFile(context, Uri.parse(subtitleUri)) }
-                .onSuccess { cues = it }
-                .onFailure { error = "字幕读取失败：" + it.message }
+        if (selectedSubtitle.isNotBlank() && room.open) {
+            try {
+                val parsed = watchSubtitleFile(context, Uri.parse(selectedSubtitle))
+                if (isActive && room.open && subtitleUri == selectedSubtitle) cues = parsed
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                if (room.open && subtitleUri == selectedSubtitle) error = "字幕读取失败：" + e.message
+            }
         }
     }
 
     val chooseVideo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
+        if (uri != null && room.open) {
             val ok = runCatching {
                 context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }.isSuccess
             if (!ok) error = "视频文件未授权长期访问，请重新选择"
             else {
-                save()
-                video?.stopPlayback()
-                val next = UUID.randomUUID().toString()
-                videoUri = uri.toString()
-                subtitleUri = ""
-                roomId = next
-                loadedUri = ""
-                progress = 0L
-                duration = 0L
-                ready = false
-                playing = false
-                notes = emptyList()
-                requestRevision += 1
-                prefs.edit().putString(key + "video", videoUri).putString(key + "subtitle", "")
-                    .putString(key + "room", next).putLong(key + next + ":position", 0L).apply()
-                error = ""
+                val next = room.replace(uri.toString()) ?: return@rememberLauncherForActivityResult
+                onChange(next)
                 record("观影状态", "你选择了本地影片：" + watchFilename(context, uri) +
-                    "；双方已在房间等待正式播放。", EventEvidenceKind.Observation, id = "media-selected")
+                    "；双方已在房间等待正式播放。", EventEvidenceKind.Observation, id = "media-selected", target = next)
             }
         }
     }
     val chooseSubtitle = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
+        if (uri != null && room.open) {
             val ok = runCatching {
                 context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }.isSuccess
             if (ok) {
-                subtitleUri = uri.toString()
+                if (subtitleUri != uri.toString()) {
+                    if (room.invalidate()) busy = false
+                    cues = emptyList()
+                    subtitleUri = uri.toString()
+                }
                 prefs.edit().putString(key + "subtitle", subtitleUri).apply()
             } else error = "字幕文件无法长期访问，请重新选择"
         }
@@ -275,18 +281,20 @@ internal fun WatchTogetherRoom(
 
     fun react(comment: String = "", automatic: Boolean = false, completed: Boolean = false) {
         if (!ready || videoUri.isBlank() || busy) return
-        val at = if (completed) duration else video?.currentPosition?.toLong() ?: progress
+        val current = player?.takeIf(room::owns) ?: return
+        val at = if (completed) duration else room.head(current)
         if (automatic && !completed && (evidence.observedMs(at) < 45_000L ||
                 at - observedAt < 90_000L)) return
         if (automatic && completed &&
             prefs.getBoolean(key + roomId + ":end-considered", false)) return
         val currentRoom = roomId
-        val revision = requestRevision
+        val reaction = room.react(current, at, automatic) ?: return
+        val wasPlaying = playing
         val uri = Uri.parse(videoUri)
-        val title = watchFilename(context, uri)
+        val title = videoTitle
         // Snapshot exactly the watch evidence at this decision, not a guessed
         // 0..playhead interval. An old model reply cannot survive a seek/new file.
-        val snapshot = WatchPlaybackEvidence.restore(evidence.encode())
+        val snapshot = reaction.snapshot
         val subtitles = watchedSubtitles(cues, snapshot, at)
         val frameTimes = snapshot.frameTimes(at)
         if (automatic) {
@@ -306,11 +314,13 @@ internal fun WatchTogetherRoom(
         val observedTurn = UUID.randomUUID().toString()
         scope.launch {
             try {
+                if (!isActive || !reaction.allowed()) return@launch
                 val storyboard = watchFrames(context, uri, frameTimes)
+                if (!isActive || !reaction.allowed()) return@launch
                 val facts = buildString {
                     appendLine("你和用户已经进入同一个观影房间，正在一起看：" + title)
                     appendLine("目前视频播放头：" + (at / 1000) + "秒；" +
-                        (if (completed) "影片刚播放完。" else if (playing) "正在播放。" else "目前暂停。"))
+                        (if (completed) "影片刚播放完。" else if (wasPlaying) "正在播放。" else "目前暂停。"))
                     appendLine("应用确实追踪到的观看时长：" + (snapshot.observedMs(at) / 1000) +
                         "秒。拖动跳过的部分不算看过。")
                     appendLine("最近实际看过且已经结束的字幕：")
@@ -326,6 +336,7 @@ internal fun WatchTogetherRoom(
                         else "用户想听听你对目前共同看过内容的想法。"
                     })
                 }
+                if (!isActive || !reaction.allowed()) return@launch
                 val reply = LuluAiServices.gateway.generate(
                     characterId = characterId, facts = facts,
                     instruction = """
@@ -348,9 +359,10 @@ internal fun WatchTogetherRoom(
                     capturePrivateMoment = true,
                     usage = ModelUsage.Chat, maxTokens = 440,
                     imageDataUrls = storyboard.map { it.second },
+                    requestStillAllowed = reaction::allowed,
                 ).getOrThrow()
                 val raw = reply.text.trim()
-                if (roomId != currentRoom || requestRevision != revision) return@launch
+                if (!isActive || !reaction.allowed()) return@launch
                 val fence = 96.toChar().toString().repeat(3)
                 val cleaned = raw.removePrefix(fence + "json").removePrefix(fence)
                     .removeSuffix(fence).trim()
@@ -376,34 +388,32 @@ internal fun WatchTogetherRoom(
                     record(characterName, "[" + (at / 1000) + "秒] " + speech,
                         EventEvidenceKind.CharacterStatement)
                 }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
-                if (roomId == currentRoom) error = "观影理解失败：" +
+                if (isActive && reaction.allowed()) error = "观影理解失败：" +
                     (e.message ?: "请检查所选聊天模型是否支持多张图")
-            } finally { busy = false }
+            } finally {
+                if (room.finish(reaction)) busy = false
+            }
         }
     }
 
-    DisposableEffect(video, roomId) {
-        val attachedPlayer = video
-        onDispose {
-            // Keep exact watched ranges and a seekable playhead on restart.
-            prefs.edit().putLong(key + roomId + ":position", attachedPlayer?.currentPosition?.toLong() ?: progress)
-                .putString(key + roomId + ":watched", evidence.encode()).apply()
-            evidence.pause()
-            attachedPlayer?.pause()
-        }
+    DisposableEffect(room) { onDispose { room.close() } }
+    // Snapshot at composition, not when effects run: the factory may have
+    // installed a new player between composing a null key and applying it.
+    val lease = player
+    DisposableEffect(room, lease) {
+        onDispose { lease?.let(room::release) }
     }
-    LaunchedEffect(video, videoUri, roomId, playing, auto, busy) {
-        val v = video ?: return@LaunchedEffect
-        while (isActive) {
+    LaunchedEffect(room, lease, playing, auto, busy) {
+        val bound = lease?.takeIf(room::owns) ?: return@LaunchedEffect
+        while (isActive && room.owns(bound)) {
             delay(1_000)
+            if (!room.owns(bound)) return@LaunchedEffect
             if (ready && videoUri.isNotBlank()) {
-                val reported = v.currentPosition.toLong().coerceAtLeast(0L)
-                // Some Android decoders reset getCurrentPosition() to zero at EOF.
-                // Keep the witnessed end position until the viewer explicitly rewinds.
-                val current = if (!playing && progress >= duration && duration > 0L &&
-                    reported == 0L) duration else reported
-                if (playing && v.isPlaying) evidence.advance(current, true)
+                val current = room.sample(bound) ?: continue
+                if (playing && bound.running()) evidence.advance(current, true)
                 else evidence.pause()
                 progress = current
                 observationSerial += 1
@@ -507,34 +517,41 @@ internal fun WatchTogetherRoom(
                                 AndroidView(
                                     factory = { ctx ->
                                         VideoView(ctx).also { view ->
-                                            video = view
-                                            view.setOnPreparedListener {
+                                            val bound = room.bind(view) ?: return@also
+                                            player = bound
+                                            ready = false
+                                            playing = false
+                                            busy = false
+                                            view.setOnPreparedListener { decoder ->
+                                                if (!room.prepared(bound, decoder)) return@setOnPreparedListener
+                                                busy = false
                                                 ready = true
                                                 duration = view.duration.toLong().coerceAtLeast(0L)
-                                                val saved = prefs.getLong(
-                                                    key + roomId + ":position",
-                                                    prefs.getLong(key + "position", 0L),
-                                                )
-                                                if (saved > 0L) {
-                                                    view.seekTo(saved.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+                                                decoder.setOnSeekCompleteListener { actual ->
+                                                    room.seekComplete(bound, actual, playing)
                                                 }
+                                                val saved = room.position
+                                                if (saved > 0L) room.seek(bound, saved)
                                             }
-                                            view.setOnErrorListener { _, _, _ ->
+                                            view.setOnErrorListener { decoder, _, _ ->
+                                                if (!room.failed(bound, decoder)) return@setOnErrorListener true
+                                                busy = false
                                                 ready = false
                                                 playing = false
                                                 error = "视频解码失败，可尝试 MP4（H.264/AAC）"
                                                 true
                                             }
+                                            view.setVideoURI(Uri.parse(videoUri))
                                         }
                                     },
                                     update = { v ->
-                                        v.setOnCompletionListener {
-                                            if (playing) evidence.advance(duration, true)
-                                            evidence.pause()
+                                        val bound = player?.takeIf { it.view === v && room.owns(it) }
+                                            ?: return@AndroidView
+                                        v.setOnCompletionListener { decoder ->
+                                            if (!room.complete(bound, decoder, duration, playing))
+                                                return@setOnCompletionListener
                                             playing = false
                                             progress = duration
-                                            prefs.edit().putLong(key + roomId + ":position", duration)
-                                                .putString(key + roomId + ":watched", evidence.encode()).apply()
                                             record(
                                                 "观影状态",
                                                 "这次影片已从实际播放进度到达结尾：" + videoTitle,
@@ -543,12 +560,6 @@ internal fun WatchTogetherRoom(
                                             if (auto && !busy && evidence.observedMs(duration) >= 2_000L) {
                                                 react(automatic = true, completed = true)
                                             }
-                                        }
-                                        if (loadedUri != videoUri) {
-                                            loadedUri = videoUri
-                                            ready = false
-                                            playing = false
-                                            v.setVideoURI(Uri.parse(videoUri))
                                         }
                                     },
                                     modifier = Modifier.fillMaxSize().background(Color.Black),
@@ -628,21 +639,18 @@ internal fun WatchTogetherRoom(
                                             containerColor = Color.White,
                                             contentColor = night,
                                         ),
-                                        onClick = {
+                                        onClick = play@{
+                                            val bound = player?.takeIf(room::owns) ?: return@play
                                             if (playing) {
-                                                evidence.advance(
-                                                    video?.currentPosition?.toLong() ?: progress, true,
-                                                )
+                                                if (!bound.seeking) evidence.advance(room.head(bound), true)
                                                 evidence.pause()
-                                                video?.pause()
+                                                bound.view.pause()
                                                 playing = false
                                                 save()
                                             } else {
                                                 if (duration > 0L && progress >= duration) moveTo(0)
-                                                evidence.begin(
-                                                    video?.currentPosition?.toLong() ?: progress,
-                                                )
-                                                video?.start()
+                                                if (!bound.seeking) evidence.begin(room.head(bound))
+                                                bound.view.start()
                                                 playing = true
                                                 if (!prefs.getBoolean(key + roomId + ":started", false)) {
                                                     record(
@@ -719,6 +727,7 @@ internal fun WatchTogetherRoom(
                             Switch(
                                 checked = auto,
                                 onCheckedChange = {
+                                    if (!it && room.invalidate(automaticOnly = true)) busy = false
                                     auto = it
                                     prefs.edit().putBoolean(key + "automatic", it).apply()
                                 },

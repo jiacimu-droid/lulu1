@@ -135,7 +135,14 @@ internal object LuluMediaPlayback {
 
     @Volatile private var lastPlayerPackage = ""
 
-    fun control(context: Context, command: String, packageName: String = ""): String = runCatching {
+    fun control(context: Context, command: String, packageName: String = ""): String =
+        control(context, command, packageName, null)
+
+    fun control(
+        context: Context, command: String, packageName: String,
+        phone: com.jiacimu.lulu.data.PhoneMediaDispatch?,
+    ): String = runCatching {
+        check(phone?.current(context) != false) { "本次电话的媒体授权已失效" }
         val controllers = active(context)
         if (controllers.isEmpty()) error("未发现可控制的媒体会话；不代表手机没有声音。请检查通知使用权及播放器的系统媒体会话")
         val requested = command.trim().lowercase()
@@ -178,9 +185,20 @@ internal object LuluMediaPlayback {
         check(supports(action, before) || action in setOf("play", "pause")) {
             "当前播放器未开放「$action」控制"
         }
-        lastPlayerPackage = selected.packageName
         val oldTitle = title(selected)
         val explicit = (before.actions and explicitFlag(action)) != 0L
+        if (phone != null) {
+            // Discovery/metadata can block. A check before discovery alone is
+            // insufficient. Grant only the final transport or media-key dispatch.
+            val anotherPlaying = phone.resume && controllers.any {
+                it.sessionToken != selected.sessionToken && it.playbackState?.state == PlaybackState.STATE_PLAYING
+            }
+            check(phone.approve(context, selected.sessionToken,
+                selected.playbackState?.state ?: PlaybackState.STATE_NONE, anotherPlaying)) {
+                "本次电话的媒体授权、播放器或播放状态已变化，未发送控制"
+            }
+        }
+        lastPlayerPackage = selected.packageName
         val sentBy = if (explicit) {
             when (action) {
                 "play" -> selected.transportControls.play()

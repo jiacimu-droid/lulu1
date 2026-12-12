@@ -16,9 +16,9 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 object MomentFriendAccess {
     const val OWNER = "user"
-    private const val PREFS = "lulu_moment_friend_access_v1"
-    private const val LINKS = "confirmed_v1"
-    private const val OWNER_REMOVED = "owner_removed_v1"
+    internal const val PREFS = "lulu_moment_friend_access_v1"
+    internal const val LINKS = "confirmed_v1"
+    internal const val OWNER_REMOVED = "owner_removed_v1"
     private var prefs: android.content.SharedPreferences? = null
     private val changed = MutableStateFlow(0L)
     val revisions = changed.asStateFlow()
@@ -62,6 +62,10 @@ object MomentFriendAccess {
             DigitalWorldExpansionStore.residents().mapTo(hashSetOf()) {
                 ResidentCharacterBridge.characterId(it.id)
             }) && (!id.startsWith("resident:") || DigitalLifeProfileStore.isEnabled(id))
+
+    /** An unbound cold process must not infer owner grants from an absent ACL. */
+    @Synchronized internal fun ownerCanViewIfReady(id: String): Boolean =
+        prefs != null && id != OWNER && areFriends(OWNER, id)
 
     @Synchronized fun areFriends(a: String, b: String): Boolean =
         isActiveCharacter(a) && isActiveCharacter(b) &&

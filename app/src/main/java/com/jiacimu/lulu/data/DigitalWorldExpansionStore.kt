@@ -51,9 +51,9 @@ data class DigitalWorldDiscoveredPlace(
  * them by mentioning a new name.
  */
 internal object DigitalWorldExpansionStore {
-    private const val PREFS_NAME = "lulu_digital_world_expansion_v1"
+    internal const val PREFS_NAME = "lulu_digital_world_expansion_v1"
     private const val KEY_PLACES = "places"
-    private const val KEY_RESIDENTS = "residents"
+    internal const val KEY_RESIDENTS = "residents"
     private const val KEY_RETIRED_RESIDENTS = "retired_resident_templates"
     private const val MAX_PLACES = 8
     private const val MAX_RESIDENTS = 12
@@ -441,7 +441,7 @@ internal object DigitalWorldExpansionStore {
         }.getOrDefault(emptyList())
     }
 
-    private fun decodeResidents(raw: String?): List<DigitalWorldResident> {
+    internal fun decodeResidents(raw: String?): List<DigitalWorldResident> {
         if (raw.isNullOrBlank()) return emptyList()
         return runCatching {
             val array = JSONArray(raw)

@@ -122,7 +122,10 @@ internal fun MigrationHomeV2(
     } else {
         currentCharacter?.displayName?.take(1).orEmpty().ifBlank { "+" }
     }
-    val today = rememberLuluDesktopDate()
+    val desktopClock = rememberLuluDesktopClock()
+    val today by remember(desktopClock) {
+        derivedStateOf(structuralEqualityPolicy()) { desktopClock.value.toLocalDate() }
+    }
     val greeting = when (LocalTime.now().hour) {
         in 5..10 -> "早上好"
         in 11..13 -> "中午好"
@@ -168,11 +171,24 @@ internal fun MigrationHomeV2(
     val todoRevision by SelfTodoStore.revision.collectAsState()
     val hasPlanner = widgets.any { it.kind == LuluWidgetKind.PLANNER }
     val widgetTodayTasks by produceState(emptyList<TodoOccurrence>(), hasPlanner, todoRevision, today) {
-        value = if (hasPlanner) withContext(Dispatchers.IO) {
-            SelfTodoStore.readForRole(context)?.let { saved ->
-                SelfTodoCalendar.allPending(saved, today).filter { it.date == today }
-            }.orEmpty()
+        val saved = if (hasPlanner) withContext(Dispatchers.IO) {
+            SelfTodoStore.readForRole(context).orEmpty()
         } else emptyList()
+        val overnight = saved.filter { it.endsNextDay }
+        if (overnight.isEmpty()) {
+            val now = desktopClock.value
+            value = withContext(Dispatchers.IO) { SelfTodoCalendar.plannerEntries(saved, now) }
+        } else {
+            // The existing clock invalidates the view on midnight, end or zone
+            // changes. No extra timer and no disk reads on the clock pulse.
+            snapshotFlow {
+                val now = desktopClock.value
+                now.zone to overnight.count { SelfTodoCalendar.activePrevious(it, now) != null }
+            }.collect {
+                val now = desktopClock.value
+                value = withContext(Dispatchers.IO) { SelfTodoCalendar.plannerEntries(saved, now) }
+            }
+        }
     }
     val onWidgetTodoCheck: (TodoOccurrence) -> Unit = { occurrence ->
         if (!SelfTodoStore.completeFromWidget(context, occurrence.task.id, occurrence.date)) {

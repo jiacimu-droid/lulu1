@@ -90,7 +90,12 @@ class ReadingGrowthTheaterTest {
             chapterTitle = "第一章 开始", revision = readingRevision(a.book), startOffset = a.startOffset,
             endOffset = a.endOffset, reflection = "我喜欢这段里的安静。", occurredAt = Instant.now())
         val generation = ReadingReflectionStore.generation("reader-a")
-        ReadingReflectionStore.completeRead(record, a, generation) {}
+        SharedExperienceTimeline.initialize(context)
+        ReadingReflectionStore.completeRead(record, a, generation) {
+            SharedExperienceTimeline.record(record.id, record.characterId, "独自阅读《测试书》",
+                "读者", a.text, record.occurredAt, false, evidenceKind = EventEvidenceKind.Observation,
+                sessionId = record.id, source = "reading:${a.book.id}")
+        }
         assertEquals(record, ReadingReflectionStore.get(record.id))
         assertEquals(a.endOffset, ReadingBackgroundBridge.nextSlice(context, "reader-a", "test-book")!!.startOffset)
         assertEquals(0, ReadingBackgroundBridge.nextSlice(context, "reader-b", "test-book")!!.startOffset)

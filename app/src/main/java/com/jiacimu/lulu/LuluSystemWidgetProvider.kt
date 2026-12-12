@@ -21,6 +21,10 @@ import android.graphics.Shader
 import android.os.Build
 import android.util.SizeF
 import android.util.TypedValue
+import com.jiacimu.lulu.data.ChatRowStorage
+import com.jiacimu.lulu.data.DigitalLifeProfileStore
+import com.jiacimu.lulu.data.DigitalWorldExpansionStore
+import com.jiacimu.lulu.data.MomentFriendAccess
 import com.jiacimu.lulu.data.MigratedDomainStores
 import com.jiacimu.lulu.data.LuluChatMessage
 import java.time.Instant
@@ -30,6 +34,7 @@ import android.widget.Toast
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -82,18 +87,29 @@ internal object SystemWidgetProjection {
         return SystemWidgetText(text.cardText(), time)
     }
 
-    fun chats(raw: String?): Map<String, SystemWidgetChat> {
+    fun chats(raw: String?): Map<String, SystemWidgetChat> = chats(raw, null)
+
+    fun chats(raw: String?, boundRoles: Set<String>?,
+              previews: Set<String>? = boundRoles): Map<String, SystemWidgetChat> {
         val root = runCatching { JSONObject(raw ?: "{}") }.getOrNull() ?: return emptyMap()
         val messages = root.optJSONObject("messages") ?: return emptyMap()
         return root.optJSONArray("conversations").objects().asSequence()
             .filter { it.isNull("groupChat") && it.nonBlank("id") != null && it.nonBlank("characterId") != null }
+            .filter { boundRoles == null || it.optString("characterId") in boundRoles }
             .sortedByDescending { it.time("updatedAt") ?: Instant.EPOCH }
             .distinctBy { it.optString("characterId") }
             .associate { conversation ->
                 val id = conversation.optString("id")
                 val role = conversation.optString("characterId")
-                val latest = messages.optJSONArray(id).objects().asSequence().filter { row ->
-                    row.optString("conversationId") == id && row.optString("sender") == "Character" &&
+                if (previews != null && role !in previews) return@associate role to SystemWidgetChat(id, null)
+                val rows = messages.optJSONArray(id).objects()
+                val hidden = rows.asSequence().filter {
+                    it.optString("conversationId") == id && it.optString("sender") == "System"
+                }.mapNotNull { recalledMessageIdFromReceipt(it.optString("content")) }.toSet()
+                // Same-millisecond rows: stored order decides the latest, as in SQLite.
+                val latest = rows.asReversed().asSequence().filter { row ->
+                    row.optString("id") !in hidden &&
+                        row.optString("conversationId") == id && row.optString("sender") == "Character" &&
                         row.optString("status") == "Sent" && !row.optBoolean("onBehalfByOwner") &&
                         (row.isNull("authorCharacterId") || row.optString("authorCharacterId") == role)
                 }.mapNotNull { row ->
@@ -103,19 +119,24 @@ internal object SystemWidgetProjection {
                     val text = if (content.startsWith("data:") || content.startsWith("{") ||
                         content.startsWith("[") || content.length > 4000) "一条消息 · 点击查看" else content.cardText()
                     SystemWidgetText(text, time)
-                }.maxByOrNull { it.at ?: Instant.EPOCH }
+                }.maxByOrNull { it.at?.toEpochMilli() ?: Long.MIN_VALUE }
                 role to SystemWidgetChat(id, latest)
             }
     }
 
-    fun moment(raw: String?, id: String): SystemWidgetText? = array(raw).objects().asSequence()
-        .filter { it.optString("authorType") == "Character" && it.optString("authorCharacterId") == id }
-        .mapNotNull { row ->
-            val at = row.time("createdAt") ?: return@mapNotNull null
-            val text = row.nonBlank("content")?.cardText()
-                ?: row.nonBlank("imageUri")?.let { "分享了一张照片" } ?: return@mapNotNull null
-            SystemWidgetText(text, at)
-        }.maxByOrNull { it.at ?: Instant.EPOCH }
+    fun moment(raw: String?, id: String): SystemWidgetText? = moment(raw, id, null)
+
+    fun moment(raw: String?, id: String, owner: SystemWidgetAudience?): SystemWidgetText? {
+        if (!(owner?.canViewMoment(id) ?: MomentFriendAccess.ownerCanViewIfReady(id))) return null
+        return array(raw).objects().asSequence()
+            .filter { it.optString("authorType") == "Character" && it.optString("authorCharacterId") == id }
+            .mapNotNull { row ->
+                val at = row.time("createdAt") ?: return@mapNotNull null
+                val text = row.nonBlank("content")?.cardText()
+                    ?: row.nonBlank("imageUri")?.let { "分享了一张照片" } ?: return@mapNotNull null
+                SystemWidgetText(text, at)
+            }.maxByOrNull { it.at ?: Instant.EPOCH }
+    }
 
     fun focusSeconds(running: Boolean, countUp: Boolean, remaining: Int, anchor: Long, now: Long): Long {
         if (!running || anchor <= 0L) return remaining.coerceAtLeast(0).toLong()
@@ -123,22 +144,25 @@ internal object SystemWidgetProjection {
         else ((anchor - now).coerceAtLeast(0L) + 999L) / 1000L
     }
 
-    // The normal running app already holds typed conversations and messages.
-    // Project directly from these rather than reparsing the owner's entire
-    // serialized history for each update. Cold widget-only startup uses chats(raw).
-    fun liveChats(): Map<String, SystemWidgetChat>? {
-        val chat = MigratedDomainStores.chat
+    // Keep the in-memory projection consistent for callers with no persisted rows.
+    // The launcher itself uses committed rows to avoid briefly publishing failed writes.
+    fun liveChats(): Map<String, SystemWidgetChat>? = liveChats(MigratedDomainStores.chat)
+
+    fun liveChats(chat: com.jiacimu.lulu.data.InMemoryLuluChatStore): Map<String, SystemWidgetChat>? {
         val conversations = chat.conversations.value
         if (conversations.isEmpty()) return null
         return conversations.asSequence().filter { it.groupChat == null && it.characterId.isNotBlank() }
             .sortedByDescending { it.updatedAt }.distinctBy { it.characterId }
             .associate { conversation ->
-                val latest = chat.messages(conversation.id).value.asSequence().filter { message ->
-                    message.conversationId == conversation.id && message.sender == LuluChatMessage.Sender.Character &&
+                val history = chat.recordedMessages(conversation.id)
+                val hidden = recalledMessageIds(history)
+                val latest = history.asReversed().asSequence().filter { message ->
+                    message.id !in hidden &&
+                        message.conversationId == conversation.id && message.sender == LuluChatMessage.Sender.Character &&
                         message.status == LuluChatMessage.Status.Sent && !message.onBehalfByOwner &&
                         (message.authorCharacterId == null || message.authorCharacterId == conversation.characterId) &&
                         message.content.isNotBlank()
-                }.maxByOrNull { it.createdAt }?.let {
+                }.maxByOrNull { it.createdAt.toEpochMilli() }?.let {
                     val content = it.content.trim()
                     val text = if (content.startsWith("data:") || content.startsWith("{") ||
                         content.startsWith("[") || content.length > 4000) "一条消息 · 点击查看" else content.cardText()
@@ -151,8 +175,8 @@ internal object SystemWidgetProjection {
 
 internal object LuluSystemWidgetRuntime {
     private const val CONFIG = "lulu_system_widgets_v1"
-    private const val CHARACTERS = "lulu_character_store"
-    private const val CHAT = "lulu_chat_store"
+    private const val CHARACTERS = SystemWidgetAudience.CHARACTERS
+    private const val CHAT = SystemWidgetChatStamp.PREFS
     private const val PRESENCE = "lulu_companion_presence"
     private const val MOMENTS = "lulu_moments"
     private const val FOCUS = "lulu_study_focus"
@@ -160,17 +184,35 @@ internal object LuluSystemWidgetRuntime {
     private const val LEGACY_TODO = "lulu_self_preface_v1"
     private val worker = Executors.newSingleThreadExecutor()
     private val handler = Handler(Looper.getMainLooper())
-    private var application: Context? = null
+    @Volatile private var application: Context? = null
     private val watched = mutableListOf<SharedPreferences>()
-    @Volatile private var chatDirty = true
+    private const val MESSAGE_REFRESH = 1
+    private const val FEED_REFRESH = 2
+    private const val AUDIENCE_REFRESH = 4
+    private val pendingRefresh = AtomicInteger()
+    private var projectedStamp: SystemWidgetChatStamp? = null
+    private var projectedRoles: Set<String> = emptySet()
+    private var projectedPreviews = emptySet<String>()
+    private var projectedAudience: SystemWidgetAudience? = null
     private var chatProjection = emptyMap<String, SystemWidgetChat>()
     private val refresh = Runnable { application?.let { updateAsync(it) } }
     @Volatile private var timedIds = intArrayOf()
     private val timerRefresh = Runnable { application?.let { updateAsync(it, timedIds) } }
     private val listener = SharedPreferences.OnSharedPreferenceChangeListener { pref, key ->
         val app = application ?: return@OnSharedPreferenceChangeListener
-        if (pref == prefs(app, CHAT)) chatDirty = true
-        if (key == null || key == "state_v1" || key == com.jiacimu.lulu.data.ChatRowStorage.REVISION || key == "states_v1" || key == "posts_v1" ||
+        val scope = when {
+            key == null -> AUDIENCE_REFRESH
+            key == ChatRowStorage.REVISION || key == ChatRowStorage.MARKER ||
+                (key == ChatRowStorage.LEGACY_KEY && pref === prefs(app, CHAT)) -> MESSAGE_REFRESH
+            key == "posts_v1" || key == MomentFriendAccess.LINKS ||
+                key == MomentFriendAccess.OWNER_REMOVED -> FEED_REFRESH
+            key == "state_v1" || key == SystemWidgetAudience.DELETED ||
+                key == DigitalWorldExpansionStore.KEY_RESIDENTS || key == DigitalLifeProfileStore.KEY_STATE ||
+                key == DigitalLifeProfileStore.LEGACY_KEY_STATE -> AUDIENCE_REFRESH
+            else -> 0
+        }
+        if (scope != 0) requestPrivateRefresh(scope)
+        if (key == null || key == "states_v1" ||
             pref == prefs(app, FOCUS) || pref == prefs(app, TODO) || pref == prefs(app, LEGACY_TODO)) {
             handler.removeCallbacks(refresh)
             handler.postDelayed(refresh, 350L)
@@ -191,10 +233,15 @@ internal object LuluSystemWidgetRuntime {
         val app = context.applicationContext
         if (application === app || ids(app).isEmpty()) return
         application = app
-        listOf(CHARACTERS, CHAT, PRESENCE, MOMENTS, FOCUS, TODO, LEGACY_TODO).forEach { name ->
+        watched.forEach { it.unregisterOnSharedPreferenceChangeListener(listener) }
+        watched.clear()
+        listOf(CHARACTERS, CHAT, PRESENCE, MOMENTS, FOCUS, TODO, LEGACY_TODO,
+            MomentFriendAccess.PREFS, DigitalWorldExpansionStore.PREFS_NAME,
+            DigitalLifeProfileStore.PREFS_NAME).forEach { name ->
             prefs(app, name).also { it.registerOnSharedPreferenceChangeListener(listener); watched.add(it) }
         }
-        chatDirty = true
+        ChatRowStorage.onWidgetCommit = { requestPrivateRefresh(MESSAGE_REFRESH) }
+        worker.execute { dropChats() }
         updateAsync(app)
     }
 
@@ -205,14 +252,15 @@ internal object LuluSystemWidgetRuntime {
         application = null
         handler.removeCallbacks(refresh)
         handler.removeCallbacks(timerRefresh)
-        worker.execute { chatProjection = emptyMap(); chatDirty = true }
+        ChatRowStorage.onWidgetCommit = null
+        worker.execute { dropChats() }
     }
 
     fun owns(context: Context, id: Int): Boolean =
         id != AppWidgetManager.INVALID_APPWIDGET_ID && manager(context).getAppWidgetInfo(id)?.provider in providers(context)
 
     fun roles(context: Context): List<SystemWidgetRole> =
-        SystemWidgetProjection.roles(prefs(context, CHARACTERS).getString("state_v1", null))
+        runCatching { SystemWidgetAudience.read(context).roles.values.toList() }.getOrDefault(emptyList())
 
     fun config(context: Context, id: Int): SystemWidgetConfig? = runCatching {
         val row = JSONObject(prefs(context, CONFIG).getString(id.toString(), null) ?: return null)
@@ -233,15 +281,62 @@ internal object LuluSystemWidgetRuntime {
         editor.apply()
     }
 
+    private fun dropChats() {
+        projectedStamp = null
+        projectedRoles = emptySet()
+        projectedPreviews = emptySet()
+        projectedAudience = null
+        chatProjection = emptyMap()
+    }
+
+    // No debounce starvation on revocation; coalesce simultaneous store notifications.
+    private fun requestPrivateRefresh(scope: Int) {
+        if (application == null || pendingRefresh.getAndUpdate { it or scope } != 0) return
+        worker.execute {
+            val changes = pendingRefresh.getAndSet(0)
+            val app = application ?: return@execute
+            val selected = ids(app).filter { id ->
+                val kind = config(app, id)?.kind ?: return@filter true
+                when {
+                    changes and AUDIENCE_REFRESH != 0 -> kind.needsRole
+                    kind == SystemWidgetKind.MESSAGE -> changes and MESSAGE_REFRESH != 0
+                    kind == SystemWidgetKind.MOMENT -> changes and FEED_REFRESH != 0
+                    else -> false
+                }
+            }.toIntArray()
+            if (selected.isNotEmpty()) renderSafely(app, selected, privateRefresh = true)
+            else if (changes and AUDIENCE_REFRESH != 0) dropChats()
+        }
+    }
+
     fun updateAsync(context: Context, selected: IntArray? = null, done: ((Boolean) -> Unit)? = null) {
         val app = context.applicationContext
         worker.execute {
-            val success = runCatching { render(app, selected) }.onFailure {
-                Log.w("LuluSystemWidget", "System widget update failed", it)
-            }.isSuccess
+            val success = renderSafely(app, selected)
             done?.invoke(success)
         }
     }
+
+    private fun clearCard(context: Context, id: Int) {
+        if (!owns(context, id)) return
+        val card = RemoteViews(context.packageName, R.layout.lulu_system_widget)
+        card.setImageViewResource(R.id.system_widget_avatar, R.drawable.lulu_exact_icon)
+        card.setTextViewText(R.id.system_widget_name, "露露机")
+        card.setTextViewText(R.id.system_widget_kind, "")
+        card.setTextViewText(R.id.system_widget_body, "暂无可见记录")
+        card.setTextViewText(R.id.system_widget_footer, "")
+        card.setOnClickPendingIntent(R.id.system_widget_root, editIntent(context, id))
+        manager(context).updateAppWidget(id, card)
+    }
+
+    private fun renderSafely(context: Context, selected: IntArray?, privateRefresh: Boolean = false): Boolean =
+        runCatching { render(context, selected, privateRefresh) }.onFailure { failure ->
+            dropChats()
+            runCatching { selected ?: ids(context) }.getOrNull()?.forEach { id ->
+                runCatching { if (config(context, id)?.kind?.needsRole != false) clearCard(context, id) }
+            }
+            Log.w("LuluSystemWidget", "System widget update failed: " + failure.javaClass.simpleName)
+        }.isSuccess
 
     private fun editIntent(context: Context, id: Int): PendingIntent = PendingIntent.getActivity(context, id,
         Intent(context, LuluSystemWidgetConfigActivity::class.java)
@@ -284,27 +379,43 @@ internal object LuluSystemWidgetRuntime {
         }
     }
 
-    private fun render(context: Context, selected: IntArray?) {
+    private fun render(context: Context, selected: IntArray?, privateRefresh: Boolean) {
         val active = ids(context)
         if (active.isEmpty()) return
         val all = if (selected == null) active else selected.filter { it in active }.toIntArray()
         val settings = all.associateWith { config(context, it) }
-        val roles = roles(context).associateBy { it.id }
-        val needsRole = settings.values.any { it != null && it.kind.needsRole && it.characterId in roles }
-        if (needsRole && chatDirty) {
-            chatDirty = false
-            chatProjection = SystemWidgetProjection.liveChats()
-                ?: SystemWidgetProjection.chats(
-                    if (com.jiacimu.lulu.data.ChatRowStorage.enabled(context))
-                        runCatching { com.jiacimu.lulu.data.ChatRowStorage.widgetRoot(context).toString() }.getOrNull()
-                    else prefs(context, CHAT).getString("state_v1", null))
+        val requested = settings.values.filterNotNull().filter { it.kind.needsRole }
+        val owner = if (requested.isEmpty()) null else {
+            val current = SystemWidgetAudience.read(context)
+            // The roster can include long personas. Decode only when its real inputs change.
+            projectedAudience?.takeIf { it == current } ?: current.also { projectedAudience = it }
         }
+        val roles = owner?.roles.orEmpty()
+        // Keep existing direct chat links. Only a message card needs the actual message body.
+        val bound = requested.asSequence().filter {
+            it.kind != SystemWidgetKind.MOMENT || owner?.canViewMoment(it.characterId) == true
+        }.map { it.characterId }.filter(roles::containsKey).toSet()
+        val previews = requested.asSequence().filter { it.kind == SystemWidgetKind.MESSAGE }
+            .map { it.characterId }.filter { it in bound }.toSet()
+        val stamp = if (bound.isNotEmpty()) SystemWidgetChatStamp.read(context) else null
+        if (stamp != null && (stamp != projectedStamp || bound != projectedRoles || previews != projectedPreviews)) {
+            // Never show a hot pending write that may still roll back. For either warm or
+            // cold process the committed row projection is indexed by conversation.
+            chatProjection = if (stamp.rows) SystemWidgetProjection.chats(
+                ChatRowStorage.widgetRoot(context, bound, previews).toString(), bound, previews)
+            else SystemWidgetProjection.chats(stamp.legacy, bound, previews)
+            projectedStamp = stamp
+            projectedRoles = bound
+            projectedPreviews = previews
+        } else if (requested.isNotEmpty() && stamp == null) dropChats()
         val presence by lazy { prefs(context, PRESENCE).getString("states_v1", null) }
         val moments by lazy { prefs(context, MOMENTS).getString("posts_v1", null) }
         for (id in all) {
             val config = settings[id]
-            val role = config?.let { roles[it.characterId] }
             val kind = config?.kind
+            val role = config?.let { roles[it.characterId] }?.takeIf {
+                kind != SystemWidgetKind.MOMENT || owner?.canViewMoment(it.id) == true
+            }
             val skin = config?.skin ?: SystemWidgetSkin.LIGHT
             val options = manager(context).getAppWidgetOptions(id)
             val providerName = manager(context).getAppWidgetInfo(id)?.provider?.className.orEmpty()
@@ -315,7 +426,7 @@ internal object LuluSystemWidgetRuntime {
                 luluNotificationAvatarBitmap(context, role.avatar)?.let(::roundAvatar) else null
             val edit = editIntent(context, id)
             val open = if (config == null || role == null && kind?.needsRole == true) edit
-                else openIntent(context, id, role, kind, role?.let { chatProjection[it.id] })
+                else openIntent(context, id, role, kind, role?.takeIf { it.id in bound }?.let { chatProjection[it.id] })
             val today = LocalDate.now()
             val tasks = if (kind == SystemWidgetKind.TODO || kind == SystemWidgetKind.TIMETABLE)
                 SelfTodoStore.readForRole(context) else null
@@ -349,11 +460,12 @@ internal object LuluSystemWidgetRuntime {
                     footer = phase + " · " + format(Instant.now()).substringAfter(" ")
                     String.format(java.util.Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60) + "\n" + task.take(30)
                 }
+                role == null && kind == SystemWidgetKind.MOMENT -> "暂无可见动态"
                 role == null -> "原角色已不存在，请重新绑定"
                 else -> {
                     val content = when (kind) {
                         SystemWidgetKind.MESSAGE -> chatProjection[role.id]?.latest
-                        SystemWidgetKind.MOMENT -> SystemWidgetProjection.moment(moments, role.id)
+                        SystemWidgetKind.MOMENT -> SystemWidgetProjection.moment(moments, role.id, owner)
                         SystemWidgetKind.STATUS, SystemWidgetKind.THOUGHT -> SystemWidgetProjection.presence(presence, role.id, kind)
                         else -> null
                     }
@@ -393,8 +505,18 @@ internal object LuluSystemWidgetRuntime {
                 if (sizes.isEmpty()) cardFor(width, height)
                 else RemoteViews(sizes.associateWith { cardFor(it.width.toInt(), it.height.toInt()) })
             } else cardFor(width, height)
-            if (owns(context, id)) manager(context).updateAppWidget(id, card)
+            if (!owns(context, id)) continue
+            val sent = publishWidgetIfCurrent(current = {
+                application === context && config == this.config(context, id) &&
+                    (kind?.needsRole != true || (owner == SystemWidgetAudience.read(context) &&
+                        (kind != SystemWidgetKind.MESSAGE || stamp == null || stamp == SystemWidgetChatStamp.read(context)) &&
+                        (kind != SystemWidgetKind.MOMENT || moments == prefs(context, MOMENTS).getString("posts_v1", null))))
+            }, publish = { manager(context).updateAppWidget(id, card) },
+                clear = { clearCard(context, id) })
+            if (!sent && application === context) updateAsync(context, intArrayOf(id))
         }
+        // Incoming chats must not keep pushing an unrelated focus timer into the future.
+        if (privateRefresh) return
         // Refresh only clock-dependent instances, not photo/chat widgets every 15 seconds.
         // No wake lock or alarm: the launcher TextClock itself owns actual clock display.
         val focus = prefs(context, FOCUS)
@@ -423,6 +545,7 @@ open class LuluSystemWidgetProvider : AppWidgetProvider() {
     }
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: android.os.Bundle) {
         val pending = goAsync()
+        LuluSystemWidgetRuntime.install(context)
         LuluSystemWidgetRuntime.updateAsync(context, intArrayOf(id)) { pending.finish() }
     }
     override fun onReceive(context: Context, intent: Intent) {

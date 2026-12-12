@@ -19,6 +19,8 @@ data class ProactiveIncomingCall(
     val commitmentTaskId: String? = null,
     /** Explicit character choice. Existing saved invitations remain voice calls. */
     val mediaMode: String = "voice",
+    /** Two offers may share role, task, reason and the same millisecond. */
+    val invitationId: String = java.util.UUID.randomUUID().toString(),
 ) {
     init { require(mediaMode == "voice" || mediaMode == "video") }
     fun active(now: Instant = Instant.now()): Boolean = expiresAt.isAfter(now)
@@ -51,7 +53,7 @@ object ProactiveIncomingCallStore {
         prefs = currentApplication.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         mutablePending.value = decode(prefs?.getString(KEY_PENDING, null))
         if (mutablePending.value?.active() == false) reconcileExpired()
-        mutablePending.value?.let { call -> com.jiacimu.lulu.LuluCallRingtone.startIncoming(context, call.conversationId + ":" + call.createdAt.toEpochMilli(), java.time.Duration.between(java.time.Instant.now(), call.expiresAt).toMillis()) }
+        mutablePending.value?.let { call -> com.jiacimu.lulu.LuluCallRingtone.startIncoming(context, call.invitationId, java.time.Duration.between(java.time.Instant.now(), call.expiresAt).toMillis()) }
         if (mutablePending.value == null) prefs?.edit()?.remove(KEY_PENDING)?.apply()
     }
 
@@ -86,7 +88,7 @@ object ProactiveIncomingCallStore {
         )
         check(prefs?.edit()?.putString(KEY_PENDING, encode(call))?.commit() == true) { "来电状态未能保存" }
         mutablePending.value = call
-        com.jiacimu.lulu.LuluCallRingtone.startIncoming(context, call.conversationId + ":" + call.createdAt.toEpochMilli(), lifetime.toMillis())
+        com.jiacimu.lulu.LuluCallRingtone.startIncoming(context, call.invitationId, lifetime.toMillis())
         return call
     }
 
@@ -97,6 +99,21 @@ object ProactiveIncomingCallStore {
             return null
         }
         return call.takeIf { it.conversationId == conversationId }
+    }
+
+    /** No UI lifecycle dependency: resolve once as part of publishing Connected.
+     * A failed/stale transition leaves the pending invitation untouched. */
+    @Synchronized internal fun confirmConnection(
+        call: ProactiveIncomingCall,
+        publish: () -> Boolean,
+    ): Boolean {
+        if (mutablePending.value != call || !call.active() || !publish()) return false
+        respond(call, answered = true)
+        return true
+    }
+
+    @Synchronized internal fun silenceIfCurrent(call: ProactiveIncomingCall) {
+        if (mutablePending.value == call) com.jiacimu.lulu.LuluCallRingtone.stopIncoming()
     }
 
     @Synchronized fun respond(call: ProactiveIncomingCall, answered: Boolean) {
@@ -131,7 +148,7 @@ object ProactiveIncomingCallStore {
 
     @Synchronized fun clear(call: ProactiveIncomingCall? = null) {
         val current = mutablePending.value
-        if (call != null && current != null && current != call) return
+        if (call != null && current != call) return
         mutablePending.value = null
         prefs?.edit()?.remove(KEY_PENDING)?.commit()
         current?.let { active -> application?.let { ProactivePerceptionRuntime.cancelCallNotification(it, active.conversationId) } }
@@ -159,7 +176,8 @@ object ProactiveIncomingCallStore {
         val fact = "[共同活动] $time ${conversation.title}发起的${media}来电${detail}；手机来电通知实际显示与否尚未确认"
         MigratedDomainStores.chat.appendSystemReceipt(
             call.conversationId,
-            "incoming-call-unconnected-${call.characterId}-${call.createdAt.toEpochMilli()}",
+            "incoming-call-unconnected-${call.characterId}-${call.createdAt.toEpochMilli()}" +
+                if (call.invitationId.startsWith("legacy:")) "" else "-${call.invitationId}",
             fact,
         )
     }
@@ -172,6 +190,7 @@ object ProactiveIncomingCallStore {
         .put("expiresAt", call.expiresAt.toEpochMilli())
         .put("commitmentTaskId", call.commitmentTaskId ?: JSONObject.NULL)
         .put("mediaMode", call.mediaMode)
+        .put("invitationId", call.invitationId)
         .toString()
 
     private fun decode(raw: String?): ProactiveIncomingCall? = runCatching {
@@ -188,6 +207,8 @@ object ProactiveIncomingCallStore {
             commitmentTaskId = if (json.isNull("commitmentTaskId")) null
                 else json.optString("commitmentTaskId").takeIf(String::isNotBlank),
             mediaMode = json.optString("mediaMode", "voice").takeIf { it == "video" } ?: "voice",
+            invitationId = json.optString("invitationId").takeIf { it.isNotBlank() && it != "null" }
+                ?: "legacy:$characterId:$conversationId:${json.optLong("createdAt")}",
         )
     }.getOrNull()
 }

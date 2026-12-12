@@ -43,12 +43,8 @@ internal object SelfTodoRoleRead {
                                   zone: ZoneId = ZoneId.systemDefault()): String {
         val lines = entries.mapNotNull { occurrence ->
             val task = occurrence.task
-            val minutes = task.minutes ?: return@mapNotNull null
-            val start = occurrence.date.atStartOfDay().plusMinutes(minutes.toLong()).atZone(zone).toInstant()
-            val end = task.endMinutes.takeIf { task.isDailyRoutine }?.let {
-                occurrence.date.plusDays(if (task.endsNextDay) 1 else 0)
-                    .atStartOfDay().plusMinutes(it.toLong()).atZone(zone).toInstant()
-            }
+            val start = occurrence.startAt(zone) ?: return@mapNotNull null
+            val end = occurrence.endAt(zone)
             val phase = when {
                 now.isBefore(start) -> "尚未开始；距开始约${java.time.Duration.between(now, start).toMinutes()}分钟"
                 end != null && now.isBefore(end) -> "时段进行中；距结束约${java.time.Duration.between(now, end).toMinutes()}分钟"
@@ -151,8 +147,9 @@ internal object SelfTodoRoleRead {
         require(offset in 0..100_000) { "offset 必须在 0 到 100000 之间" }
         val zone = ZoneId.systemDefault()
         val scheduleProgress = todayScheduleProgress(tasks, today)
-        val pending = SelfTodoCalendar.allPending(tasks, today)
-        val overdue = pending.filter { it.date.isBefore(today) }
+        val pending = SelfTodoCalendar.allPending(tasks, today, now.atZone(zone))
+        val overnight = pending.filter { it.carriedOver }
+        val overdue = pending.filter { it.date.isBefore(today) && !it.carriedOver }
         val dueToday = pending.filter { it.date == today }
         val future = pending.filter { it.date.isAfter(today) }
         val unscheduled = pending.count {
@@ -163,7 +160,7 @@ internal object SelfTodoRoleRead {
                 Instant.ofEpochMilli(log.completedAt).atZone(zone).toLocalDate() == today
             }.map { task to it }
         }.sortedByDescending { it.second.completedAt }
-        val selected = if (scope == "all") pending else dueToday
+        val selected = if (scope == "all") pending else overnight + dueToday
         // Today's plans are small and must be returned in full. Historical and
         // future backlogs can grow indefinitely, so explicit all-scope reads page.
         val shown = if (scope == "today") selected.drop(offset)
@@ -180,13 +177,14 @@ internal object SelfTodoRoleRead {
                 .put("dateSpan", task.dateSpanLabel(today) ?: JSONObject.NULL)
                 .put("time", task.minutes?.let(::todoClockTime) ?: JSONObject.NULL)
                 .put("kind", if (task.isDailyRoutine) "daily_routine" else "todo")
-                .put("endTime", task.endMinutes.takeIf { task.isDailyRoutine }?.let(::todoClockTime)
+                .put("endTime", task.timedEnd?.let(::todoClockTime)
                     ?: JSONObject.NULL)
                 .put("endsNextDay", task.endsNextDay)
                 .put("repeat", task.repeat.name.lowercase())
                 .put("dateSpecified", task.dateSpecified)
                 .put("state", when {
                     task.repeat == TodoRepeat.ONCE && !task.dateSpecified -> "unscheduled"
+                    occurrence.carriedOver -> "ongoing_from_yesterday"
                     occurrence.date.isBefore(today) -> "overdue"
                     occurrence.date == today -> "pending_today"
                     else -> "upcoming"
@@ -207,10 +205,11 @@ internal object SelfTodoRoleRead {
             append(scheduleProgress.summary())
             if (scope == "today") {
                 appendLine()
+                appendOvernightItems(overnight)
                 appendTodayItems(dueToday)
                 if (checkedToday.isNotEmpty()) {
                     append("\n今天勾选完成：")
-                    checkedToday.forEach { (task, _) -> append("\n- ${task.title}") }
+                    checkedToday.forEach { (task, mark) -> append("\n- ${checkedTitle(task, mark, today)}") }
                 }
             } else {
                 append("\n当前为全部待办分页查询，结构化 pending 包含本页实际条目；")
@@ -224,6 +223,7 @@ internal object SelfTodoRoleRead {
             .put("scope", scope).put("offset", offset)
             .put("nextOffset", if (offset + shown.size < selected.size) offset + shown.size else JSONObject.NULL)
             .put("pendingTotalInScope", selected.size)
+            .put("ongoingFromYesterdayCount", overnight.size)
             .put("pendingTodayCount", dueToday.size).put("overdueCount", overdue.size)
             .put("upcomingCount", future.size).put("unscheduledCount", unscheduled)
             .put("checkedTodayCount", checkedToday.size)
@@ -232,6 +232,16 @@ internal object SelfTodoRoleRead {
             .put("scheduledTodayRemainingCount", scheduleProgress.remaining)
             .put("pending", entries).put("completedToday", checked)
             .put("summary", summary)
+    }
+
+    private fun checkedTitle(task: TodoTask, mark: TodoCompletion, today: LocalDate): String =
+        if (task.endsNextDay && mark.date != today) "${task.title}（${mark.date} 开始的安排）"
+        else task.title
+
+    private fun StringBuilder.appendOvernightItems(rows: List<TodoOccurrence>) {
+        if (rows.isEmpty()) return
+        appendLine("昨天开始、时段仍在进行的安排（独立于今天的新一轮，非完成证据）：")
+        rows.forEach { (task, date) -> appendLine("- ${task.title}（$date，${task.timeLabel()}）") }
     }
 
     private fun StringBuilder.appendTodayItems(entries: List<TodoOccurrence>) {
@@ -254,22 +264,25 @@ internal object SelfTodoRoleRead {
      * Included in existing role decisions without another paid tool turn.
      * Private notes stay behind the explicit read_self_todo tool. */
     internal fun briefContext(tasks: List<TodoTask>, now: Instant): String {
-        val date = now.atZone(ZoneId.systemDefault()).toLocalDate()
-        val pending = SelfTodoCalendar.allPending(tasks, date)
+        val local = now.atZone(ZoneId.systemDefault())
+        val date = local.toLocalDate()
+        val pending = SelfTodoCalendar.allPending(tasks, date, local)
+        val overnight = pending.filter { it.carriedOver }
         val dueToday = pending.filter { it.date == date }
-        val overdue = pending.filter { it.date.isBefore(date) }
+        val overdue = pending.filter { it.date.isBefore(date) && !it.carriedOver }
         val futureCount = pending.count { it.date.isAfter(date) }
         val completedToday = tasks.flatMap { task ->
             task.completions.filter { log -> log.completedAt > 0 &&
                 Instant.ofEpochMilli(log.completedAt)
-                    .atZone(ZoneId.systemDefault()).toLocalDate() == date
-            }.map { task.title to it.completedAt }
+                    .atZone(local.zone).toLocalDate() == date
+            }.map { checkedTitle(task, it, date) to it.completedAt }
         }.sortedByDescending { it.second }
         return buildString {
             appendLine("【主人自序·所行｜本机当前已保存清单，读取日期${date}】今天未完成${dueToday.size}项，逾期${overdue.size}项，今天勾选${completedToday.size}次，未来待办${futureCount}项。")
             appendLine(todayScheduleProgress(tasks, date).summary())
+            appendOvernightItems(overnight)
             appendTodayItems(dueToday)
-            timedPlanContext(dueToday, now).takeIf(String::isNotBlank)?.let { appendLine(it) }
+            timedPlanContext(overnight + dueToday, now, local.zone).takeIf(String::isNotBlank)?.let { appendLine(it) }
             if (completedToday.isNotEmpty()) {
                 appendLine("今天在自序中勾选的事项：")
                 completedToday.forEach { (title, _) -> appendLine("- ${title}") }
@@ -297,10 +310,54 @@ internal object SelfTodoRoleManage {
         return match.groupValues[1].toInt() * 60 + match.groupValues[2].toInt()
     }
 
-    private fun parseRepeat(raw: String?): TodoRepeat = when (raw?.trim()?.lowercase()) {
-        "daily" -> TodoRepeat.DAILY
-        "weekly" -> TodoRepeat.WEEKLY
-        else -> TodoRepeat.ONCE
+    private class InvalidItem(val field: String, reason: String) : IllegalArgumentException(reason)
+
+    /** Empty strings occur in the advertised template. Do not coerce non-text
+     * values or discard invalid aliases just because another field is valid. */
+    private fun JSONObject.textOrBlank(key: String): String? {
+        if (!has(key)) return null
+        val value = opt(key) as? String ?: throw InvalidItem(key, "需填写文本")
+        return value.trim().ifEmpty { null }
+    }
+
+    private fun parseItem(item: JSONObject, today: LocalDate, createdAt: Long): TodoTask {
+        fun day(field: String): LocalDate? = item.textOrBlank(field)?.let { text ->
+            val parsed = try { LocalDate.parse(text) }
+                catch (_: java.time.format.DateTimeParseException) { null }
+            parsed?.takeIf { text.length == 10 && it.year > 0 }
+                ?: throw InvalidItem(field, "需填写有效日期 YYYY-MM-DD")
+        }
+        fun clock(field: String): Int? = item.textOrBlank(field)?.let { text ->
+            parseMinutes(text) ?: throw InvalidItem(field, "需填写有效时间 HH:mm")
+        }
+
+        val title = item.textOrBlank("title") ?: throw InvalidItem("title", "标题不能为空")
+        val repeat = when (item.textOrBlank("repeat")?.lowercase()) {
+            null, "once" -> TodoRepeat.ONCE
+            "daily" -> TodoRepeat.DAILY
+            "weekly" -> TodoRepeat.WEEKLY
+            else -> throw InvalidItem("repeat", "仅支持 once、daily、weekly")
+        }
+        val date = day("date")
+        val startDate = day("startDate")
+        if (date != null && startDate != null && date != startDate)
+            throw InvalidItem("startDate", "与 date 不一致")
+        val first = date ?: startDate ?: today
+        val last = day("endDate")
+        todoSpanError(first, last, repeat)?.let { throw InvalidItem("endDate", it) }
+        val startTime = clock("startTime")
+        val time = clock("time")
+        if (time != null && startTime != null && time != startTime)
+            throw InvalidItem("time", "与 startTime 不一致")
+        val start = startTime ?: time
+        val end = clock("endTime")
+        todoClockError(start, end, repeat, last != null)?.let { throw InvalidItem("endTime", it) }
+        return TodoTask(
+            id = java.util.UUID.randomUUID().toString(), title = title.take(80),
+            note = item.textOrBlank("note").orEmpty().take(240), firstDate = first,
+            minutes = start, repeat = repeat, createdAt = createdAt,
+            dateSpecified = true, endMinutes = end, endDate = last,
+        )
     }
 
     fun execute(context: Context, args: JSONObject, now: Instant = Instant.now()): JSONObject {
@@ -319,46 +376,25 @@ internal object SelfTodoRoleManage {
                     return JSONObject().put("success", false).put("status", "invalid")
                         .put("summary", "单次规划事项数量须在 1 到 12 项之间")
                 }
+                // Validate every entry before touching preferences (including migration).
                 val created = mutableListOf<TodoTask>()
                 val nowMs = now.toEpochMilli()
                 for (i in 0 until rawItems.length()) {
-                    val obj = rawItems.optJSONObject(i) ?: continue
-                    val title = obj.optString("title").trim()
-                    if (title.isBlank()) continue
-                    val note = obj.optString("note").trim().take(240)
-                    val dateStr = obj.optString("date").ifBlank { obj.optString("startDate") }.trim()
-                    val date = runCatching { if (dateStr.isNotBlank()) LocalDate.parse(dateStr) else today }.getOrDefault(today)
-                    val endDateStr = obj.optString("endDate").trim()
-                    val repeat = parseRepeat(obj.optString("repeat"))
-                    val spanEnd = if (repeat == TodoRepeat.ONCE && endDateStr.isNotBlank()) {
-                        runCatching { LocalDate.parse(endDateStr) }.getOrNull()?.takeIf { it.isAfter(date) }
-                    } else null
-                    val startMin = parseMinutes(obj.optString("startTime").ifBlank { obj.optString("time") })
-                    val endMin = parseMinutes(obj.optString("endTime"))
-                    created += TodoTask(
-                        id = java.util.UUID.randomUUID().toString(),
-                        title = title.take(80),
-                        note = note,
-                        firstDate = date,
-                        minutes = startMin,
-                        repeat = repeat,
-                        createdAt = nowMs + i,
-                        dateSpecified = true,
-                        endMinutes = endMin,
-                        endDate = spanEnd,
-                    )
-                }
-                if (created.isEmpty()) {
-                    return JSONObject().put("success", false).put("status", "invalid")
-                        .put("summary", "没有有效的待办标题可写入")
+                    try {
+                        val item = rawItems.optJSONObject(i) ?: throw InvalidItem("items", "事项必须是对象")
+                        created += parseItem(item, today, nowMs + i)
+                    } catch (error: InvalidItem) {
+                        return JSONObject().put("success", false).put("status", "invalid")
+                            .put("invalidItemIndex", i).put("field", error.field)
+                            .put("summary", "第${i + 1}项 ${error.field}：${error.message}；本次未写入任何事项")
+                    }
                 }
                 val saved = SelfTodoStore.update(context) { existing -> existing + created }
                     ?: return JSONObject().put("success", false).put("status", "failed")
                         .put("summary", "写入自序·所行失败")
                 val ids = JSONArray()
                 val summaryLines = created.joinToString(" → ") { t ->
-                    val clock = listOfNotNull(t.minutes?.let(::todoClockTime), t.endMinutes?.let(::todoClockTime)).joinToString("-")
-                    val meta = listOfNotNull(t.dateSpanLabel(), clock.takeIf(String::isNotBlank)).joinToString(" ")
+                    val meta = listOfNotNull(t.dateSpanLabel(), t.timeLabel()).joinToString(" ")
                     if (meta.isNotBlank()) "${t.title}($meta)" else t.title
                 }
                 created.forEach { ids.put(it.id) }

@@ -15,6 +15,8 @@ import com.jiacimu.lulu.ai.LuluAiServices
 import com.jiacimu.lulu.ai.ScopedModelSelections
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
+import java.nio.ByteBuffer
+import java.security.MessageDigest
 import java.util.UUID
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +24,21 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
+
+/** Length-framing keeps field boundaries unambiguous even for prose with separators. */
+private fun theaterDigest(vararg fields: String): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    for (field in fields) {
+        val bytes = field.toByteArray(Charsets.UTF_8)
+        digest.update(ByteBuffer.allocate(4).putInt(bytes.size).array())
+        digest.update(bytes)
+    }
+    return digest.digest().joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }
+}
+
+private fun StarWishTheaterChapter.version(requestId: String = "") = theaterDigest(
+    "chapter-v1", requestId, theater, chapter.toString(), id, title, content, userInfluence,
+)
 
 internal enum class StarWishTheaterTaskStatus { QUEUED, RUNNING, SUCCEEDED, FAILED }
 
@@ -34,6 +51,7 @@ internal data class StarWishTheaterTask(
     val influence: String = "",
     val updatedAtMillis: Long = System.currentTimeMillis(),
     val repairChapterId: String = "",
+    val repairSource: String = "",
 ) {
     val active: Boolean get() = status == StarWishTheaterTaskStatus.QUEUED || status == StarWishTheaterTaskStatus.RUNNING
 }
@@ -73,7 +91,7 @@ internal class StarWishTheaterGenerationManager private constructor(context: Con
         check(chapterNumber <= StarWishRules.MAX_CHAPTERS_PER_THEATER) { "已达到本书章节上限" }
         setTask(StarWishTheaterTask(cleanTheater, chapterNumber, StarWishTheaterTaskStatus.QUEUED,
             if (repairChapter != null) "等待补全第 $chapterNumber 章" else "等待模型开始续写",
-            requestId, influence.trim(), repairChapterId = repairChapterId))
+            requestId, influence.trim(), repairChapterId = repairChapterId, repairSource = repairChapter?.version().orEmpty()))
         val request = OneTimeWorkRequestBuilder<StarWishTheaterGenerationWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setInputData(Data.Builder()
@@ -125,7 +143,7 @@ internal class StarWishTheaterGenerationManager private constructor(context: Con
                 put(JSONObject()
                     .put("theater", task.theater).put("chapter", task.chapterNumber)
                     .put("requestId", task.requestId).put("influence", task.influence).put("status", task.status.name).put("message", task.message).put("updatedAt", task.updatedAtMillis)
-                    .put("repairChapterId", task.repairChapterId))
+                    .put("repairChapterId", task.repairChapterId).put("repairSource", task.repairSource))
             }
         }.toString()).apply()
     }
@@ -148,6 +166,7 @@ internal class StarWishTheaterGenerationManager private constructor(context: Con
                     influence = item.optString("influence"),
                     updatedAtMillis = item.optLong("updatedAt", System.currentTimeMillis()),
                     repairChapterId = item.optString("repairChapterId"),
+                    repairSource = item.optString("repairSource"),
                 ))
             }
         }
@@ -446,10 +465,35 @@ internal class StarWishTheaterGenerationWorker(
         val manager = StarWishTheaterGenerationManager.get(applicationContext)
         if (!manager.owns(theater, requestId)) return Result.success()
         StarWishStores.initialize(applicationContext)
-        LuluAiServices.initialize(applicationContext)
-        LuluRepositories.worldBook.initialize(applicationContext)
         val store = StarWishStores.main
         val snapshot = store.state.value
+        val task = manager.tasks.value[theater]?.takeIf { it.requestId == requestId } ?: return Result.success()
+        val requestedChapter = task.chapterNumber
+        val chapters = snapshot.theaterChapters[theater].orEmpty()
+        fun stale(): Result {
+            manager.mark(theater, requestId, StarWishTheaterTaskStatus.FAILED, "章节已修改或删除，旧任务已停止，请重新生成")
+            return Result.failure()
+        }
+        if (requestId.isBlank() || requestedChapter < 1 || task.repairChapterId != repairChapterId) return stale()
+        val target = chapters.getOrNull(requestedChapter - 1)
+        // Check before rebuilding continuity or treating cleaned prose as a partial draft.
+        // A manual edit keeps the old receipt, but no longer matches its result digest.
+        if (target?.generationRequestId == requestId) {
+            if (target.generationReceipt != target.version(requestId) ||
+                (repairChapterId.isNotBlank() && target.id != repairChapterId)) return stale()
+            manager.mark(theater, requestId, StarWishTheaterTaskStatus.SUCCEEDED, "第 $requestedChapter 章已保存")
+            return Result.success()
+        }
+        val repairChapter = if (repairChapterId.isNotBlank()) {
+            if (target == null || requestedChapter != chapters.size || target.id != repairChapterId ||
+                target.chapter != requestedChapter ||
+                (task.repairSource.isNotBlank() && task.repairSource != target.version())) return stale()
+            target
+        } else {
+            if (chapters.size + 1 != requestedChapter) return stale()
+            null
+        }
+        LuluRepositories.worldBook.initialize(applicationContext)
         var expected = snapshot
         val selectedIds = snapshot.theaterWorldBookIds[theater].orEmpty()
         val worldBookContext = TheaterWorldBookContext.capture(selectedIds, LuluRepositories.worldBook.snapshot())
@@ -457,24 +501,20 @@ internal class StarWishTheaterGenerationWorker(
             check(!isStopped) { "续写已停止" }
             manager.commitIfCurrent(theater, requestId) {
                 worldBookContext.requireUnchanged(selectedIds, LuluRepositories.worldBook.snapshot())
-                store.updateTheaterIfUnchanged(theater, expected, action)
-                expected = store.state.value
+                store.updateTheaterIfUnchanged(theater, expected) {
+                    action()
+                    expected = store.state.value
+                }
             }
-        }
-        val chapters = snapshot.theaterChapters[theater].orEmpty()
-        val requestedChapter = manager.tasks.value[theater]?.chapterNumber ?: return Result.success()
-        val repairChapter = if (repairChapterId.isNotBlank()) chapters.lastOrNull()?.takeIf {
-            it.id == repairChapterId && it.chapter == requestedChapter
-        } ?: return Result.failure() else null
-        if (repairChapter == null && chapters.size >= requestedChapter) {
-            manager.mark(theater, requestId, StarWishTheaterTaskStatus.SUCCEEDED, "第 $requestedChapter 章已保存")
-            return Result.success()
         }
         val theaterWorldBook = worldBookContext.promptText()
         val chapterNumber = repairChapter?.chapter ?: chapters.size + 1
         manager.mark(theater, requestId, StarWishTheaterTaskStatus.RUNNING,
             if (repairChapter != null) "正在补全第 $chapterNumber 章已有正文" else "正在生成第 $chapterNumber 章；退出页面也会继续")
         return try {
+            // WorkManager can enter a cold process without the Activity's gateway dependencies.
+            LuluRepositories.initialize(applicationContext)
+            LuluAiServices.initialize(applicationContext)
             val builtInSeed = StarWishRules.theaters.firstOrNull { it.title == theater }
             var guide = snapshot.theaterGuides[theater].orEmpty().trim()
                 .ifBlank { builtInSeed?.prompt.orEmpty().trim() }
@@ -579,33 +619,18 @@ internal class StarWishTheaterGenerationWorker(
 
             manager.mark(theater, requestId, StarWishTheaterTaskStatus.RUNNING, "正在写第 $chapterNumber 章正文")
             val connection = ScopedModelSelections.resolveConnection(ScopedModelSelections.THEATER)
-            val draftPrefs = applicationContext.getSharedPreferences("lulu_theater_chapter_drafts_v1", Context.MODE_PRIVATE)
-            val draftKey = "chapter:$theater"
-            // A retry may resume exactly this chapter; changed story settings or a
-            // newly completed previous chapter invalidate the old unfinished draft.
-            val draftFingerprint = listOf(
-                chapterNumber.toString(),
-                chapters.lastOrNull()?.id.orEmpty(),
-                chapters.lastOrNull()?.content?.hashCode()?.toString().orEmpty(),
-                guide.hashCode().toString(),
-                theaterWorldBook.hashCode().toString(),
-                bible.promptText().hashCode().toString(),
-                influence.hashCode().toString(),
-                repairChapter?.content?.hashCode()?.toString().orEmpty(),
-            ).joinToString("|")
-            val savedDraft = runCatching {
-                JSONObject(draftPrefs.getString(draftKey, "{}").orEmpty()).takeIf {
-                    it.optString("fingerprint") == draftFingerprint
-                }?.optString("text").orEmpty()
-            }.getOrDefault("")
-
+            // Only actual prompt inputs, selected rule identities and the full repair source.
+            // No request id, timestamps, unrelated books or unused distant plans.
+            val draftFingerprint = theaterDigest(
+                "theater-draft-v2", theater, chapterNumber.toString(), chapterFacts, chapterInstruction,
+                repairChapter?.version().orEmpty(), influence, currentPlan?.outline.orEmpty(),
+                *worldBookContext.rules.flatMap { listOf(it.id, it.title, it.content) }.toTypedArray(),
+            )
+            val savedDraft = store.readDraft(theater, draftFingerprint)
             fun checkpointDraft(text: String) {
                 manager.commitIfCurrent(theater, requestId) {
                     worldBookContext.requireUnchanged(selectedIds, LuluRepositories.worldBook.snapshot())
-                    check(draftPrefs.edit().putString(
-                        draftKey,
-                        JSONObject().put("fingerprint", draftFingerprint).put("text", text).toString(),
-                    ).commit()) { "章节草稿存盘失败" }
+                    store.saveDraft(theater, draftFingerprint, text, expected)
                 }
             }
 
@@ -701,35 +726,23 @@ internal class StarWishTheaterGenerationWorker(
                 userInfluence = influence,
             )
             coroutineContext.ensureActive()
-            if (repairChapter != null) {
-                saveProgress { store.updateChapter(theater, repairChapter.id, chapter.title, reply) }
-            } else {
-                manager.commitIfCurrent(theater, requestId) {
-                    worldBookContext.requireUnchanged(selectedIds, LuluRepositories.worldBook.snapshot())
-                    store.appendGeneratedChapter(chapter, expected)
-                }
+            val result = chapter.copy(generationRequestId = requestId, generationReceipt = chapter.version(requestId))
+            // A repair still has the same number. Include its new prose even when
+            // the old ledger already reached that number.
+            val previous = if (repairChapter == null) ledger else ledger.copy(updatedThroughChapter = chapterNumber - 1)
+            val evidence = theaterLedgerFromEvidence(previous, listOf(result))
+            saveProgress {
+                store.commitGeneratedChapter(result, expected, repairChapter, evidence, draftFingerprint)
             }
-            // Only clear the draft after its corresponding text has been saved.
-            draftPrefs.edit().remove(draftKey).apply()
-            // A failed auxiliary ledger request must never delete the saved prose.
-            // Save exact prose evidence after EVERY chapter. Consolidate the full
-            // model-written continuity ledger after every two chapters instead
-            // of charging another request after each one. When a saved chapter is
-            // repaired, consolidate immediately because its facts may have changed.
+            // Preserve the existing cadence. Re-entry skips both paid steps:
+            // any interruption already has valid, locally committed evidence.
             val updateContinuityNow = repairChapter != null || chapterNumber % 2 == 0
-            val updated = (if (updateContinuityNow) updateLedger(theater, guide, plans, ledger, chapter) else null)
-                ?: theaterLedgerFromEvidence(ledger, listOf(chapter))
+            val updated = if (updateContinuityNow) updateLedger(theater, guide, plans, ledger, result) else null
             coroutineContext.ensureActive()
-            if (repairChapter != null) {
-                saveProgress { store.setLedger(theater, updated) }
-            } else {
-                manager.commitIfCurrent(theater, requestId) {
-                    store.setGeneratedLedger(theater, updated, expected, chapter)
-                }
-            }
+            if (updated != null) saveProgress { store.setLedger(theater, updated) }
             manager.mark(theater, requestId, StarWishTheaterTaskStatus.SUCCEEDED,
                 if (repairChapter != null) "第 $chapterNumber 章已补全并保存"
-                else if (updated.evidenceOnly) "第 $chapterNumber 章已生成；正文证据已保存"
+                else if (updated == null || updated.evidenceOnly) "第 $chapterNumber 章已生成；正文证据已保存"
                 else "第 $chapterNumber 章已生成")
             Result.success()
         } catch (cancelled: CancellationException) {

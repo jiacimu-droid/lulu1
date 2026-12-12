@@ -3,6 +3,7 @@ package com.jiacimu.lulu
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
+import com.jiacimu.lulu.data.QqPhotoPublication
 import java.io.File
 import java.io.FileOutputStream
 
@@ -14,11 +15,14 @@ import java.io.FileOutputStream
 internal object QqChatPhotoAttachmentStore {
     private const val MAX_BYTES = 24L * 1024L * 1024L
 
-    fun import(context: Context, picked: Uri): String {
-        val app = context.applicationContext
-        val folder = File(app.filesDir, "qq-user-photos").apply {
-            check(isDirectory || mkdirs()) { "无法创建聊天图片存储目录" }
-        }
+    fun import(context: Context, picked: Uri): String =
+        Uri.fromFile(copy(context.applicationContext, picked, File(context.filesDir, "qq-user-photos"))).toString()
+
+    fun stage(context: Context, picked: Uri): File =
+        copy(context.applicationContext, picked, File(context.cacheDir, QqPhotoPublication.DRAFTS))
+
+    private fun copy(app: Context, picked: Uri, folder: File): File {
+        check(folder.isDirectory || folder.mkdirs() || folder.isDirectory) { "无法创建聊天图片存储目录" }
         val extension = when (app.contentResolver.getType(picked)?.lowercase()) {
             "image/png" -> ".png"
             "image/webp" -> ".webp"
@@ -43,7 +47,7 @@ internal object QqChatPhotoAttachmentStore {
                 }
             }
             check(destination.length() > 0L) { "图片内容为空" }
-            Uri.fromFile(destination).toString()
+            destination
         } catch (error: Exception) {
             destination.delete()
             throw error

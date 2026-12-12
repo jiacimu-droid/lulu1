@@ -6,7 +6,10 @@ import org.json.JSONObject
 internal object CharacterActionEvidence {
     fun resolve(role: String, id: String): SharedTimelineEvent? =
         if (role.isBlank() || id.isBlank()) null
+        else if (SharedGameOutcome.isAlbumId(id)) SharedExperienceTimeline.eventsByIds(role, listOf(id))
+            .singleOrNull()?.takeIf(SharedGameOutcome::available)
         else SharedExperienceTimeline.eventsByIds(role, listOf(id, "$id:group:$role")).firstOrNull()
+            ?.takeUnless(SharedGameOutcome::reserved)
 
     private fun successfulTool(e: SharedTimelineEvent): String? {
         if (e.source == "screen-consent") return CharacterExperienceLearning.receipt(e)

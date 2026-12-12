@@ -222,6 +222,35 @@ class TimelineLedgerTest {
         assertFalse(CharacterDevelopmentStore.active(role).any { it.slot == "comfort:playful" })
     }
 
+    @Test fun verifiedMethodRequiresLaterFeedbackWithinExactlyThirtyMinutes() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        LuluRepositories.initialize(context)
+        MigratedDomainStores.initialize(context)
+        SharedExperienceTimeline.initialize(context)
+        CharacterDevelopmentStore.initialize(context)
+        val role = "verified-method-window"
+        val chat = MigratedDomainStores.chat
+        val conversation = chat.ensureConversation(role, "反馈时序")
+        val action = chat.appendCharacterMessage(conversation.id, "给你讲一个笑话。", role)
+        val snapshot = CharacterRuntime.personaConstraintSnapshot(role)
+        fun checkFeedback(deltaMs: Long, expected: Boolean) {
+            val slot = "comfort:$deltaMs"
+            val feedback = LuluChatMessage(conversationId = conversation.id, sender = LuluChatMessage.Sender.User,
+                content = "这招可以，我被哄好了。", createdAt = action.createdAt.plusMillis(deltaMs))
+            SharedExperienceTimeline.recordChatMessage(role, conversation.id, feedback, triggerExtraction = false)
+            val ids = listOf(action.id, feedback.id)
+            assertEquals(slot, expected, CharacterDevelopmentStore.applyProposal(role, slot,
+                DevelopmentKind.VerifiedMethod, "这次笑话有用", ids, emptyList(), snapshot))
+            val saved = CharacterDevelopmentStore.history(role).singleOrNull { it.slot == slot }
+            assertEquals(slot, if (expected) ids.toSet() else null, saved?.evidence?.keys)
+        }
+        checkFeedback(-1L, false)
+        checkFeedback(0L, false)
+        checkFeedback(1L, true)
+        checkFeedback(1_800_000L, true)
+        checkFeedback(1_800_001L, false)
+    }
+
     @Test fun autonomousPersonaRevisionsAreLiveVersionedRoleScopedAndWithdrawable() {
         val context = RuntimeEnvironment.getApplication() as Context
         LuluRepositories.initialize(context)

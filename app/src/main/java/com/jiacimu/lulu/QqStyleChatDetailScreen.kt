@@ -454,23 +454,28 @@ fun QqStyleChatDetailScreen(
         )
     }
 
-    fun queueOwnerText(content: String, quoteId: String?, restoreText: String = "") {
+    fun queueOwnerText(content: String, quoteId: String?, restoreText: String = "",
+                       photo: QqPhotoDraft.Send? = null, description: String = "") {
         // Start before returning to the composer. The accepted local write
         // survives navigation; all ordinary text writes retain their order.
         scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
             val failure = withContext(kotlinx.coroutines.NonCancellable + ownerChatWriteDispatcher) {
                 try {
-                    MigratedDomainStores.chat.sendUserMessage(conversationId, content, quoteId)
+                    if (photo == null) {
+                        MigratedDomainStores.chat.sendUserMessage(conversationId, content, quoteId)
+                    } else if (photo.deliver(MigratedDomainStores.chat, content, description, quoteId)) {
+                        runCatching { LuluRepositories.performance.recordChatReplyError("图片已保存，后续通知未完成") }
+                    }
                     null
                 } catch (error: Exception) {
-                    val detail = error.message.orEmpty().ifBlank { error.javaClass.simpleName }
+                    val detail = if (photo != null) "图片保存失败" else error.message.orEmpty().ifBlank { error.javaClass.simpleName }
                     LuluRepositories.performance.recordChatReplyError("消息保存失败：$detail")
                     detail
                 }
             }
             if (failure == null) ChatReplyTaskManager.clearError(conversationId)
             else {
-                if (inputState.value.isBlank() && restoreText.isNotBlank()) inputState.value = restoreText
+                if (photo?.isCurrent != false && inputState.value.isBlank() && restoreText.isNotBlank()) inputState.value = restoreText
                 snackbar.showSnackbar("消息保存失败，请查看报错日志")
             }
         }
@@ -480,13 +485,11 @@ fun QqStyleChatDetailScreen(
         val image = payload.imageUri?.takeIf(String::isNotBlank)
         val text = payload.text.trim()
         if (image == null && text.isBlank()) return false
-        val content = if (image != null) {
-            encodeQqChatImage(image, text, payload.imageDescription)
-        } else text
+        val photo = if (image == null) null else payload.photoDraft?.claim(conversationId, image) ?: return false
         val quoteId = replyingTo?.id
         inputState.value = ""
         replyingToId = null
-        queueOwnerText(content, quoteId, text)
+        queueOwnerText(text, quoteId, text, photo, payload.imageDescription)
         return true
     }
 
@@ -921,6 +924,7 @@ fun QqStyleChatDetailScreen(
                         }
                         QqChatComposer(
                             inputState = inputState,
+                            conversationId = conversationId,
                             groupMode = groupChat != null,
                             characterId = characterId,
                             receiving = receiving || checkingPhone,
