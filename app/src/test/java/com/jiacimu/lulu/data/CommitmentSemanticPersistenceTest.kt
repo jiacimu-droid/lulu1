@@ -35,6 +35,13 @@ class CommitmentSemanticPersistenceTest {
     @Before fun before() {
         MemoryTestEnvironment.release()
         context = RuntimeEnvironment.getApplication()
+        // Config.NONE skips AndroidX startup. A newly accepted ongoing task
+        // schedules its next plan even when this suite is run on its own.
+        try {
+            androidx.work.WorkManager.getInstance(context)
+        } catch (_: IllegalStateException) {
+            androidx.work.WorkManager.initialize(context, androidx.work.Configuration.Builder().build())
+        }
         CommitmentTaskStore.snapshot().forEach { CommitmentTaskStore.remove(it.id) }
         resetTaskPreferences()
         context.getSharedPreferences("lulu_commitment_tasks", Context.MODE_PRIVATE).edit().clear().commit()
@@ -598,6 +605,150 @@ class CommitmentSemanticPersistenceTest {
         assertFalse(CommitmentDecisionRuntime.handled(context, role, listOf("bad-user")))
         assertTrue(CommitmentTaskStore.active(role).isEmpty())
     }
+
+    @Test(timeout = 60_000) fun reaffirmedDutiesAndOneMorningCallSurvivePrivatePlannerAndReload() = runBlocking {
+        setProactiveCalls(true)
+        val old = listOf("跟进课程复习", "完成阶段后给予鼓励")
+        CommitmentDecisionRuntime.apply(context, role, "previous:$role", listOf("previous"),
+            commitmentDraftsToChanges(old.map { CommitmentTaskDraft(action = "create", goal = it,
+                promiseKind = "long_term_supervision", completionCondition = "根据实际进度跟进") }))
+        val tomorrow = Instant.now().atZone(zone).toLocalDate().plusDays(1)
+            .atTime(7, 30).atZone(zone).toInstant()
+        val server = MockWebServer()
+        server.enqueue(response("""{"action":"reply","speechIntent":"重新明确两份责任与这次安排","reason":"愿意继续承担",
+            "dialogueMove":{"type":"acknowledge","target":"本轮托付","contentIntent":"接受并说明这次时间","maxBubbles":1},
+            "commitmentChanges":[
+              {"action":"create","goal":"睡前持续陪伴","promiseKind":"long_term_supervision","dueAt":null,
+               "repeat":"once","needsClarification":false,"completionCondition":"依据真实入睡反馈持续跟进"},
+              {"action":"create","goal":"协助起床","promiseKind":"long_term_supervision","dueAt":"",
+               "repeat":"once","needsClarification":false,"completionCondition":"结合每次作息持续核对"},
+              {"action":"create","goal":"协助起床","promiseKind":"responsibility","dueAt":"$tomorrow",
+               "timezone":"Asia/Shanghai","repeat":"once","deliveryAction":"start_call","completionCondition":"这次已起床"}],
+            "bubbles":[{"text":"两件事都交给我，这次早上七点半我来叫你。"}]}"""))
+        server.enqueue(response("""{"action":"reply","speechIntent":"尊重本次通话限制","reason":"本次改用文字",
+            "dialogueMove":{"type":"acknowledge","target":"本次通话","contentIntent":"换用文字","maxBubbles":1},
+            "commitmentChanges":[],"bubbles":[{"text":"那今晚就打字陪你。"}]}"""))
+        server.start()
+        try {
+            configure(server)
+            val bridge = com.jiacimu.lulu.system.LuluDeviceToolBridge
+            bridge.initialize(context)
+            com.jiacimu.lulu.study.StarWishStores.initialize(context)
+            suspend fun turn(id: String, text: String) {
+                SharedExperienceTimeline.record(id, role, "私聊", "用户", text, sessionId = "duty-chat",
+                    triggerExtraction = false, source = "message", evidenceKind = EventEvidenceKind.UserStatement)
+                bridge.respond(role, "", text, "test", userEvidenceIds = listOf(id)).getOrThrow()
+            }
+            turn("reaffirm", "你忘了你负责陪我入睡、叫我起床吗？明早七点半要起。")
+            val saved = CommitmentTaskStore.active(role)
+            assertEquals(5, saved.size)
+            assertTrue(CommitmentDecisionRuntime.handled(context, role, listOf("reaffirm")))
+            turn("unavailable", "只限今晚，这里不能接电话。")
+            assertEquals(2, server.requestCount)
+            val first = server.takeRequest(5, TimeUnit.SECONDS)!!.body.readUtf8()
+            assertTrue(first.contains(CommitmentDecisionProtocol.standingDutyGuide))
+            val second = server.takeRequest(5, TimeUnit.SECONDS)!!.body.readUtf8()
+            assertTrue(second.contains("promiseKind=long_term_supervision"))
+            resetTaskPreferences()
+            CommitmentTaskStore.initialize(context)
+            val tasks = CommitmentTaskStore.active(role)
+            assertEquals(saved.map { it.id }.toSet(), tasks.map { it.id }.toSet())
+            val cards = CharacterLifeVisibility.commitmentMatters(role, tasks, Instant.now())
+            assertEquals((old + listOf("睡前持续陪伴", "协助起床")).toSet(), cards.map { it.title }.toSet())
+            assertEquals(4, cards.size)
+            val wake = tasks.single { it.dueAt != null }
+            assertEquals(tomorrow, wake.dueAt)
+            assertEquals("once", wake.repeat)
+            assertEquals("start_call", wake.deliveryAction)
+            assertEquals(1, LuluAlarmSystem.list().count { it.commitmentTaskId == wake.id })
+            assertTrue(tasks.filter { it.id != wake.id }.all {
+                it.status == CommitmentTaskStatus.WaitingForFeedback && it.linkedAlarmId == null
+            })
+            assertFalse(cards.any { it.sourceId == wake.id })
+            assertEquals(3, tasks.count { it.sourceEventIds == listOf("reaffirm") })
+            assertEquals(5, tasks.mapNotNull { it.lexiconEntryId }.distinct().size)
+        } finally { server.shutdown() }
+    }
+
+    @Test(timeout = 60_000) fun callDecisionKeepsStandingDutySeparateFromThisCall() = runBlocking {
+        val server = MockWebServer()
+        val plan = """{"action":"reply","text":"好，以后我会陪你收心。","commitmentChanges":[
+            {"action":"create","goal":"睡前陪伴","promiseKind":"long_term_supervision","repeat":"once",
+             "dueAt":null,"needsClarification":false,"completionCondition":"结合实际作息持续确认"}]}"""
+        val frame = JSONObject().put("choices", JSONArray().put(
+            JSONObject().put("delta", JSONObject().put("content", plan))))
+        server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream")
+            .setBody("data: $frame\n\ndata: [DONE]\n\n"))
+        server.start()
+        try {
+            configure(server)
+            val bridge = com.jiacimu.lulu.system.LuluDeviceToolBridge
+            bridge.initialize(context)
+            com.jiacimu.lulu.study.StarWishStores.initialize(context)
+            val text = "一直陪我做睡前放松，可以吗？"
+            SharedExperienceTimeline.record("spoken-duty", role, "电话", "用户", text,
+                sessionId = "duty-call", source = "message", triggerExtraction = false,
+                evidenceKind = EventEvidenceKind.UserStatement)
+            bridge.respond(role, "", text, "test", sceneContext = "正在与用户进行一对一实时电话",
+                phoneCallId = "duty-call", userEvidenceIds = listOf("spoken-duty")).getOrThrow()
+            val duty = CommitmentTaskStore.active(role).single()
+            assertEquals("long_term_supervision", duty.promiseKind)
+            assertEquals(listOf("spoken-duty"), duty.sourceEventIds)
+            assertNull(duty.linkedAlarmId)
+            assertEquals(1, server.requestCount)
+            assertTrue(server.takeRequest(5, TimeUnit.SECONDS)!!.body.readUtf8()
+                .contains(CommitmentDecisionProtocol.standingDutyGuide))
+        } finally { server.shutdown() }
+    }
+
+
+    @Test fun sameTitleOnceAndStandingDoNotSwallowEachOtherOnCreateOrRecovery() = runBlocking {
+        val once = CommitmentTaskDraft(action = "create", goal = "睡前陪伴", promiseKind = "promise",
+            completionCondition = "发送约好的文字", deliveryAction = "send_private_message",
+            repeat = "once", verificationMode = "delivery", needsClarification = false)
+        val standing = once.copy(promiseKind = "long_term_supervision", verificationMode = "outcome",
+            completionCondition = "每晚结合实际情况持续跟进")
+        val evidence = listOf("shared-turn")
+        val turn = "chat:same-title:$role"
+        CommitmentDecisionRuntime.apply(context, role, turn, evidence, commitmentDraftsToChanges(listOf(once)))
+        val original = CommitmentTaskStore.active(role).single()
+        assertTrue(CharacterLifeVisibility.commitmentMatters(role, listOf(original), Instant.now()).isEmpty())
+        val added = CommitmentDecisionRuntime.applyModelRecovery(context, role, turn, evidence, listOf(once, standing))
+        assertEquals(1, added.size)
+        assertEquals("long_term_supervision", added.single().promiseKind)
+        assertNotEquals(original.lexiconEntryId, added.single().lexiconEntryId)
+        val all = CommitmentTaskStore.active(role)
+        assertEquals(2, all.size)
+        assertEquals(original, all.single { it.id == original.id })
+        assertEquals(added.single().id,
+            CharacterLifeVisibility.commitmentMatters(role, all, Instant.now()).single().sourceId)
+        assertFalse(matchesExistingCommitmentCreation(added.single(), once))
+        assertFalse(matchesExistingCommitmentCreation(original, standing))
+        val legacy = added.single().copy(promiseKind = "")
+        assertTrue(matchesExistingCommitmentCreation(legacy, standing))
+        assertFalse(matchesExistingCommitmentCreation(legacy, once))
+        CommitmentDecisionRuntime.apply(context, role, "again:$role", listOf("again"),
+            commitmentDraftsToChanges(listOf(standing, once)))
+        assertEquals(2, CommitmentTaskStore.active(role).size)
+    }
+
+    @Test fun noStandingDutyInventedFromSingleOccurrenceOrUnacceptedReminder() = runBlocking {
+        setProactiveCalls(true)
+        val source = listOf("one-off")
+        val due = Instant.now().plusSeconds(2400)
+        val once = CommitmentTaskDraft(action = "create", goal = "本轮叫我起床", dueAt = due,
+            promiseKind = "responsibility", repeat = "once", deliveryAction = "alarm_only")
+        CommitmentDecisionRuntime.apply(context, role, "chat:one-off:$role", source, commitmentDraftsToChanges(listOf(once)))
+        CommitmentDecisionRuntime.apply(context, role, "chat:talk:$role", listOf("talk"), JSONArray())
+        val tasks = CommitmentTaskStore.active(role)
+        assertEquals(1, tasks.size)
+        assertTrue(CharacterLifeVisibility.commitmentMatters(role, tasks, Instant.now()).isEmpty())
+        val malformed = JSONArray("""[{"action":"create","goal":"睡前陪伴","promiseKind":"long_term_supervision","dueAt":"null"}]""")
+        assertTrue(runCatching { CommitmentDecisionProtocol.drafts(malformed, tasks) }.isFailure)
+        assertTrue(listOf(onlineTurnCommitmentInstruction(true), onlineTurnCommitmentInstruction(false),
+            CommitmentDecisionProtocol.instruction).all { it.contains(CommitmentDecisionProtocol.standingDutyGuide) })
+    }
+
 
     @Test(timeout = 60_000) fun mainChatPlannerSavesASemanticAgreementWithoutAnotherExtractionRequest() = runBlocking {
         val server = MockWebServer()

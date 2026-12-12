@@ -9,7 +9,10 @@ internal object CommitmentDecisionProtocol {
     const val followUpPromiseGuide = "【口头约定与真实记录同轮对齐】自己在回复中明确答应日后交付具体结果，即使对方没要求你“记下来”、没有约定钟点，也用 commitmentChanges 记录；同一件事沿原 taskId，不再次 create。纯设想、礼貌、玩笑、暂时不承诺或拒绝时不建立责任。仅约定某个真实事件之后行动，不编造时刻：一次性交付用 promiseKind=promise、repeat=once、dueAt 为空、needsClarification=false，在 goal 写实际约定和触发条件，在 completionCondition 写真正交付的证据（只约定交付用 verificationMode=delivery；明确需要发送链接可用 link_delivery）。现行待办随本人正常感知继续；本人可用已有日程/复查协议另选下次检查。说过、挂心或登记都不等于交付。"
     const val unsolicitedPrivatePromiseGuide = "没有新用户消息时，私聊正文若是你自愿承担的具体一次性站内交付，可以附自己的 create（selfAuthored=true、promiseKind=promise、repeat=once、deliveryAction=send_private_message、dueAt 为空、needsClarification=false，写明条件及完成证据、verificationMode=delivery 或 link_delivery）；只有原发言实际送达才登记。此字段不表示用户授权，不能建立来电、闹钟、外部操作或替用户创建安排。"
 
+    const val standingDutyGuide = "【持续责任与单次执行】先由本人判断是重申已承担的持续责任、接受新托付，还是仅提及或只约定这一次。核对已有类型与任务ID；确认承担而对应长期记录缺失时，每项独立义务分别在 commitmentChanges 用 create、promiseKind=long_term_supervision、dueAt 为空、repeat=once、needsClarification=false，并写明目标和核实条件。这里 once 表示不设每日闹钟，不是做一次就结束。另有明确的一次定时行动才单独登记，不能用它替代长期责任或推成每日固定时间。本次不能使用某个渠道不等于整项取消，也不代表以后默认授权。"
+
     val instruction = """
+        ${standingDutyGuide}
         【理解与落地】理解整段对话的意思和指代，不靠某几个词决定是否记录。
         一闪而过的想法写 innerLife.thoughts；心里惦记或需要分步推进的动机链写 appraisal.pendingConcerns；真正向对方承担的具体后续交付或其他责任写 commitmentChanges，不以有整点、由对方先来委托、或必须长期持续为条件。像「去搜一下某游戏、查条资料」这种做完一次就结束的小事，当轮直接调工具做掉或放进 appraisal.pendingConcerns，严禁记为长期责任（long_term_supervision）。
         ${followUpPromiseGuide}愿望、条件句、玩笑、建议或拒绝不能冒充已接受的约定。
@@ -53,7 +56,7 @@ internal object CommitmentDecisionProtocol {
         appendLine()
         if (tasks.isEmpty()) appendLine("暂无现有约定；不能虚构旧任务id。")
         tasks.forEach { task ->
-            appendLine("id=${task.id}; goal=${task.goal}; dueAt=${task.dueAt}; timezone=${task.timezone}; action=${task.deliveryAction}; repeat=${task.repeat}; dailyBase=${task.dailyBaseDueAt}; dailyNextDueAt=${task.dailyNextDueAt}; status=${task.status}; revision=${task.revision}; condition=${task.completionCondition}; verificationMode=${task.verificationMode}; nextReview=${task.nextCheckAt}; lastReceipt=${task.readableLastResult().take(170)}")
+            appendLine("id=${task.id}; goal=${task.goal}; promiseKind=${task.promiseKind.ifBlank { "unknown" }}; dueAt=${task.dueAt}; timezone=${task.timezone}; action=${task.deliveryAction}; repeat=${task.repeat}; dailyBase=${task.dailyBaseDueAt}; dailyNextDueAt=${task.dailyNextDueAt}; status=${task.status}; revision=${task.revision}; condition=${task.completionCondition}; verificationMode=${task.verificationMode}; nextReview=${task.nextCheckAt}; lastReceipt=${task.readableLastResult().take(170)}")
             CommitmentClockFacts.render(task, now, zone).takeIf(String::isNotBlank)?.let { appendLine("任务时间进度：$it") }
         }
         if (tasks.isNotEmpty()) {
@@ -109,7 +112,7 @@ internal object CommitmentDecisionProtocol {
         // values. The compatibility BACKGROUND recovery may preserve an
         // invalid date as NeedsClarification; this active executor may not.
         for (index in 0 until changes.length()) {
-            val due = changes.optJSONObject(index)?.optString("dueAt")?.trim().orEmpty()
+            val due = changes.optJSONObject(index)?.commitmentDueText().orEmpty()
             require(due.isBlank() || runCatching { Instant.parse(due) }.isSuccess) {
                 "约定 dueAt 无效，不能把错误的时刻自动当作未安排"
             }

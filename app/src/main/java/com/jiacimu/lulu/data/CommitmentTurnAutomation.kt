@@ -353,11 +353,13 @@ object CommitmentTurnAutomation {
                 // delivered turn, the generic model must not add a second
                 // alarm with a different paraphrase of the same wake request.
                 val wakeDuplicate = ensuredWake != null &&
+                    !(draft.dueAt == null && draft.promiseKind == "long_term_supervision") &&
                     draft.action == "create" &&
                     listOf("叫醒", "叫我起床", "喊醒", "喊我起床", "按约定叫我")
                         .any { (draft.goal + draft.completionCondition).contains(it) }
                 wakeDuplicate || (draft.action == "create" && active.any { task ->
-                    task.sourceTurnId == sourceTurnId && task.goal.taskKey() == draft.goal.taskKey()
+                    task.sourceTurnId == sourceTurnId && task.goal.taskKey() == draft.goal.taskKey() &&
+                        task.sameStandingScopeAs(draft)
                 })
             }
             // The recovery uses the same typed executor and receipt as the primary model.
