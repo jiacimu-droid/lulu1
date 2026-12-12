@@ -38,6 +38,45 @@ internal object CharacterCausalTrace {
             .takeLast(6)
     }
 
+    /**
+     * Explicit, character-private probe for a completed turn (outside withBatchCommit).
+     * Nothing calls this from live inspect, generation or dispatch. Never cache a result:
+     * it is one snapshot, not an action, completion decision or permission to disclose.
+     */
+    fun shadowTurn(
+        characterId: String,
+        audienceRoleId: String,
+        anchor: SharedTimelineEvent,
+        unavailableEventIds: Set<String>,
+    ): PersonTurnShadow.Frame? {
+        if (characterId.isBlank() || characterId != audienceRoleId || anchor.characterId != characterId ||
+            anchor.id.isBlank() || anchor.revision <= 0L) return null
+        val hidden = unavailableEventIds.toSet()
+        val timeline = SharedExperienceTimeline.revisions.value
+        val mind = CharacterInnerLifeStore.revisionFor(characterId)
+        val tasks = CommitmentTaskStore.tasks.value
+        fun visible(ids: Collection<String>): Map<String, SharedTimelineEvent> {
+            if (ids.isEmpty()) return emptyMap()
+            val allowed = ids.filterNot { it in hidden || it.removeSuffix(":group:$characterId") in hidden }
+            return SharedExperienceTimeline.withoutRecalledGroupSpeech(
+                SharedExperienceTimeline.eventsByIds(characterId, allowed)
+            ).filter { it.characterId == characterId && it.revision > 0L }.associateBy { it.id }
+        }
+        if (visible(listOf(anchor.id))[anchor.id] != anchor) return null
+        val frame = PersonTurnShadow.replay(
+            anchor, mind,
+            decisionsForSource(characterId, anchor.id, JSONObject()),
+            CharacterInnerLifeStore.thoughtsForEvidence(characterId, anchor.id),
+            tasks, ::visible,
+        )
+        // Discard a torn read; do not retry or hold one store's lock across another.
+        return frame.takeIf {
+            tasks === CommitmentTaskStore.tasks.value &&
+                timeline == SharedExperienceTimeline.revisions.value &&
+                mind == CharacterInnerLifeStore.revisionFor(characterId)
+        }
+    }
+
     private fun receiptStatus(payload: JSONObject): String {
         val result = objectValue(payload.opt("result"))
         val status = payload.optString("status").trim().lowercase()
