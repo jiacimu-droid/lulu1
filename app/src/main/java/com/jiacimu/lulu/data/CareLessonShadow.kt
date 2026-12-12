@@ -39,10 +39,12 @@ internal object CareLessonShadow {
     private fun SharedTimelineEvent.ref() = Ref(id, revision)
 
     /** Role is the witness, not necessarily the author. Only actual private dialogue here. */
-    private fun Witness.authentic(sender: LuluChatMessage.Sender): Boolean {
-        val saved = message ?: return false
-        val conversation = room ?: return false
-        if (conversation.groupChat != null || conversation.id.isBlank() || conversation.characterId != scope.roleId ||
+    private fun Witness.authentic(sender: LuluChatMessage.Sender): Boolean =
+        room != null && message != null && authentic(scope.roleId, event, room, message, sender)
+
+    internal fun authentic(role: String, event: SharedTimelineEvent, conversation: LuluConversation,
+        saved: LuluChatMessage, sender: LuluChatMessage.Sender): Boolean {
+        if (conversation.groupChat != null || conversation.id.isBlank() || conversation.characterId != role ||
             event.source != "message" || event.sessionId != conversation.id || saved.conversationId != conversation.id ||
             saved.id != event.id || saved.createdAt.toEpochMilli() != event.occurredAt.toEpochMilli() ||
             saved.sender != sender || saved.status != LuluChatMessage.Status.Sent || saved.onBehalfByOwner ||
@@ -51,7 +53,7 @@ internal object CareLessonShadow {
         return when (sender) {
             LuluChatMessage.Sender.User -> event.evidenceKind == EventEvidenceKind.UserStatement
             LuluChatMessage.Sender.Character -> event.evidenceKind == EventEvidenceKind.CharacterStatement &&
-                (saved.authorCharacterId ?: conversation.characterId) == scope.roleId
+                (saved.authorCharacterId ?: conversation.characterId) == role
             else -> false
         }
     }

@@ -41,7 +41,7 @@ internal object CharacterLearningLedger {
 
     /** UI and recall use the same current, source-validated understanding.
      * Revised conclusions remain in the ledger but cannot compete with their replacement. */
-    private fun activeRecords(characterId: String): List<JSONObject> {
+    private fun activeRecords(characterId: String, tap: CrossSceneTurnShadow.Selection? = null): List<JSONObject> {
         val all = records(characterId)
         if (all.isEmpty()) return emptyList()
         // Keep evidence reads fresh and role scoped. Bound each batch so
@@ -83,7 +83,11 @@ internal object CharacterLearningLedger {
             }
         }
         val replaced = valid.mapTo(hashSetOf()) { it.optString("revisesEvidenceId") }
-        return valid.filterNot { it.optString("sourceEvidenceId") in replaced }
+        return valid.filter { item ->
+            val current = item.optString("sourceEvidenceId") !in replaced
+            if (current) tap?.accept(item)
+            current
+        }
     }
 
     private data class ApplicationReview(val attempt: JSONObject, val feedback: List<JSONObject>)
@@ -156,8 +160,11 @@ internal object CharacterLearningLedger {
 
     /** Both Decision projections share one source-validated working set; no stale cache. */
     @Synchronized fun decisionCues(characterId: String, query: String, offered: Set<String>): Pair<String, String> {
-        val active = activeRecords(characterId)
-        return interactionCues(characterId, query, active) to methodCues(characterId, offered, active)
+        val tap = CrossSceneTurnShadow.selection(characterId, revisions.value)
+        val active = activeRecords(characterId, tap)
+        val cues = interactionCues(characterId, query, active) to methodCues(characterId, offered, active)
+        tap?.finish()
+        return cues
     }
 
     private fun methodCues(characterId: String, offered: Set<String>, records: List<JSONObject>): String =

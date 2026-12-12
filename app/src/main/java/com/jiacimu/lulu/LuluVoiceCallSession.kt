@@ -117,6 +117,13 @@ internal class CallReplyAudioTail(
 ) {
     private var submitted = false
     private var failed = false
+    private var reportFailure: (() -> Unit)? = null
+
+    fun bindShadow(generation: Long, inputs: List<String>) {
+        val live = state.value
+        reportFailure = com.jiacimu.lulu.data.CrossSceneTurnShadow.watchAudio(
+            live.characterId, live.conversationId, live.callExperienceId, generation, inputs)
+    }
 
     fun settled(succeeded: Boolean) {
         if (!succeeded) failed = true
@@ -132,6 +139,7 @@ internal class CallReplyAudioTail(
     private fun retireIfDrained() {
         if (!failed || !submitted || !sameReply() || hasPendingAudio()) return
         failed = false
+        if (reportFailure != null && state.value.connected && !state.value.thinking) reportFailure?.invoke()
         state.update { if (it.connected && !it.thinking && sameReply()) it.copy(generatedTranscript = "") else it }
     }
 }
@@ -1907,6 +1915,7 @@ internal object LuluVoiceCallSession {
             val audioTail = CallReplyAudioTail(mutableState, ::sameReply) {
                 speechQueue?.hasPendingAudio != false
             }
+            audioTail.bindShadow(generation, turnUserEvidenceIds)
             fun clearWhenHeard() {
                 val complete = finalText ?: return
                 if (heard.toString().filterNot(Char::isWhitespace) == complete.filterNot(Char::isWhitespace)) {
