@@ -206,6 +206,113 @@ class MomentConversationContinuationTest {
         assertEquals(0, MomentsStore.unreadCharacterPosts.value)
     }
 
+    @Test fun directedOwnerReplyRequiresCurrentTargetAccessAndDoesNotReappearOnRegrant() {
+        val target = role()
+        val other = role()
+        val original = MomentsStore.publishUser("自己发布的可见动态")!!.also { ownedPosts += it.id }
+        val prior = MomentsStore.commentAsCharacter(original.id, target, "还在好友列表时写的旧评",
+            requestPeerReview = false)!!
+        assertTrue(MomentFriendAccess.setFriends(MomentFriendAccess.OWNER, target, false))
+        assertFalse(MomentFriendAccess.canView(live(original.id), target))
+        val public = MomentsStore.addUserComment(original.id, "普通公开评论仍可发表")!!
+        val before = live(original.id)
+        val oldEvents = SharedExperienceTimeline.all(target)
+        val rejected = MomentsStore.addUserReply(original.id, prior.id, "这次的定向内容不得被旧好友感知")
+        assertEquals("A hidden post cannot produce a new private event", oldEvents,
+            SharedExperienceTimeline.all(target))
+        assertNull(rejected)
+        assertEquals(before, live(original.id))
+        assertEquals(listOf(prior, public), live(original.id).comments)
+        assertTrue(CharacterPhoneInbox.unreadMoments(target).none { it.id == original.id })
+        assertNull(MomentsStore.addUserReply(original.id, public.id, "不能把主人当成目标"))
+        assertTrue(MomentFriendAccess.setFriends(MomentFriendAccess.OWNER, target, true))
+        val accepted = MomentsStore.addUserReply(original.id, prior.id, "重新加回后本次真实回复")!!
+        assertEquals(prior.id, accepted.replyToCommentId)
+        assertEquals(target, accepted.replyToCharacterId)
+        val eventId = "moment-user-comment-${accepted.id}-$target"
+        val delivered = SharedExperienceTimeline.eventsByIds(target, listOf(eventId)).single()
+        assertTrue(delivered.content.contains(prior.content) && delivered.content.contains(accepted.content))
+        assertFalse(SharedExperienceTimeline.all(target).any { "这次的定向内容" in it.content })
+        assertFalse(SharedExperienceTimeline.all(other).any { accepted.content in it.content })
+        assertEquals(listOf(prior, public, accepted), live(original.id).comments)
+        MomentsStore.delete(original.id)
+        assertTrue(SharedExperienceTimeline.eventsByIds(target, listOf(eventId)).isEmpty())
+        assertNull(MomentsStore.addUserReply(original.id, prior.id, "删除后迟到"))
+    }
+
+    @Test fun directedOwnerReplyUsesThePostAuthorAclRatherThanRequiringMutualFriends() {
+        val author = role()
+        val target = role()
+        assertTrue(MomentFriendAccess.setFriends(author, target, true))
+        assertTrue(MomentFriendAccess.setFriends(MomentFriendAccess.OWNER, target, false))
+        val original = post(author)
+        val prior = MomentsStore.commentAsCharacter(original.id, target, "这段是在第三人的动态下",
+            requestPeerReview = false)!!
+        assertFalse(MomentFriendAccess.areFriends(target, MomentFriendAccess.OWNER))
+        val accepted = MomentsStore.addUserReply(original.id, prior.id, "两人都有作者授权")!!
+        val receipt = "moment-user-comment-${accepted.id}-$target"
+        assertTrue(SharedExperienceTimeline.eventsByIds(target, listOf(receipt)).single().content
+            .contains(accepted.content))
+        assertTrue(MomentFriendAccess.setFriends(author, target, false))
+        assertTrue(SharedExperienceTimeline.eventsByIds(target, listOf(receipt)).isEmpty())
+        val denied = MomentsStore.addUserReply(original.id, prior.id, "目标失权后不得再投影")
+        assertFalse(SharedExperienceTimeline.all(target).any { "目标失权" in it.content })
+        assertNull(denied)
+        assertEquals(listOf(prior, accepted), live(original.id).comments)
+        assertTrue(MomentFriendAccess.setFriends(author, target, true))
+        assertTrue(MomentFriendAccess.setFriends(author, MomentFriendAccess.OWNER, false))
+        assertNull(MomentsStore.addUserReply(original.id, prior.id, "主人已失去作者授权"))
+        assertEquals(listOf(prior, accepted), live(original.id).comments)
+    }
+
+    @Test fun revocationDuringDurableReplySaveCannotCreateALatePrivateEventAfterRegrant() {
+        val target = role()
+        val post = MomentsStore.publishUser("保存期间改变原帖授权")!!.also { ownedPosts += it.id }
+        val prior = MomentsStore.commentAsCharacter(post.id, target, "旧的已授权评论",
+            requestPeerReview = false)!!
+        val prefs = app.getSharedPreferences("lulu_moments", Context.MODE_PRIVATE)
+        var ran = false
+        val observer = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "posts_v1" && !ran) {
+                ran = true
+                // Durable storage has changed but the new comment has not yet
+                // been projected: revoke then regrant at that exact boundary.
+                assertEquals(listOf(prior), live(post.id).comments)
+                assertTrue(MomentFriendAccess.setFriends(MomentFriendAccess.OWNER, target, false))
+                assertTrue(MomentFriendAccess.setFriends(MomentFriendAccess.OWNER, target, true))
+            }
+        }
+        prefs.registerOnSharedPreferenceChangeListener(observer)
+        val written = try {
+            MomentsStore.addUserReply(post.id, prior.id, "保存过界的旧定向内容")!!
+        } finally {
+            prefs.unregisterOnSharedPreferenceChangeListener(observer)
+        }
+        assertTrue("The test must actually exercise the publication window", ran)
+        assertEquals(listOf(prior, written), live(post.id).comments)
+        assertTrue(SharedExperienceTimeline.eventsByIds(target,
+            listOf("moment-user-comment-${written.id}-$target")).isEmpty())
+        val fresh = MomentsStore.addUserReply(post.id, prior.id, "重新授权后的新回复")!!
+        assertTrue(SharedExperienceTimeline.eventsByIds(target,
+            listOf("moment-user-comment-${fresh.id}-$target")).isNotEmpty())
+    }
+
+    @Test fun retiredRoleAndCrossPostTargetsCannotReceiveAReplyFromStaleUi() {
+        val target = role()
+        val original = MomentsStore.publishUser("旧评论所在的原帖")!!.also { ownedPosts += it.id }
+        val another = MomentsStore.publishUser("另一帖")!!.also { ownedPosts += it.id }
+        val prior = MomentsStore.commentAsCharacter(original.id, target, "保留旧评论",
+            requestPeerReview = false)!!
+        assertNull(MomentsStore.addUserReply(another.id, prior.id, "不能跨帖"))
+        assertTrue(MigratedDomainStores.characters.deleteUserCharacter(target))
+        val before = SharedExperienceTimeline.all(target)
+        val denied = MomentsStore.addUserReply(original.id, prior.id, "旧界面上的迟到回复")
+        assertEquals(before, SharedExperienceTimeline.all(target))
+        assertNull(denied)
+        assertEquals(listOf(prior), live(original.id).comments)
+        assertTrue(live(another.id).comments.isEmpty())
+    }
+
     @Test fun directedToolReplyToOwnerOnCharacterPostReopensOnlyThatPostReminder() = runBlocking {
         val actor = role()
         val original = post(actor)

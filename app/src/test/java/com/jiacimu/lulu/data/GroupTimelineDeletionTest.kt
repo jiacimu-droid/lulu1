@@ -175,6 +175,7 @@ class GroupTimelineDeletionTest {
     @Test fun clearingActualGroupChatAlsoWithdrawsRoleMindAndTimeline() {
         CompanionPresenceStore.initialize(context)
         CharacterInnerLifeStore.initialize(context)
+        MigratedDomainStores.chat.initialize(context)
         val one = "clear_real_group_one"
         val two = "clear_real_group_two"
         val group = MigratedDomainStores.chat.createGroupConversation(

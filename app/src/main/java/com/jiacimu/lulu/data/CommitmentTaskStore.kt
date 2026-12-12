@@ -13,6 +13,9 @@ object CommitmentTaskStore {
 
     private var prefs: android.content.SharedPreferences? = null
     private var appContext: Context? = null
+    // Same immutable String already in preferences. Compare only at the cross-
+    // store handoff; decoding old rows again would synthesize missing timestamps.
+    private var publishedPayload: String? = null
     private val mutableTasks = MutableStateFlow<List<CommitmentTask>>(emptyList())
     private val inFlight = mutableMapOf<String, String>()
     val tasks: StateFlow<List<CommitmentTask>> = mutableTasks.asStateFlow()
@@ -22,7 +25,8 @@ object CommitmentTaskStore {
         if (prefs != null) return
         appContext = context.applicationContext
         prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        mutableTasks.value = decodeCommitmentTasks(prefs?.getString(KEY_TASKS, null))
+        publishedPayload = prefs?.getString(KEY_TASKS, null)
+        mutableTasks.value = decodeCommitmentTasks(publishedPayload)
     }
 
     fun snapshot(characterId: String? = null): List<CommitmentTask> = mutableTasks.value
@@ -87,7 +91,12 @@ object CommitmentTaskStore {
     }
 
     @Synchronized
-    fun update(id: String, transform: (CommitmentTask) -> CommitmentTask): CommitmentTask? {
+    fun update(id: String, transform: (CommitmentTask) -> CommitmentTask): CommitmentTask? =
+        updateLocked(id, transform = transform)
+
+    private fun updateLocked(id: String, verifyWrite: Boolean = false,
+        transform: (CommitmentTask) -> CommitmentTask,
+    ): CommitmentTask? {
         val current = mutableTasks.value.firstOrNull { it.id == id } ?: return null
         val proposed = transform(current)
         val cancelled = proposed.status == CommitmentTaskStatus.Cancelled
@@ -103,7 +112,7 @@ object CommitmentTaskStore {
                 it.copy(reviewAlarmId = null)
             } else proposed.dailyAttempts,
         )
-        persist(listOf(next) + mutableTasks.value.filterNot { it.id == id })
+        if (!persist(listOf(next) + mutableTasks.value.filterNot { it.id == id }, verifyWrite)) return null
         if (current.dailyNextAlarmId != next.dailyNextAlarmId &&
             current.dailyNextAlarmId != next.linkedAlarmId)
             current.dailyNextAlarmId?.let(LuluAlarmSystem::cancel)
@@ -132,8 +141,17 @@ object CommitmentTaskStore {
      * tokens intact, including when a full-screen call notification starts that Activity.
      * An abandoned claimed step is blocked rather than blindly dialing twice.
      */
-    @Synchronized
     fun reconcileAfterRestart(now: Instant = Instant.now()) {
+        val retired = mutableListOf<RoleDayPlan>()
+        try {
+            reconcileAfterRestartLocked(now, retired)
+        } finally {
+            if (retired.isNotEmpty()) appContext?.let { RoleDayScheduleStore.finishCoveredPlans(it, retired) }
+        }
+    }
+
+    @Synchronized
+    private fun reconcileAfterRestartLocked(now: Instant, retired: MutableList<RoleDayPlan>) {
         reconcileExpiredResponsibilities(now)
         var changed = false
         // These are real missed deliveries, not inferred from goal wording.
@@ -279,7 +297,7 @@ object CommitmentTaskStore {
         // One-time migration of unequivocal duplicate daily self-plan/call tasks.
         // No chat events or independent commitments are deleted.
         appContext?.let {
-            RoleDayScheduleStore.mergeMatchingDailyCallPlans(it)
+            RoleDayScheduleStore.collectCoveredPlans(it, retired)
             restoreMissedDailyCalls(it, now)
             mutableTasks.value.filter { task ->
                 task.repeat == "daily" && task.dueAt != null &&
@@ -767,6 +785,27 @@ object CommitmentTaskStore {
         }
     }
 
+    /**
+     * The one coupled transaction is entered in Task -> Plan order. The caller
+     * already holds both monitors and has reloaded the entire plan. Never call
+     * update { current } for a rejected attempt: even that advances revision.
+     */
+    internal fun confirmPlanOwnerLocked(expected: CommitmentTask, inheritDaily: Boolean): Boolean {
+        check(Thread.holdsLock(this) && Thread.holdsLock(RoleDayScheduleStore))
+        val storage = prefs ?: return false
+        val current = mutableTasks.value.singleOrNull { it.id == expected.id } ?: return false
+        if (current != expected || !isAuthoritativeScheduledReminder(current)) return false
+        if (publishedPayload == null || storage.getString(KEY_TASKS, null) != publishedPayload) return false
+        if (!inheritDaily) return true
+        if (current.repeat != "once" || current.status != CommitmentTaskStatus.Scheduled ||
+            current.dueAt == null || current.linkedAlarmId.isNullOrBlank()) return false
+        // This changes recurrence ONLY. No new alarm, success, token or evidence.
+        // The durable write must precede removal, so a partial write can be retried.
+        val accepted = updateLocked(current.id, verifyWrite = true) { it.copy(repeat = "daily") } ?: return false
+        return mutableTasks.value.singleOrNull { it.id == expected.id } == accepted &&
+            storage.getString(KEY_TASKS, null) == publishedPayload
+    }
+
     /** Keep the daily self-plan and clock reminder stores from double-firing. */
     internal fun mergeDailyDuplicates() {
         mergeDuplicateTimedCommitments()
@@ -832,10 +871,18 @@ object CommitmentTaskStore {
         persist(mutableTasks.value.filterNot { it.characterId == characterId })
     }
 
-    private fun persist(values: List<CommitmentTask>) {
+    private fun persist(values: List<CommitmentTask>, verifyWrite: Boolean = false): Boolean {
         val next = values.sortedByDescending(CommitmentTask::updatedAt)
-        prefs?.let { check(it.edit().putString(KEY_TASKS, encodeCommitmentTasks(next)).commit()) { "定时约定未能保存" } }
+        prefs?.let {
+            val raw = encodeCommitmentTasks(next)
+            check(it.edit().putString(KEY_TASKS, raw).commit()) { "定时约定未能保存" }
+            // Never let a later hot retry mistake an unconfirmed upgrade for
+            // an already-saved daily owner. Other task writes retain their cost.
+            if (verifyWrite && it.getString(KEY_TASKS, null) != raw) return false
+            publishedPayload = raw
+        }
         mutableTasks.value = next
+        return true
     }
 }
 

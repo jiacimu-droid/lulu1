@@ -881,7 +881,7 @@ fun QqStyleChatDetailScreen(
                         TextButton(
                             enabled = selectedMessageIds.isNotEmpty(),
                             onClick = {
-                                selectedMessageIds.forEach { id -> ChatAutoVoicePlayback.remove(id); MigratedDomainStores.chat.deleteMessage(id) }
+                                selectedMessageIds.forEach { id -> MigratedDomainStores.chat.deleteMessage(id) }
                                 multiSelectMode = false
                                 selectedMessageIds = emptySet()
                             },
@@ -1198,7 +1198,7 @@ fun QqStyleChatDetailScreen(
                         multiSelectMode = true; selectedMessageIds = setOf(message.id); selectedMessage = null
                     }
                     QqMessageAction(Icons.Outlined.DeleteOutline, "删除", danger = true) {
-                        ChatAutoVoicePlayback.remove(message.id); MigratedDomainStores.chat.deleteMessage(message.id); selectedMessage = null
+                        MigratedDomainStores.chat.deleteMessage(message.id); selectedMessage = null
                     }
                 }
                 if (qqCanEditOwnerMessage(message)) {

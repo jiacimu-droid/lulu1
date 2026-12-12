@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
@@ -39,7 +40,7 @@ object ReadingReflectionStore {
     fun initialize(context: Context) {
         val withdrawn = synchronized(this) { load(context) }
         if (withdrawn.isNotEmpty()) finishWithdrawals(withdrawn)
-        else resumeWithdrawals()
+        resumeExcept(withdrawn)
     }
 
     private fun load(context: Context): List<ReadingWithdrawal> {
@@ -80,7 +81,7 @@ object ReadingReflectionStore {
             load(context)
         }
         if (withdrawn.isNotEmpty()) finishWithdrawals(withdrawn)
-        else resumeWithdrawals()
+        resumeExcept(withdrawn)
     }
     @Synchronized fun save(record: ReadingReflectionRecord) {
         check(prefs != null) { "阅读存档尚未初始化" }
@@ -128,14 +129,27 @@ object ReadingReflectionStore {
 
     // Cold chat and timeline initialization can happen in either order.
     // No polling. Only exact, already-issued notices are ever persisted.
-    internal fun resumeWithdrawals() {
-        val batch = synchronized(this) {
+    internal fun resumeWithdrawals() = resumeExcept(emptyList())
+
+    private fun resumeExcept(alreadyHandled: List<ReadingWithdrawal>) {
+        val snapshot = synchronized(this) {
             if (prefs == null || recovering || pending.isEmpty()) return
             recovering = true
-            pending.take(16).toSet()
+            pending // copy-on-write: all mutations replace the set
         }
         io.launch {
-            try { clean(batch) } finally { synchronized(this@ReadingReflectionStore) { recovering = false } }
+            try {
+                // This load may have just invalidated another reading. Exclude
+                // those exact versions, even if their initial removal failed.
+                // Never page against the shrinking live queue or loop on failures.
+                val skip = alreadyHandled.flatMapTo(hashSetOf()) { it.notices }
+                for (batch in snapshot.asSequence().filterNot { it in skip }.chunked(16)) {
+                    clean(batch.toSet()) // rechecks pending, role, room, row and content
+                    yield()
+                }
+            } finally {
+                synchronized(this@ReadingReflectionStore) { recovering = false }
+            }
         }
     }
 

@@ -611,29 +611,60 @@ object MomentsStore {
         return comment
     }
 
-    /** User taps a concrete character comment/reply, creating a directed reply visible in UI but private in raw timelines. */
+    /** The UI keeps historic comments. A comment's old author is not, by itself,
+     * permission to send them new timeline evidence. Both people must still
+     * have the post author's permission; they need not be each other's friends.
+     */
     fun addUserReply(postId: String, replyToCommentId: String, content: String): MomentComment? {
         val clean = content.trim().take(500)
         if (clean.isBlank()) return null
         val post = mutablePosts.value.firstOrNull { it.id == postId } ?: return null
-        if (!MomentFriendAccess.canView(post, MomentFriendAccess.OWNER)) return null
         val target = post.comments.firstOrNull { it.id == replyToCommentId } ?: return null
-        val targetCharacterId = target.characterId.takeIf { it != USER_COMMENTER_ID } ?: return null
+        val recipient = target.characterId
+        if (recipient == USER_COMMENTER_ID || recipient == MomentFriendAccess.OWNER) return null
+        val acl = MomentFriendAccess.revisions.value
+        if (!MomentFriendAccess.canView(post, MomentFriendAccess.OWNER) ||
+            !MomentFriendAccess.canView(post, recipient)) return null
         val comment = MomentComment(
             characterId = USER_COMMENTER_ID,
             content = clean,
             replyToCommentId = target.id,
-            replyToCharacterId = targetCharacterId,
+            replyToCharacterId = recipient,
         )
-        mutate { current ->
-            current.map { item -> if (item.id == postId) item.copy(comments = item.comments + comment) else item }
+        // Read only published snapshots here. Never acquire the friendship,
+        // feed or resident monitors from inside the timeline writer.
+        fun current(): MomentPost? {
+            val roles = MigratedDomainStores.characters
+            if (roles.isDeleted(recipient) || recipient !in roles.settings.value) return null
+            if (post.authorType == MomentAuthorType.Character) {
+                val author = post.authorCharacterId ?: return null
+                if (roles.isDeleted(author) || author !in roles.settings.value) return null
+            }
+            return mutablePosts.value.firstOrNull {
+                it.id == postId && it.authorType == post.authorType &&
+                    it.authorCharacterId == post.authorCharacterId && target in it.comments &&
+                    MomentFriendAccess.revisions.value == acl
+            }
         }
-        recordUserCommentForCharacter(
-            comment = comment,
-            characterId = targetCharacterId,
-            timelineText = "【定向回复】回复了你在朋友圈的评论“${target.content.take(180)}”：$clean",
-        )
-        mutablePosts.value.firstOrNull { it.id == postId }?.let {
+        synchronized(this) {
+            if (current() == null) return null
+            mutate { posts ->
+                posts.map { if (it.id == postId) it.copy(comments = it.comments + comment) else it }
+            }
+        }
+        // An ACL or post change can win while the durable comment is being
+        // saved or while waiting for a previous timeline write. Never turn a
+        // stale projection into a new private memory, including after regrant.
+        synchronized(SharedExperienceTimeline) {
+            if (current()?.comments?.contains(comment) == true) {
+                recordUserCommentForCharacter(
+                    comment = comment,
+                    characterId = recipient,
+                    timelineText = "【定向回复】回复了你在朋友圈的评论“${target.content.take(180)}”：$clean",
+                )
+            }
+        }
+        mutablePosts.value.firstOrNull { it.id == postId && comment in it.comments }?.let {
             offerResidentFeedActivity(it, MomentFriendAccess.OWNER, requestReview = true)
         }
         return comment
@@ -821,8 +852,13 @@ object MomentsStore {
     }
 
     fun delete(postId: String) {
-        val post = mutablePosts.value.firstOrNull { it.id == postId } ?: return
-        mutate { current -> current.filterNot { it.id == postId } }
+        // Snapshot the same comments that are removed. A reply saved between
+        // an unlocked lookup and mutate() would otherwise escape withdrawal.
+        val post = synchronized(this) {
+            val current = mutablePosts.value.firstOrNull { it.id == postId } ?: return
+            mutate { posts -> posts.filterNot { it.id == postId } }
+            current
+        }
         val characterIds = MigratedDomainStores.characters.settings.value.keys
         characterIds.forEach { characterId ->
             SharedExperienceTimeline.deleteEvent("moment-$postId-$characterId")

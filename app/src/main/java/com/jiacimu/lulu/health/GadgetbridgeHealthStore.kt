@@ -13,7 +13,9 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -77,7 +79,12 @@ internal data class GadgetbridgeHealthState(
 internal object GadgetbridgeHealthStore {
     private const val PREFS_NAME = "lulu_gadgetbridge_health"
     private const val KEY_STATE = "state_v1"
-    private const val CACHE_FILE = "gadgetbridge-health-import.db"
+    private const val OWNED_READ_AT = "source_read_acquired_at"
+    private const val NO_LEASE = -1L
+    // A pending read is not a durable source. A new selection or disconnect
+    // invalidates an in-flight refresh without waiting for its provider.
+    private var importing: Any? = null
+    private var ownedReadAt = NO_LEASE
     private const val MAX_SUPPLEMENTAL_ROWS = 50_000
     private const val MAX_HUAWEI_SLEEP_ROWS = 20_000
 
@@ -89,60 +96,123 @@ internal object GadgetbridgeHealthStore {
     fun initialize(context: Context) {
         if (initialized) return
         initialized = true
-        val raw = context.applicationContext
-            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_STATE, null)
-        mutableState.value = decode(raw)
-        if (mutableState.value.sourceUri.isNotBlank()) GadgetbridgeHealthRefreshScheduler.schedule(context)
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        mutableState.value = decode(prefs.getString(KEY_STATE, null))
+        ownedReadAt = prefs.getLong(OWNED_READ_AT, NO_LEASE)
+        if (mutableState.value.sourceUri.isNotBlank()) schedule(context)
     }
 
-    suspend fun connect(context: Context, uri: Uri): Result<Unit> = withContext(Dispatchers.IO) {
-        initialize(context)
-        runCatching {
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                )
+    suspend fun connect(context: Context, uri: Uri): Result<Unit> = load(context.applicationContext, uri)
+
+    suspend fun refresh(context: Context): Result<Unit> = load(context.applicationContext, null)
+
+    private fun schedule(context: Context) {
+        runCatching { GadgetbridgeHealthRefreshScheduler.schedule(context) }.onFailure {
+            mutableState.value = mutableState.value.copy(error = "数据已导入，但未能安排自动刷新")
+        }
+    }
+
+    private suspend fun load(context: Context, selection: Uri?): Result<Unit> = withContext(Dispatchers.IO) {
+        val token = Any()
+        val uri = synchronized(this@GadgetbridgeHealthStore) {
+            initialize(context)
+            val current = mutableState.value
+            // Owner selections always win over a timer. Coalesce duplicate refreshes.
+            if (selection == null && importing != null) return@withContext Result.success(Unit)
+            val candidate = selection ?: current.sourceUri.takeIf(String::isNotBlank)?.let(Uri::parse)
+                ?: return@withContext Result.failure(IllegalStateException("尚未选择 Gadgetbridge.db"))
+            importing = token
+            mutableState.value = current.copy(importing = true, error = "")
+            candidate
+        }
+        try {
+            if (selection == null && readGrant(context, uri) == null) {
+                throw SecurityException("未取得文件的长期读取权限")
             }
-            setState(
-                context,
-                mutableState.value.copy(
-                    sourceUri = uri.toString(),
-                    sourceName = displayName(context, uri),
-                    importing = true,
-                    error = "",
-                ),
+            val parsed = importUri(context, uri)
+            val next = GadgetbridgeHealthState(
+                sourceUri = uri.toString(), sourceName = displayName(context, uri),
+                tableName = parsed.tableName, lastImportedAt = Instant.now(),
+                days = parsed.days, activitySamples = parsed.activitySamples,
             )
-            importUri(context.applicationContext, uri)
-            GadgetbridgeHealthRefreshScheduler.schedule(context)
-        }.onFailure { error ->
-            setState(
-                context,
-                mutableState.value.copy(
-                    importing = false,
-                    error = error.message ?: "无法读取 Gadgetbridge 数据库",
-                ),
-            )
+            val encoded = encode(next).toString()
+            ensureActive()
+            synchronized(this@GadgetbridgeHealthStore) {
+                check(importing === token) { "已取消或改选其他健康来源" }
+                publish(context, uri, next, encoded, selection != null)
+                importing = null
+                if (selection != null) schedule(context)
+            }
+            Result.success(Unit)
+        } catch (error: Exception) {
+            synchronized(this@GadgetbridgeHealthStore) {
+                if (importing === token) {
+                    importing = null
+                    val message = when (error) {
+                        is CancellationException -> ""
+                        is SecurityException -> "没有取得文件的长期读取权限，请重新选择"
+                        is IllegalArgumentException, is IllegalStateException -> error.message.orEmpty()
+                        else -> "读取失败，请确认已选中完整的 Gadgetbridge 数据库"
+                    }
+                    // Failure is transient UI state, never part of the authorized snapshot.
+                    mutableState.value = mutableState.value.copy(importing = false, error = message)
+                }
+            }
+            if (error is CancellationException) throw error
+            Result.failure(error)
         }
     }
 
-    suspend fun refresh(context: Context): Result<Unit> = withContext(Dispatchers.IO) {
-        initialize(context)
-        val source = mutableState.value.sourceUri
-        if (source.isBlank()) return@withContext Result.failure(IllegalStateException("尚未选择 Gadgetbridge.db"))
+    private fun readGrant(context: Context, uri: Uri) =
+        context.contentResolver.persistedUriPermissions.singleOrNull { it.uri == uri && it.isReadPermission }
+
+    /** Never release a pre-existing/shared grant or one another feature subsequently renewed. */
+    private fun releaseOwned(context: Context, source: String, acquiredAt: Long) {
+        if (source.isBlank() || acquiredAt <= 0L) return
         runCatching {
-            setState(context, mutableState.value.copy(importing = true, error = ""))
-            importUri(context.applicationContext, Uri.parse(source))
-        }.onFailure { error ->
-            setState(
-                context,
-                mutableState.value.copy(
-                    importing = false,
-                    error = error.message ?: "Gadgetbridge 数据刷新失败，请在设置中重新授权文件",
-                ),
-            )
+            val uri = Uri.parse(source)
+            val current = readGrant(context, uri) ?: return
+            if (!current.isWritePermission && current.persistedTime == acquiredAt) {
+                context.contentResolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
         }
+    }
+
+    // Only after a successful parse. Publish provenance and samples together;
+    // never claim authorization on a malformed first import.
+    private fun publish(context: Context, uri: Uri, next: GadgetbridgeHealthState, encoded: String, selected: Boolean) {
+        val previous = mutableState.value.sourceUri
+        val previousTime = ownedReadAt
+        val existing = readGrant(context, uri)
+        if (selected && existing == null)
+            context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val grant = existing ?: readGrant(context, uri)
+            ?: throw SecurityException("未取得文件的长期读取权限")
+        val acquired = when {
+            grant.isWritePermission -> NO_LEASE
+            existing == null && selected -> grant.persistedTime
+            previous == next.sourceUri && grant.persistedTime == previousTime -> previousTime
+            else -> NO_LEASE
+        }
+        try {
+            persist(context, next, encoded, acquired)
+        } catch (error: Exception) {
+            if (existing == null) releaseOwned(context, next.sourceUri, acquired)
+            throw error
+        }
+        if (previous != next.sourceUri) releaseOwned(context, previous, previousTime)
+    }
+
+    private fun persist(context: Context, next: GadgetbridgeHealthState, encoded: String, acquired: Long) {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val previous = prefs.getString(KEY_STATE, null)
+        if (!prefs.edit().putString(KEY_STATE, encoded).putLong(OWNED_READ_AT, acquired).commit()) {
+            // SharedPreferences updates process memory even when a disk commit fails.
+            prefs.edit().putString(KEY_STATE, previous).putLong(OWNED_READ_AT, ownedReadAt).commit()
+            error("健康数据保存失败，请检查可用空间")
+        }
+        ownedReadAt = acquired
+        mutableState.value = next
     }
 
     /**
@@ -198,48 +268,43 @@ internal object GadgetbridgeHealthStore {
         return accepted
     }
 
+    @Synchronized
     fun disconnect(context: Context) {
-        val uri = mutableState.value.sourceUri.takeIf(String::isNotBlank)?.let(Uri::parse)
-        if (uri != null) {
-            runCatching {
-                context.contentResolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-        }
-        setState(context, GadgetbridgeHealthState())
+        initialize(context)
+        val previous = mutableState.value.sourceUri
+        val previousTime = ownedReadAt
+        val empty = GadgetbridgeHealthState()
+        persist(context, empty, encode(empty).toString(), NO_LEASE)
+        importing = null
+        releaseOwned(context, previous, previousTime)
     }
 
-    private fun importUri(context: Context, uri: Uri) {
-        val cacheFile = File(context.cacheDir, CACHE_FILE)
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            cacheFile.outputStream().use(input::copyTo)
-        } ?: error("无法打开所选文件")
-        require(cacheFile.length() > 100L) { "数据库文件为空或尚未完成导出" }
-        val header = cacheFile.inputStream().use { stream ->
-            ByteArray(16).also { stream.read(it) }.toString(Charsets.US_ASCII)
-        }
-        require(header.startsWith("SQLite format 3")) { "所选文件不是 Gadgetbridge SQLite 数据库" }
+    private fun importUri(context: Context, uri: Uri): ParsedDatabase {
+        val cacheFile = File.createTempFile("gadgetbridge-health-", ".db", context.cacheDir)
+        try {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                cacheFile.outputStream().use(input::copyTo)
+            } ?: error("无法打开所选文件")
+            require(cacheFile.length() > 100L) { "数据库文件为空或尚未完成导出" }
+            val header = cacheFile.inputStream().use { stream ->
+                ByteArray(16).also { stream.read(it) }.toString(Charsets.US_ASCII)
+            }
+            require(header.startsWith("SQLite format 3")) { "所选文件不是 Gadgetbridge SQLite 数据库" }
 
-        val database = SQLiteDatabase.openDatabase(
-            cacheFile.absolutePath,
-            null,
-            SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS,
-        )
-        val parsed = database.use(::readDatabase)
-        require(parsed.days.isNotEmpty()) {
-            "数据库中没有识别到运动健康记录；请先在 Gadgetbridge 完成一次手环同步"
+            val database = SQLiteDatabase.openDatabase(
+                cacheFile.absolutePath,
+                null,
+                SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS,
+            )
+            val parsed = database.use(::readDatabase)
+            require(parsed.days.isNotEmpty()) {
+                "数据库中没有识别到运动健康记录；请先在 Gadgetbridge 完成一次手环同步"
+            }
+            return parsed
+        } finally {
+            // Never share a mutable SQLite file between a timer and a picker.
+            for (suffix in listOf("", "-wal", "-shm", "-journal")) File(cacheFile.path + suffix).delete()
         }
-        setState(
-            context,
-            mutableState.value.copy(
-                sourceName = displayName(context, uri),
-                tableName = parsed.tableName,
-                lastImportedAt = Instant.now(),
-                days = parsed.days,
-                activitySamples = parsed.activitySamples,
-                importing = false,
-                error = "",
-            ),
-        )
     }
 
     private data class ParsedDatabase(

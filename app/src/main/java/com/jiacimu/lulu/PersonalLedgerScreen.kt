@@ -89,6 +89,38 @@ internal class LedgerStore(context: Context) {
     }
     fun autoEnabled(): Boolean = prefs.getBoolean("auto_enabled", false)
     fun setAutoEnabled(enabled: Boolean) { prefs.edit().putBoolean("auto_enabled", enabled).apply() }
+    private fun readEvidence(row: JSONObject) = LedgerReceiptEvidence(row.optString("source"), row.optString("app"),
+        row.optString("kind"), row.optLong("cents"), row.optLong("at"), row.optString("walletHint"),
+        if (row.optBoolean("orderTitle")) "" else row.optString("merchant"),
+        row.optString("payment"), row.optString("cardLast4"), LedgerIdentity.validated(row.optString("reference")))
+
+    // The first frame may only show the amount. An improved frame may supply missing
+    // evidence for the same retained screen generation, never insert or edit an entry.
+    fun completeScreenEvidence(receipt: AutoLedgerReceipt, key: String, at: Long) = synchronized(lock) {
+        if (!autoEnabled() || !key.startsWith("s:")) return@synchronized
+        val rows = JSONArray(prefs.getString("auto_receipts", "[]") ?: "[]")
+        val records = (0 until rows.length()).map { rows.getJSONObject(it) }
+        val row = records.singleOrNull { it.optString("key") == key } ?: return@synchronized
+        val old = readEvidence(row)
+        val entryId = row.optString("entryId")
+        if (entryId.isBlank() || old.source != "screen" || old.app != receipt.app || old.at != at ||
+            old.kind != receipt.kind.name || old.cents != receipt.cents) return@synchronized
+        if (old.cardLast4.isNotBlank() && receipt.cardLast4.isNotBlank() && old.cardLast4 != receipt.cardLast4) return@synchronized
+        if (LedgerIdentity.conflict(old.reference, receipt.reference)) return@synchronized
+        val entry = read().entries.singleOrNull { it.id == entryId } ?: return@synchronized
+        if (entry.kind != receipt.kind || entry.cents != receipt.cents || entry.account != "总余额" ||
+            !entry.note.startsWith("自动记账 · ")) return@synchronized
+        val name = receipt.merchant.takeIf { !receipt.orderTitle && row.optString("merchant").isBlank() }.orEmpty()
+        val ref = LedgerIdentity.validated(receipt.reference).takeIf { row.optString("reference").isBlank() }.orEmpty()
+        if (name.isBlank() && ref.isEmpty()) return@synchronized
+        val others = records.filter { it !== row && it.optString("entryId") == entryId }
+        val updated = old.copy(merchant = name.ifBlank { old.merchant }, reference = ref.ifEmpty { old.reference })
+        if (others.isNotEmpty() && !AutoLedgerMergePolicy.compatible(others.map(::readEvidence), updated)) return@synchronized
+        if (name.isNotBlank()) row.put("merchant", name)
+        if (ref.isNotEmpty()) row.put("reference", ref)
+        check(prefs.edit().putString("auto_receipts", rows.toString()).commit())
+    }
+
     fun recordAuto(receipt: AutoLedgerReceipt, source: String, key: String, at: Long): Boolean = synchronized(lock) {
         if (!autoEnabled()) return@synchronized false
         val data = read()
@@ -98,14 +130,18 @@ internal class LedgerStore(context: Context) {
         // Group by persisted entry identity, not pairwise flags: each channel
         // can contribute once, including a third or fourth arriving later.
         val groups = records.groupBy { it.optString("entryId").ifBlank { it.optString("key") } }
-        fun readEvidence(row: JSONObject) = LedgerReceiptEvidence(row.optString("source"), row.optString("app"),
-            row.optString("kind"), row.optLong("cents"), row.optLong("at"), row.optString("walletHint"),
-            row.optString("merchant"), row.optString("payment"), row.optString("cardLast4"))
         val next = LedgerReceiptEvidence(source, receipt.app, receipt.kind.name, receipt.cents, at,
-            receipt.walletHint, receipt.merchant, receipt.payment, receipt.cardLast4)
+            receipt.walletHint, if (receipt.orderTitle) "" else receipt.merchant, receipt.payment,
+            receipt.cardLast4, LedgerIdentity.validated(receipt.reference))
         val candidates = groups.values.filter { rows -> AutoLedgerMergePolicy.compatible(rows.map(::readEvidence), next) }
-        // Prefer an unambiguous group. Equal-value independent payments stay separate.
-        val match = candidates.singleOrNull()
+        // Prefer one proven match over ambiguous same-amount neighbours. Never let a
+        // relay re-posting that same receipt evict earlier channels / deletion evidence.
+        val exact = if (next.reference.isEmpty()) emptyList() else candidates.filter { rows ->
+            rows.any { AutoLedgerMergePolicy.exact(readEvidence(it), next) }
+        }
+        val match = exact.ifEmpty { candidates }.singleOrNull()
+        if (match?.any { it.optString("source") == source && AutoLedgerMergePolicy.exact(readEvidence(it), next) } == true)
+            return@synchronized false
         val entryId = match?.first()?.optString("entryId")?.takeIf { it.isNotBlank() }
             ?: ("auto-" + UUID.randomUUID())
         val row = JSONObject().put("key", key).put("source", source).put("app", receipt.app)
@@ -113,6 +149,8 @@ internal class LedgerStore(context: Context) {
             .put("entryId", entryId).put("walletHint", receipt.walletHint)
             .put("merchant", receipt.merchant).put("category", receipt.category)
             .put("payment", receipt.payment).put("cardLast4", receipt.cardLast4)
+        if (next.reference.isNotEmpty()) row.put("reference", next.reference)
+        if (receipt.orderTitle) row.put("orderTitle", true)
         records.add(row)
         val bounded = JSONArray()
         records.takeLast(256).forEach { bounded.put(it) }
