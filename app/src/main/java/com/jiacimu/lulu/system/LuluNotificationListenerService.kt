@@ -27,12 +27,14 @@ class LuluNotificationListenerService : NotificationListenerService() {
         if (com.jiacimu.lulu.AutoLedgerParser.app(item.packageName) != null ||
             com.jiacimu.lulu.BankLedgerParser.mayRead(item.packageName)) {
             val expanded = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString().orEmpty()
-            val lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.lastOrNull()?.toString().orEmpty()
-            // Use the latest message, not a batch of earlier transfers.
-            val current = expanded.ifBlank { text.ifBlank { lines } }.take(3000)
-            com.jiacimu.lulu.AutoLedger.notification(applicationContext, item.packageName,
-                title, current, item.key, item.postTime)
-            if (com.jiacimu.lulu.BankLedgerParser.parse(item.packageName, title, current) != null) return
+            // The summary and expanded fields can be placeholders. Parse each
+            // independently, and only inspect the last row of an inbox.
+            val inbox = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+            val latest = inbox?.lastOrNull()?.toString().orEmpty()
+            if (com.jiacimu.lulu.AutoLedger.notification(applicationContext, item.packageName,
+                    title, text, item.key, item.postTime, expanded, latest, item.notification.`when`,
+                    summary = item.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0,
+                    multiple = (inbox?.size ?: 0) > 1)) return
         }
         if (title.isBlank() && text.isBlank()) return
         val snapshot = LuluNotificationSnapshot(

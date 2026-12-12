@@ -1,0 +1,203 @@
+package com.jiacimu.lulu
+
+import android.app.Application
+import android.app.Notification
+import android.content.Context
+import android.os.Process
+import android.service.notification.StatusBarNotification
+import com.jiacimu.lulu.system.LuluNotificationListenerService
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/** Synthetic Android callbacks, actual listener -> parser -> FIFO -> persisted ledger. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], manifest = Config.NONE, application = Application::class)
+class AutoLedgerNotificationTest {
+    private val context: Context get() = RuntimeEnvironment.getApplication()
+    private val book get() = LedgerStore(context)
+    private val service by lazy { Robolectric.buildService(LuluNotificationListenerService::class.java).create().get() }
+    private val alipay = "com.eg.android.AlipayGphone"
+    private val at = 1_796_234_392_000L
+
+    @Before fun reset() {
+        context.getSharedPreferences("personal_ledger_v1", Context.MODE_PRIVATE).edit().clear().commit()
+        assertEquals(AutoLedger.ScreenRead.Retry, AutoLedger.screen(context, alipay, "", at))
+        book.setAutoEnabled(true)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun post(title: String, text: String, big: String = "", lines: List<String> = emptyList(),
+                     pkg: String = alipay, id: Int = 1, posted: Long = at, event: Long = posted,
+                     summary: Boolean = false) {
+        val n = Notification().apply {
+            this.`when` = event
+            if (summary) flags = flags or Notification.FLAG_GROUP_SUMMARY
+            extras.putCharSequence(Notification.EXTRA_TITLE, title)
+            extras.putCharSequence(Notification.EXTRA_TEXT, text)
+            extras.putCharSequence(Notification.EXTRA_BIG_TEXT, big)
+            if (lines.isNotEmpty()) extras.putCharSequenceArray(Notification.EXTRA_TEXT_LINES, lines.toTypedArray())
+        }
+        service.onNotificationPosted(StatusBarNotification(pkg, pkg, id, null, 12345, 0, 0, n, Process.myUserHandle(), posted))
+    }
+
+    private fun drain(): List<LedgerEntry> {
+        // A distinct sentinel drains the real queue without a timing assumption.
+        assertEquals(AutoLedger.ScreenRead.Receipt, AutoLedger.screen(context, alipay, "支付成功\n￥43.21", at + 900_000))
+        runBlocking { withTimeout(5000) {
+            LedgerStore.revision.first { book.load().entries.any { it.cents == 4321L } }
+        } }
+        return book.load().entries.filterNot { it.cents == 4321L }
+    }
+
+    @Test fun expandedSummaryDoesNotMaskCompactReceipt() {
+        post("支付宝", "已成功付款0.01元", big = "点击查看详情")
+        assertEquals(listOf(1L), drain().map { it.cents })
+    }
+
+    @Test fun summaryTextDoesNotHideCurrentReceiptLine() {
+        post("支付宝", "你有一条新通知", lines = listOf("付款成功￥0.01"))
+        assertEquals(listOf(1L), drain().map { it.cents })
+    }
+
+    @Test fun explicitAlipaySuccessTitleCarriesTheDirection() {
+        post("支付宝支付成功", "付款金额：0.01元")
+        assertEquals(listOf(LedgerKind.Expense to 1L), drain().map { it.kind to it.cents })
+    }
+
+    @Test fun directedPaymentAndNewTitleAreNotLooseSubstringMatches() {
+        post("支付宝交易提醒", "您已向甲商店付款0.01元")
+        post("朋友", "支付成功0.10元", id = 2)
+        post("支付宝好友", "支付成功0.12元", id = 3)
+        post("朋友", "付款成功￥0.25", pkg = "com.tencent.mm", id = 4)
+        post("支付成功", "支付成功￥0.26", pkg = "other.app", id = 5)
+        assertEquals(listOf(1L), drain().map { it.cents })
+    }
+
+    @Test fun pendingFailedPromotedAndConflictingViewsAreNotEvidence() {
+        post("支付宝支付成功", "支付失败0.20元", id = 1)
+        post("支付宝", "支付成功后可领取5元红包", id = 2)
+        post("支付宝", "支付成功0.30元", big = "支付成功0.40元", id = 3)
+        post("支付宝付款成功", "待支付0.50元", id = 4)
+        post("支付宝", "支付成功￥0.60", big = "支付失败", id = 5)
+        post("支付宝支付成功", "账户余额100.00元", id = 6)
+        post("支付宝", "付款成功，优惠金额3.00元", id = 7)
+        post("支付宝支付成功", "退款中0.80元", id = 8)
+        post("支付宝交易提醒", "请向甲商店支付0.90元", id = 9)
+        post("支付宝", "支付成功￥1.00", summary = true, id = 10)
+        post("支付宝", "支付成功", lines = listOf("付款成功￥1.10", "1.20元"), id = 11)
+        assertEquals(emptyList<Long>(), drain().map { it.cents })
+    }
+
+    @Test fun updatedNotificationAndIndependentSamePriceSaleStayDistinct() {
+        post("支付宝", "支付成功￥0.01")
+        post("支付宝", "支付成功￥0.01", posted = at + 300, event = at)
+        post("支付宝", "支付成功￥0.01", posted = at + 1_000)
+        assertEquals(listOf(1L, 1L), drain().map { it.cents })
+    }
+
+    @Test fun equivalentCompactPriceDoesNotVetoAnExpandedReceipt() {
+        post("支付宝", "￥0.01", big = "支付成功￥0.01，商户：甲店")
+        post("支付宝·付款成功通知", "实付金额：0.02元，已优惠1.00元，账户余额99.00元", id = 2)
+        assertEquals(listOf(1L, 2L), drain().map { it.cents })
+    }
+
+    @Test fun viewOrderCannotHideConflictingShopsOrReferences() {
+        post("支付宝", "支付成功￥0.01，商户：甲店", big = "支付成功￥0.01",
+            lines = listOf("支付成功￥0.01，商户：乙店"))
+        post("支付宝", "付款成功0.02元，支付宝交易号：DEMO0001", big = "付款成功0.02元",
+            lines = listOf("付款成功0.02元，支付宝交易号：DEMO0002"), id = 2)
+        post("支付宝", "支付成功0.03元", big = "退款到账0.03元", id = 3)
+        post("支付宝", "交易成功", big = "支付成功0.04元", lines = listOf("支付成功0.05元"), id = 4)
+        assertTrue(drain().isEmpty())
+    }
+
+    @Test fun noInventedExpenseFromRewardOriginalPriceOrBalance() {
+        post("支付宝支付成功", "您获得10.00元红包")
+        post("支付宝支付成功", "仅需0.30元就能购买", id = 2)
+        post("支付宝", "支付成功，订单金额20.00元，已优惠2.00元", id = 3)
+        post("支付宝", "支付成功，点击查看更多优惠10.00元", id = 4)
+        post("支付宝支付成功", "您的账户余额为100.00元", id = 5)
+        post("支付宝", "您已向测试店付款0.01元，支付密码1234", id = 6)
+        post("支付宝", "支付成功0.07元", big = "交易取消", id = 7)
+        assertTrue(drain().isEmpty())
+    }
+
+    @Test fun multipleInboxItemsRequireCurrentIndependentProof() {
+        post("支付宝", "3 条新消息", lines = listOf("支付成功￥2.00", "支付成功￥0.01"))
+        post("支付宝", "支付成功￥8.00", lines = listOf("支付成功￥8.00", "查看其他通知"), id = 2)
+        assertEquals(listOf(1L), drain().map { it.cents })
+    }
+
+    @Test fun sameNotificationIdentityCannotOverrideDistinctOrdersOrCards() {
+        post("支付宝", "支付成功￥0.01，支付宝交易号：DEMO0001")
+        post("支付宝", "支付成功￥0.01，支付宝交易号：DEMO0002", posted = at + 300, event = at)
+        post("支付宝", "支付成功￥0.01，支付宝交易号：DEMO0001", id = 2, posted = at + 600)
+        post("支付宝", "支付成功￥0.02，银行卡(1234)", id = 3, posted = at + 900, event = at)
+        post("支付宝", "支付成功￥0.02，银行卡(5678)", id = 3, posted = at + 1_000, event = at)
+        assertEquals(listOf(1L, 1L, 2L, 2L), drain().map { it.cents })
+        val data = context.getSharedPreferences("personal_ledger_v1", Context.MODE_PRIVATE).all.toString()
+        assertFalse("DEMO000" in data)
+        assertFalse("支付成功￥" in data)
+    }
+
+    @Test fun alipayScreenNoticeAndLinkedBankChargeUseOneEntry() {
+        assertEquals(AutoLedger.ScreenRead.Receipt, AutoLedger.screen(context, alipay,
+            "支付成功\n￥0.01\n商户：甲店\n支付方式：银行卡(1234)", at))
+        post("支付宝支付成功", "付款金额：0.01元，商户：甲店", big = "点击详情", posted = at + 500)
+        post("账户通知", "尾号1234卡支付宝快捷支付消费人民币0.01元，余额200元", pkg = "com.icbc", posted = at + 1_000)
+        assertEquals(listOf(1L), drain().map { it.cents })
+    }
+
+    @Test fun oneWechatPaymentWithBankAndAppEvidenceIsOneEntry() {
+        post("微信支付", "微信支付凭证\n付款金额：￥0.01\n支付方式：银行卡(1234)", pkg = "com.tencent.mm")
+        post("账户通知", "尾号1234卡财付通快捷支付人民币0.01元，余额999.99元", pkg = "com.icbc", posted = at + 1_000)
+        assertEquals(listOf(1L), drain().map { it.cents })
+    }
+
+    @Test fun commaSeparatedLabelAndDirectedReceiptNeedASettledPrice() {
+        post("支付宝付款成功提醒", "付款金额：0.01，商户名称：甲店")
+        post("支付宝", "付款成功，向甲店付款0.02元", id = 2)
+        post("支付宝消费成功", "实付金额：0.03元", id = 3)
+        post("支付宝消费提醒", "实付金额：0.04元", id = 4)
+        post("支付宝", "支付成功，支付金额：0.05，付款金额：0.06", id = 5)
+        post("支付宝", "支付成功，账户余额：0.07元", id = 6)
+        assertEquals(listOf(1L, 2L, 3L), drain().map { it.cents })
+    }
+
+    @Test fun richerUpdateDoesNotMaskAnotherOrderWithReusedNotificationId() {
+        post("支付宝", "支付成功￥0.01")
+        post("支付宝", "支付成功￥0.01，支付宝交易号：DEMO0001", posted = at + 100, event = at)
+        post("支付宝", "支付成功￥0.01，支付宝交易号：DEMO0002", posted = at + 200, event = at)
+        post("支付宝", "支付成功￥0.01，支付宝交易号：DEMO0001", id = 2, posted = at + 300)
+        post("支付宝", "支付成功￥0.01，支付宝交易号：DEMO0002", id = 3, posted = at + 400)
+        assertEquals(listOf(1L, 1L), drain().map { it.cents })
+    }
+
+    @Test fun lateAlipayReferenceCannotReviveDeletedExpense() {
+        post("支付宝", "支付成功￥0.01")
+        runBlocking { withTimeout(5000) { LedgerStore.revision.first { book.load().entries.size == 1 } } }
+        val old = book.load()
+        book.save(old, old.copy(entries = emptyList()))
+        post("支付宝", "支付成功￥0.01，支付宝交易号：DEMO0001", posted = at + 100, event = at)
+        assertTrue(drain().isEmpty())
+    }
+
+    @Test fun refundAndPurchaseStaySeparateAndNothingRunsWhenDisabled() {
+        book.setAutoEnabled(false)
+        post("支付宝", "支付成功￥1.00", id = 1)
+        book.setAutoEnabled(true)
+        post("支付宝", "支付成功￥0.01", id = 2)
+        post("支付宝", "退款到账0.01元", id = 3)
+        assertEquals(listOf(LedgerKind.Expense to 1L, LedgerKind.Income to 1L),
+            drain().map { it.kind to it.cents })
+    }
+}
