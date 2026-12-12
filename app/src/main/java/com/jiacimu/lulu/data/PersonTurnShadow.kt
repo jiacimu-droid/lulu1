@@ -17,7 +17,7 @@ internal object PersonTurnShadow {
         val hasLinkedThought: Boolean, val turns: List<Turn>, val duties: List<Duty>,
     )
     enum class Choice { SILENCE, ACTION, STEPS }
-    enum class Summary { UNFINISHED, POSITIVE, NEGATIVE, UNKNOWN }
+    enum class Summary { UNFINISHED, POSITIVE, NEGATIVE, UNKNOWN, NOT_APPLICABLE }
     enum class Result { UNCONFIRMED, REJECTED, IN_PROGRESS, FAILED, EXECUTED, SENT }
     data class Effect(
         val requestId: String, val result: Result = Result.UNCONFIRMED,
@@ -53,7 +53,9 @@ internal object PersonTurnShadow {
             "steps" -> Choice.STEPS
             else -> Choice.ACTION
         }
-        val report = when (row.text("executionState")) {
+        // Private chat records a deliberate silent choice with succeeded=false
+        // because there was no outward execution to acknowledge. It isn't a failed action.
+        val report = if (choice == Choice.SILENCE) Summary.NOT_APPLICABLE else when (row.text("executionState")) {
             "pending" -> Summary.UNFINISHED // Includes interrupted turns, not proof of failure.
             "reported" -> when (row.opt("succeeded")) {
                 true -> Summary.POSITIVE

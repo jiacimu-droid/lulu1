@@ -80,6 +80,10 @@ object CharacterInnerLifeStore {
         }
     }
 
+    /** Never mistake a same-thread, uncommitted batch draft for a receipt. */
+    @Synchronized internal fun committedForShadow(role: String): JSONObject? =
+        if (activeBatch.get()?.characterId == role) null else snapshot(role)
+
     @Synchronized fun snapshot(characterId: String): JSONObject {
         val batch = activeBatch.get()
         if (batch != null && batch.characterId == characterId && batch.draft != null &&
