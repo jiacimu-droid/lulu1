@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T15:46:51.762392+00:00",
-  "commit": "5c2b1b409128dd6e071942967899c7cc7914af20",
+  "generatedAt": "2026-12-12T16:50:07.850612+00:00",
+  "commit": "8a61f80fbd98ddc02a8830f7658546c9d5185936",
   "branch": "main",
-  "sourceFingerprint": "3bcb2782f359bf64edecb617318b9abcc52fe838120df417f8324bb86567897a",
+  "sourceFingerprint": "96881bf4674e64cbe5cf06dbaeb26eb5b7ce8d45ee1675b5369db2e0a0e909bb",
   "summary": {
     "files": 1640,
-    "lines": 369801,
+    "lines": 369986,
     "symbols": 5732
   },
   "symbolIndex": {
@@ -991,7 +991,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt",
-        "line": 47
+        "line": 50
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionContactClock.kt",
@@ -4301,7 +4301,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskApplier.kt",
-        "line": 526
+        "line": 529
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
@@ -8313,7 +8313,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskApplier.kt",
-        "line": 512
+        "line": 515
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/XhsImageLoader.kt",
@@ -9819,7 +9819,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
-        "line": 183
+        "line": 184
       }
     ],
     "needsIndependentLifeReview": [
@@ -12975,13 +12975,13 @@
     "deliveredPrivatePromiseChanges": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt",
-        "line": 87
+        "line": 90
       }
     ],
     "drafts": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt",
-        "line": 106
+        "line": 109
       }
     ],
     "handled": [
@@ -41772,27 +41772,27 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt",
-      "lines": 133,
-      "sha256": "b508521188b91784b8e9766b97a007f99a1428719ed764689a8c59437ff2486c",
+      "lines": 136,
+      "sha256": "6a719f86ce2242a4f87c21507ec53980fedcffcd0fec56a33fe7328be6ecef9d",
       "symbols": [
         {
           "name": "context",
-          "line": 47
+          "line": 50
         },
         {
           "name": "deliveredPrivatePromiseChanges",
-          "line": 87
+          "line": 90
         },
         {
           "name": "drafts",
-          "line": 106
+          "line": 109
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionRuntime.kt",
-      "lines": 190,
-      "sha256": "cce9a4de45f376a931410e303003d51f40a7e7ad6a1bad293fe9d7c3fdda8efa",
+      "lines": 191,
+      "sha256": "41f4affb225cdd344a915dc6b9f078ad7d99e61525661dd6751f11531819b397",
       "symbols": [
         {
           "name": "handled",
@@ -41893,16 +41893,16 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskApplier.kt",
-      "lines": 611,
-      "sha256": "83dbc34c22b6da7a5a32028d625bc97c987e9575273d33554b4fcbf3c45ba204",
+      "lines": 628,
+      "sha256": "41c94c3ae36ccd4767a71121cb79037e50d31805140780dbcf0f44de40dcfb8b",
       "symbols": [
         {
           "name": "normalize",
-          "line": 512
+          "line": 515
         },
         {
           "name": "normalized",
-          "line": 526
+          "line": 529
         }
       ]
     },
@@ -41931,8 +41931,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskExtractor.kt",
-      "lines": 173,
-      "sha256": "405feb242a00675d49d9a539eeefcaf0678f0565f1118476c9e026635e1f6b94",
+      "lines": 183,
+      "sha256": "2a95b23a892eecea4da56d75eebdd29afbad9d73d0a574fbd62b93125ebdfba3",
       "symbols": []
     },
     {
@@ -42003,8 +42003,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTurnAutomation.kt",
-      "lines": 495,
-      "sha256": "82cd9c61b7596798eb53853ba4a4a07982eac9e2bf19b3f5a179d8413e8f44cb",
+      "lines": 497,
+      "sha256": "e698ef5cd287ca967f912ca9b6deca812636ae8dfd2f0228fca07c88acd18591",
       "symbols": [
         {
           "name": "CommitmentTurnAutomation",
@@ -46396,12 +46396,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
-      "lines": 329,
-      "sha256": "589c185e21edd82c688c81eb704fc8fdd528434e6b97b0196ee015d734d350cd",
+      "lines": 330,
+      "sha256": "e81c9277a9ab4a99ecddd468d59664df9fa107236598964219772d4a04f0c2b4",
       "symbols": [
         {
           "name": "offered",
-          "line": 183
+          "line": 184
         }
       ]
     },
@@ -47872,7 +47872,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt",
       "lines": 550,
-      "sha256": "bb3aa5b84a600b60163ef569b40dfc81da1c02f7de28817277e0e716f87a9290",
+      "sha256": "88b5c31a09ddc22731c6067f4c32d87edf978032ed68207ff33a643d9722222b",
       "symbols": [
         {
           "name": "UnifiedMemoryRequest",
@@ -60735,8 +60735,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentSemanticPersistenceTest.kt",
-      "lines": 668,
-      "sha256": "d31163f009b40047ff72addf975e954d40ad37b467e2a067c1f5b3766df5b718",
+      "lines": 819,
+      "sha256": "9a401f3aadfbcebe4cca178066ea74802a2433458ed1496444173540281dae04",
       "symbols": [
         {
           "name": "CommitmentSemanticPersistenceTest",
