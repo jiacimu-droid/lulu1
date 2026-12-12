@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`639800c8053939f114506e5c1f5f8eb774ef5a0b`
+- 基准提交：`5c2b1b409128dd6e071942967899c7cc7914af20`
 - 分支：`main`
-- 已索引文件：1638
-- 已索引代码/文本行：369288
-- 已发现符号：5716
+- 已索引文件：1640
+- 已索引代码/文本行：369801
+- 已发现符号：5732
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -181,7 +181,7 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluUsageLockSettingsSection.kt` | 15 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluVisionSettingsScreen.kt` | 121 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt` | 846 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt` | 2949 | 26 |
+| `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt` | 2958 | 27 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetDailyRole.kt` | 311 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetFrame.kt` | 112 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetRoleActions.kt` | 105 | 4 |
@@ -366,7 +366,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CallMediaSemanticBoundary.kt` | 23 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt` | 484 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/data/CareDutyBoard.kt` | 147 | 8 |
-| `app/src/main/java/com/jiacimu/lulu/data/CareLessonShadow.kt` | 157 | 9 |
+| `app/src/main/java/com/jiacimu/lulu/data/CareLessonShadow.kt` | 159 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterAccountabilityContext.kt` | 76 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterActionEvidence.kt` | 69 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterActionFeedback.kt` | 46 | 1 |
@@ -400,10 +400,10 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterIdentityStore.kt` | 110 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterInitiativeRuntime.kt` | 209 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterInnerHistoryArchive.kt` | 198 | 9 |
-| `app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt` | 2829 | 14 |
+| `app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt` | 2833 | 14 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterIntentionContinuation.kt` | 29 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterLearningAgenda.kt` | 374 | 9 |
-| `app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt` | 1183 | 9 |
+| `app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt` | 1190 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterLifeDiagnostics.kt` | 66 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt` | 398 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterLifeSelfReview.kt` | 228 | 3 |
@@ -479,6 +479,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/ConversationRuntime.kt` | 369 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/data/ConversationTurnEconomy.kt` | 55 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/CoreMemoryDelivery.kt` | 144 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/data/CrossSceneTurnShadow.kt` | 210 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/data/CustomCharacterDeletion.kt` | 46 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/DeferredCallMediaAction.kt` | 412 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/DeterministicMemoryAutomation.kt` | 20 | 2 |
@@ -586,7 +587,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/PerceptionStimulus.kt` | 68 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/PerceptionStimulusLedger.kt` | 285 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/PerceptionWakePlanStore.kt` | 85 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/data/PersonTurnShadow.kt` | 215 | 12 |
+| `app/src/main/java/com/jiacimu/lulu/data/PersonTurnShadow.kt` | 217 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/data/PersonalMemoryRecall.kt` | 638 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt` | 95 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/PersonalPlacesStore.kt` | 93 | 2 |
@@ -1293,6 +1294,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/ConversationTurnEconomyTest.kt` | 55 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ConversationTurnEvidenceTest.kt` | 67 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CoreMemoryDeliveryIntegrationTest.kt` | 109 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/CrossSceneTurnShadowTest.kt` | 279 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/CustomCharacterDeletionTest.kt` | 71 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/DailyCommitmentRecurrenceTest.kt` | 366 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/DeepMemoryRetrievalRegressionTest.kt` | 49 | 1 |

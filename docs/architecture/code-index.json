@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T14:27:55.876012+00:00",
-  "commit": "639800c8053939f114506e5c1f5f8eb774ef5a0b",
+  "generatedAt": "2026-12-12T15:46:51.762392+00:00",
+  "commit": "5c2b1b409128dd6e071942967899c7cc7914af20",
   "branch": "main",
-  "sourceFingerprint": "91e6f62c9fcb7493b534d9673a21706e1e03ec73e9ef68204bbe8fcffe7f2a07",
+  "sourceFingerprint": "3bcb2782f359bf64edecb617318b9abcc52fe838120df417f8324bb86567897a",
   "summary": {
-    "files": 1638,
-    "lines": 369288,
-    "symbols": 5716
+    "files": 1640,
+    "lines": 369801,
+    "symbols": 5732
   },
   "symbolIndex": {
     "digest": [
@@ -854,6 +854,10 @@
         "line": 78
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CrossSceneTurnShadow.kt",
+        "line": 52
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/games/BoardDiceGames.kt",
         "line": 786
       },
@@ -955,7 +959,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2648
+        "line": 2652
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -3821,7 +3825,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 660
+        "line": 668
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
@@ -3968,6 +3972,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatRowStorage.kt",
         "line": 131
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CrossSceneTurnShadow.kt",
+        "line": 123
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LegacyPersonaFields.kt",
@@ -4674,6 +4682,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
         "line": 63
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CrossSceneTurnShadow.kt",
+        "line": 26
       }
     ],
     "isWaiting": [
@@ -4704,6 +4716,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
         "line": 89
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CrossSceneTurnShadow.kt",
+        "line": 20
       }
     ],
     "granted": [
@@ -5126,6 +5142,10 @@
         "line": 9
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CrossSceneTurnShadow.kt",
+        "line": 49
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RecentSemanticTimeline.kt",
         "line": 148
       }
@@ -5512,154 +5532,160 @@
         "line": 574
       }
     ],
+    "bindShadow": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
+        "line": 121
+      }
+    ],
     "settled": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 120
+        "line": 127
       }
     ],
     "allSubmitted": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 125
+        "line": 132
       }
     ],
     "scheduleDeferredMedia": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 235
+        "line": 243
       }
     ],
     "announceScheduledReminder": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 280
+        "line": 288
       }
     ],
     "exitSleepForWake": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 340
+        "line": 348
       }
     ],
     "onLive2DTouch": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 393
+        "line": 401
       }
     ],
     "isActiveForChat": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 442
+        "line": 450
       }
     ],
     "onTextChatMessage": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 455
+        "line": 463
       }
     ],
     "showReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 507
+        "line": 515
       }
     ],
     "answerIncoming": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 689
+        "line": 697
       }
     ],
     "dial": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 720
+        "line": 728
       }
     ],
     "cancelDial": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 835
+        "line": 843
       }
     ],
     "toggleMicrophone": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 839
+        "line": 847
       }
     ],
     "setMicrophoneMuted": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 843
+        "line": 851
       }
     ],
     "toggleSleepMode": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 915
+        "line": 923
       }
     ],
     "selectSleepFocus": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 948
+        "line": 956
       }
     ],
     "toggleSpeaker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 1030
+        "line": 1038
       }
     ],
     "reportPermissionDenied": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 1034
+        "line": 1042
       }
     ],
     "endCall": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 1038
+        "line": 1046
       }
     ],
     "sameReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 1905
+        "line": 1913
       }
     ],
     "clearWhenHeard": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 1910
+        "line": 1919
       }
     ],
     "enqueueSpoken": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 1929
+        "line": 1938
       }
     ],
     "sameSession": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 2451
+        "line": 2460
       }
     ],
     "retryListening": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 2638
+        "line": 2647
       }
     ],
     "LuluVoiceCallService": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 2784
+        "line": 2793
       }
     ],
     "LuluWidgetDailyWorker": [
@@ -6962,6 +6988,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CareDutyBoard.kt",
         "line": 37
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CrossSceneTurnShadow.kt",
+        "line": 53
       }
     ],
     "ScheduleFeatureScreen": [
@@ -7837,7 +7867,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 1035
+        "line": 1042
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/Live2DSpokenMotionContractTest.kt",
@@ -7989,7 +8019,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 184
+        "line": 188
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterOpenConcernRuntime.kt",
@@ -8661,7 +8691,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CareLessonShadow.kt",
-        "line": 115
+        "line": 117
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
@@ -9082,6 +9112,10 @@
       {
         "path": "app/src/main/java/com/wangzan101/mika/core/adb/LocalPortScan.kt",
         "line": 28
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CrossSceneTurnShadowTest.kt",
+        "line": 190
       }
     ],
     "between": [
@@ -10167,7 +10201,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 642
+        "line": 649
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
@@ -10357,7 +10391,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1941
+        "line": 1945
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SleepCallContinuationPolicyTest.kt",
@@ -10823,11 +10857,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 646
+        "line": 650
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 887
+        "line": 894
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -11263,37 +11297,37 @@
     "needsPostOnlineReflection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 620
+        "line": 624
       }
     ],
     "backedBy": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 661
+        "line": 665
       }
     ],
     "authoredReaction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 863
+        "line": 867
       }
     ],
     "interactionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1225
+        "line": 1229
       }
     ],
     "groundingContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1388
+        "line": 1392
       }
     ],
     "completed": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1951
+        "line": 1955
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
@@ -11315,17 +11349,17 @@
     "axis": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2099
+        "line": 2103
       }
     ],
     "key": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2119
+        "line": 2123
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 996
+        "line": 1003
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DevelopmentEvidence.kt",
@@ -11343,7 +11377,7 @@
     "compactContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2474
+        "line": 2478
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
@@ -11407,25 +11441,25 @@
     "isMaterialEvidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 356
+        "line": 363
       }
     ],
     "observeInteraction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 526
+        "line": 533
       }
     ],
     "methodKey": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 1046
+        "line": 1053
       }
     ],
     "matchingActionFeedback": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 1143
+        "line": 1150
       }
     ],
     "markSignificant": [
@@ -13492,6 +13526,42 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ConversationTurnEconomy.kt",
         "line": 38
+      }
+    ],
+    "Pin": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CrossSceneTurnShadow.kt",
+        "line": 19
+      }
+    ],
+    "Output": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CrossSceneTurnShadow.kt",
+        "line": 25
+      }
+    ],
+    "Review": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CrossSceneTurnShadow.kt",
+        "line": 27
+      }
+    ],
+    "selection": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CrossSceneTurnShadow.kt",
+        "line": 58
+      }
+    ],
+    "watchAudio": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CrossSceneTurnShadow.kt",
+        "line": 70
+      }
+    ],
+    "hot": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CrossSceneTurnShadow.kt",
+        "line": 147
       }
     ],
     "CustomCharacterDeletion": [
@@ -17175,7 +17245,7 @@
     "original": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PersonTurnShadow.kt",
-        "line": 146
+        "line": 148
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingReflectionStore.kt",
@@ -17185,7 +17255,7 @@
     "keys": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PersonTurnShadow.kt",
-        "line": 198
+        "line": 200
       }
     ],
     "associations": [
@@ -28620,6 +28690,18 @@
         "line": 28
       }
     ],
+    "CrossSceneTurnShadowTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CrossSceneTurnShadowTest.kt",
+        "line": 32
+      }
+    ],
+    "locate": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CrossSceneTurnShadowTest.kt",
+        "line": 238
+      }
+    ],
     "CustomCharacterDeletionTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CustomCharacterDeletionTest.kt",
@@ -34953,112 +35035,116 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-      "lines": 2949,
-      "sha256": "7eb1423c8d1716852467da0cb2c83af84ee88daee4363a6474d7f3ab86372d23",
+      "lines": 2958,
+      "sha256": "c96475651e42aec33d353c8a6cfaa24101985098f5f6dc163f29573f127752ed",
       "symbols": [
         {
+          "name": "bindShadow",
+          "line": 121
+        },
+        {
           "name": "settled",
-          "line": 120
+          "line": 127
         },
         {
           "name": "allSubmitted",
-          "line": 125
+          "line": 132
         },
         {
           "name": "scheduleDeferredMedia",
-          "line": 235
+          "line": 243
         },
         {
           "name": "announceScheduledReminder",
-          "line": 280
+          "line": 288
         },
         {
           "name": "exitSleepForWake",
-          "line": 340
+          "line": 348
         },
         {
           "name": "onLive2DTouch",
-          "line": 393
+          "line": 401
         },
         {
           "name": "isActiveForChat",
-          "line": 442
+          "line": 450
         },
         {
           "name": "onTextChatMessage",
-          "line": 455
+          "line": 463
         },
         {
           "name": "showReceipt",
-          "line": 507
+          "line": 515
         },
         {
           "name": "prepare",
-          "line": 660
+          "line": 668
         },
         {
           "name": "answerIncoming",
-          "line": 689
+          "line": 697
         },
         {
           "name": "dial",
-          "line": 720
+          "line": 728
         },
         {
           "name": "cancelDial",
-          "line": 835
-        },
-        {
-          "name": "toggleMicrophone",
-          "line": 839
-        },
-        {
-          "name": "setMicrophoneMuted",
           "line": 843
         },
         {
+          "name": "toggleMicrophone",
+          "line": 847
+        },
+        {
+          "name": "setMicrophoneMuted",
+          "line": 851
+        },
+        {
           "name": "toggleSleepMode",
-          "line": 915
+          "line": 923
         },
         {
           "name": "selectSleepFocus",
-          "line": 948
+          "line": 956
         },
         {
           "name": "toggleSpeaker",
-          "line": 1030
-        },
-        {
-          "name": "reportPermissionDenied",
-          "line": 1034
-        },
-        {
-          "name": "endCall",
           "line": 1038
         },
         {
+          "name": "reportPermissionDenied",
+          "line": 1042
+        },
+        {
+          "name": "endCall",
+          "line": 1046
+        },
+        {
           "name": "sameReply",
-          "line": 1905
+          "line": 1913
         },
         {
           "name": "clearWhenHeard",
-          "line": 1910
+          "line": 1919
         },
         {
           "name": "enqueueSpoken",
-          "line": 1929
+          "line": 1938
         },
         {
           "name": "sameSession",
-          "line": 2451
+          "line": 2460
         },
         {
           "name": "retryListening",
-          "line": 2638
+          "line": 2647
         },
         {
           "name": "LuluVoiceCallService",
-          "line": 2784
+          "line": 2793
         }
       ]
     },
@@ -39004,8 +39090,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CareLessonShadow.kt",
-      "lines": 157,
-      "sha256": "077ebeddc099059e516091c06c2ab3d050010718bb7064c31ce247d61ac3cc73",
+      "lines": 159,
+      "sha256": "2e6566841d1289420400c715a7fa78ec899410387891e6f106ea44fe2c7978d0",
       "symbols": [
         {
           "name": "Scope",
@@ -39041,7 +39127,7 @@
         },
         {
           "name": "project",
-          "line": 115
+          "line": 117
         }
       ]
     },
@@ -39956,8 +40042,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-      "lines": 2829,
-      "sha256": "c60d8c1b11c0a73a96f0d8acb5a1d3d4cdb9800995924eb7c701a8f2ad317fe5",
+      "lines": 2833,
+      "sha256": "ea17a2c0094e133e9a560815b16b9bf2b628b45711a12cfa81a9df23feb01106",
       "symbols": [
         {
           "name": "CharacterInnerLifeStore",
@@ -39965,55 +40051,55 @@
         },
         {
           "name": "matches",
-          "line": 184
+          "line": 188
         },
         {
           "name": "needsPostOnlineReflection",
-          "line": 620
+          "line": 624
         },
         {
           "name": "invalidateEvidence",
-          "line": 646
+          "line": 650
         },
         {
           "name": "backedBy",
-          "line": 661
+          "line": 665
         },
         {
           "name": "authoredReaction",
-          "line": 863
+          "line": 867
         },
         {
           "name": "interactionContext",
-          "line": 1225
+          "line": 1229
         },
         {
           "name": "groundingContext",
-          "line": 1388
+          "line": 1392
         },
         {
           "name": "eligible",
-          "line": 1941
+          "line": 1945
         },
         {
           "name": "completed",
-          "line": 1951
+          "line": 1955
         },
         {
           "name": "axis",
-          "line": 2099
+          "line": 2103
         },
         {
           "name": "key",
-          "line": 2119
+          "line": 2123
         },
         {
           "name": "compactContext",
-          "line": 2474
+          "line": 2478
         },
         {
           "name": "context",
-          "line": 2648
+          "line": 2652
         }
       ]
     },
@@ -40073,8 +40159,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-      "lines": 1183,
-      "sha256": "cc1b24dc6ba1898a08c90b4dd9c7c8e12929d8b6b7ab114f1bfe8f5e26a202aa",
+      "lines": 1190,
+      "sha256": "a19766ced98b6c6d3216178b8f6eaae93865173fb60a4042a057cda26fc438a3",
       "symbols": [
         {
           "name": "InsightRow",
@@ -40082,35 +40168,35 @@
         },
         {
           "name": "isMaterialEvidence",
-          "line": 356
+          "line": 363
         },
         {
           "name": "observeInteraction",
-          "line": 526
+          "line": 533
         },
         {
           "name": "supports",
-          "line": 642
+          "line": 649
         },
         {
           "name": "invalidateEvidence",
-          "line": 887
+          "line": 894
         },
         {
           "name": "key",
-          "line": 996
+          "line": 1003
         },
         {
           "name": "score",
-          "line": 1035
+          "line": 1042
         },
         {
           "name": "methodKey",
-          "line": 1046
+          "line": 1053
         },
         {
           "name": "matchingActionFeedback",
-          "line": 1143
+          "line": 1150
         }
       ]
     },
@@ -42376,6 +42462,61 @@
         {
           "name": "recent",
           "line": 83
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/data/CrossSceneTurnShadow.kt",
+      "lines": 210,
+      "sha256": "931427f79b594ce362b2cd77c959b279c12a488fdb7630542c98091f763b8103",
+      "symbols": [
+        {
+          "name": "Pin",
+          "line": 19
+        },
+        {
+          "name": "Request",
+          "line": 20
+        },
+        {
+          "name": "Output",
+          "line": 25
+        },
+        {
+          "name": "Delivery",
+          "line": 26
+        },
+        {
+          "name": "Review",
+          "line": 27
+        },
+        {
+          "name": "accept",
+          "line": 49
+        },
+        {
+          "name": "finish",
+          "line": 52
+        },
+        {
+          "name": "rows",
+          "line": 53
+        },
+        {
+          "name": "selection",
+          "line": 58
+        },
+        {
+          "name": "watchAudio",
+          "line": 70
+        },
+        {
+          "name": "read",
+          "line": 123
+        },
+        {
+          "name": "hot",
+          "line": 147
         }
       ]
     },
@@ -46044,8 +46185,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/PersonTurnShadow.kt",
-      "lines": 215,
-      "sha256": "42333687928587be27760d6c4a7879d6c8273b67ced35be878adca8aa0a23abe",
+      "lines": 217,
+      "sha256": "d822544625ac851addbe081930d7037baf9e907f624d065df4224d366bfaad96",
       "symbols": [
         {
           "name": "Evidence",
@@ -46089,11 +46230,11 @@
         },
         {
           "name": "original",
-          "line": 146
+          "line": 148
         },
         {
           "name": "keys",
-          "line": 198
+          "line": 200
         }
       ]
     },
@@ -60881,6 +61022,25 @@
         {
           "name": "CoreMemoryDeliveryIntegrationTest",
           "line": 28
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/CrossSceneTurnShadowTest.kt",
+      "lines": 279,
+      "sha256": "a9bd4776a6e9a549b9327e58399fca9cafe801ed5f95066c7ca306c51f7c8656",
+      "symbols": [
+        {
+          "name": "CrossSceneTurnShadowTest",
+          "line": 32
+        },
+        {
+          "name": "snapshot",
+          "line": 190
+        },
+        {
+          "name": "locate",
+          "line": 238
         }
       ]
     },
