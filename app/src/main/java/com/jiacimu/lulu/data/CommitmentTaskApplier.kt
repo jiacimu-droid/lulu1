@@ -117,6 +117,9 @@ private suspend fun createCommitmentTask(
     val existingLexicon = LuluRepositories.lexicon.snapshot(characterId)
         .asSequence()
         .filter { it.section == LexiconSection.Promise }
+        // A one-off and an ongoing duty may share the same title, not the
+        // same legacy progress record (deleting it also cancels its task).
+        .filter { (it.promiseKind == PromiseKind.LongTermSupervision) == (draft.promiseKind == "long_term_supervision") }
         .filter { Duration.between(it.updatedAt, now).abs() <= Duration.ofMinutes(5) }
         .firstOrNull { entry -> entry.content.substringBefore("\n\n【任务进度】").sameTaskText(draft.goal) }
     val lexiconId = existingLexicon?.id ?: UUID.randomUUID().toString()
@@ -535,6 +538,19 @@ internal fun String.nearlySameTaskText(other: String): Boolean {
         longer.startsWith(shorter)
 }
 
+internal fun CommitmentTask.sameStandingScopeAs(draft: CommitmentTaskDraft): Boolean {
+    // Preserve timed alarm identity and upgrades. When there is no clock, a
+    // one-off promise is not a standing duty, even in the same user turn.
+    if (dueAt != null && draft.dueAt != null) return true
+    val standing = promiseKind == "long_term_supervision" ||
+        (promiseKind.isBlank() && lexiconEntryId != null &&
+            LuluRepositories.lexicon.snapshot(characterId).any {
+                it.id == lexiconEntryId && it.section == LexiconSection.Promise &&
+                    it.promiseKind == PromiseKind.LongTermSupervision
+            })
+    return standing == (draft.promiseKind == "long_term_supervision")
+}
+
 /** The repeat mode is NOT the identity of a single concrete promise.
  * One daily reminder and today's once-only copy must share one task/alarm.
  * Plain "same topic" is intentionally insufficient to suppress another
@@ -547,7 +563,8 @@ internal fun matchesExistingCommitmentCreation(
     val oldAt = existing.dueAt
     val newAt = draft.dueAt
     if (oldAt == null || newAt == null)
-        return oldAt == null && newAt == null && existing.goal.sameTaskText(draft.goal)
+        return oldAt == null && newAt == null && existing.goal.sameTaskText(draft.goal) &&
+            existing.sameStandingScopeAs(draft)
     val zone = existing.timezone?.let { runCatching { java.time.ZoneId.of(it) }.getOrNull() }
         ?: java.time.ZoneId.systemDefault()
     val oldLocal = oldAt.atZone(zone)

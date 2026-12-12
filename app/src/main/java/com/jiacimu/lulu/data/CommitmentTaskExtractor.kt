@@ -4,6 +4,7 @@ import com.jiacimu.lulu.ai.LuluAiServices
 import com.jiacimu.lulu.ai.CompanionContextMode
 import com.jiacimu.lulu.ai.ModelConnection
 import org.json.JSONArray
+import org.json.JSONObject
 import java.time.Instant
 import java.time.ZoneId
 
@@ -70,6 +71,15 @@ internal suspend fun extractCommitmentTaskDrafts(
     return parseCommitmentTaskDrafts(result.getOrThrow().text)
 }
 
+// Android JSONObject.optString renders an explicit JSON null as the text "null".
+// Only a newly accepted, unscheduled standing duty allows that null in place of
+// an absent clock. Keep malformed strings and timed / edit actions strict.
+internal fun JSONObject.commitmentDueText(): String =
+    if (isNull("dueAt") && optString("action").trim().equals("create", ignoreCase = true) &&
+        optString("promiseKind").trim() == "long_term_supervision" &&
+        optString("repeat").trim() in setOf("", "once") && !optBoolean("startNow")) ""
+    else optString("dueAt").trim()
+
 internal fun parseCommitmentTaskDrafts(raw: String): List<CommitmentTaskDraft> = runCatching {
     val array = decodeMemoryResponseArray(raw)
     buildList {
@@ -79,7 +89,7 @@ internal fun parseCommitmentTaskDrafts(raw: String): List<CommitmentTaskDraft> =
             if (action !in setOf("create", "reschedule", "cancel", "complete", "review", "skip_occurrence")) continue
             val goal = item.optString("goal").trim()
             if (goal.isBlank() && action == "create") continue
-            val dueText = item.optString("dueAt").trim()
+            val dueText = item.commitmentDueText()
             // One malformed date must not discard other independent, valid
             // commitments from the very same paid interpretation. Preserve
             // this obligation as pending clarification, NEVER invent a time.

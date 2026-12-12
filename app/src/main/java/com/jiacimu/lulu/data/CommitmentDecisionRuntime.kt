@@ -48,7 +48,8 @@ internal object CommitmentDecisionRuntime {
             // the typed applier still handles duplicate alarm/clock protection.
             draft.action != "create" || active.none { existing ->
                 existing.sourceEventIds.any { it.substringBefore(":group:") in sourceIds } &&
-                    existing.goal.trim().equals(draft.goal.trim(), ignoreCase = true)
+                    existing.goal.trim().equals(draft.goal.trim(), ignoreCase = true) &&
+                    existing.sameStandingScopeAs(draft)
             }
         }
         proposed.forEach { draft ->
@@ -77,7 +78,7 @@ internal object CommitmentDecisionRuntime {
             characterId = characterId, channel = "约定保存与执行回执",
             speaker = "执行器",
             content = (changed.map { task ->
-                "model-selected id=${task.id}; dueAt=${task.dueAt}; goal=${task.goal}; status=${task.status}; actual=${task.readableLastResult()}"
+                "model-selected id=${task.id}; promiseKind=${task.promiseKind.ifBlank { "unknown" }}; dueAt=${task.dueAt}; goal=${task.goal}; status=${task.status}; actual=${task.readableLastResult()}"
             } + schedulingReceipts).joinToString("\n"),
             source = "commitment-decision", evidenceKind = EventEvidenceKind.ToolResult,
             triggerExtraction = false,
@@ -168,7 +169,7 @@ internal object CommitmentDecisionRuntime {
             "未落成：${it.action}「${it.goal}」——${it.note}"
         }
         val changedLines = changed.map {
-            "id=${it.id}; 关联记录id=${it.lexiconEntryId}; goal=${it.goal}; dueAt=${it.dueAt}; status=${it.status}; 实际结果=${it.readableLastResult()}"
+            "id=${it.id}; 关联记录id=${it.lexiconEntryId}; goal=${it.goal}; promiseKind=${it.promiseKind.ifBlank { "unknown" }}; dueAt=${it.dueAt}; status=${it.status}; 实际结果=${it.readableLastResult()}"
         }
         val schedulingLines = outcomes.filter {
             it.action in setOf("skip_occurrence", "review") && it.appliedTaskId != null
