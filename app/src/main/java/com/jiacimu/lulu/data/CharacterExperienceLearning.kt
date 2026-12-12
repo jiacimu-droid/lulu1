@@ -463,6 +463,12 @@ internal object CharacterExperienceLearning {
                     situation.channel != cause.channel ||
                     situation.sessionId.isNotBlank() && cause.sessionId.isNotBlank() &&
                     situation.sessionId != cause.sessionId))) return null
+        // A shared moment can explain a later real action, never stand in for
+        // one. Require the executor's exact causal link, not mere proximity.
+        val album = situation?.let(SharedGameOutcome::reserved) == true ||
+            cause?.let(SharedGameOutcome::reserved) == true
+        if (album && (cause == null || result.causeRevision != cause.revision ||
+                situation != null && situation.id != cause.id)) return null
         val topic = proposal.optString("topic").trim()
         val understanding = proposal.optString("understanding").trim()
         val whenToUse = proposal.optString("applicableWhen").trim()
@@ -488,6 +494,7 @@ internal object CharacterExperienceLearning {
         if (feedbackId.isNotBlank()) {
             val feedback = CharacterActionEvidence.resolve(characterId, feedbackId) ?: return null
             if (feedback.evidenceKind != EventEvidenceKind.UserStatement ||
+                album && !TimelineStatementOwnership.involvesUser(feedback) ||
                 !feedback.occurredAt.isAfter(action.occurredAt) || feedback.occurredAt.isAfter(now) ||
                 quote.isBlank() || !feedback.content.contains(quote)) return null
             evidence.put(feedback.id, feedback.revision)
@@ -579,6 +586,9 @@ internal object CharacterExperienceLearning {
         val ids = refs.keys().asSequence().toList()
         if (ids.isEmpty()) return false
         val live = readEvents(ids)
-        return live.size == ids.size && live.all { it.revision == refs.optLong(it.id, -1L) }
+        return live.size == ids.size && live.all {
+            it.revision == refs.optLong(it.id, -1L) &&
+                (!SharedGameOutcome.reserved(it) || SharedGameOutcome.available(it))
+        }
     }
 }

@@ -35,6 +35,7 @@ internal class LuluCallSpeechQueue(
         val onProgress: ((Long) -> Unit)?,
         val retryOnFailure: Boolean,
         val retriesRemaining: Int,
+        val onSettled: ((Boolean) -> Unit)?,
     )
 
     private val appContext = context.applicationContext
@@ -72,11 +73,13 @@ internal class LuluCallSpeechQueue(
         onEnded: (() -> Unit)? = null,
         onProgress: ((Long) -> Unit)? = null,
         retryOnFailure: Boolean = false,
+        // Final natural result only. No callback on cancellation or during retries.
+        onSettled: ((Boolean) -> Unit)? = null,
     ) {
         val speech = VoicePerformance.forPlayback(appContext, text)
         if (speech.isBlank()) return
         pending.addLast(Request(speakerId, speech, voiceId, messageId, onDelivered, onStarted, onEnded,
-            onProgress, retryOnFailure, if (retryOnFailure) 1 else 0))
+            onProgress, retryOnFailure, if (retryOnFailure) 1 else 0, onSettled))
         if (!active && retryDelayJob?.isActive != true) playNext()
     }
 
@@ -191,11 +194,15 @@ internal class LuluCallSpeechQueue(
                     { if (succeeded) request.onDelivered?.invoke() },
                     { request.onEnded?.invoke() },
                 )
+                // An observer can stop this generation and enqueue another turn.
+                if (localGeneration != generation) return@launch
                 // When the last retry fails, do not silently skip the broken
                 // bedtime segment and play its sequel as though it was heard.
                 if (!succeeded && request.retryOnFailure) pending.clear()
-                if (!succeeded) notifySafely { onError(failure.ifBlank { "发声失败，回复保留在字幕里" }) }
-                playNext()
+                if (!succeeded) notifySafely { onError(failure.ifBlank { "语音未能完整播放" }) }
+                if (localGeneration != generation) return@launch
+                request.onSettled?.let { settled -> notifySafely { settled(succeeded) } }
+                if (localGeneration == generation) playNext()
             }
         }
         if (target != null && appContext.getSharedPreferences("lulu_advanced_settings", Context.MODE_PRIVATE)

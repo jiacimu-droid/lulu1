@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -192,18 +193,19 @@ internal fun TodoScheduleLink(onClick: () -> Unit) {
 
 @Composable
 internal fun TodoTaskCard(
-    occurrence: TodoOccurrence, today: LocalDate, nowMinutes: Int, checked: Boolean,
+    occurrence: TodoOccurrence, now: ZonedDateTime, checked: Boolean,
     onCheck: () -> Unit, onEdit: () -> Unit,
 ) {
     val task = occurrence.task
-    val section = SelfTodoCalendar.section(occurrence, today)
-    val overdue = section == TodoSection.OVERDUE
-    val lateToday = section == TodoSection.TODAY_SPECIAL &&
-        task.minutes != null && nowMinutes > task.minutes
+    val today = now.toLocalDate()
+    val overdue = SelfTodoCalendar.section(occurrence, today) == TodoSection.OVERDUE
+    val lateToday = occurrence.isLateToday(now)
     val canCheck = !task.isDailyRoutine || !occurrence.date.isAfter(today)
     val tint = if (overdue || lateToday) TodoInk.overdue else TodoInk.violet
     val dayLabel = when {
         task.repeat == TodoRepeat.ONCE && !task.dateSpecified -> "不设截止日"
+        occurrence.carriedOver -> "昨天开始 · 进行中"
+        task.endsNextDay && occurrence.date == today -> "今天开始"
         task.isDailyRoutine && occurrence.date == today -> null
         task.isDateSpan && overdue -> "逾期 · " + (task.dateSpanLabel() ?: occurrence.date.format(todoVisualDate))
         task.isDateSpan -> task.dateSpanLabel(today) ?: occurrence.date.format(todoVisualDate)
@@ -231,7 +233,7 @@ internal fun TodoTaskCard(
                     Box(
                         Modifier.size(48.dp)
                             .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onCheck() })
-                            .semantics { contentDescription = task.title },
+                            .semantics { contentDescription = listOfNotNull(dayLabel, task.title).joinToString(" ") },
                         contentAlignment = Alignment.Center,
                     ) {
                         Surface(
@@ -315,7 +317,9 @@ internal fun TodoHistoryCard(task: TodoTask, completion: TodoCompletion, onResto
                 Text(task.title, color = TodoInk.secondary, fontSize = 15.sp,
                     fontWeight = FontWeight.Medium, textDecoration = TextDecoration.LineThrough,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text("完成于 $whenDone", color = TodoInk.secondary, fontSize = 11.sp)
+                val scheduled = if (task.endsNextDay)
+                    "${completion.date.format(todoVisualDate)} 开始 · " else ""
+                Text("${scheduled}完成于 $whenDone", color = TodoInk.secondary, fontSize = 11.sp)
             }
             TextButton(onClick = onRestore, contentPadding = PaddingValues(horizontal = 4.dp)) {
                 Text("恢复", color = TodoInk.violet, fontSize = 12.sp)

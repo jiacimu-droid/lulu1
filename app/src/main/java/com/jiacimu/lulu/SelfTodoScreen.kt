@@ -29,7 +29,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalDateTime
+import java.time.ZonedDateTime
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.Locale
@@ -48,6 +48,27 @@ internal const val DAILY_TIMETABLE_TITLE = "每日时间表"
 
 internal enum class TodoRepeat { ONCE, DAILY, WEEKLY }
 internal data class TodoCompletion(val date: LocalDate, val completedAt: Long)
+
+/** An omitted end day is a single-day plan; an explicit bad range is not. */
+internal fun todoSpanError(first: LocalDate, last: LocalDate?, repeat: TodoRepeat): String? = when {
+    last == null -> null
+    repeat != TodoRepeat.ONCE -> "跨日结束日期仅适用于单次事项"
+    !last.isAfter(first) -> "跨日结束日期须晚于开始日期，单日事项请清除结束日期"
+    else -> null
+}
+
+/** Daily clock pairs can wrap. A multi-day one-off already has an explicit end day. */
+internal fun todoClockError(start: Int?, end: Int?, repeat: TodoRepeat, dateSpan: Boolean): String? =
+    when {
+        end == null -> null
+        start == null -> "设置结束时间前请先指定开始时间"
+        dateSpan && repeat == TodoRepeat.ONCE -> null
+        start == end -> "结束时间需与开始时间不同"
+        end < start && repeat != TodoRepeat.DAILY ->
+            if (repeat == TodoRepeat.ONCE) "跨日时段请指定结束日期" else "每周事项的结束时间需晚于开始时间"
+        else -> null
+    }
+
 internal data class TodoTask(
     val id: String,
     val title: String,
@@ -69,9 +90,16 @@ internal data class TodoTask(
     val isDateSpan: Boolean get() = repeat == TodoRepeat.ONCE && dateSpecified &&
         endDate != null && endDate.isAfter(firstDate)
 
+    // A valid time interval is independent of the page on which it appears.
+    // Malformed legacy values remain stored; they are not invented deadlines.
+    val timedEnd: Int? get() = endMinutes?.takeIf {
+        todoClockError(minutes, it, repeat, isDateSpan) == null
+    }
+
     fun timeLabel(): String? {
         val start = minutes ?: return null
-        val end = endMinutes.takeIf { isDailyRoutine } ?: return todoClockTime(start)
+        val end = timedEnd ?: return todoClockTime(start)
+        if (isDateSpan) return "首日 ${todoClockTime(start)}–结束日 ${todoClockTime(end)}"
         val endLabel = if (endsNextDay) "次日 " else ""
         return todoClockTime(start) + "–" + endLabel + todoClockTime(end)
     }
@@ -92,7 +120,38 @@ internal data class TodoTask(
 internal fun todoClockTime(minutes: Int): String =
     String.format(Locale.ROOT, "%02d:%02d", minutes / 60, minutes % 60)
 
-internal data class TodoOccurrence(val task: TodoTask, val date: LocalDate)
+/** date is the checkmark day. For an overnight routine it stays the start day;
+ * for a multi-day one-off it can be any day in the span. */
+internal data class TodoOccurrence @JvmOverloads constructor(
+    val task: TodoTask, val date: LocalDate, val carriedOver: Boolean = false,
+) {
+    fun startAt(zone: ZoneId): Instant? = task.minutes?.let {
+        val startDay = if (task.isDateSpan && task.timedEnd != null) task.firstDate else date
+        startDay.atStartOfDay().plusMinutes(it.toLong()).atZone(zone).toInstant()
+    }
+
+    fun endAt(zone: ZoneId): Instant? = task.timedEnd?.let {
+        val endDay = task.endDate?.takeIf { task.isDateSpan }
+            ?: date.plusDays(if (task.endsNextDay) 1 else 0)
+        endDay.atStartOfDay().plusMinutes(it.toLong()).atZone(zone).toInstant()
+    }
+
+    fun isLateToday(now: ZonedDateTime): Boolean {
+        if (SelfTodoCalendar.section(this, now.toLocalDate()) != TodoSection.TODAY_SPECIAL) return false
+        val start = task.minutes ?: return false
+        // The same half-open interval as the role's live projection; point
+        // reminders keep the old whole-minute grace at the start.
+        val end = endAt(now.zone)
+        return if (end != null) !now.toInstant().isBefore(end)
+            else now.toLocalTime().toSecondOfDay() / 60 > start
+    }
+
+    fun plannerTitle(): String = when {
+        carriedOver -> "昨天开始 · ${task.title}"
+        task.endsNextDay -> "今天开始 · ${task.title}"
+        else -> task.title
+    }
+}
 internal enum class TodoSection { TODAY_SPECIAL, DAILY, REGULAR, UPCOMING, OVERDUE }
 
 /**
@@ -101,16 +160,34 @@ internal enum class TodoSection { TODAY_SPECIAL, DAILY, REGULAR, UPCOMING, OVERD
  * is kept as an overdue item until completed again.
  */
 internal object SelfTodoCalendar {
-    fun pending(task: TodoTask, today: LocalDate): List<TodoOccurrence> {
+    // Only the previously scheduled, still-open interval may bridge midnight.
+    // This projects a plan, never a proof of sleep, completion or a new duty.
+    fun activePrevious(task: TodoTask, now: ZonedDateTime): LocalDate? {
+        if (!task.endsNextDay || !task.firstDate.isBefore(now.toLocalDate())) return null
+        val previous = now.toLocalDate().minusDays(1)
+        val row = TodoOccurrence(task, previous)
+        val start = row.startAt(now.zone) ?: return null
+        val end = row.endAt(now.zone) ?: return null
+        if (now.toInstant().isBefore(start) || !now.toInstant().isBefore(end)) return null
+        return previous.takeUnless { date -> task.completions.any { it.date == date } }
+    }
+
+    private fun occurrences(
+        task: TodoTask, dates: Set<LocalDate>, today: LocalDate, now: ZonedDateTime?,
+    ): List<TodoOccurrence> {
+        val prior = now?.takeIf { it.toLocalDate() == today }?.let { activePrevious(task, it) }
+        // A user may have explicitly undone yesterday's check before this projection.
+        return (if (prior == null) dates else dates + prior).map { TodoOccurrence(task, it, it == prior) }
+    }
+
+    @JvmOverloads
+    fun pending(task: TodoTask, today: LocalDate, now: ZonedDateTime? = null): List<TodoOccurrence> {
         // A one-off item remains completed even when its date is edited later.
         if (task.repeat == TodoRepeat.ONCE && task.completions.isNotEmpty()) return emptyList()
         val completed = task.completions.map { it.date }.toSet()
         val due = dueDate(task, today)
         val extra = if (task.repeat == TodoRepeat.ONCE) emptySet() else task.reopened
-        return (extra + due).asSequence()
-            .filter { it !in completed }
-            .map { TodoOccurrence(task, it) }
-            .toList()
+        return occurrences(task, (extra + due) - completed, today, now)
     }
 
     private fun dueDate(task: TodoTask, today: LocalDate): LocalDate =
@@ -137,6 +214,7 @@ internal object SelfTodoCalendar {
     fun section(occurrence: TodoOccurrence, today: LocalDate): TodoSection = when {
         occurrence.task.repeat == TodoRepeat.ONCE && !occurrence.task.dateSpecified ->
             TodoSection.REGULAR
+        occurrence.carriedOver -> TodoSection.DAILY
         occurrence.date.isBefore(today) -> TodoSection.OVERDUE
         occurrence.date.isAfter(today) -> TodoSection.UPCOMING
         occurrence.task.repeat == TodoRepeat.DAILY -> TodoSection.DAILY
@@ -151,15 +229,20 @@ internal object SelfTodoCalendar {
             .thenBy { it.task.createdAt }
             .thenBy { it.task.id })
 
-    fun allPending(tasks: List<TodoTask>, today: LocalDate): List<TodoOccurrence> =
-        order(tasks.flatMap { pending(it, today) }, today)
+    @JvmOverloads
+    fun allPending(tasks: List<TodoTask>, today: LocalDate, now: ZonedDateTime? = null): List<TodoOccurrence> =
+        order(tasks.flatMap { pending(it, today, now) }, today)
+
+    fun plannerEntries(tasks: List<TodoTask>, now: ZonedDateTime): List<TodoOccurrence> =
+        allPending(tasks, now.toLocalDate(), now).filter { it.carriedOver || it.date == now.toLocalDate() }
 
     /** Keep checked blocks on today's timetable while the next day gets its own checkmarks. */
-    fun dailyRoutine(tasks: List<TodoTask>, today: LocalDate): List<TodoOccurrence> =
+    @JvmOverloads
+    fun dailyRoutine(tasks: List<TodoTask>, today: LocalDate, now: ZonedDateTime? = null): List<TodoOccurrence> =
         order(tasks.filter { it.isDailyRoutine }.flatMap { task ->
             val due = dueDate(task, today)
             val restored = task.reopened.filter { date -> task.completions.none { it.date == date } }
-            (restored.toSet() + due).map { TodoOccurrence(task, it) }
+            occurrences(task, restored.toSet() + due, today, now)
         }, today)
 
     fun complete(task: TodoTask, date: LocalDate, at: Long): TodoTask =
@@ -284,11 +367,13 @@ internal object SelfTodoStore {
         context: Context, taskId: String, date: LocalDate, nowMillis: Long = System.currentTimeMillis(),
     ): Boolean {
         if (taskId.isBlank()) return false
-        val today = Instant.ofEpochMilli(nowMillis).atZone(ZoneId.systemDefault()).toLocalDate()
-        if (date != today) return false
+        val now = Instant.ofEpochMilli(nowMillis).atZone(ZoneId.systemDefault())
+        val today = now.toLocalDate()
         return update(context) { tasks ->
             val task = tasks.find { it.id == taskId } ?: return@update null
-            if (SelfTodoCalendar.pending(task, today).none { it.date == date }) return@update null
+            if (SelfTodoCalendar.pending(task, today, now).none {
+                    it.date == date && (date == today || it.carriedOver)
+                }) return@update null
             tasks.map { if (it.id == taskId) SelfTodoCalendar.complete(it, date, nowMillis) else it }
         } != null
     }
@@ -374,9 +459,8 @@ internal fun SelfTodoScreen(
     LaunchedEffect(externalRevision) {
         tasks = SelfTodoStore.readForRole(context)
     }
-    var now by remember { mutableStateOf(LocalDateTime.now()) }
+    var now by remember { mutableStateOf(ZonedDateTime.now()) }
     val today = now.toLocalDate()
-    val nowMinutes = now.toLocalTime().toSecondOfDay() / 60
     var showingRoutine by rememberSaveable { mutableStateOf(startInRoutine) }
     var showingHistory by rememberSaveable { mutableStateOf(false) }
     var editing by remember { mutableStateOf<TodoTask?>(null) }
@@ -399,7 +483,7 @@ internal fun SelfTodoScreen(
 
     LaunchedEffect(Unit) {
         while (true) {
-            now = LocalDateTime.now()
+            now = ZonedDateTime.now()
             delay(60_000L - System.currentTimeMillis() % 60_000L)
         }
     }
@@ -430,10 +514,13 @@ internal fun SelfTodoScreen(
             val task = current.find { it.id == occurrence.task.id } ?: return@save null
             val date = occurrence.date
             val nowMillis = System.currentTimeMillis()
-            val localDay = Instant.ofEpochMilli(nowMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+            val checkedAt = Instant.ofEpochMilli(nowMillis).atZone(ZoneId.systemDefault())
+            val localDay = checkedAt.toLocalDate()
             val updated = if (checked) {
                 if (task.isDailyRoutine && date.isAfter(localDay)) return@save null
-                if (SelfTodoCalendar.pending(task, localDay).none { it.date == date }) return@save null
+                if (SelfTodoCalendar.pending(task, localDay, checkedAt).none {
+                        it.date == date && (!occurrence.carriedOver || it.carriedOver)
+                    }) return@save null
                 SelfTodoCalendar.complete(task, date, nowMillis)
             } else {
                 if (task.completions.none { it.date == date }) return@save null
@@ -447,7 +534,7 @@ internal fun SelfTodoScreen(
     val ordinaryPending = remember(entries, today) {
         SelfTodoCalendar.allPending(entries.filterNot { it.isDailyRoutine }, today)
     }
-    val routineEntries = remember(entries, today) { SelfTodoCalendar.dailyRoutine(entries, today) }
+    val routineEntries = remember(entries, now) { SelfTodoCalendar.dailyRoutine(entries, today, now) }
     val routineToday = remember(routineEntries, today) { routineEntries.filter { it.date == today } }
     val visibleEntries = if (showingRoutine) routineEntries else ordinaryPending
     val groups = remember(visibleEntries, today) {
@@ -529,7 +616,9 @@ internal fun SelfTodoScreen(
                         val checked = routineToday.count { row ->
                             row.task.completions.any { it.date == today }
                         }
-                        "$checked/${routineToday.size} 已完成"
+                        val ongoing = routineEntries.count { it.carriedOver }
+                        if (ongoing > 0) "今天 $checked/${routineToday.size} 已完成 · 另有 $ongoing 项跨夜时段"
+                        else "$checked/${routineToday.size} 已完成"
                     } else {
                         "${ordinaryPending.size} 件未完成"
                     }
@@ -546,7 +635,7 @@ internal fun SelfTodoScreen(
                             val checked = occurrence.task.completions.any { it.date == occurrence.date }
                             Column(Modifier.animateItem()) {
                                 TodoTaskCard(
-                                    occurrence = occurrence, today = today, nowMinutes = nowMinutes,
+                                    occurrence = occurrence, now = now,
                                     checked = checked,
                                     onCheck = { setChecked(occurrence, !checked) },
                                     onEdit = { editItem(occurrence.task) },
@@ -600,6 +689,8 @@ internal fun SelfTodoScreen(
                 val saved = save { current ->
                     val existing = current.find { it.id == id }
                     if (original != null && existing == null) return@save null
+                    if (todoSpanError(firstDate, endDate, repeat) != null ||
+                        todoClockError(minute, endMinute, repeat, endDate != null) != null) return@save null
                     val updated = TodoTask(
                         id = id, title = title, note = note, firstDate = firstDate,
                         minutes = minute, repeat = repeat,
@@ -607,7 +698,7 @@ internal fun SelfTodoScreen(
                         completions = existing?.completions.orEmpty(),
                         reopened = existing?.reopened.orEmpty(),
                         dateSpecified = dateSpecified, endMinutes = endMinute,
-                        endDate = endDate?.takeIf { repeat == TodoRepeat.ONCE && dateSpecified && it.isAfter(firstDate) },
+                        endDate = endDate,
                     )
                     if (existing == null) current + updated else current.map { if (it.id == id) updated else it }
                 }

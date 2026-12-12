@@ -21,20 +21,17 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jiacimu.lulu.ai.ModelUsage
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 internal data class QqComposerPayload(
     val text: String,
     val imageUri: String? = null,
     val imageDescription: String = "",
+    val photoDraft: QqPhotoDraft? = null,
 )
 
 /** A blank composer keeps the plus button; a ready photo is sendable without text. */
@@ -44,6 +41,7 @@ internal fun qqComposerHasDraft(text: String, imageUri: String?): Boolean =
 @Composable
 internal fun QqChatComposer(
     inputState: MutableState<String>,
+    conversationId: String,
     groupMode: Boolean,
     characterId: String,
     receiving: Boolean,
@@ -61,16 +59,14 @@ internal fun QqChatComposer(
     onSendSticker: (LuluSticker) -> Boolean,
     onStop: () -> Unit,
 ) {
-    val context = LocalContext.current
+    val photo = rememberQqPhotoDraft(conversationId)
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     var showTools by remember { mutableStateOf(false) }
-    var imageUri by remember { mutableStateOf<String?>(null) }
-    var importingPhoto by remember { mutableStateOf(false) }
-    var photoImportError by remember { mutableStateOf("") }
+    val imageUri = photo.imageUri
+    val importingPhoto = photo.importing
+    val photoImportError = photo.error
     var voiceMode by remember { mutableStateOf(false) }
-    var pickerRevision by remember { mutableIntStateOf(0) }
-    val scope = rememberCoroutineScope()
     var showStickerShelf by remember { mutableStateOf(false) }
     var stickerNotice by remember { mutableStateOf("") }
     val voiceRecorder = rememberQqHoldVoiceRecorder(onSendVoice)
@@ -82,49 +78,14 @@ internal fun QqChatComposer(
     }
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        pickerRevision += 1
-        val current = pickerRevision
-        imageUri = null
-        photoImportError = ""
-        importingPhoto = true
-        scope.launch {
-            // PhotoPicker may supply only a temporary URI grant. Import
-            // outside the UI thread so both direct and delayed perception
-            // can read the exact same image after a process restart.
-            val imported = runCatching {
-                withContext(Dispatchers.IO) { QqChatPhotoAttachmentStore.import(context, uri) }
-            }
-            if (pickerRevision == current) {
-                importingPhoto = false
-                imported.onSuccess { imageUri = it }
-                    .onFailure { photoImportError = "图片未能保存：${it.message.orEmpty().take(85)}" }
-            } else {
-                imported.getOrNull()?.let { abandoned ->
-                    withContext(Dispatchers.IO) {
-                        QqChatPhotoAttachmentStore.deleteIfOwned(context, abandoned)
-                    }
-                }
-            }
-        }
+        if (uri != null) photo.pick(uri)
     }
 
     fun payload(): QqComposerPayload = QqComposerPayload(
         text = inputState.value.trim(),
-        imageUri = imageUri,
-        imageDescription = "",
+        imageUri = photo.imageUri,
+        photoDraft = photo,
     )
-
-    fun clearAttachment(discard: Boolean = false) {
-        pickerRevision += 1
-        importingPhoto = false
-        photoImportError = ""
-        val detached = imageUri
-        imageUri = null
-        if (discard && detached != null) scope.launch(Dispatchers.IO) {
-            QqChatPhotoAttachmentStore.deleteIfOwned(context, detached)
-        }
-    }
 
     Column(Modifier.luluCssElement("composer").fillMaxWidth()
         .then(if (LocalLuluCssFooterAtTop.current) Modifier else Modifier.navigationBarsPadding())) {
@@ -154,7 +115,7 @@ internal fun QqChatComposer(
                         Text("发送后由当前聊天模型看图回复", color = QqMuted,
                             fontSize = 11.sp, lineHeight = 16.sp)
                     }
-                    IconButton(onClick = { clearAttachment(discard = true) }) {
+                    IconButton(onClick = { photo.discard() }) {
                         Icon(Icons.Outlined.Close, "移除图片", tint = QqMuted)
                     }
                 }
@@ -254,9 +215,8 @@ internal fun QqChatComposer(
                         // Read the live draft at tap time, not a previous composition.
                         // Rapid taps after acceptance must not resend the same payload.
                         val current = payload()
-                        if (!importingPhoto && qqComposerHasDraft(current.text, current.imageUri) &&
+                        if (!photo.importing && qqComposerHasDraft(current.text, current.imageUri) &&
                             onSendOnly(current)) {
-                            clearAttachment()
                             showTools = false
                             showStickerShelf = false
                         }

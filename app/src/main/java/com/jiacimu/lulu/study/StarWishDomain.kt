@@ -32,6 +32,9 @@ internal data class StarWishTheaterChapter(
     val content: String,
     val userInfluence: String,
     val createdAtMillis: Long = System.currentTimeMillis(),
+    // Written in the same state file as the prose, never inferred from the chapter number.
+    val generationRequestId: String = "",
+    val generationReceipt: String = "",
 )
 
 internal data class StarWishChapterPlan(
@@ -204,13 +207,45 @@ internal class StarWishStore private constructor(context: Context) {
     init {
         // Cleanup is one-way: do not retain pending draft fragments or
         // WorkManager jobs for the removed private-author built-ins.
-        val staleDrafts = chapterDraftPrefs.all.keys.filter {
-            it.startsWith("chapter:") &&
-                LegacyBuiltInTheaters.matches(it.removePrefix("chapter:"))
+        val staleDrafts = chapterDraftPrefs.all.keys.filter { key ->
+            draftOwner(key)?.let(LegacyBuiltInTheaters::matches) == true
         }
         if (staleDrafts.isNotEmpty()) {
             chapterDraftPrefs.edit().apply { staleDrafts.forEach { key -> remove(key) } }.apply()
         }
+    }
+
+    // One key per input version. Unmatched raw drafts, including v1, are never overwritten.
+    // The digest contains no colons; authored titles may contain any number.
+    private fun draftOwner(key: String): String? = when {
+        key.startsWith("chapter:") -> key.removePrefix("chapter:")
+        key.startsWith("chapter-v2:") -> key.removePrefix("chapter-v2:").substringAfter(':', "")
+        else -> null
+    }
+
+    private fun draftKey(theater: String, fingerprint: String) = "chapter-v2:$fingerprint:$theater"
+
+    fun readDraft(theater: String, fingerprint: String): String = runCatching {
+        JSONObject(chapterDraftPrefs.getString(draftKey(theater, fingerprint), "{}").orEmpty())
+            .takeIf { it.optString("fingerprint") == fingerprint }?.optString("text").orEmpty()
+    }.getOrDefault("")
+
+    @Synchronized fun saveDraft(theater: String, fingerprint: String, text: String, expected: StarWishState) {
+        val current = mutable.value
+        check(theater in current.theaterBibles &&
+            current.theaterChapters[theater].orEmpty().size == expected.theaterChapters[theater].orEmpty().size) {
+            "本书或章节已被移除，停止保存旧稿"
+        }
+        check(chapterDraftPrefs.edit().putString(draftKey(theater, fingerprint),
+            JSONObject().put("fingerprint", fingerprint).put("text", text).toString()).commit()) { "章节草稿存盘失败" }
+        // Preserve the raw output under its old key, but don't buy another continuation.
+        check(sameTheater(current, expected, theater)) { "故事设定或正文已变化，旧草稿已保留，请重新生成" }
+    }
+
+    private fun clearDrafts(theater: String) {
+        val editor = chapterDraftPrefs.edit()
+        chapterDraftPrefs.all.keys.filter { draftOwner(it) == theater }.forEach { editor.remove(it) }
+        editor.apply()
     }
 
     fun savePrompts(outfit: String, prompts: StarWishOutfitPrompts) = update { current ->
@@ -264,18 +299,38 @@ internal class StarWishStore private constructor(context: Context) {
 
     private fun sameTheater(a: StarWishState, b: StarWishState, theater: String): Boolean =
         a.theaterChapters[theater] == b.theaterChapters[theater] &&
+        a.theaterLedgers[theater] == b.theaterLedgers[theater] &&
         a.theaterGuides[theater] == b.theaterGuides[theater] &&
         a.theaterPlans[theater] == b.theaterPlans[theater] &&
         a.theaterBibles[theater] == b.theaterBibles[theater] &&
         a.theaterWorldBookIds[theater] == b.theaterWorldBookIds[theater]
 
-    @Synchronized fun appendGeneratedChapter(chapter: StarWishTheaterChapter, expected: StarWishState) {
+    fun appendGeneratedChapter(chapter: StarWishTheaterChapter, expected: StarWishState) =
+        commitGeneratedChapter(chapter, expected, replacing = null, evidence = null, fingerprint = null)
+
+    /** Publish prose, receipt and local evidence together, before optional model consolidation. */
+    @Synchronized fun commitGeneratedChapter(
+        chapter: StarWishTheaterChapter, expected: StarWishState, replacing: StarWishTheaterChapter?,
+        evidence: StarWishStoryLedger?, fingerprint: String?,
+    ) {
         val current = mutable.value
         check(sameTheater(current, expected, chapter.theater)) {
             "故事正文或规划已变化，本次旧结果已取消，请重新续写"
         }
-        check(chapter.chapter == current.theaterChapters[chapter.theater].orEmpty().size + 1)
-        addChapter(chapter)
+        val book = chapter.theater
+        val chapters = current.theaterChapters[book].orEmpty()
+        val prior = if (replacing == null) chapters else {
+            check(chapters.lastOrNull() == replacing && chapter.id == replacing.id)
+            chapters.dropLast(1)
+        }
+        check(chapter.chapter == prior.size + 1)
+        update {
+            current.copy(
+                theaterChapters = current.theaterChapters + (book to (prior + chapter)),
+                theaterLedgers = if (evidence != null) current.theaterLedgers + (book to evidence) else current.theaterLedgers,
+            )
+        }
+        if (fingerprint != null) chapterDraftPrefs.edit().remove(draftKey(book, fingerprint)).apply()
     }
 
     @Synchronized fun setGeneratedLedger(theater: String, ledger: StarWishStoryLedger,
@@ -298,7 +353,7 @@ internal class StarWishStore private constructor(context: Context) {
         )
     }
 
-    fun deleteChaptersFrom(theater: String, chapterNumber: Int) {
+    @Synchronized fun deleteChaptersFrom(theater: String, chapterNumber: Int) {
         update { current ->
             val kept = current.theaterChapters[theater].orEmpty().filter { it.chapter < chapterNumber }
             current.copy(
@@ -306,10 +361,10 @@ internal class StarWishStore private constructor(context: Context) {
                 theaterLedgers = current.theaterLedgers - theater,
             )
         }
-        chapterDraftPrefs.edit().remove("chapter:$theater").apply()
+        clearDrafts(theater)
     }
 
-    fun deleteTheater(theater: String) {
+    @Synchronized fun deleteTheater(theater: String) {
         update { current ->
             current.copy(
                 theaterChapters = current.theaterChapters - theater,
@@ -320,7 +375,7 @@ internal class StarWishStore private constructor(context: Context) {
                 theaterWorldBookIds = current.theaterWorldBookIds - theater,
             )
         }
-        chapterDraftPrefs.edit().remove("chapter:$theater").apply()
+        clearDrafts(theater)
     }
 
     @Synchronized
@@ -433,11 +488,18 @@ internal class StarWishStore private constructor(context: Context) {
     private fun encodeChapter(value: StarWishTheaterChapter) = JSONObject()
         .put("id", value.id).put("theater", value.theater).put("chapter", value.chapter)
         .put("title", value.title).put("content", value.content).put("userInfluence", value.userInfluence).put("createdAt", value.createdAtMillis)
+        .apply {
+            if (value.generationRequestId.isNotBlank()) {
+                put("generationRequestId", value.generationRequestId)
+                put("generationReceipt", value.generationReceipt)
+            }
+        }
 
     private fun decodeChapter(item: JSONObject) = StarWishTheaterChapter(
         id = item.optString("id").ifBlank { UUID.randomUUID().toString() }, theater = item.optString("theater"),
         chapter = item.optInt("chapter"), title = item.optString("title"), content = item.optString("content"),
         userInfluence = item.optString("userInfluence"), createdAtMillis = item.optLong("createdAt", System.currentTimeMillis()),
+        generationRequestId = item.optString("generationRequestId"), generationReceipt = item.optString("generationReceipt"),
     )
 
     private fun encodePlan(value: StarWishChapterPlan) = JSONObject()

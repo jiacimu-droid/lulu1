@@ -64,6 +64,8 @@ internal fun LuluGroupVoiceCallScreen(
     val listState = rememberLazyListState()
 
     var phase by remember { mutableStateOf(GroupCallPhase.Ready) }
+    // Match the call instance, not a member list or recomposition.
+    val wakeClaim = remember { GroupVoiceWakeClaim() }
     var activeSpeakerId by remember { mutableStateOf<String?>(null) }
     var listening by remember { mutableStateOf(false) }
     var partialTranscript by remember { mutableStateOf("") }
@@ -109,8 +111,9 @@ internal fun LuluGroupVoiceCallScreen(
 
     DisposableEffect(Unit) {
         onDispose {
-            continuousRecognizer.destroy()
-            speechQueue.shutdown()
+            wakeClaim.releaseAfterCapture {
+                try { continuousRecognizer.destroy() } finally { speechQueue.shutdown() }
+            }
         }
     }
 
@@ -151,11 +154,13 @@ internal fun LuluGroupVoiceCallScreen(
     }
 
     fun closeCall() {
-        if (phase == GroupCallPhase.Connected) saveGroupCall()
-        continuousRecognizer.setEnabled(false)
-        speechQueue.stop()
-        if (phase == GroupCallPhase.Connected) {
-            phase = GroupCallPhase.Ended
+        val connected = phase == GroupCallPhase.Connected
+        phase = GroupCallPhase.Ended
+        wakeClaim.releaseAfterCapture {
+            try { continuousRecognizer.setEnabled(false) } finally { speechQueue.stop() }
+        }
+        if (connected) {
+            saveGroupCall()
             scope.launch { delay(650); onDismiss() }
         } else {
             onDismiss()
@@ -342,7 +347,17 @@ internal fun LuluGroupVoiceCallScreen(
                         Spacer(Modifier.weight(1f))
                         FilledIconButton(
                             onClick = {
-                                phase = if (phase == GroupCallPhase.Ready) GroupCallPhase.Dialing else GroupCallPhase.Ready
+                                when (phase) {
+                                    GroupCallPhase.Ready -> {
+                                        wakeClaim.acquire()
+                                        phase = GroupCallPhase.Dialing
+                                    }
+                                    GroupCallPhase.Dialing -> {
+                                        phase = GroupCallPhase.Ready
+                                        wakeClaim.releaseAfterCapture()
+                                    }
+                                    else -> Unit
+                                }
                             },
                             enabled = activeArchive != null,
                             modifier = Modifier.size(70.dp),

@@ -13,6 +13,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.io.InputStream
 import java.time.Instant
 import java.util.UUID
 
@@ -59,6 +60,28 @@ internal object RolePhotoAlbumStore {
         }.asReversed()
     }
 
+    // InputStream.readNBytes(int) is not present on Android 8–12L. A
+    // provider that temporarily returns 0 must not leave the copier spinning.
+    private fun InputStream.readChunk(buffer: ByteArray, offset: Int): Int {
+        val count = read(buffer, offset, buffer.size - offset)
+        if (count != 0) return count
+        val single = read()
+        if (single < 0) return -1
+        buffer[offset] = single.toByte()
+        return 1
+    }
+
+    internal fun readHeader(input: InputStream): ByteArray {
+        val buffer = ByteArray(16)
+        var size = 0
+        while (size < buffer.size) {
+            val count = input.readChunk(buffer, size)
+            if (count < 0) break
+            size += count
+        }
+        return if (size == buffer.size) buffer else buffer.copyOf(size)
+    }
+
     /** Never trust a requested arbitrary local path. The caller resolves an
      * authorized chat message or screenshot, and images are stored as separate
      * bytes so deleting the source message does not wipe the album. */
@@ -82,16 +105,15 @@ internal object RolePhotoAlbumStore {
                     var length = 0L
                     val buffer = ByteArray(16 * 1024)
                     while (true) {
-                        val bytes = stream.read(buffer)
+                        val bytes = stream.readChunk(buffer, 0)
                         if (bytes < 0) break
-                        if (bytes == 0) continue
                         length += bytes
                         check(length <= MAX_BYTES) { "图片超过12MB，未保存" }
                         output.write(buffer, 0, bytes)
                     }
                 }
             }
-            val header = target.inputStream().use { it.readNBytes(16) }
+            val header = target.inputStream().use(::readHeader)
             val mime = ImageSearchProvider.sniff(header)
                 ?: error("不是有效的 JPEG、PNG、WEBP 或 GIF 图片")
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

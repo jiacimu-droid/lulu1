@@ -11,6 +11,12 @@ internal object MemoryWorkingSet {
     const val OWNER = "关于主人的记忆认识（按话题召回，旧印象不覆盖新原话）："
     const val LEXICON = "生活记录（日记和收藏只证明写作或收藏；旧版挂心笔记非当前挂心、用户现状或行动指令；生活近况不代表每日习惯，新旧事实与时间明确才比较，不臆测结果）："
 
+    /** Boundaries come from actual selections, not newlines or marker-like text in a quote. */
+    fun rankedEvidence(working: MemoryWorkingSelection?): List<String> =
+        working?.selected?.mapNotNull { id ->
+            working.selectedFragments[id]?.takeIf { it.first == EVIDENCE }?.second
+        }.orEmpty()
+
     fun assemble(context: UnifiedMemoryContext, lexicon: List<LexiconEntry>,
                  auxiliary: List<Pair<String, String>>, budget: PromptContextBudget,
                  coreSection: String,
@@ -61,7 +67,7 @@ internal object MemoryWorkingSet {
                 else "recent-turn:${turn.key}") to it
             }
         }
-        val candidates = buildList {
+        val candidates = buildList<MemoryPromptCandidate> {
             // Full-mode gateways render this working set rather than the
             // standalone memorySection. Deliver the SAME recall guidance here,
             // within the existing budget and injection audit.
@@ -70,6 +76,12 @@ internal object MemoryWorkingSet {
             }
             val episodeHints = NarrativeEvidenceChain.annotations(
                 context.ownedRecentEvents + context.ownedSourceEvents)
+            // A short source is one intact span, not an unranked one. Compare only
+            // its original words, never the generated speaker/provenance labels.
+            val focusTerms by lazy(LazyThreadSafetyMode.NONE) {
+                memorySearchTerms(context.retrievalFocus.take(2_000))
+            }
+            var strongestSource = -1
             fun evidence(event: SharedTimelineEvent, recent: Boolean) {
                 val content = event.evidenceContent
                 val section = if (recent) RECENT else EVIDENCE
@@ -77,6 +89,11 @@ internal object MemoryWorkingSet {
                 val identity = (if (recent) "recent:" else "event:") + event.id
                 OriginalEvidenceSpans.ranked(content, context.retrievalFocus).forEach { span ->
                     val complete = span.start == 0 && span.endExclusive == content.length
+                    val relevance = if (complete && focusTerms.isNotEmpty()) {
+                        val words = MemorySearchTermCache.eventTerms(event)
+                        if (words.size < focusTerms.size) words.count(focusTerms::contains)
+                        else focusTerms.count(words::contains)
+                    } else span.relevance
                     val range = if (complete) "" else "【原文片段字符" +
                         (span.start + 1) + "-" + span.endExclusive + "/" + content.length +
                         "；其余未注入，不能把不同片段视为连续原话】"
@@ -88,11 +105,14 @@ internal object MemoryWorkingSet {
                             event.evidenceKind + "] eventId=" + event.id + "@" + event.revision +
                             " " + event.speaker + episodeHints[event.id].orEmpty() + "：" +
                             range + span.text,
-                        basePriority + span.relevance.coerceAtMost(12) * 8 +
+                        basePriority + relevance.coerceAtMost(12) * 8 +
                             if (span.start == 0) 4 else 0,
                         payload = span.text, sources = setOf(event.id),
                         originalEvidence = complete, occurredAt = event.occurredAt,
                     ))
+                    if (!recent && relevance > 0 &&
+                        (strongestSource < 0 || last().priority > get(strongestSource).priority))
+                        strongestSource = lastIndex
                 }
             }
             // A recent activity preview may omit or truncate a recalled source.
@@ -102,6 +122,12 @@ internal object MemoryWorkingSet {
             val offeredEventIds = (deliveredEventIds + alreadyPresentedOriginalIds).toMutableSet()
             context.ownedSourceEvents.forEach { event ->
                 if (offeredEventIds.add(event.id)) evidence(event, false)
+            }
+            // One best literal hit competes at the first auxiliary tier. Stable ties
+            // keep guidance first, then the source, then optional interpretation.
+            // All ordinary quotas (including a disabled evidence channel) still apply.
+            if (strongestSource >= 0) {
+                this[strongestSource] = get(strongestSource).copy(priority = 900)
             }
             addAll(MemoryWorkingSetPolicy.auxiliaryCandidates(auxiliary))
             context.ownedMemories.forEach { memory ->

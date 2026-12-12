@@ -20,6 +20,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -57,19 +60,22 @@ internal class QqHoldVoiceRecorder(private val context: Context, private val sco
 
     fun inform(value: String) { notice = value }
 
-    fun begin(): Boolean {
-        if (recording || processing) return false
+    /** Bind this gesture and its PCM/limit callbacks to the same recording. */
+    fun begin(): Int? {
+        if (recording || processing) return null
         if (pending != null) {
             notice = "有一段录音尚未送达，请先重试或丢弃"
-            return false
+            return null
         }
-        CallVoiceConfiguration.sttPreflight(context)?.let { notice = it; return false }
+        CallVoiceConfiguration.sttPreflight(context)?.let { notice = it; return null }
         pending = null
         transcript = null
-        synchronized(lock) { raw = ByteArrayOutputStream() }
-        val epoch = ++generation
-        accepting = true
-        full = false
+        val epoch = synchronized(lock) {
+            raw = ByteArrayOutputStream()
+            full = false
+            accepting = true
+            ++generation
+        }
         recording = true
         startedAt = SystemClock.elapsedRealtime()
         elapsedMs = 0
@@ -80,40 +86,53 @@ internal class QqHoldVoiceRecorder(private val context: Context, private val sco
             onReady = { if (generation == epoch && recording) notice = "正在录音 · 松开发送，上滑取消" },
             onLevel = { if (generation == epoch && recording) level = it.coerceIn(0f, 1f) },
             onSpeech = {},
-            onFrame = { frame ->
-                if (generation == epoch && accepting) synchronized(lock) {
-                    if (raw.size() + frame.size <= MAX_BYTES) raw.write(frame)
-                    else if (!full) {
-                        full = true
-                        scope.launch { if (generation == epoch && recording) finish(true) }
-                    }
-                }
-            },
+            onFrame = { frame -> appendFrame(epoch, frame) },
             onSegment = { _, _ -> },
             continuousFrames = true,
             onError = {
                 if (generation == epoch) {
                     inform("录音失败：$it")
-                    finish(false, keepNotice = true)
+                    finish(epoch, send = false, keepNotice = true)
                 }
             },
         )
-        return true
+        return epoch
+    }
+
+    private fun appendFrame(epoch: Int, frame: ByteArray) {
+        // Capture runs on IO. Recheck under the buffer lock: an older callback
+        // that was waiting for this lock must never write into a new press.
+        synchronized(lock) {
+            if (generation != epoch || !accepting || full) return
+            if (frame.size <= MAX_BYTES - raw.size()) {
+                raw.write(frame)
+                return
+            }
+            full = true
+        }
+        // Finish on the UI scope, never while holding the PCM lock. A slide,
+        // system cancellation or disposal may already have retired this epoch.
+        scope.launch { finish(epoch, send = true) }
     }
 
     fun tick() {
         if (recording) elapsedMs = (SystemClock.elapsedRealtime() - startedAt).coerceIn(0, 60_000L)
     }
 
-    fun finish(send: Boolean, keepNotice: Boolean = false) {
+    fun finish(epoch: Int, send: Boolean, keepNotice: Boolean = false) {
         if (!recording) return
-        accepting = false
-        generation++
+        val audio = synchronized(lock) {
+            if (generation != epoch || !accepting) return
+            accepting = false
+            generation++
+            val bytes = if (send) raw.toByteArray() else null
+            raw.reset()
+            bytes
+        }
         microphone.stop()
         recording = false
         level = 0f
-        val audio = synchronized(lock) { raw.toByteArray().also { raw.reset() } }
-        if (!send) {
+        if (audio == null) {
             if (!keepNotice) notice = "已取消录音"
             pending = null
             return
@@ -191,14 +210,18 @@ internal class QqHoldVoiceRecorder(private val context: Context, private val sco
     }
 
     fun dispose() {
-        generation++
-        accepting = false
+        synchronized(lock) {
+            generation++
+            accepting = false
+            raw.reset()
+        }
         microphone.stop()
         activeAsr?.stop()
         activeAsr = null
         recording = false
         processing = false
         pending = null
+        transcript = null
     }
 
     companion object {
@@ -223,6 +246,31 @@ internal fun rememberQqHoldVoiceRecorder(onSend: (String, ByteArray) -> Boolean)
     return recorder
 }
 
+/** Only an unconsumed up from the original pointer can release to send.
+ * Compose also dispatches consumed up events on system CANCEL. A slide
+ * ends the recording immediately; awaitEachGesture then drains this press. */
+internal suspend fun AwaitPointerEventScope.awaitVoiceRelease(
+    recorder: QqHoldVoiceRecorder, epoch: Int, pointer: PointerId, cancelDistance: Float,
+) {
+    var send = false
+    try {
+        while (true) {
+            val change = awaitPointerEvent().changes.firstOrNull { it.id == pointer } ?: break
+            if (change.isConsumed) break
+            val released = change.changedToUp()
+            change.consume()
+            if (change.position.y < -cancelDistance) break
+            if (!change.pressed) {
+                send = released
+                break
+            }
+        }
+    } finally {
+        // A detached button or cancelled pointerInput coroutine may never see up.
+        recorder.finish(epoch, send)
+    }
+}
+
 @Composable
 internal fun QqHoldToTalkButton(recorder: QqHoldVoiceRecorder, modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -243,26 +291,12 @@ internal fun QqHoldToTalkButton(recorder: QqHoldVoiceRecorder, modifier: Modifie
                     waitForUpOrCancellation()
                     return@awaitEachGesture
                 }
-                if (!recorder.begin()) {
+                val epoch = recorder.begin()
+                if (epoch == null) {
                     waitForUpOrCancellation()
                     return@awaitEachGesture
                 }
-                var cancelled = false
-                while (true) {
-                    val event = awaitPointerEvent()
-                    val change = event.changes.firstOrNull { it.id == down.id }
-                    if (change == null) {
-                        recorder.finish(false)
-                        break
-                    }
-                    if (change.position.y < -cancelDistance) cancelled = true
-                    if (!change.pressed) {
-                        recorder.finish(!cancelled)
-                        change.consume()
-                        break
-                    }
-                    change.consume()
-                }
+                awaitVoiceRelease(recorder, epoch, down.id, cancelDistance)
             }
         },
         color = if (active) Color(0xFFE3F3EC) else Color(0xFFF2F5F0),

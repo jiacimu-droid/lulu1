@@ -12,7 +12,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
-import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
 
@@ -96,9 +95,9 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
         else handler.post { scan() }
     }
 
-    fun onWindow(event: AccessibilityEvent) {
+    fun onOwnerWindow(owner: OwnerWindowEvent) {
         if (lease == null || !interactive()) return
-        if (Build.VERSION.SDK_INT >= 30 && event.displayId != Display.DEFAULT_DISPLAY) return
+        val event = owner.event
         val now = SystemClock.uptimeMillis()
         when (event.eventType) {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> Unit
@@ -237,8 +236,7 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
     }
 
     private fun focusedWindow(): Foreground? {
-        val windows = if (Build.VERSION.SDK_INT >= 30)
-            service.windowsOnAllDisplays.get(Display.DEFAULT_DISPLAY).orEmpty() else service.windows.orEmpty()
+        val windows = service.ownerDisplayWindows()
         val window = windows.asSequence().filter {
             // Status/navigation bars can be permanently above the app without
             // owning focus. Keep real active system dialogs as safety barriers.

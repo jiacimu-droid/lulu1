@@ -928,7 +928,16 @@ class LocalMemoryRepository internal constructor(
                 ChatGenerationActivity.activities.first { it.isEmpty() }
                 kotlinx.coroutines.yield()
                 synchronized(SharedExperienceTimeline) {
-                    val invalid = batch.toSet() - memoriesWithLiveSources(batch, role).toSet()
+                    // A revoked grant hides a memory; it does not delete the
+                    // underlying event. Only a missing/edited/recalled source is stale.
+                    val versions = SharedExperienceTimeline.revisionsForReconciliation(
+                        role, batch.flatMap(MemoryEntry::sourceIds),
+                    )
+                    val invalid = batch.filter { entry ->
+                        entry.sourceIds().any { id ->
+                            versions[id]?.let { live -> entry.sourceRevisions[id]?.let { it == live } ?: true } != true
+                        }
+                    }.toSet()
                     if (invalid.isEmpty()) return@synchronized
                     var removed = emptyList<MemoryEntry>()
                     mutate { current ->
@@ -1052,7 +1061,8 @@ class LocalMemoryRepository internal constructor(
         // Old, already archived phone-navigation traces must not slip back
         // into the character's model through semantic recall after their
         // event producer and perception route were retired.
-        if (event.source == "owner-phone-inspection") return false
+        if (event.source == "owner-phone-inspection" ||
+            SharedGameOutcome.reserved(event) && !SharedGameOutcome.valid(event)) return false
         val current = state.value
         if (event.id in current.forgottenSourceIds[event.characterId].orEmpty()) return false
         return current.entries.none { memory ->
@@ -1072,6 +1082,7 @@ class LocalMemoryRepository internal constructor(
                 memories.flatMapTo(hashSetOf()) { it.sourceIds() }
             }
         return events.filter { event -> event.source != "owner-phone-inspection" &&
+            (!SharedGameOutcome.reserved(event) || SharedGameOutcome.valid(event)) &&
             event.id !in current.forgottenSourceIds[event.characterId].orEmpty() &&
             event.id !in blocked[event.characterId].orEmpty() }
     }

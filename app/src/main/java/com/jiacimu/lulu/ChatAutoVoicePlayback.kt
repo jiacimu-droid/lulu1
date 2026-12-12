@@ -7,6 +7,7 @@ import com.jiacimu.lulu.data.MigratedDomainStores
 import com.jiacimu.lulu.data.MeetingSegmentType
 import com.jiacimu.lulu.data.UserMessageFavorites
 import com.jiacimu.lulu.data.UserMessageFavorite
+import com.jiacimu.lulu.data.WorkshopHtmlWorks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -208,15 +209,21 @@ object ChatAutoVoicePlayback {
         if (visibleConversationId == conversationId) setVisibleConversation(null)
     }
 
+    /** A delivered artwork card is visual metadata, not a sentence to synthesize. */
+    internal fun automaticSpeechText(text: String): String? {
+        val clean = stripCharacterReplyDirective(text).trim()
+        if (clean.isBlank() || (clean.startsWith('[') && WorkshopHtmlWorks.giftRef(clean) != null)) return null
+        return clean
+    }
+
     /** Called after a generated character bubble is persisted. */
     fun enqueue(characterId: String, messageId: String, text: String, conversationId: String) {
         if (conversationId.isBlank() || visibleConversationId != conversationId) return
         if (autoPlaySuppressed()) return
         if (!VoiceSynthesisPolicy.chatAutomaticAllowed(appContext ?: return, characterId)) return
         if (!AutomaticVoiceForeground.visible()) return
-        // Never pay TTS to read hidden reply directives or control metadata.
-        val clean = stripCharacterReplyDirective(text).trim()
-        if (clean.isBlank() || messageId.isBlank()) return
+        if (messageId.isBlank()) return
+        val clean = automaticSpeechText(text) ?: return
         sendOnce(
             Request(
                 characterId = characterId,

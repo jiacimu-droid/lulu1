@@ -29,9 +29,9 @@ data class DigitalLifeProfile(
  * readable so that upgrades can convert their identity without deleting any existing user data.
  */
 object DigitalLifeProfileStore {
-    private const val PREFS_NAME = "lulu_digital_life_profiles"
-    private const val KEY_STATE = "profiles_v2"
-    private const val LEGACY_KEY_STATE = "profiles_v1"
+    internal const val PREFS_NAME = "lulu_digital_life_profiles"
+    internal const val KEY_STATE = "profiles_v2"
+    internal const val LEGACY_KEY_STATE = "profiles_v1"
     private const val ORIGIN_PREFIX = "digital-life-origin-"
 
     private val mutable = MutableStateFlow<Map<String, DigitalLifeProfile>>(emptyMap())
@@ -246,7 +246,7 @@ object DigitalLifeProfileStore {
     }
 
     private fun estimateExistingBirth(characterId: String): Instant? {
-        val timelineBirth = SharedExperienceTimeline.all(characterId).minOfOrNull(SharedTimelineEvent::occurredAt)
+        val timelineBirth = SharedExperienceTimeline.earliestRecordedAt(characterId)
         val chatBirth = MigratedDomainStores.chat.conversations.value.asSequence()
             .filter { conversation -> conversation.characterId == characterId || conversation.groupChat?.members?.any { it.characterId == characterId } == true }
             .flatMap { conversation -> MigratedDomainStores.chat.messages(conversation.id).value.asSequence() }
@@ -279,7 +279,7 @@ object DigitalLifeProfileStore {
         prefs?.edit()?.putString(KEY_STATE, array.toString())?.apply()
     }
 
-    private fun decode(raw: String?, legacy: Boolean): Map<String, DigitalLifeProfile> = runCatching {
+    internal fun decode(raw: String?, legacy: Boolean): Map<String, DigitalLifeProfile> = runCatching {
         val array = JSONArray(raw ?: "[]")
         buildMap {
             for (index in 0 until array.length()) {

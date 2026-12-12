@@ -1,5 +1,9 @@
 package com.jiacimu.lulu.data
 
+import com.jiacimu.lulu.study.ReadingNoticeWithdrawal
+import com.jiacimu.lulu.study.ReadingReflectionRecord
+import com.jiacimu.lulu.study.ReadingReflectionStore
+
 import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -809,6 +813,45 @@ class InMemoryLuluChatStore(private val incrementalStorage: Boolean = false) : L
         return appendSystemMessage(conversation.id, notice)
     }
 
+    /** The check and merge share the same chat lease as any manual edit.
+     * The projection can disappear while the actual durable write runs. */
+    internal fun deliverReadingNotice(record: ReadingReflectionRecord, title: String, chapter: String, brief: String) {
+        synchronized(lock) {
+            if (ReadingReflectionStore.get(record.id) !== record) return
+            val conversation = conversations.value
+                .filter { it.characterId == record.characterId && it.groupChat == null }
+                .maxByOrNull(LuluConversation::updatedAt)
+            val last = conversation?.let { recordedMessages(it.id).lastOrNull() }
+            if (last?.sender == LuluChatMessage.Sender.System &&
+                ReadingChatReceiptFormatter.preview(last.content)?.recordId == record.id) return
+            val recentSameBook = last != null &&
+                last.sender == LuluChatMessage.Sender.System &&
+                !last.favorite &&
+                ReadingChatReceiptFormatter.isReadingNotice(last.content) &&
+                last.content.contains("《$title》") &&
+                java.time.Duration.between(last.createdAt, Instant.now()).toMillis() in 0L..180_000L
+            val count = if (recentSameBook) ReadingChatReceiptFormatter.consecutiveCount(last!!.content) + 1 else 1
+            val receipt = ReadingChatReceiptFormatter.create(record.id, title, chapter, brief, count)
+            val updated = recentSameBook && editMessage(last!!.id, "[共同活动] $receipt")
+            if (!updated) appendPrivateActivityNotice(record.characterId, receipt)
+            // If invalidation happened before the notice became visible in the
+            // chat snapshot, wait only for its own R commit and catch this row.
+            ReadingReflectionStore.withdrawIfStale(record)
+        }
+    }
+
+    /** Called with neither R nor T held. An older queued deletion must never
+     * remove a later chapter that took over the same system bubble. */
+    internal fun removeReadingNoticeIfCurrent(item: ReadingNoticeWithdrawal): Boolean = synchronized(lock) {
+        if (prefs == null || unreadableChatSnapshot) return@synchronized false
+        if (ReadingReflectionStore.get(item.readingId) != null) return@synchronized true
+        val room = conversationState.value.firstOrNull { it.id == item.chatId } ?: return@synchronized true
+        if (room.characterId != item.role || room.groupChat != null) return@synchronized true
+        val live = recordedMessage(room.id, item.messageId) ?: return@synchronized true
+        if (!item.matches(live)) return@synchronized true
+        deleteKnownMessage(live.id, room, live, room.id)
+    }
+
     override fun markFailed(messageId: String) {
         mutateMessagesContaining(messageId) { messages ->
             messages.map { message ->
@@ -911,7 +954,13 @@ class InMemoryLuluChatStore(private val incrementalStorage: Boolean = false) : L
         val conversation = conversationState.value.firstOrNull { current ->
             messageStates[current.id]?.value?.any { it.id == messageId } == true
         }
-        val changed = mutateMessagesContaining(messageId) { messages ->
+        return deleteKnownMessage(messageId, conversation, deleted)
+    }
+
+    private fun deleteKnownMessage(
+        messageId: String, conversation: LuluConversation?, deleted: LuluChatMessage?, onlyRoom: String? = null,
+    ): Boolean {
+        val changed = mutateMessagesContaining(messageId, onlyRoom) { messages ->
             messages.filterNot { message -> message.id == messageId }
         }
         if (changed && conversation != null) {
@@ -1037,11 +1086,12 @@ class InMemoryLuluChatStore(private val incrementalStorage: Boolean = false) : L
 
     private fun mutateMessagesContaining(
         messageId: String,
+        onlyRoom: String? = null,
         transform: (List<LuluChatMessage>) -> List<LuluChatMessage>,
     ): Boolean {
         synchronized(lock) {
-            val entry = messageStates.entries.firstOrNull { (_, state) ->
-                state.value.any { message -> message.id == messageId }
+            val entry = messageStates.entries.firstOrNull { (id, state) ->
+                (onlyRoom == null || onlyRoom == id) && state.value.any { message -> message.id == messageId }
             } ?: return false
             val previousMessages = entry.value.value
             val previousConversations = conversationState.value
@@ -1336,6 +1386,8 @@ class CharacterSettingsStore {
     private val state = MutableStateFlow<Map<String, CharacterSettings>>(emptyMap())
     private var prefs: android.content.SharedPreferences? = null
     private val lock = Any()
+    private var application: Context? = null
+    private val unconfirmedProfileWrites = mutableSetOf<String>()
     @Volatile private var deletedIds: Set<String> = emptySet()
     val settings: StateFlow<Map<String, CharacterSettings>> = state.asStateFlow()
 
@@ -1343,9 +1395,74 @@ class CharacterSettingsStore {
         synchronized(lock) {
             if (prefs != null) return
             prefs = context.applicationContext.getSharedPreferences(CHARACTER_PREFS, Context.MODE_PRIVATE)
+            application = context.applicationContext
+            unconfirmedProfileWrites.clear()
             deletedIds = prefs?.getStringSet(DELETED_CHARACTERS, emptySet()).orEmpty().toSet()
             state.value = decodeSettings(prefs?.getString(CHARACTER_STATE, null)).filterKeys { it !in deletedIds }
         }
+    }
+
+    /**
+     * Called after the source monitor is released. Only the current, real role
+     * may accept data. The source predicate must never take a store monitor.
+     */
+    internal fun acceptLegacyProfile(
+        app: Context,
+        fields: LegacyPersonaFields,
+        sourceIsCurrent: () -> Boolean,
+    ): Set<String>? = synchronized(lock) {
+        val storage = prefs ?: return null
+        val id = fields.characterId
+        if (application !== app || isDeleted(id)) return null
+        val person = state.value[id] ?: return null // get(id) invents a placeholder
+        val old = runCatching { storage.getString(CHARACTER_STATE, null) }.getOrNull() ?: return null
+        val removed = runCatching { storage.getStringSet(DELETED_CHARACTERS, emptySet()) }.getOrNull() ?: return null
+        if (id in removed) return null
+
+        // Patch this one real row only; preserve all siblings and unknown legacy properties.
+        val records = runCatching { JSONArray(old) }.getOrNull() ?: return null
+        val row = (0 until records.length()).asSequence().mapNotNull(records::optJSONObject)
+            .singleOrNull { it.opt("characterId") == id } ?: return null
+        if ((row.has("persona") && row.opt("persona") !is String) ||
+            row.optString("persona") != person.persona) return null
+        if (!sourceIsCurrent()) return null
+        if (fields.values.isEmpty()) return emptySet()
+
+        val key = fields.receiptKey
+        if (storage.contains(key)) {
+            if (key in unconfirmedProfileWrites) return null
+            val receipt = runCatching { storage.getStringSet(key, null)?.toSet() }.getOrNull() ?: return null
+            // A user may since have edited or removed the paragraph. Do not re-add it.
+            return fields.confirmed(receipt)
+        }
+        val text = fields.appendTo(person.persona) ?: return null
+        val receipt = fields.hashes.values.toSet()
+        val next = if (text == person.persona) old else {
+            row.put("persona", text)
+            records.toString()
+        }
+        unconfirmedProfileWrites.add(key)
+        val committed = runCatching {
+            storage.edit().putString(CHARACTER_STATE, next).putStringSet(key, receipt).commit()
+        }.getOrDefault(false)
+        if (!committed) {
+            // Do not trust the in-process view of a failed disk write. Do not
+            // roll back intervening owner edits or a newly recorded deletion.
+            runCatching {
+                val edit = storage.edit().remove(key)
+                if (state.value[id] == person && !isDeleted(id) && storage.getString(CHARACTER_STATE, null) == next)
+                    edit.putString(CHARACTER_STATE, old)
+                edit.commit()
+            }
+            return null
+        }
+        val confirmed = runCatching {
+            storage.getString(CHARACTER_STATE, null) == next && storage.getStringSet(key, null) == receipt
+        }.getOrDefault(false)
+        if (!confirmed || state.value[id] != person || isDeleted(id)) return null
+        unconfirmedProfileWrites.remove(key)
+        if (text != person.persona) state.value = state.value + (id to person.copy(persona = text))
+        fields.values.keys
     }
 
     fun update(settings: CharacterSettings) {
@@ -1530,6 +1647,7 @@ object MigratedDomainStores {
         chat.initialize(context, prepared)
         characters.initialize(context)
         chat.migrateUserFavorites()
+        ReadingReflectionStore.resumeWithdrawals()
     }
 }
 

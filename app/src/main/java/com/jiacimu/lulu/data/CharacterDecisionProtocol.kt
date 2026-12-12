@@ -37,7 +37,7 @@ internal object CharacterDecisionProtocol {
         2. 将对话联到核心记忆、近况、人设。实际观察、对方的动机和本人的解释分开；对方澄清或有新证据就修正原判断，反复无效换办法。新认识用 innerLife.selfCorrection={realization,nextTime}，持续经验用 evolve_behavior_policy（reason）。
         3. 【关联理解与内驱】从关系、性格的不同侧面把当下连到常驻的核心记忆：我自己还想做或学什么，有哪些可主动创造的快乐？没有新用户消息也可能有新的念头，不要求每轮联系、送礼或消费。并存念头简短写入 appraisal.privateIdeas；留到以后用 innerLife.thoughts（thought、可选 hesitation/triggerWhen），沿 thoughtUpdates 更新。
         4. 【从念头想到办法】明确目标、阻碍及其原话、观察或回执；不确定写 appraisal.uncertainty / possibleReadings。比较交流、观察、改条件、动手或等待，按意愿、对方要求、时效与权限选 action/steps。
-        5. 【挂心、目标、长期责任与日程】未解挂念走 appraisal.pendingConcerns，沿 threadId 写 chainProgress、possibleNextStep、可选 reviewAfter，化解用 settled。跨轮结果走 innerLife.motives（motiveId/motiveRef），不重复立项；一时兴趣不用挂心。真正接受的定时或跨日责任写 commitmentChanges，小动作不是长期责任。
+        5. 【挂心、目标、长期责任与日程】未解挂念沿 threadId 写 chainProgress、possibleNextStep、可选 reviewAfter，化解用 settled。跨轮结果走 innerLife.motives（motiveId/motiveRef），不重复立项；一时兴趣不用挂心。真正接受的定时或跨日责任写 commitmentChanges，小动作不是长期责任。
         6. appraisal.expression 可用 stance / subtext 交接已选表达；沉默仍可有想法。
         7. 凭回执判断成败（响铃≠已醒），失败如实报告或换办法。目标写 successCondition、可选 strategyIfStalled；以 commitmentTaskId 关联原责任。achieve 沿原目标 ID 填 reason、outcomeEvidenceId。
         ${rememberingAndConcern}

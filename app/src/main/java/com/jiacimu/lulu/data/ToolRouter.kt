@@ -85,6 +85,7 @@ object ToolRouter {
         groupNoticeFollowUp: Boolean = false,
         handoffScreenToPerception: Boolean = false,
         unavailableEventIds: Set<String> = emptySet()): String = requests.withLock("$characterId:$requestId") {
+        val locationPermit = LocationReadPermit.capture(context, characterId, name)
         CharacterCuriosityRuntime.initialize(context)
         CharacterInnerLifeStore.initialize(context)
         CharacterLifeFollowThroughStore.initialize(context)
@@ -168,6 +169,13 @@ object ToolRouter {
                 if (old.has("expectedPlanDueAt") &&
                     old.optString("expectedPlanDueAt") != expectedPlanDueAt?.toString().orEmpty())
                     return@withLock rejected("同一执行ID的日程时间版本已变化，请使用新的行动ID", "waiting_user")
+                // Keep the original receipt, but never turn a previous grant's data into a fresh read.
+                if (locationPermit != null && !locationPermit.accepts(old, requestId)) {
+                    if (old.optString("status") == "running")
+                        return@withLock rejected(LocationReadPermit.REASON, "denied")
+                    return@withLock ToolExecutionStatus.recoveredReceipt(locationPermit.revoked().toString(),
+                        old.optString("finishedAt"), requestId)
+                }
                 // A retry-safe unfinished operation is NOT a completed historical
                 // result. Its original evidence must still exist at the version
                 // the model saw; otherwise a late retry acts on corrected text.
@@ -211,7 +219,8 @@ object ToolRouter {
                         }
                     }
                     return@withLock if (saved.isNotBlank())
-                        ToolExecutionStatus.recoveredReceipt(saved, old.optString("finishedAt"), requestId)
+                        ToolExecutionStatus.recoveredReceipt(locationPermit?.deliver(saved, receiptId) ?: saved,
+                            old.optString("finishedAt"), requestId)
                     else failure("上次执行中断，结果未知；为避免重复动作，需要核实", "waiting_user")
                 }
             }
@@ -233,6 +242,8 @@ object ToolRouter {
                     reason ?: "此角色尚未获准主动使用 ${activeCap.permission}",
                     "waiting_user")
             }
+            if (locationPermit != null && !locationPermit.current())
+                return@withLock rejected(LocationReadPermit.REASON, "denied")
             // The same policy applies to primary and ordered side steps.
             GoalFollowUpPolicy.contactBlockReason(
                 CharacterLifeStore.state(characterId).optJSONObject("intention"),
@@ -273,6 +284,7 @@ object ToolRouter {
                 .put("curiosity", curiosity?.let { JSONObject(it.toString()).apply {
                     if (optString("sourceEvidenceId").isBlank()) put("sourceEvidenceId", causeEvidenceId)
                 } })
+            if (locationPermit != null) execution.put(LocationReadPermit.VERSION, locationPermit.version)
             CharacterInnerLifeStore.beginActivityExpectation(characterId, goalReceiptId, name,
                 args.optJSONObject("expectation"))
             check(prefs.edit().putString(key, execution.toString()).commit())
@@ -576,13 +588,13 @@ object ToolRouter {
                     } else if (name == "summon_lulu") {
                         LuluScreenAwareness.summon(context, characterId)
                     } else if (activeCap.domain == "phone") {
-                        LuluDeviceToolBridge.executeRegistered(context, characterId, name, args, requestId)
+                        LuluDeviceToolBridge.executeRegistered(context, characterId, name, args, requestId, locationPermit)
                     } else CompanionActionRuntime.execute(context, characterId, name, args,
                         selfInitiatedLifeTurn = autonomousLifeTurn && !userRequested,
                         requestPeerReview = !groupNoticeFollowUp && verifiedCause?.source != "resident-social-decision",
                         unavailableEventIds = unavailableEventIds).asJson()
                 }.getOrElse { failure(it.message.orEmpty()) }
-                val parsed = runCatching { JSONObject(result) }.getOrElse {
+                var parsed = runCatching { JSONObject(result) }.getOrElse {
                     JSONObject().put("success", false).put("error", result.take(400))
                 }
                 if (!parsed.optBoolean("success") &&
@@ -596,7 +608,7 @@ object ToolRouter {
                 val privateBrowseObserved = name == "background_phone" && !userRequested &&
                     com.jiacimu.lulu.system.LuluBackgroundPhoneArgumentPolicy.verifiedPrivateBrowseLaunch(args, parsed)
                 if (privateBrowseObserved) execution.put("privateBrowseObserved", true)
-                val confirmedResult = parsed.toString()
+                var confirmedResult = parsed.toString()
                 val durableResult = if (name == "self_workshop" && args.optString("op") in setOf("memory_search","memory_read")) {
                     JSONObject(confirmedResult).apply {
                         if (parsed.optBoolean("success")) put("memoryRefs",
@@ -624,9 +636,15 @@ object ToolRouter {
                 } else if (name == "self_workshop" && args.optString("op") == "work_read") {
                     JSONObject(confirmedResult).apply { remove("html") }.toString()
                 } else confirmedResult
-                execution.put("status", parsed.optString("status").ifBlank { if (parsed.optBoolean("success")) "succeeded" else "failed" })
-                    .put("result", durableResult).put("finishedAt", Instant.now().toString())
-                check(prefs.edit().putString(key, execution.toString()).commit())
+                fun persist(outcome: JSONObject, body: String) {
+                    execution.put("status", outcome.optString("status").ifBlank { if (outcome.optBoolean("success")) "succeeded" else "failed" })
+                        .put("result", body).put("finishedAt", Instant.now().toString())
+                    check(prefs.edit().putString(key, execution.toString()).commit())
+                }
+                if (locationPermit == null) persist(parsed, durableResult) else {
+                    parsed = locationPermit.publish(parsed, receiptId) { persist(it, it.toString()) }
+                    confirmedResult = parsed.toString()
+                }
                 // An evidence gate saying "not yet proven" is an expected
                 // domain outcome, not an API/parser/device failure. Still
                 // persist its full receipt so the same role can reconsider.
@@ -743,7 +761,7 @@ object ToolRouter {
                     else if (CompanionOnlineStore.isOnline(characterId))
                         CompanionOnlineStore.recordActivity(characterId)
                 }
-                confirmedResult
+                locationPermit?.deliver(confirmedResult, receiptId) ?: confirmedResult
             }
         }
     }

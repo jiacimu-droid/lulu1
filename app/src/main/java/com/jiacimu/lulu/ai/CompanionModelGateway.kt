@@ -365,14 +365,17 @@ class ModelConnectionStore private constructor(context: Context) {
     }
 
     private fun load(): ModelLibraryState {
-        val raw = prefs.getString(KEY_LIBRARY, null)
-        if (!raw.isNullOrBlank()) {
+        val snapshot = prefs.all
+        val raw = snapshot[KEY_LIBRARY]
+        // Leave unreadable data for the upgrade guard. Never overwrite it as a deliberate clear.
+        if (raw != null && raw !is String) return ModelLibraryState()
+        if (raw is String && raw.isNotBlank()) {
             return runCatching { decode(JSONObject(raw)) }.getOrDefault(ModelLibraryState())
         }
 
-        val legacyUrl = prefs.getString("base_url", "").orEmpty().trim()
-        val legacyKey = prefs.getString("api_key", "").orEmpty().trim()
-        val legacyModel = prefs.getString("model", "").orEmpty().trim()
+        val legacyUrl = (snapshot["base_url"] as? String).orEmpty().trim()
+        val legacyKey = (snapshot["api_key"] as? String).orEmpty().trim()
+        val legacyModel = (snapshot["model"] as? String).orEmpty().trim()
         if (legacyUrl.isBlank() || legacyKey.isBlank()) return ModelLibraryState()
         val configuration = ApiConfiguration(
             name = "旧配置",
@@ -1437,22 +1440,24 @@ class CompanionModelGateway(
                 else worldBookMessages + reducedDialogue
             }
             val reducedSections by lazy(LazyThreadSafetyMode.NONE) {
+                val rankedEvidence = com.jiacimu.lulu.data.MemoryWorkingSet.rankedEvidence(working)
                 val rankedOverrides = working?.rankedSectionOverrides.orEmpty()
                 val ranked = if (rankedOverrides.isEmpty()) systemOnlySections
                     else systemOnlySections.map { (label, text) -> label to (rankedOverrides[label] ?: text) }
                 val compacted = if (localAcp) {
                     val otherBytes = RelayRequestPressurePolicy.localAcpTextBytes("", userPrompt, reducedHistory)
                     if (localAcpPhoneInstruction != null)
-                        RelayRequestPressurePolicy.compactPhoneForLocalAcp(ranked, otherBytes) {
+                        RelayRequestPressurePolicy.compactPhoneForLocalAcp(ranked, otherBytes, rankedEvidence) {
                             "本次任务：${localAcpPhoneInstruction()}$momentProtocol"
                         }
                     else if (compactBackgroundBridge || (localAcp && contextMode == CompanionContextMode.Full))
                         RelayRequestPressurePolicy.compactForLocalAcp(
                             ranked, otherBytes, RelayRequestPressurePolicy.LOCAL_ACP_LIVE_TEXT_TARGET_BYTES,
-                            preserveActiveLife = true,
+                            preserveActiveLife = true, rankedEvidence = rankedEvidence,
                         )
-                    else RelayRequestPressurePolicy.compactForLocalAcp(ranked, otherBytes)
-                } else RelayRequestPressurePolicy.compactSectionPairs(ranked)
+                    else RelayRequestPressurePolicy.compactForLocalAcp(ranked, otherBytes,
+                        rankedEvidence = rankedEvidence)
+                } else RelayRequestPressurePolicy.compactSectionPairs(ranked, rankedEvidence)
                 // Trim the original ranked representation; render chronologically
                 // only if all of that section's original selected evidence survived.
                 if (rankedOverrides.isEmpty()) compacted else compacted.map { (label, text) ->

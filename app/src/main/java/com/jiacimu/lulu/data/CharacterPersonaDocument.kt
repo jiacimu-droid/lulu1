@@ -27,6 +27,9 @@ internal data class CharacterPersonaImportDraft(
 
 internal object CharacterPersonaDocument {
     private const val DOC_MARKER = "<!-- lulu-persona-doc:v1 -->"
+    private const val QUOTED_MARKER = "<!-- lulu-persona-doc:v2 -->"
+    private val groupHeaders = (CharacterProfileSchema.groupOrder + "人物内核")
+        .map { "## $it" }.toSet()
     private val PLACEHOLDER_VALUES = setOf("未设定", "尚未形成", "（未设定）", "(未设定)", "无", "暂无")
 
     private val basicLabels = mapOf(
@@ -39,6 +42,12 @@ internal object CharacterPersonaDocument {
 
     private val headingTagRegex = Regex("""\[([a-zA-Z0-9_]+)]\s*$""")
 
+    // Only v2 decodes quotes; a leading backslash in older files is literal.
+    private fun needsQuote(line: String): Boolean = line.startsWith("\\") ||
+        line.startsWith("## ") || line.startsWith("### ") || startsFence(line.trimStart())
+
+    private fun startsFence(text: String): Boolean = text.startsWith("```") || text.startsWith("~~~")
+
     fun exportMarkdown(
         displayName: String,
         identity: String,
@@ -46,35 +55,40 @@ internal object CharacterPersonaDocument {
         profile: JSONObject,
     ): String = buildString {
         val safeName = displayName.trim().ifBlank { "未命名角色" }
-        appendLine("# 角色人设档案：$safeName")
+        appendLine("# 角色人设档案：${safeName.lineSequence().first()}")
         appendLine()
+        val markerOffset = length
         appendLine(DOC_MARKER)
         appendLine("> 说明：可直接发给 AI 或手动修改各小节正文，保留带 `[字段名]` 的标题行；改完后在角色「人格」页点「导入人设文档」即可一键覆盖。")
         appendLine()
+        var quoted = false
+        fun writeField(key: String, label: String, raw: String) {
+            appendLine("### $label [$key]")
+            val value = raw.trim()
+            if (value.isNotEmpty()) value.lineSequence().forEach { line ->
+                if (needsQuote(line)) {
+                    append('\\')
+                    quoted = true
+                }
+                appendLine(line)
+            }
+            appendLine()
+        }
+
         appendLine("## 基本资料")
         appendLine()
-        appendLine("### 角色名称 [displayName]")
-        appendLine(safeName)
-        appendLine()
-        appendLine("### 身份与背景事实 [identity]")
-        if (identity.trim().isNotEmpty()) appendLine(identity.trim())
-        appendLine()
-        appendLine("### 人物核心简介 [persona]")
-        if (persona.trim().isNotEmpty()) appendLine(persona.trim())
-        appendLine()
-
+        writeField("displayName", basicLabels.getValue("displayName"), safeName)
+        writeField("identity", basicLabels.getValue("identity"), identity)
+        writeField("persona", basicLabels.getValue("persona"), persona)
         CharacterProfileSchema.groupedFields().forEach { (group, fields) ->
             appendLine("## $group")
             appendLine()
             fields.forEach { field ->
-                appendLine("### ${field.label} [${field.key}]")
-                val value = profile.optString(field.key).trim()
-                if (value.isNotEmpty()) appendLine(value)
-                appendLine()
+                writeField(field.key, field.label, profile.textField(field.key).orEmpty())
             }
         }
-
-
+        // Preserve the original format unless a body actually needs quoting.
+        if (quoted) replace(markerOffset, markerOffset + DOC_MARKER.length, QUOTED_MARKER)
     }.trimEnd() + "\n"
 
     fun parse(rawText: String): Result<CharacterPersonaImportDraft> = runCatching {
@@ -91,20 +105,24 @@ internal object CharacterPersonaDocument {
         parseMarkdown(cleaned)
     }
 
+    private fun JSONObject.textField(key: String): String? {
+        if (isNull(key)) return null
+        val value = opt(key)
+        require(value is String) { "字段 [$key] 必须是文本" }
+        return value
+    }
+
     private fun parseJson(text: String): CharacterPersonaImportDraft {
         val json = JSONObject(text)
-        val displayName = json.optString("displayName").trim().takeIf { json.has("displayName") && it.isNotBlank() }
-        val identity = if (json.has("identity")) normalizeValue(json.optString("identity")) else null
-        val persona = if (json.has("persona")) normalizeValue(json.optString("persona")) else null
+        val displayName = json.textField("displayName")?.trim()?.takeIf { it.isNotBlank() }
+        val identity = json.textField("identity")?.let(::normalizeValue)
+        val persona = json.textField("persona")?.let(::normalizeValue)
         val profileMap = linkedMapOf<String, String>()
         val nested = json.optJSONObject("profile")
+        require(nested != null || json.isNull("profile")) { "字段 [profile] 必须是对象" }
         validProfileKeys.forEach { key ->
-            when {
-                nested != null && nested.has(key) ->
-                    normalizeValue(nested.optString(key))?.let { profileMap[key] = it }
-                json.has(key) ->
-                    normalizeValue(json.optString(key))?.let { profileMap[key] = it }
-            }
+            val source = if (nested != null && nested.has(key)) nested else json
+            source.textField(key)?.let(::normalizeValue)?.let { profileMap[key] = it }
         }
         val draft = CharacterPersonaImportDraft(
             displayName = displayName,
@@ -128,9 +146,20 @@ internal object CharacterPersonaDocument {
         var currentKey: String? = null
         val buffer = mutableListOf<String>()
 
-        fun flushSection() {
+        var quoted = false
+        var fence: String? = null
+        val seen = mutableSetOf<String>()
+
+        fun flushSection(nextKey: String? = null) {
             val key = currentKey ?: return
-            val rawValue = buffer.joinToString("\n").trim()
+            // Strip the divider between basic and profile fields, never a quoted body line.
+            if (key in basicLabels && nextKey != null && nextKey in validProfileKeys) {
+                val last = buffer.indexOfLast { it.isNotBlank() }
+                if (last >= 0 && buffer[last].trimEnd() in groupHeaders) buffer.removeAt(last)
+            }
+            val rawValue = buffer.joinToString("\n") { line ->
+                if (quoted && line.startsWith("\\") && needsQuote(line.drop(1))) line.drop(1) else line
+            }
             val value = normalizeValue(rawValue)
             if (value != null) {
                 when (key) {
@@ -145,25 +174,26 @@ internal object CharacterPersonaDocument {
 
         text.lineSequence().forEach { line ->
             val trimmed = line.trim()
-            if (trimmed.startsWith("### ") || trimmed.startsWith("## ")) {
-                val headingText = trimmed.removePrefix("### ").removePrefix("## ").trim()
-                val resolved = resolveHeadingKey(headingText)
-                if (resolved != null) {
-                    flushSection()
-                    currentKey = resolved
-                } else if (trimmed.startsWith("## ")) {
-                    // Group separator heading (e.g., "## 人物内核"): close previous field section.
-                    flushSection()
-                    currentKey = null
-                } else {
-                    // Unrecognized ### subheading inside a field body: preserve as content.
-                    if (currentKey != null) buffer.add(line)
-                }
+            val open = fence
+            if (open != null || startsFence(trimmed)) {
+                if (open == null) fence = trimmed.takeWhile { it == trimmed.first() }
+                else if (trimmed.startsWith(open) && trimmed.all { it == open.first() }) fence = null
+                if (currentKey != null) buffer.add(line)
+                return@forEach
+            }
+            if (currentKey == null && trimmed == QUOTED_MARKER) quoted = true
+            val resolved = if (line.startsWith("### ") || line.startsWith("## ")) {
+                resolveHeadingKey(trimmed.substringAfter(' ').trim())
+            } else null
+            if (resolved != null) {
+                require(seen.add(resolved)) { "字段 [$resolved] 出现多个标题，请先区分正文与字段" }
+                flushSection(resolved)
+                currentKey = resolved
             } else if (currentKey != null) {
-                if (trimmed == DOC_MARKER) return@forEach
                 buffer.add(line)
             }
         }
+        require(fence == null) { "文档中的代码块未闭合" }
         flushSection()
 
         val draft = CharacterPersonaImportDraft(

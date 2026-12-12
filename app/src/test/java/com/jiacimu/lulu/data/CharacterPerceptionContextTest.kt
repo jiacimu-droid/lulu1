@@ -628,6 +628,7 @@ class CharacterPerceptionContextTest {
         com.jiacimu.lulu.LuluRepositories.initialize(app)
         SharedExperienceTimeline.initialize(app)
         PerceptionStimulusLedger.initialize(app)
+        MigratedDomainStores.initialize(app)
         val role = MigratedDomainStores.characters.create("后台观察者").characterId
         val peer = MigratedDomainStores.characters.create("原发言人").characterId
         val chat = MigratedDomainStores.chat

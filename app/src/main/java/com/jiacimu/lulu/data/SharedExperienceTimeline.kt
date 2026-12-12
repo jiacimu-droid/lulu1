@@ -1,5 +1,8 @@
 package com.jiacimu.lulu.data
 
+import com.jiacimu.lulu.study.ReadingReflectionStore
+import com.jiacimu.lulu.study.ReadingWithdrawal
+
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
@@ -42,6 +45,16 @@ object SharedExperienceTimeline {
     private var helper: TimelineDatabase? = null
     internal fun isInitialized(): Boolean = helper != null
 
+    // Includes existing health-sleep-* rows written as Legacy by older APKs.
+    // Match the producer's reserved identity, never message text or keywords.
+    private const val HEALTH_PREFIX = "health-sleep-"
+    private fun healthAllowed(role: String) =
+        helper?.let { RoleDeviceGrants.allowed(it.app, role, RoleDeviceGrants.HEALTH) } == true
+
+    private fun List<SharedTimelineEvent>.visibleHealth(role: String): List<SharedTimelineEvent> =
+        if (none { it.id.startsWith(HEALTH_PREFIX) } || healthAllowed(role)) this
+        else filterNot { it.id.startsWith(HEALTH_PREFIX) }
+
     @Synchronized
     fun initialize(context: Context) {
         if (helper != null) return
@@ -55,6 +68,34 @@ object SharedExperienceTimeline {
         CharacterLearningLedger.initialize(application)
         CharacterLearningAgenda.initialize(application)
         com.jiacimu.lulu.study.ReadingReflectionStore.initialize(application)
+    }
+
+    // Chat writes already own C before they enter this monitor T. A timeline edit
+    // may invalidate a reading under R, but must never then synchronously enter C.
+    // Include recursive receipt withdrawal, bulk deletes and guarded commits.
+    private var mutationDepth = 0
+    private var readingWithdrawals: MutableList<ReadingWithdrawal>? = null
+
+    private inline fun <A> mutate(block: () -> A): A {
+        var after: List<ReadingWithdrawal>? = null
+        try {
+            return synchronized(this) {
+                mutationDepth++
+                try { block() } finally {
+                    if (--mutationDepth == 0) {
+                        after = readingWithdrawals
+                        readingWithdrawals = null
+                    }
+                }
+            }
+        } finally {
+            after?.let { ReadingReflectionStore.finishWithdrawals(it) }
+        }
+    }
+
+    private fun withdrawReading(id: String) {
+        val work = ReadingReflectionStore.invalidateForTimeline(id) ?: return
+        (readingWithdrawals ?: mutableListOf<ReadingWithdrawal>().also { readingWithdrawals = it }).add(work)
     }
 
     suspend fun backfillChatHistoryCooperatively(context: Context) {
@@ -216,10 +257,9 @@ object SharedExperienceTimeline {
 
     /** One explicit, editable user evaluation per actual private character reply.
      * Uses the original timeline, never sends a fake chat bubble or requests a new model call. */
-    @Synchronized
     fun recordPersonaFeedback(characterId: String, messageId: String, liked: Boolean, comment: String,
         expectedReply: String? = null,
-    ): Boolean {
+    ): Boolean = mutate {
         val original = eventsByIds(characterId, listOf(messageId)).singleOrNull() ?: return false
         if (original.evidenceKind != EventEvidenceKind.CharacterStatement || original.channel != "私聊") return false
         if (expectedReply != null && original.content != expectedReply.trim()) return false
@@ -235,7 +275,6 @@ object SharedExperienceTimeline {
         return saved
     }
 
-    @Synchronized
     fun record(
         eventId: String,
         characterId: String,
@@ -249,12 +288,13 @@ object SharedExperienceTimeline {
         evidenceKind: EventEvidenceKind = EventEvidenceKind.Legacy,
         taskId: String = "",
         expectedRevision: Long? = null,
-    ) {
+    ): Unit = mutate {
         val clean = content.trim()
         val database = helper?.writableDatabase ?: return
         if (eventId.isBlank() || characterId.isBlank() || clean.isBlank()) return
         if (!DigitalLifeProfileStore.allowsTimestamp(characterId, occurredAt)) return
         if (eventId.startsWith("game-reply-")) return
+        if (eventId.startsWith(HEALTH_PREFIX) && !healthAllowed(characterId)) return
         val deleted = database.query(
             "deleted_timeline_events",
             arrayOf("event_id"),
@@ -272,6 +312,12 @@ object SharedExperienceTimeline {
             arrayOf(eventId), null, null, null, "1").use { if (it.moveToFirst()) it.getString(0) else null }
         if (owner != null && owner != characterId) return
         if (expectedRevision != null && (previous?.revision ?: 0) != expectedRevision) return
+        val album = source in SharedGameOutcome.sources || SharedGameOutcome.isAlbumId(eventId)
+        // Only the album adapter's create-if-absent call can originate a new receipt.
+        // Ordinary edits still invalidate all existing projections below.
+        if (album && previous == null && (triggerExtraction || expectedRevision != 0L ||
+                !SharedGameOutcome.valid(SharedTimelineEvent(eventId, characterId, channel, speaker,
+                    clean, occurredAt, sessionId, source, evidenceKind, taskId)))) return
         // Backfill and scene aliases must never rewrite a canonical event or queue extraction again.
         if (previous != null && previous.content == clean && previous.occurredAt.toEpochMilli() == occurredAt.toEpochMilli()) {
             val metadata = ContentValues()
@@ -305,7 +351,13 @@ object SharedExperienceTimeline {
             put("task_id", taskId.ifBlank { previous?.taskId.orEmpty() })
             put("revision", (previous?.revision ?: 0) + 1)
         }
-        database.insertWithOnConflict("timeline_events", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+        if (eventId.startsWith(HEALTH_PREFIX)) {
+            val app = helper?.app ?: return
+            val written = RoleDeviceGrants.publishHealth(app, characterId) {
+                database.insertWithOnConflict("timeline_events", null, values, SQLiteDatabase.CONFLICT_REPLACE) != -1L
+            }
+            if (!written) return
+        } else database.insertWithOnConflict("timeline_events", null, values, SQLiteDatabase.CONFLICT_REPLACE)
         changes.value += 1
         if (evidenceKind == EventEvidenceKind.UserStatement || previous?.isUserMemoryStatement() == true ||
             evidenceKind == EventEvidenceKind.Legacy) CharacterRelationshipPreferences.invalidate()
@@ -321,14 +373,14 @@ object SharedExperienceTimeline {
         // Ordinary native actions/explicit observations are real life even when
         // their adapter deliberately disables extra paid extraction. They join
         // the same opportunity queue passively, for the next existing decision.
-        val nativeEverydayLife = channel == "数字世界" && (
+        val nativeEverydayLife = (album && previous == null) || channel == "数字世界" && (
             (source == "legacy" && evidenceKind == EventEvidenceKind.Legacy && eventId.startsWith("world-fact-")) ||
             (source == "digital-world" && evidenceKind == EventEvidenceKind.Observation && eventId.startsWith("world-observe-")))
         val nativeOutcome = CharacterPerceptionContext.outcomeEvidenceId(source, clean).orEmpty()
         // A tool envelope for an already registered native experience is not a second life event.
         val representedByNative = (nativeOutcome.startsWith("world-fact-") || nativeOutcome.startsWith("world-observe-")) &&
             CharacterLifeFollowThroughStore.hasOpenOpportunity(characterId, nativeOutcome)
-        val offerLife = !representedByNative && (nativeEverydayLife || triggerExtraction && verifiedLifeEvent) &&
+        val offerLife = !representedByNative && (nativeEverydayLife || !album && triggerExtraction && verifiedLifeEvent) &&
             evidenceKind !in setOf(EventEvidenceKind.CharacterStatement, EventEvidenceKind.UserStatement, EventEvidenceKind.Inference)
         if (previous == null && offerLife) {
             CharacterLifeFollowThroughStore.register(
@@ -344,7 +396,7 @@ object SharedExperienceTimeline {
             CharacterDevelopmentStore.invalidateEvidence(characterId, eventId)
             CharacterLearningLedger.invalidateEvidence(eventId)
             CharacterLearningAgenda.invalidateEvidence(eventId)
-            com.jiacimu.lulu.study.ReadingReflectionStore.invalidateEvidence(eventId)
+            withdrawReading(eventId)
             CharacterLifeStore.invalidateReceipt(eventId)
             CharacterInnerLifeStore.invalidateEvidence(eventId, preserveHistoricalChoices = true)
             CommitmentTaskStore.invalidateCompletionEvidence(eventId)
@@ -358,6 +410,9 @@ object SharedExperienceTimeline {
             LuluRepositories.lexicon.invalidateSource(eventId)
             LuluRepositories.memory.invalidateDerivedFromEvent(eventId)
         }
+        // Preserve the original or edited album in the archive, but an edit
+        // cannot become owner feedback, schedule extraction or spawn a model turn.
+        if (album) return
         // One authoritative gate for later USER relationship feedback, whether
         // it arrived in private chat, a voice call or a digital-world meeting.
         // This never treats the character's apology or a tool receipt as forgiveness.
@@ -378,6 +433,18 @@ object SharedExperienceTimeline {
 
     fun all(characterId: String): List<SharedTimelineEvent> =
         query(characterId, null).sortedBy(SharedTimelineEvent::occurredAt)
+
+    /** Birth estimation uses ledger time, not transient role permissions. */
+    internal fun earliestRecordedAt(characterId: String): Instant? {
+        val database = helper?.readableDatabase ?: return null
+        val birth = DigitalLifeProfileStore.birthAt(characterId)
+        val selection = if (birth == null) "character_id = ?" else "character_id = ? AND occurred_at >= ?"
+        val args = if (birth == null) arrayOf(characterId) else arrayOf(characterId, birth.toEpochMilli().toString())
+        return database.query("timeline_events", arrayOf("occurred_at"), selection, args,
+            null, null, "occurred_at ASC", "1").use {
+            if (it.moveToFirst()) Instant.ofEpochMilli(it.getLong(0)) else null
+        }
+    }
 
     /** Exact existing IDs for execution attribution; no historical bodies or sorting. */
     internal fun eventIdSnapshot(characterId: String): Set<String> {
@@ -475,7 +542,7 @@ object SharedExperienceTimeline {
         "game-party-started", "game-party-left",
         "game-match-result", "duel-game", "duel-invite",
         "character-message", "owner-on-behalf",
-    )
+    ) + SharedGameOutcome.sources
 
     internal fun recentRoleLife(characterId: String, limit: Int = 5): List<SharedTimelineEvent> =
         query(characterId, limit, channelPrefixes = listOf("数字世界", "独自阅读", "独自游戏", "现实世界窗口"))
@@ -579,8 +646,19 @@ object SharedExperienceTimeline {
     }
 
     fun eventsByIds(characterId: String, eventIds: Collection<String>): List<SharedTimelineEvent> {
+        val ids = if (eventIds.none { it.trim().startsWith(HEALTH_PREFIX) } || healthAllowed(characterId))
+            eventIds else eventIds.filterNot { it.trim().startsWith(HEALTH_PREFIX) }
+        return canonicalEventsByIds(characterId, ids).visibleHealth(characterId)
+    }
+
+    /** Visibility is not deletion. Maintenance may compare source versions, but
+     * never expose the text of a hidden event to a role. */
+    internal fun revisionsForReconciliation(characterId: String, ids: Collection<String>): Map<String, Long> =
+        withoutRecalledGroupSpeech(canonicalEventsByIds(characterId, ids)).associate { it.id to it.revision }
+
+    private fun canonicalEventsByIds(characterId: String, eventIds: Collection<String>): List<SharedTimelineEvent> {
         val ids = eventIds.map(String::trim).filter(String::isNotBlank).distinct()
-        if (ids.size > 120) return ids.chunked(120).flatMap { eventsByIds(characterId, it) }
+        if (ids.size > 120) return ids.chunked(120).flatMap { canonicalEventsByIds(characterId, it) }
             .sortedBy(SharedTimelineEvent::occurredAt)
         val database = helper?.readableDatabase ?: return emptyList()
         if (characterId.isBlank() || ids.isEmpty()) return emptyList()
@@ -618,8 +696,7 @@ object SharedExperienceTimeline {
 
     /** Validate every event the model read, including contextual neighbours, and commit under the
      * same monitor as edits/deletes. No network work is allowed inside this callback. */
-    @Synchronized
-    internal fun commitIfEvidenceUnchanged(characterId: String, expected: List<SharedTimelineEvent>, commit: () -> Unit): Boolean {
+    internal fun commitIfEvidenceUnchanged(characterId: String, expected: List<SharedTimelineEvent>, commit: () -> Unit): Boolean = mutate {
         if (expected.isEmpty() || expected.any { it.characterId != characterId }) return false
         val live = withoutRecalledGroupSpeech(eventsByIds(characterId, expected.map { it.id }))
             .associateBy { it.id }
@@ -628,8 +705,7 @@ object SharedExperienceTimeline {
         return true
     }
 
-    @Synchronized
-    fun deleteEvent(eventId: String) {
+    fun deleteEvent(eventId: String): Unit = mutate {
         if (eventId.isBlank()) return
         val database = helper?.writableDatabase ?: return
         val presenceOwner = database.query("timeline_events",
@@ -667,7 +743,7 @@ object SharedExperienceTimeline {
         CharacterDevelopmentStore.invalidateEvidenceForAll(eventId)
         CharacterLearningLedger.invalidateEvidence(eventId)
         CharacterLearningAgenda.invalidateEvidence(eventId)
-        com.jiacimu.lulu.study.ReadingReflectionStore.invalidateEvidence(eventId)
+        withdrawReading(eventId)
         CharacterLifeStore.invalidateReceipt(eventId)
         CharacterInnerLifeStore.invalidateEvidence(eventId)
         CommitmentTaskStore.invalidateCompletionEvidence(eventId)
@@ -727,8 +803,7 @@ object SharedExperienceTimeline {
     /** Delete only literal, case-sensitive IDs belonging to this character.
      * Reuse the same indexed raw lookup as history; deleting through a profile
      * view would leave old hidden evidence and its derived memories behind. */
-    @Synchronized
-    fun deleteEventsByIdPrefix(characterId: String, eventIdPrefix: String) {
+    fun deleteEventsByIdPrefix(characterId: String, eventIdPrefix: String): Unit = mutate {
         rawEventIdsByPrefix(characterId, eventIdPrefix).forEach(::deleteEvent)
     }
 
@@ -1113,12 +1188,12 @@ object SharedExperienceTimeline {
     internal suspend fun browseEvents(characterId: String, search: String, limit: Int): List<SharedTimelineEvent> {
         if (limit <= 0 || characterId.isBlank()) return emptyList()
         val term = search.trim()
-        if (term.isEmpty()) return query(characterId, limit)
+        if (term.isEmpty()) return query(characterId, limit, ownerView = true)
         val matches = mutableListOf<SharedTimelineEvent>()
         var before: SharedTimelineEvent? = null
         while (matches.size < limit) {
             kotlinx.coroutines.currentCoroutineContext().ensureActive()
-            val page = query(characterId, 160, before = before)
+            val page = query(characterId, 160, before = before, ownerView = true)
             if (page.isEmpty()) break
             for (event in page) {
                 if ((event.channel + event.speaker + CharacterRecordProjection.eventText(event)).contains(term, true)) {
@@ -1138,7 +1213,7 @@ object SharedExperienceTimeline {
         sources: Set<String> = emptySet(), before: SharedTimelineEvent? = null,
         contentContains: String? = null, contentContainsAlso: String? = null,
         channelLike: String? = null, channelPrefixes: List<String> = emptyList(),
-        excludeRoutineRecall: Boolean = false): List<SharedTimelineEvent> {
+        excludeRoutineRecall: Boolean = false, ownerView: Boolean = false): List<SharedTimelineEvent> {
         val database = helper?.readableDatabase ?: return emptyList()
         // Session conversations must preserve the observed INSERT sequence
         // for events sharing one millisecond. IDs are opaque and are NOT a
@@ -1153,6 +1228,7 @@ object SharedExperienceTimeline {
         val selection = buildList {
             add("character_id = ?")
             if (birth != null) add("occurred_at >= ?")
+            if (!ownerView && !healthAllowed(characterId)) add("id NOT GLOB '$HEALTH_PREFIX*'")
             if (sessionId != null) add("session_id = ?")
             if (sourceLike != null) add("source LIKE ?")
             if (channelLike != null) add("channel LIKE ?")
@@ -1224,7 +1300,7 @@ object SharedExperienceTimeline {
                     )
                 }
             }
-        }
+        }.let { rows -> if (ownerView) rows else rows.visibleHealth(characterId) }
     }
 
     /** JSON backup includes the raw SQLite ledger and deletion tombstones, not just preferences. */
@@ -1246,8 +1322,7 @@ object SharedExperienceTimeline {
         return JSONObject().put("events", events).put("deleted", deleted)
     }
 
-    @Synchronized
-    fun importBackup(root: JSONObject) {
+    fun importBackup(root: JSONObject): Unit = mutate {
         val db = helper?.writableDatabase ?: error("时间线尚未初始化")
         val events = root.optJSONArray("events") ?: JSONArray()
         val deleted = root.optJSONArray("deleted") ?: JSONArray()
@@ -1300,7 +1375,7 @@ object SharedExperienceTimeline {
             CharacterDevelopmentStore.invalidateEvidenceForAll(id)
             CharacterLearningLedger.invalidateEvidence(id)
             CharacterLearningAgenda.invalidateEvidence(id)
-            com.jiacimu.lulu.study.ReadingReflectionStore.invalidateEvidence(id)
+            withdrawReading(id)
             CharacterInnerLifeStore.invalidateEvidence(id)
             CharacterLifeStore.invalidateReceipt(id)
             MemoryExtractionJobStore.removeBySourceEvent(id)
@@ -1315,7 +1390,7 @@ object SharedExperienceTimeline {
     private val EVENT_COLUMNS = arrayOf("id", "character_id", "channel", "speaker", "content", "occurred_at",
         "session_id", "source", "evidence_kind", "task_id", "revision")
 
-    private class TimelineDatabase(context: Context) : SQLiteOpenHelper(context, "shared_experience_timeline.db", null, 6) {
+    private class TimelineDatabase(val app: Context) : SQLiteOpenHelper(app, "shared_experience_timeline.db", null, 6) {
         override fun onCreate(db: SQLiteDatabase) {
             db.execSQL(
                 """CREATE TABLE timeline_events (

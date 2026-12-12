@@ -108,39 +108,41 @@ object LuluLocationProvider {
         catch (_: Exception) { null }
 
     /** Fresh device coordinates for explicitly selected Web geocoding; never recurse into AMap. */
-    internal suspend fun freshDeviceFix(context: Context, precise: Boolean = true): Location? = coroutineScope {
-        if (!preciseAllowed(context) || !systemEnabled(context)) return@coroutineScope null
+    internal suspend fun freshDeviceFix(context: Context, precise: Boolean = true, allowed: () -> Boolean = { true }): Location? = coroutineScope {
+        if (!allowed() || !preciseAllowed(context) || !systemEnabled(context)) return@coroutineScope null
         val app = context.applicationContext
-        val google = async { bounded { fused(app, precise) } }
-        val gps = async { bounded { nativeGps(app, precise) } }
+        val google = async { if (allowed()) bounded { fused(app, precise) } else null }
+        val gps = async { if (allowed()) bounded { nativeGps(app, precise) } else null }
         val primary = google.await()
         val native = if (primary != null && valid(primary, 15_000L) && primary.accuracy <= 25f) {
             gps.cancel()
             null
         } else gps.await()
-        if (!preciseAllowed(app) || !systemEnabled(app)) return@coroutineScope null
+        if (!allowed() || !preciseAllowed(app) || !systemEnabled(app)) return@coroutineScope null
         choose(listOfNotNull(primary, native), 30_000L)
     }
 
-    suspend fun freshLocation(context: Context): Location? = acquisition.withLock {
-        acquireFresh(context, precise = true)
+    suspend fun freshLocation(context: Context): Location? = freshLocation(context) { true }
+
+    internal suspend fun freshLocation(context: Context, allowed: () -> Boolean): Location? = acquisition.withLock {
+        acquireFresh(context, precise = true, allowed = allowed)
     }
 
-    private suspend fun acquireFresh(context: Context, precise: Boolean): Location? = coroutineScope {
-        if (!preciseAllowed(context) || !systemEnabled(context)) { recent = null; return@coroutineScope null }
+    private suspend fun acquireFresh(context: Context, precise: Boolean, allowed: () -> Boolean): Location? = coroutineScope {
+        if (!allowed() || !preciseAllowed(context) || !systemEnabled(context)) { recent = null; return@coroutineScope null }
         val app = context.applicationContext
         // An explicitly selected AMap source never silently returns Google/native GPS.
-        if (LuluAmapLocation.enabled(app)) return@coroutineScope LuluAmapLocation.fresh(app, precise)
-        val google = async { bounded { fused(app, precise) } }
-        val gps = async { bounded { nativeGps(app, precise) } }
+        if (LuluAmapLocation.enabled(app)) return@coroutineScope LuluAmapLocation.fresh(app, precise, allowed)
+        val google = async { if (allowed()) bounded { fused(app, precise) } else null }
+        val gps = async { if (allowed()) bounded { nativeGps(app, precise) } else null }
         val primary = google.await()
         val native = if (primary != null && valid(primary, 15_000L) && primary.accuracy <= 25f) {
             gps.cancel()
             null
         } else gps.await()
-        if (!preciseAllowed(context) || LuluAmapLocation.enabled(app) || !systemEnabled(context)) return@coroutineScope null
+        if (!allowed() || !preciseAllowed(context) || LuluAmapLocation.enabled(app) || !systemEnabled(context)) return@coroutineScope null
         val active = choose(listOfNotNull(primary, native), 30_000L)
-        (active ?: choose(listOfNotNull(primary, native, bestSystemLocation(app)), 120_000L))?.also {
+        (active ?: choose(listOfNotNull(primary, native, bestSystemLocation(app)), 120_000L))?.takeIf { allowed() }?.also {
             recent = Location(it)
         }
     }

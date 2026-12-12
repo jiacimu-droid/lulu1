@@ -120,11 +120,18 @@ internal object ReadingBackgroundBridge {
         )
     }
 
+    internal fun atStart(context: Context, characterId: String, slice: BackgroundReadingSlice) =
+        progress(context, characterId, slice.book) == slice.startOffset
+
     fun commitSlice(context: Context, characterId: String, slice: BackgroundReadingSlice): Boolean {
         val prefs = context.applicationContext.getSharedPreferences(PROGRESS_PREFS, Context.MODE_PRIVATE)
         val key = progressKey(characterId, slice.book)
         if (prefs.getInt(key, 0) != slice.startOffset) return false
-        return prefs.edit().putInt(key, slice.endOffset).commit()
+        if (prefs.edit().putInt(key, slice.endOffset).commit()) return true
+        // SharedPreferences may have updated the process-local map before disk failure.
+        if (prefs.getInt(key, 0) == slice.endOffset)
+            prefs.edit().putInt(key, slice.startOffset).commit()
+        return false
     }
 
     fun clearCharacter(context: Context, characterId: String) {

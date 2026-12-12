@@ -125,7 +125,8 @@ internal object CharacterLifeFollowThroughStore {
                     item.optBoolean("significant") ||
                     item.optString("shareStatus") == "held") &&
                 (item.optString("shareStatus") !in setOf("shared", "released") ||
-                    item.optString("curiosityStatus") !in setOf("explored", "released"))
+                    item.optString("curiosityStatus") !in setOf("explored", "released")) &&
+                !SharedGameOutcome.blocked(characterId, item.optString("id"))
         }
 
     /**
@@ -235,7 +236,8 @@ internal object CharacterLifeFollowThroughStore {
     }
 
     fun hasOpenOpportunity(characterId: String, evidenceId: String): Boolean = synchronized(lock) {
-        records(characterId).any { it.optString("id") == evidenceId }
+        records(characterId).any { it.optString("id") == evidenceId } &&
+            !SharedGameOutcome.blocked(characterId, evidenceId)
     }
 
     /** Keep an explicit wish first, then cover distinct real-life domains before
@@ -316,7 +318,8 @@ internal object CharacterLifeFollowThroughStore {
         if (prefs == null || wish == null) return@synchronized
         val id = wish.optString("experienceId").trim()
         val status = wish.optString("status").trim().lowercase()
-        if (id.isBlank() || status !in setOf("held", "released")) return@synchronized
+        if (id.isBlank() || status !in setOf("held", "released") ||
+            SharedGameOutcome.blocked(characterId, id)) return@synchronized
         val all = records(characterId)
         val item = all.firstOrNull { it.optString("id") == id } ?: return@synchronized
         // "shared" is backed by a real outbound receipt. A previous "released"
@@ -364,7 +367,7 @@ internal object CharacterLifeFollowThroughStore {
                      succeeded: Boolean, result: String,
                      actionEvidenceId: String = "") = synchronized(lock) {
         if (prefs == null || !succeeded || experienceId.isBlank() ||
-            actionEvidenceId.isBlank()) return@synchronized
+            actionEvidenceId.isBlank() || SharedGameOutcome.blocked(characterId, experienceId)) return@synchronized
         val normalized = action.lowercase()
         val share = normalized in setOf("message", "group_message", "moment", "sticker",
             "group_sticker", "kaomoji", "group_kaomoji")

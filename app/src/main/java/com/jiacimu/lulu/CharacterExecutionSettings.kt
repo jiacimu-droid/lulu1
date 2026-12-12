@@ -15,6 +15,7 @@ import com.jiacimu.lulu.data.CharacterDevelopmentStore
 import com.jiacimu.lulu.data.CharacterLearningLedger
 import com.jiacimu.lulu.data.CharacterLearningAgenda
 import com.jiacimu.lulu.data.SharedExperienceTimeline
+import com.jiacimu.lulu.data.RoleDeviceGrants
 import java.time.ZoneId
 import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
@@ -46,7 +47,7 @@ internal fun CharacterExecutionSettings(characterId: String) {
                 SelfTodoRoleRead.WATCH_KEY to "持续关注自序·所行与每日时间表",
             ),
             "其他能力" to listOf(
-                "health_read" to "读取健康数据",
+                RoleDeviceGrants.HEALTH to "读取健康数据",
                 "cloud" to "提交云端任务",
             ),
         )
@@ -59,7 +60,7 @@ internal fun CharacterExecutionSettings(characterId: String) {
             permissions.forEach { (key, title) ->
                 var allowed by remember(characterId, key) {
                     mutableStateOf(when (key) {
-                        "location", "strict_mode" -> com.jiacimu.lulu.data.RoleDeviceGrants.allowed(context, characterId, key)
+                        "location", "strict_mode", RoleDeviceGrants.HEALTH -> RoleDeviceGrants.allowed(context, characterId, key)
                         SelfTodoRoleRead.WATCH_KEY -> SelfTodoRoleRead.isContinuousWatchEnabled(context, characterId)
                         else -> prefs.getBoolean("$characterId:$key", false)
                     })
@@ -69,8 +70,10 @@ internal fun CharacterExecutionSettings(characterId: String) {
                     Text(title, modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodyMedium)
                     Switch(checked = allowed, onCheckedChange = { next ->
-                        val saved = if (key in setOf("location", "strict_mode"))
-                            com.jiacimu.lulu.data.RoleDeviceGrants.set(context, characterId, key, next)
+                        val saved = if (key in setOf("location", "strict_mode", RoleDeviceGrants.HEALTH))
+                            RoleDeviceGrants.set(context, characterId, key, next)
+                            else if (key == "media")
+                                com.jiacimu.lulu.data.PhoneMediaGrant.set(context, characterId, next)
                             else prefs.edit().putBoolean("$characterId:$key", next).commit()
                         if (saved) {
                             allowed = next

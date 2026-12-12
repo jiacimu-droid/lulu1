@@ -37,6 +37,8 @@ internal object CharacterTurnStateCommit {
         historyTurnId: String = "",
         afterCausalRecord: () -> Unit = {},
     ) {
+        // The album may have been withdrawn while a turn was in flight.
+        if (SharedGameOutcome.blocked(characterId, evidenceId)) return
         CharacterInnerLifeStore.recordCausalTransition(
             characterId = characterId,
             evidenceId = evidenceId,
@@ -107,6 +109,7 @@ internal object CharacterTurnStateCommit {
             historyTurnId = historyTurnId,
             afterCausalRecord = afterCausalRecord,
         )
+        if (SharedGameOutcome.blocked(characterId, evidenceId)) return
         // Exact plan versions and inner voice were committed together above.
         if (CharacterOpenConcernRuntime.proposals(appraisal).any { it.opt("reviewSoon") == true }) {
             runCatching {

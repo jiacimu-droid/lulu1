@@ -26,7 +26,8 @@ internal object CharacterPerceptionContext {
         permanentNonPerceptible.computeIfAbsent(characterId) { java.util.concurrent.ConcurrentHashMap() }
 
     private fun isCacheableNonPerceptible(event: SharedTimelineEvent): Boolean =
-        event.source !in setOf(HomeLocationAwareness.SOURCE, "study-watch", com.jiacimu.lulu.LuluCameraLook.SOURCE)
+        !SharedGameOutcome.reserved(event) &&
+            event.source !in setOf(HomeLocationAwareness.SOURCE, "study-watch", com.jiacimu.lulu.LuluCameraLook.SOURCE)
 
     fun integrate(
         context: Context,
@@ -45,7 +46,7 @@ internal object CharacterPerceptionContext {
         // in the per-person stimulus ledger. A co-witness has their OWN row.
         if (characterId.isBlank()) return CharacterPerceptionInput(emptyList(), null)
         val ownedObserved = observed.filter {
-            it.characterId == characterId && it.source != "owner-phone-inspection"
+            it.characterId == characterId && it.source != "owner-phone-inspection" && SharedGameOutcome.current(it)
         }
         // A mixed cross-role handoff can supply the same event both as an
         // observed row and as a pre-rendered direct stimulus. Filtering only
@@ -61,7 +62,9 @@ internal object CharacterPerceptionContext {
         // is never this person's input, even if the adapter misroutes it.
         foreignIds += SharedExperienceTimeline.foreignEvidenceIds(
             characterId, direct.map { it.evidenceId })
-        val ownedDirect = direct.filterNot { it.evidenceId in foreignIds }
+        // Album evidence only enters through its canonical observed row. A
+        // pre-rendered alias cannot replace its text or bypass acknowledgement.
+        val ownedDirect = direct.filterNot { it.evidenceId in foreignIds || SharedGameOutcome.isAlbumId(it.evidenceId) }
         val sensed = (ownedDirect + ownedObserved.map(::stimulus))
             .filter { it.evidenceId.isNotBlank() }
             // Edited evidence may be present in both the direct input and the
@@ -101,9 +104,13 @@ internal object CharacterPerceptionContext {
         direct: List<PerceptionStimulus> = emptyList(),
         claimDirect: Boolean = false,
     ) {
-        val bypass = if (claimDirect) emptySet() else direct.mapTo(hashSetOf()) { it.evidenceId }
+        val bypass = if (claimDirect) emptySet() else direct.mapNotNullTo(hashSetOf()) {
+            it.evidenceId.takeUnless(SharedGameOutcome::isAlbumId)
+        }
         PerceptionStimulusLedger.claimBatch(context, characterId,
-            perception.freshStimuli.filterNot { it.evidenceId in bypass })
+            perception.freshStimuli.filterNot {
+                it.evidenceId in bypass || SharedGameOutcome.blocked(characterId, it.evidenceId)
+            })
     }
 
     fun recent(characterId: String, now: Instant = Instant.now(), limit: Int = 12): List<SharedTimelineEvent> {
@@ -116,7 +123,9 @@ internal object CharacterPerceptionContext {
         val events = SharedExperienceTimeline.withoutRecalledGroupSpeech(
             SharedExperienceTimeline.eventsByIds(characterId, ids),
         )
-        return withLiveOutcomeEvidence(characterId, events).mapTo(hashSetOf()) { it.id }
+        return withLiveOutcomeEvidence(characterId, events)
+            .filterNot { SharedGameOutcome.reserved(it) && !SharedGameOutcome.available(it) }
+            .mapTo(hashSetOf()) { it.id }
     }
 
     /** A result can remain in the raw ledger after its backing observation is
@@ -211,7 +220,8 @@ internal object CharacterPerceptionContext {
      * unacknowledged evidence. Model dialogue and routine self-movement remain
      * outside this factual stimulus stream. */
     internal fun isPerceptible(event: SharedTimelineEvent, now: Instant): Boolean =
-        !event.occurredAt.isAfter(now) &&
+        if (SharedGameOutcome.reserved(event)) !event.occurredAt.isAfter(now) && SharedGameOutcome.available(event)
+        else !event.occurredAt.isAfter(now) &&
             !InteractionSignalBridge.isRoleInitiatedCallEnd(event) && (
             (event.evidenceKind == EventEvidenceKind.Observation &&
                 (event.source in setOf("digital-world", "digital-environment", "meeting",
@@ -420,7 +430,7 @@ internal object CharacterPerceptionContext {
         if (characterId.isBlank()) return ""
         // Final model-prompt boundary must be role-scoped even if a future
         // phone, group, or meeting adapter hands us mixed witnessed records.
-        val owned = events.filter { it.characterId == characterId }
+        val owned = events.filter { it.characterId == characterId && SharedGameOutcome.current(it) }
         if (owned.isEmpty()) return ""
         val compact = maxTotalCharacters < Int.MAX_VALUE
         val header = "【真实感知到的互动与世界事件｜按先后一起理解，不只盯着聊天】"

@@ -62,11 +62,12 @@ object LuluDataBackup {
             zip.putNextEntry(ZipEntry(MANIFEST_NAME))
             zip.write(manifestJson().toByteArray(Charsets.UTF_8))
             zip.closeEntry()
-            fun walk(dir: File, rel: String) {
+            fun walk(dir: File, rel: String, photos: QqPhotoPublication.Backup) {
                 val children = dir.listFiles()?.sortedBy { it.name } ?: return
                 for (child in children) {
                     val childRel = if (rel.isEmpty()) child.name else "$rel/${child.name}"
                     if (rel.isEmpty() && child.isDirectory && child.name in EXCLUDED_TOP_DIRS) continue
+                    if (rel == "files/qq-user-photos" && photos.excluded(child)) continue
                     if (childRel == "files/$STAGING_DIR_NAME" ||
                         childRel.startsWith("files/$STAGING_DIR_NAME/")
                     ) continue
@@ -75,11 +76,14 @@ object LuluDataBackup {
                     if (child.isDirectory) {
                         zip.putNextEntry(ZipEntry("$childRel/"))
                         zip.closeEntry()
-                        walk(child, childRel)
+                        walk(child, childRel, photos)
                     } else if (child.isFile) {
                         zip.putNextEntry(ZipEntry(childRel))
                         if (childRel == "databases/${ChatRowStorage.FILE_NAME}") {
-                            ChatRowStorage.copyForBackup { FileInputStream(child).use { input -> input.copyTo(zip) } }
+                            ChatRowStorage.copyForBackup {
+                                FileInputStream(child).use { input -> input.copyTo(zip) }
+                                photos.databaseCopied()
+                            }
                         } else FileInputStream(child).use { input -> input.copyTo(zip) }
                         zip.closeEntry()
                         files += 1
@@ -87,7 +91,7 @@ object LuluDataBackup {
                     }
                 }
             }
-            walk(dataDir, "")
+            QqPhotoPublication.Backup().use { walk(dataDir, "", it) }
         }
         return ExportResult(files, bytes)
     }

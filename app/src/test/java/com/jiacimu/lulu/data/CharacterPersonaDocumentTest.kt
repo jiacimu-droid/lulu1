@@ -82,4 +82,78 @@ class CharacterPersonaDocumentTest {
         assertTrue(CharacterPersonaDocument.parse("   ").isFailure)
         assertTrue(CharacterPersonaDocument.parse("随便一段没有标题的普通文字").isFailure)
     }
+
+    @Test fun markdownBodiesCannotCreateFieldsOrTruncateEachOther() {
+        val body = "α🍀\n## 碎片\n保留\n### 角色名称\n不能改名\n### 人物核心简介 [persona]\n末尾"
+        val traits = "左\n    ## 缩进\n### 台词 [speechHabits]\n右\n## 核心人格"
+        val identity = "记录\n```md\n### 角色名称\n```\n\\## 原有转义\n\\\\路径\n<!-- lulu-persona-doc:v1 -->"
+        val doc = CharacterPersonaDocument.exportMarkdown("原名", identity, body, JSONObject().put("traits", traits))
+        val parsed = CharacterPersonaDocument.parse("\uFEFF" + doc.replace("\n", "\r\n")).getOrThrow()
+        assertEquals("原名", parsed.displayName)
+        assertEquals(identity, parsed.identity)
+        assertEquals(body, parsed.persona)
+        assertEquals(mapOf("traits" to traits), parsed.profileFields)
+        assertEquals(4, parsed.fieldCount())
+        assertEquals(2, parsed.fieldCount(allowIdentityEdit = false))
+    }
+
+    @Test fun existingV1AndHandwrittenBodiesKeepUnknownHeadingsFencesAndBackslashes() {
+        val body = "第一行\n## 旧笔记\n\\## 不动\n    ### 角色名称\n~~~md\n### 标签 [persona]\n~~~\n末行"
+        for (marker in listOf("", "<!-- lulu-persona-doc:v1 -->\n")) {
+            val doc = marker + "### 人物核心简介\n$body\n\n## 核心人格\n\n### 1. 核心底色与棱角 [traits]\n冷静\n## 核心人格\n### 其他 [care]\n珍惜"
+            val draft = CharacterPersonaDocument.parse(doc).getOrThrow()
+            assertEquals(body, draft.persona)
+            assertNull(draft.displayName)
+            assertEquals(mapOf("traits" to "冷静\n## 核心人格", "care" to "珍惜"), draft.profileFields)
+        }
+        val ordinary = CharacterPersonaDocument.exportMarkdown("原名", "", "正文", JSONObject())
+        assertTrue(ordinary.contains("<!-- lulu-persona-doc:v1 -->"))
+        assertEquals("正文", CharacterPersonaDocument.parse(ordinary).getOrThrow().persona)
+    }
+
+    @Test fun ambiguousOrUnclosedLegacyTextNeverReachesConfirmation() {
+        val full = "<!-- lulu-persona-doc:v1 -->\n### 角色名称 [displayName]\n原名\n### 人物核心简介\n原始内容"
+        listOf("### 角色名称", "## 别名 [displayName]", "### 人物核心简介 [persona]", "```md").forEach { line ->
+            assertTrue(line, CharacterPersonaDocument.parse("$full\n$line\n误写").isFailure)
+        }
+    }
+
+    @Test fun nullNeverWritesTextOrResurrectsShadowedFields() {
+        val json = """{"displayName":null,"identity":null,"persona":null,"traits":"旧项","profile":{"traits":null,"care":"文本"}}"""
+        val draft = CharacterPersonaDocument.parse(json).getOrThrow()
+        assertNull(draft.displayName)
+        assertNull(draft.identity)
+        assertNull(draft.persona)
+        assertEquals(mapOf("care" to "文本"), draft.profileFields)
+        assertEquals(1, draft.fieldCount())
+        assertTrue(CharacterPersonaDocument.parse("""{"persona":null}""").isFailure)
+        val exported = CharacterPersonaDocument.exportMarkdown("原名", "", "正文", JSONObject().put("care", JSONObject.NULL))
+        assertTrue(CharacterPersonaDocument.parse(exported).getOrThrow().profileFields.isEmpty())
+    }
+
+    @Test fun invalidJsonTextFieldsRejectTheWholeDraftBeforeAnyWrite() {
+        for ((key, entry) in listOf(
+            "displayName" to """"displayName":false""",
+            "persona" to """"persona":123""",
+            "identity" to """"identity":["不应写入"]""",
+            "traits" to """"profile":{"traits":{"text":"不应写入"}}""",
+            "profile" to """"profile":"不应写入"""",
+            "interests" to """"interests":true""",
+        )) {
+            val parsed = CharacterPersonaDocument.parse("""{"care":"有效项",$entry}""")
+            assertTrue(key, parsed.isFailure)
+            assertTrue(key, parsed.exceptionOrNull()?.message.orEmpty().contains("[$key]"))
+        }
+    }
+
+    @Test fun literalStringsNestedPriorityAndBlankOmissionsArePreserved() {
+        val draft = CharacterPersonaDocument.parse(
+            """{"displayName":"null","identity":" ","persona":"null","traits":"旧","profile":{"traits":"新","care":"暂无"}}""",
+        ).getOrThrow()
+        assertEquals("null", draft.displayName)
+        assertNull(draft.identity)
+        assertEquals("null", draft.persona)
+        assertEquals(mapOf("traits" to "新"), draft.profileFields)
+        assertEquals(3, draft.fieldCount())
+    }
 }

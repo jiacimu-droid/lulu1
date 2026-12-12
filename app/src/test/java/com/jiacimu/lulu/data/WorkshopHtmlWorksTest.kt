@@ -258,6 +258,59 @@ class WorkshopHtmlWorksTest {
         assertTrue(WorkshopHtmlWorks.document(old).contains("class=\"wk-letter\""))
     }
 
+    @Test fun automaticSpeechOmitsOnlyCompleteArtworkCardsAfterDirectiveCleanup() {
+        val root = JSONObject()
+        val card = WorkshopHtmlWorks.execute(root, create(publish = true)).first.getString("chatCard")
+        fun speech(text: String) = com.jiacimu.lulu.ChatAutoVoicePlayback.automaticSpeechText(text)
+        assertNull(speech(card))
+        assertNull(speech(" ⟪QUOTE:123⟫$card "))
+        assertNull(speech("⟪POKE_USER⟫"))
+        assertEquals("你好", speech("⟪QUOTE:123⟫你好"))
+        assertEquals("$card 这是一句说明", speech("$card 这是一句说明"))
+        assertEquals("[作品|草稿|1]", speech("[作品|草稿|1]"))
+        assertNotNull(WorkshopHtmlWorks.published(root, requireNotNull(WorkshopHtmlWorks.giftRef(card))))
+    }
+
+    @Test fun readAndReceiptRoundTripEachUtf8PageWithoutSplittingEmoji() {
+        val root = JSONObject()
+        val html = "<p>" + "甲".repeat(1796) + "🌙" + "乙".repeat(1797) + "🌊尾声</p>"
+        val id = WorkshopHtmlWorks.execute(root, create(html = html)).first.getString("id")
+        fun utf8(text: String) = String(text.toByteArray(Charsets.UTF_8), Charsets.UTF_8)
+        val rebuilt = StringBuilder()
+        for ((start, end) in listOf(0 to 1799, 1799 to 3598, 3598 to html.length)) {
+            val (page, changed) = WorkshopHtmlWorks.execute(root, op("work_read", id).put("offset", start))
+            assertFalse(changed)
+            assertEquals(start, page.getInt("offset"))
+            if (end == html.length) assertTrue(page.has("nextOffset") && page.isNull("nextOffset"))
+            else assertEquals(end, page.getInt("nextOffset"))
+            val delivered = JSONObject(utf8(page.toString())).getString("html")
+            assertEquals(html.substring(start, end), delivered)
+            rebuilt.append(delivered)
+            page.remove("html")
+            val receipt = utf8(WorkshopHtmlWorks.readFeedback(root, page))
+            assertEquals(delivered, receipt.substringAfter('\n').substringBefore("\n下一页"))
+            if (end < html.length) assertTrue(receipt.endsWith("nextOffset=$end"))
+        }
+        assertEquals(html, rebuilt.toString())
+    }
+
+    @Test fun legacySplitOffsetsAndStaleNextOffsetsRealignWithoutChangingTheDraft() {
+        val root = JSONObject()
+        val html = "<p>" + "甲".repeat(1796) + "🌙后文</p>"
+        val id = WorkshopHtmlWorks.execute(root, create(html = html)).first.getString("id")
+        val saved = root.toString()
+        fun read(at: Int) = WorkshopHtmlWorks.execute(root, op("work_read", id).put("offset", at)).first
+        val legacy = read(0).apply { remove("html"); put("nextOffset", 1800) }
+        assertTrue(WorkshopHtmlWorks.readFeedback(root, legacy).endsWith("nextOffset=1799"))
+        assertEquals(1799, read(1800).getInt("offset"))
+        assertEquals("🌙后文</p>", read(1800).getString("html"))
+        assertTrue(WorkshopHtmlWorks.readFeedback(root, legacy.put("offset", 1800)).contains("🌙后文</p>"))
+        assertEquals(0, read(-1).getInt("offset"))
+        assertEquals(html.length, read(Int.MAX_VALUE).getInt("offset"))
+        assertEquals("", read(html.length).getString("html"))
+        assertEquals(saved, root.toString())
+    }
+
     @Test fun readFeedbackRequiresCurrentExactVersionAndProvidesOnlyRequestedPage() {
         val root = JSONObject()
         val html = "<p>" + "甲".repeat(2500) + "尾部</p>"
