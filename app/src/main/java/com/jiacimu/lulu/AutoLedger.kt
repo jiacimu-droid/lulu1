@@ -10,7 +10,8 @@ import java.security.MessageDigest
 import java.util.UUID
 
 internal data class AutoLedgerReceipt(val app: String, val kind: LedgerKind, val cents: Long,
-    val merchant: String = "", val category: String = "其他", val walletHint: String = "", val payment: String = "", val cardLast4: String = "")
+    val merchant: String = "", val category: String = "其他", val walletHint: String = "", val payment: String = "", val cardLast4: String = "",
+    val reference: String = "", val orderTitle: Boolean = false)
 
 internal fun ledgerCard(text: String): String = Regex("""(?:尾号|末四位|末尾|卡号后四位|卡[（(])\s*(\d{4})(?!\d)""").find(text)?.groupValues?.get(1).orEmpty()
 internal fun ledgerPayment(text: String): String = when {
@@ -25,22 +26,87 @@ internal fun ledgerPayment(text: String): String = when {
 /** Minimal, persisted receipt evidence. Legacy records may have empty optional fields. */
 internal data class LedgerReceiptEvidence(val source: String, val app: String, val kind: String,
     val cents: Long, val at: Long, val walletHint: String = "", val merchant: String = "",
-    val payment: String = "", val cardLast4: String = "") {
+    val payment: String = "", val cardLast4: String = "", val reference: String = "") {
     val isBank: Boolean get() = source.startsWith("bank_")
+}
+
+/**
+ * Evidence only, after the existing parser has accepted a receipt. A bank's OWN serial
+ * and a wallet's order / transaction number are different namespaces, never comparable.
+ * Keep only a versioned, issuer-bound digest; no original receipt or number is persisted.
+ */
+internal object LedgerIdentity {
+    private val serial = Regex("""(?:^|[，,；;。\n])[ \t]*(本行交易流水号|订单号|订单编号|交易单号|微信支付交易单号|支付宝交易号)[：:\s]+([A-Za-z0-9][A-Za-z0-9_-]{7,63})[ \t]*(?=[，,；;。\n]|$)""")
+    private val saved = Regex("""(?:bank|order|trade|wechat|alipay)1:[a-f0-9]{64}""")
+    private val boundary = Regex("""[，,；;。\n]|(?:本行交易流水号|商户订单号|订单号|订单编号|交易单号|微信支付交易单号|支付宝交易号|支付方式|付款方式|卡号|账号)[：:\s]""")
+    private val account = Regex("""\d(?:[\s-]*\d){11}""")
+    private val intermediary = Regex("""^(?:财付通(?:支付科技有限公司)?|微信支付|支付宝(?:（中国）网络技术有限公司)?|美团支付|云闪付)(?:[-－*＊:：·]+|$)""")
+
+    fun digest(app: String, text: String, bank: Boolean): String {
+        val fields = serial.findAll(text).mapNotNull { match ->
+            val (label, number) = match.destructured
+            if (bank != (label == "本行交易流水号") || number.none(Char::isDigit)) return@mapNotNull null
+            val scope = when (label) {
+                "本行交易流水号" -> "bank1"
+                "订单号", "订单编号" -> "order1"
+                "交易单号" -> "trade1"
+                "微信支付交易单号" -> if (app == "微信支付") "wechat1" else return@mapNotNull null
+                "支付宝交易号" -> if (app == "支付宝") "alipay1" else return@mapNotNull null
+                else -> return@mapNotNull null
+            }
+            scope to number
+        }.distinct().take(2).toList()
+        // A mixed or clipped receipt is not reliable identity evidence.
+        val (scope, number) = fields.singleOrNull() ?: return ""
+        val digest = MessageDigest.getInstance("SHA-256").digest("$scope|$app|$number".toByteArray(Charsets.UTF_8))
+        return buildString {
+            append(scope).append(':')
+            for (byte in digest) {
+                append("0123456789abcdef"[(byte.toInt() ushr 4) and 15])
+                append("0123456789abcdef"[byte.toInt() and 15])
+            }
+        }
+    }
+
+    fun validated(value: String): String = value.takeIf(saved::matches).orEmpty()
+
+    fun merchant(raw: String): String = raw.substring(0, boundary.find(raw)?.range?.first ?: raw.length)
+        .trim().takeUnless { account.containsMatchIn(it) }.orEmpty()
+
+    fun counterparty(merchant: String): String =
+        merchant.filterNot(Char::isWhitespace).lowercase().replaceFirst(intermediary, "")
+            .removeSuffix("（分店）").removeSuffix("(分店)")
+
+    fun conflict(a: String, b: String): Boolean =
+        a.isNotBlank() && b.isNotBlank() && a != b && a.substringBefore(':') == b.substringBefore(':')
 }
 
 internal object AutoLedgerMergePolicy {
     private val nonCard = setOf("零钱", "零钱通", "余额", "余额宝")
+
+    fun exact(a: LedgerReceiptEvidence, b: LedgerReceiptEvidence): Boolean =
+        a.isBank == b.isBank && a.app == b.app && a.reference.isNotEmpty() && a.reference == b.reference
+
     fun compatible(rows: List<LedgerReceiptEvidence>, next: LedgerReceiptEvidence): Boolean {
-        if (rows.isEmpty() || rows.any { it.source == next.source || it.kind != next.kind ||
-                it.cents != next.cents || kotlin.math.abs(it.at - next.at) > 120_000L }) return false
+        if (rows.isEmpty() || rows.any { it.kind != next.kind || it.cents != next.cents }) return false
+        val identified = rows.any { exact(it, next) }
+        if (!identified && rows.any { it.source == next.source ||
+                kotlin.math.abs(it.at - next.at) > 120_000L }) return false
         val all = rows + next
         if (all.map { it.cardLast4 }.filter { it.isNotBlank() }.distinct().size > 1) return false
         val bank = all.filter { it.isBank }
         val wallet = all.filterNot { it.isBank }
-        if (wallet.map { it.app }.distinct().size > 1 ||
-            wallet.map { it.merchant }.filter { it.isNotBlank() }.distinct().size > 1) return false
-        if (bank.map { it.app }.distinct().size > 1) return false
+        if (wallet.map { it.app }.distinct().size > 1 || bank.map { it.app }.distinct().size > 1) return false
+        if (!identified && bank.map { it.walletHint }.filter { it.isNotBlank() }.distinct().size > 1) return false
+        if (rows.any { it.isBank == next.isBank && LedgerIdentity.conflict(it.reference, next.reference) }) return false
+
+        // Different named merchants are contrary evidence even across SMS and app.
+        // A proven shared reference can instead teach us two labels for one receipt.
+        val name = LedgerIdentity.counterparty(next.merchant)
+        if ((!identified || next.reference.startsWith("order1:")) && name.isNotEmpty()) {
+            val known = rows.map { LedgerIdentity.counterparty(it.merchant) }.filter { it.isNotEmpty() }
+            if (known.isNotEmpty() && name !in known) return false
+        }
         if (bank.isEmpty() || wallet.isEmpty()) return true
         val platform = wallet.first().app
         if (wallet.any { it.payment in nonCard }) return false
@@ -112,8 +178,9 @@ internal object BankLedgerParser {
         }
         val category = if (refund) "退款/退回" else if (kind == LedgerKind.Income) "银行卡收入" else "银行卡支出"
         val merchant = Regex("""(?:商户名称|商户|交易对方|收款方)[：:\s]+([^，,；;\n。]{1,48})""").find(text)?.groupValues?.get(1).orEmpty()
-        return AutoLedgerReceipt(bank, kind, cents, merchant = merchant, category = category, walletHint = wallet,
-            payment = "银行卡", cardLast4 = ledgerCard(text))
+        return AutoLedgerReceipt(bank, kind, cents, merchant = LedgerIdentity.merchant(merchant), category = category, walletHint = wallet,
+            payment = "银行卡", cardLast4 = ledgerCard(text),
+            reference = if (text.length < 3000) LedgerIdentity.digest(bank, text, bank = true) else "")
     }
 }
 
@@ -163,7 +230,10 @@ internal object AutoLedgerParser {
     private val bareAmount = Regex("""[0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})""")
     private val bareDecimal = Regex("""[0-9]+(?:,[0-9]{3})*\.[0-9]{2}""")
     private val labeledAmount = Regex("""^(领取金额|实收金额|到账金额|收款金额|退款金额|退回金额|转账金额|红包金额|付款金额|支付金额|扣款金额|实付金额)[：:\s]+[¥￥]?\s*([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)\s*元?$""")
-    private val merchantLine = Regex("""^(?:商户名称|收款方|付款方|商家|收款人|付款人|订单名称|商户|转账对象)[：:\s]+(.{1,48})$""")
+    private val merchantLine = Regex("""^(?:商户名称|收款方|付款方|商家|收款人|付款人|商户|转账对象)[：:\s]+(.{1,48})$""")
+    private val inlineMerchant = Regex("""[，,；;。]\s*(?:商户名称|商户|商家|收款方)[：:\s]+([^，,；;\n。]{1,48})""")
+    private val transferMerchant = Regex("""已向([^\n，。]{1,48}?)转账""")
+    private val orderName = Regex("""^订单名称[：:\s]+(.{1,48})$""")
     fun parse(pkg: String, title: String, body: String, notification: Boolean): AutoLedgerReceipt? {
         val app = app(pkg) ?: return null
         val rawLines = body.lineSequence().map { it.trim() }.filter { it.isNotBlank() }.take(80).toList()
@@ -268,8 +338,14 @@ internal object AutoLedgerParser {
             pkg == "com.sankuai.meituan")) labeled.singleOrNull()
         else (candidates + labeled).distinct().singleOrNull()
         if (cents == null) return null
-        val merchant = (lines.firstNotNullOfOrNull { merchantLine.matchEntire(it)?.groupValues?.get(1) }
-            ?: Regex("""已向([^\n，。]{1,48}?)转账""").find(text)?.groupValues?.get(1).orEmpty())
+        // An order title remains useful for display/category, not as a merchant conflict.
+        val counterparty = lines.firstNotNullOfOrNull { merchantLine.matchEntire(it)?.groupValues?.get(1) }
+            ?: inlineMerchant.find(text)?.groupValues?.get(1)
+            ?: transferMerchant.find(text)?.groupValues?.get(1)
+        val orderTitle = if (counterparty == null) lines.firstNotNullOfOrNull {
+            orderName.matchEntire(it)?.groupValues?.get(1)
+        } else null
+        val merchant = LedgerIdentity.merchant(counterparty ?: orderTitle.orEmpty())
             .takeIf { it.none(Char::isISOControl) && it.length <= 48 }.orEmpty()
         val finalCategory = category.ifBlank {
             if (income) "其他收入" else when {
@@ -280,19 +356,22 @@ internal object AutoLedgerParser {
                 else -> "其他"
             }
         }
-        return AutoLedgerReceipt(app, if (income) LedgerKind.Income else LedgerKind.Expense, cents, merchant, finalCategory, payment = ledgerPayment(text), cardLast4 = ledgerCard(text))
+        return AutoLedgerReceipt(app, if (income) LedgerKind.Income else LedgerKind.Expense, cents, merchant, finalCategory,
+            payment = ledgerPayment(text), cardLast4 = ledgerCard(text), orderTitle = orderTitle != null,
+            reference = if (!income && text.length < 3000 && rawLines.size < 80) LedgerIdentity.digest(app, text, bank = false) else "")
     }
 }
 
 internal object AutoLedger {
     private data class Pending(val context: Context, val receipt: AutoLedgerReceipt, val source: String,
-        val key: String, val at: Long)
+        val key: String, val at: Long, val evidenceOnly: Boolean = false)
     private val queue = Channel<Pending>(64)
     private val worker = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var screenSignature: String? = null
     private var screenKey: String? = null
     private var screenAt = 0L
-    private var screenLastSeen = 0L
+    private var screenLeftAt: Long? = null
+    private var screenReference = ""
     private var screenMerchant = ""
     private var screenCard = ""
     private var screenQueued = false
@@ -305,7 +384,12 @@ internal object AutoLedger {
     }
     private fun persist(p: Pending) {
         runCatching {
-            if (LedgerStore(p.context).recordAuto(p.receipt, p.source, p.key, p.at)) {
+            val store = LedgerStore(p.context)
+            if (p.evidenceOnly) {
+                store.completeScreenEvidence(p.receipt, p.key, p.at)
+                return@runCatching
+            }
+            if (store.recordAuto(p.receipt, p.source, p.key, p.at)) {
                 val direction = if (p.receipt.kind == LedgerKind.Income) "收入" else "支出"
                 val amount = java.math.BigDecimal.valueOf(p.receipt.cents, 2).toPlainString()
                 lastStatus.value = "${p.receipt.app} · 已记账 · $direction ¥$amount · ${p.receipt.category}"
@@ -331,43 +415,56 @@ internal object AutoLedger {
         }
     }
     fun enabled(context: Context) = LedgerStore(context).autoEnabled()
-    @Synchronized fun leavePaymentScreen() {
-        // Preserve the last fingerprint briefly across transient window changes.
-        // A later equal-amount payment receives a new key.
-        if (System.currentTimeMillis() - screenLastSeen > 2_000L) {
-            screenSignature = null
-            screenKey = null
-            screenQueued = false
-            screenMerchant = ""
-            screenCard = ""
-        }
+    @Synchronized fun leavePaymentScreen() = markLeft(System.currentTimeMillis())
+
+    // Start the grace period on the FIRST departure, not the last receipt frame.
+    // There may be no further events until a wholly new payment several minutes later.
+    private fun markLeft(at: Long) {
+        if (screenKey != null && screenLeftAt == null) screenLeftAt = at
     }
+
+    private fun returnedLater(at: Long) = screenLeftAt?.let { at - it !in 0L..2_000L } == true
+
     enum class ScreenRead { Receipt, Incomplete, Retry }
 
     /** Refresh receipt continuity without re-parsing a recently verified, identical frame. */
     @Synchronized fun repeatScreen(receipt: Boolean, at: Long): Boolean {
         if (!receipt) {
-            leavePaymentScreen()
+            markLeft(at)
             return true
         }
-        if (screenKey == null || !screenQueued) return false
-        screenLastSeen = at
+        if (screenKey == null || !screenQueued || returnedLater(at)) return false
+        screenLeftAt = null
         return true
     }
 
     @Synchronized fun screen(context: Context, pkg: String, text: String, at: Long): ScreenRead {
-        if (!enabled(context)) { screenSignature = null; screenKey = null; screenQueued = false; return ScreenRead.Retry }
+        if (!enabled(context)) {
+            screenSignature = null; screenKey = null; screenQueued = false; screenLeftAt = null
+            screenMerchant = ""; screenCard = ""; screenReference = ""
+            return ScreenRead.Retry
+        }
         val receipt = AutoLedgerParser.parse(pkg, "", text, false)
         if (receipt == null) {
             if (at - lastScreenStatusAt > 5_000L && (text.contains("转账") || text.contains("红包") || text.contains("收款") || text.contains("支付成功"))) {
                 lastScreenStatusAt = at
                 lastStatus.value = "${AutoLedgerParser.app(pkg)} · 已读取页面，尚无明确到账/支付凭证"
             }
-            leavePaymentScreen(); return ScreenRead.Incomplete
+            markLeft(at); return ScreenRead.Incomplete
         }
-        val signature = "$pkg|${receipt.kind}|${receipt.cents}|${receipt.category}"
+        // A late shop label may refine 其他 → 餐饮 without changing the transaction.
+        val type = when (receipt.category) {
+            "收到红包", "发出红包", "转账收入", "转账支出", "退款/退回" -> receipt.category
+            else -> ""
+        }
+        val signature = "$pkg|${receipt.kind}|${receipt.cents}|$type"
+        val merchant = if (receipt.orderTitle) "" else LedgerIdentity.counterparty(receipt.merchant)
+        val sameReference = receipt.reference.isNotBlank() && screenReference == receipt.reference
+        val differentShop = screenMerchant.isNotBlank() && merchant.isNotBlank() && screenMerchant != merchant
         if (screenSignature != signature || screenKey == null ||
-            (screenMerchant.isNotBlank() && receipt.merchant.isNotBlank() && screenMerchant != receipt.merchant) ||
+            LedgerIdentity.conflict(screenReference, receipt.reference) ||
+            (!sameReference && returnedLater(at)) ||
+            (differentShop && (!sameReference || receipt.reference.startsWith("order1:"))) ||
             (screenCard.isNotBlank() && receipt.cardLast4.isNotBlank() && screenCard != receipt.cardLast4)) {
             screenSignature = signature
             screenKey = "s:" + UUID.randomUUID().toString()
@@ -375,11 +472,18 @@ internal object AutoLedger {
             screenQueued = false
             screenMerchant = ""
             screenCard = ""
+            screenReference = ""
         }
-        screenLastSeen = at
-        if (receipt.merchant.isNotBlank()) screenMerchant = receipt.merchant
-        if (receipt.cardLast4.isNotBlank()) screenCard = receipt.cardLast4
+        screenLeftAt = null
         val key = screenKey ?: return ScreenRead.Retry
+        if (screenQueued && ((screenMerchant.isBlank() && merchant.isNotEmpty()) ||
+                (screenReference.isEmpty() && receipt.reference.isNotEmpty()))) {
+            val supplement = Pending(context.applicationContext, receipt, "screen", key, screenAt, evidenceOnly = true)
+            if (!queue.trySend(supplement).isSuccess) return ScreenRead.Retry
+        }
+        if (screenReference.isEmpty()) screenReference = receipt.reference
+        if (merchant.isNotBlank()) screenMerchant = merchant
+        if (receipt.cardLast4.isNotBlank()) screenCard = receipt.cardLast4
         if (!screenQueued) {
             screenQueued = queue.trySend(Pending(context.applicationContext, receipt, "screen", key, screenAt)).isSuccess
             lastStatus.value = if (screenQueued) "${receipt.app} · 已识别，正在保存" else "记账队列繁忙，等待重试"

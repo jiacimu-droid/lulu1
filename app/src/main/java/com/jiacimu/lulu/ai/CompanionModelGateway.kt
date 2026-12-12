@@ -1856,6 +1856,7 @@ class CompanionModelGateway(
                     errorDetails = errorDetails, requestUrl = requestUrl,
                     failureStatus = when (error) {
                         is ModelHttpException -> "HTTP ${error.status}"
+                        is ResponsesTerminalFailure -> "Responses：${error.state}"
                         is ModelPostTransportException -> "传输失败：${error.phase}"
                         else -> "失败"
                     },
@@ -2056,22 +2057,15 @@ class CompanionModelGateway(
 
     private fun modelReplyFromJson(json: JSONObject): ModelReply {
         val text = extractModelText(json)
-        val usage = json.optJSONObject("usage")
-        val cached = GeminiUsageRequestPolicy.cachedInput(json)
-        val choice = json.optJSONArray("choices")?.optJSONObject(0)
-        val message = choice?.optJSONObject("message")
-        val finishReason = choice?.optString("finish_reason")?.takeIf(String::isNotBlank)
-            ?: json.optString("stop_reason").takeIf(String::isNotBlank)
-        val reasoningTokens = usage?.optJSONObject("completion_tokens_details")
-            ?.takeIf { it.has("reasoning_tokens") && !it.isNull("reasoning_tokens") }
-            ?.optInt("reasoning_tokens")?.coerceAtLeast(0)
+        val counts = ResponseTokenCounts.read(json)
+        val message = json.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")
+        val finishReason = json.choiceFinishReason() ?: (json.opt("stop_reason") as? String)?.takeIf(String::isNotBlank)
         check(text.isNotBlank()) {
             modelEmptyOutputDiagnostic(
                 source = "JSON",
                 finishReason = finishReason,
-                outputTokens = usage?.takeIf { it.has("completion_tokens") && !it.isNull("completion_tokens") }
-                    ?.optInt("completion_tokens"),
-                reasoningTokens = reasoningTokens,
+                outputTokens = counts.output,
+                reasoningTokens = counts.reasoning,
                 reasoningFieldSeen = listOf("reasoning_content", "reasoning", "analysis", "thinking").any {
                     field -> message?.has(field) == true && message.isNull(field).not()
                 },
@@ -2080,11 +2074,11 @@ class CompanionModelGateway(
         }
         return ModelReply(
             text = text,
-            inputTokens = usage?.optInt("prompt_tokens") ?: 0,
-            outputTokens = usage?.optInt("completion_tokens") ?: 0,
-            reasoningTokens = reasoningTokens,
-            cachedTokens = cached ?: 0,
-            cacheReported = cached != null,
+            inputTokens = counts.input ?: 0,
+            outputTokens = counts.output ?: 0,
+            reasoningTokens = counts.reasoning,
+            cachedTokens = counts.cached ?: 0,
+            cacheReported = counts.cached != null,
             finishReason = finishReason,
         )
     }
@@ -2166,6 +2160,9 @@ class CompanionModelGateway(
             var finishReason: String? = null
             var streamFinished = false
             var sawTerminalMarker = false
+            var eventType = ""
+            var inResponsesStream = false
+            var finalProgressAlreadyPublished = false
             var parsedFrames = 0
             var unparsedFrames = 0
             var sawOutputUsage = false
@@ -2201,20 +2198,31 @@ class CompanionModelGateway(
                 }
                 val chunk = runCatching { JSONObject(payload) }.getOrNull() ?: return false
                 parsedFrames++
-                // A terminal choice already completed this paid response. A late relay
-                // error during the optional usage/cache trailer must not invalidate it.
-                // Errors before a terminal marker still propagate normally.
-                if (sawTerminalMarker && (chunk.has("error") || chunk.optString("type") == "error")) {
+                val type = (chunk.opt("type") as? String)?.takeIf(String::isNotBlank) ?: eventType
+                eventType = ""
+                // Ignore late failures after an authored finish, not null finish_reason.
+                // A separate usage-only frame can still arrive during the bounded trailer.
+                if (sawTerminalMarker && (!chunk.isNull("error") || type == "error" ||
+                        type.startsWith("response.") || chunk.optString("object") == "response")) return true
+                if (type.startsWith("response.")) inResponsesStream = true
+                val response = responsesBody(chunk, type, inResponsesStream)
+                if (response != null) {
+                    val counts = ResponseTokenCounts.read(response)
+                    counts.input?.let { inputTokens = it }
+                    counts.output?.let { outputTokens = it; sawOutputUsage = true }
+                    counts.reasoning?.let { reasoningTokens = it }
+                    counts.cached?.let { cachedTokens = it }
+                    val complete = responsesText(response)
+                    finalProgressAlreadyPublished = lastCallbackLength == content.length &&
+                        (complete.isBlank() || complete.contentEquals(content))
+                    if (complete.isNotBlank()) content.clear().append(complete)
                     streamFinished = true
+                    sawTerminalMarker = true
                     return true
                 }
-                val usageEnvelope = when (chunk.optString("type")) {
-                    "message_start" -> chunk.optJSONObject("message")
-                    "response.completed" -> chunk.optJSONObject("response")
-                    else -> chunk
-                }
+                val usageEnvelope = if (type == "message_start") chunk.optJSONObject("message") else chunk
                 usageEnvelope?.let(GeminiUsageRequestPolicy::cachedInput)?.let { cachedTokens = it }
-                when (chunk.optString("type")) {
+                when (type) {
                     "error" -> error(chunk.optJSONObject("error")?.optString("message").orEmpty().ifBlank { "Claude流式请求失败" })
                     "message_start" -> chunk.optJSONObject("message")?.optJSONObject("usage")?.let {
                         inputTokens = it.optInt("input_tokens", inputTokens)
@@ -2234,37 +2242,16 @@ class CompanionModelGateway(
                     // deltas count; reasoning/thinking events remain private.
                     "response.output_text.delta" ->
                         content.append(modelTextValue(chunk.opt("delta")))
-                    "response.completed" -> {
-                        val response = chunk.optJSONObject("response")
-                        response?.optJSONObject("usage")?.let { usage ->
-                            inputTokens = usage.optInt("input_tokens", inputTokens)
-                            if (usage.has("output_tokens") && !usage.isNull("output_tokens")) {
-                                outputTokens = usage.optInt("output_tokens", outputTokens)
-                                sawOutputUsage = true
-                            }
-                            usage.optJSONObject("output_tokens_details")?.let { details ->
-                                if (details.has("reasoning_tokens") && !details.isNull("reasoning_tokens"))
-                                    reasoningTokens = details.optInt("reasoning_tokens").coerceAtLeast(0)
-                            }
-                        }
-                        if (content.isEmpty()) {
-                            content.append(modelTextValue(response?.opt("output")))
-                        }
-                        streamFinished = true
-                        sawTerminalMarker = true
-                    }
                     "message_delta" -> {
                         chunk.optJSONObject("usage")?.let { outputTokens = it.optInt("output_tokens", outputTokens) }
                         chunk.optJSONObject("delta")?.optString("stop_reason")?.takeIf(String::isNotBlank)?.let { finishReason = it }
                     }
                 }
-                if (chunk.has("error")) error(chunk.optJSONObject("error")?.optString("message").orEmpty().ifBlank { "模型流式请求失败" })
+                if (!chunk.isNull("error")) error(chunk.optJSONObject("error")?.optString("message").orEmpty().ifBlank { "模型流式请求失败" })
                 val choice = chunk.optJSONArray("choices")?.optJSONObject(0)
                 // JSONObject.NULL is not a completion signal. Some Android
                 // JSON implementations stringify it as the literal "null".
-                val terminalChoiceReason = choice?.takeIf {
-                    it.has("finish_reason") && !it.isNull("finish_reason")
-                }?.optString("finish_reason")?.trim()?.takeIf(String::isNotBlank)
+                val terminalChoiceReason = chunk.choiceFinishReason()
                 terminalChoiceReason?.let { finishReason = it }
                 val delta = choice?.optJSONObject("delta")
                 if (delta != null) {
@@ -2335,6 +2322,7 @@ class CompanionModelGateway(
                                 if (!consumeEvent(eventData.toString())) unparsedFrames++
                                 eventData.setLength(0)
                             }
+                            eventType = ""
                         }
                         line.startsWith("data:") -> {
                             val payload = line.removePrefix("data:").trimStart()
@@ -2345,8 +2333,8 @@ class CompanionModelGateway(
                                 if (consumeEvent(eventData.toString())) eventData.setLength(0)
                             }
                         }
-                        line.startsWith(":") || line.startsWith("event:") ||
-                            line.startsWith("id:") || line.startsWith("retry:") -> Unit
+                        line.startsWith("event:") -> eventType = line.removePrefix("event:").trim()
+                        line.startsWith(":") || line.startsWith("id:") || line.startsWith("retry:") -> Unit
                         else -> plainResponse.appendLine(line)
                     }
                 }
@@ -2383,7 +2371,7 @@ class CompanionModelGateway(
                     transportState = "$cause；有效事件=$parsedFrames；不完整事件=$unparsedFrames；并非客户端等待超时",
                 ))
             }
-            publishVisibleProgress(force = true)
+            if (!finalProgressAlreadyPublished) publishVisibleProgress(force = true)
             ModelReply(
                 text = text,
                 inputTokens = inputTokens,
@@ -2467,7 +2455,7 @@ private fun elapsedMillis(startedAtNanos: Long): Long =
  * Reconsider only after the context, permissions or model settings change.
  * Never classify a provider timeout or an ambiguous 5xx as safe to replay. */
 internal fun isNonRetryableModelFailure(error: Throwable): Boolean =
-    error is ModelHttpException &&
+    error is ResponsesTerminalFailure || error is ModelHttpException &&
         (error.keyRotationExhausted || error.status in setOf(400, 401, 402, 403, 404, 413, 422))
 
 /** Model catalog rejection is not a malformed prompt or transient transport failure. */
@@ -2497,7 +2485,7 @@ internal fun shouldRetryWithoutStreaming(error: Throwable): Boolean {
 /** Existing callers also use this predicate to distinguish a definite HTTP
  * rejection from a request whose completion status is unknown. */
 internal fun isDefinitelyRejectedModelRequest(error: Throwable): Boolean =
-    isNonRetryableModelFailure(error)
+    error is ModelHttpException && isNonRetryableModelFailure(error)
 
 // Long-reasoning models and relays may deliver a billed response after several minutes.
 // This is a 10-minute socket-idle/read budget, not permission to retry a possibly billed request.

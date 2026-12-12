@@ -255,6 +255,32 @@ class InMemoryLuluChatStore(private val incrementalStorage: Boolean = false) : L
     internal fun recordedMessage(conversationId: String, messageId: String): LuluChatMessage? =
         recordedMessages(conversationId).firstOrNull { it.id == messageId }
 
+    /**
+     * Attach a ticket to a committed source, never to the transient candidate of a rejected edit.
+     * Lock order: chat -> ticket registry. [attach] may only register the ticket, never enqueue
+     * to an immediate dispatcher or start, cancel or stop audio under the chat lock.
+     */
+    internal fun <T> attachVoiceTicket(
+        room: String?, messageId: String, attach: (String, LuluChatMessage) -> T,
+    ): T? = synchronized(lock) {
+        for (conversation in conversationState.value) {
+            if (room != null && conversation.id != room) continue
+            val messages = recordedMessages(conversation.id)
+            for (index in messages.indices.reversed()) {
+                val item = messages[index]
+                // A recall receipt follows the original. Keep the source and audio for history
+                // but don't let an old delivery callback play the now-hidden bubble.
+                if (item.sender == LuluChatMessage.Sender.System &&
+                    com.jiacimu.lulu.recalledMessageIdFromReceipt(item.content) == messageId) break
+                if (item.id != messageId) continue
+                if (item.conversationId != conversation.id || item.sender == LuluChatMessage.Sender.System) break
+                val role = item.authorCharacterId?.takeIf(String::isNotBlank) ?: conversation.characterId
+                return@synchronized attach(role, item)
+            }
+        }
+        null
+    }
+
     override fun ensureConversation(characterId: String, title: String): LuluConversation {
         val cleanCharacterId = characterId.trim()
         require(cleanCharacterId.isNotBlank()) { "角色 ID 不能为空" }
@@ -495,12 +521,13 @@ class InMemoryLuluChatStore(private val incrementalStorage: Boolean = false) : L
             )
             messageStates.remove(conversationId)
             conversationState.value = updatedConversations
+            com.jiacimu.lulu.ChatAutoVoicePlayback.withdraw(messages.map { it.id })
             conversation to messages
         }
         SharedExperienceTimeline.deleteConversationData(deleted.first, deleted.second)
         deleted.second.forEach {
             CompanionPresenceStore.forgetDeliveredMessage(it.id)
-            com.jiacimu.lulu.ChatAutoVoicePlayback.remove(it.id)
+            com.jiacimu.lulu.ChatAutoVoicePlayback.removeDeletedFiles(it.id)
         }
         discardDeletedChatPhotos(deleted.second)
         appContext?.let { CharacterMessageNotifications.cancel(it, conversationId) }
@@ -527,12 +554,13 @@ class InMemoryLuluChatStore(private val incrementalStorage: Boolean = false) : L
             )
             state.value = emptyList()
             conversationState.value = updatedConversations
+            com.jiacimu.lulu.ChatAutoVoicePlayback.withdraw(messages.map { it.id })
             conversation to messages
         }
         SharedExperienceTimeline.deleteConversationData(cleared.first, cleared.second)
         cleared.second.forEach {
             CompanionPresenceStore.forgetDeliveredMessage(it.id)
-            com.jiacimu.lulu.ChatAutoVoicePlayback.remove(it.id)
+            com.jiacimu.lulu.ChatAutoVoicePlayback.removeDeletedFiles(it.id)
         }
         discardDeletedChatPhotos(cleared.second)
         appContext?.let { CharacterMessageNotifications.cancel(it, conversationId) }
@@ -938,11 +966,12 @@ class InMemoryLuluChatStore(private val incrementalStorage: Boolean = false) : L
             throw failure
         }
         // External source rebinding and timeline removal must only follow a durable replacement.
+        com.jiacimu.lulu.ChatAutoVoicePlayback.withdraw(ids)
         CommitmentTaskStore.rebindReplySources(ids, replacements.first().id)
         originals.forEach { old ->
             SharedExperienceTimeline.deleteConversationMessage(conversation, old.id)
             CompanionPresenceStore.forgetDeliveredMessage(old.id)
-            com.jiacimu.lulu.ChatAutoVoicePlayback.remove(old.id)
+            com.jiacimu.lulu.ChatAutoVoicePlayback.removeDeletedFiles(old.id)
         }
         replacements.forEach { SharedExperienceTimeline.recordConversationMessage(conversation, it) }
         replacements
@@ -966,7 +995,7 @@ class InMemoryLuluChatStore(private val incrementalStorage: Boolean = false) : L
         if (changed && conversation != null) {
             SharedExperienceTimeline.deleteConversationMessage(conversation, messageId)
             CompanionPresenceStore.forgetDeliveredMessage(messageId)
-            com.jiacimu.lulu.ChatAutoVoicePlayback.remove(messageId)
+            com.jiacimu.lulu.ChatAutoVoicePlayback.removeDeletedFiles(messageId)
             deleted?.let { discardDeletedChatPhotos(listOf(it)) }
         }
         return changed
@@ -1079,6 +1108,13 @@ class InMemoryLuluChatStore(private val incrementalStorage: Boolean = false) : L
                 conversationState.value = previousConversations
                 throw failure
             }
+            if (message.sender == LuluChatMessage.Sender.System) {
+                com.jiacimu.lulu.recalledMessageIdFromReceipt(message.content)?.let { recalled ->
+                    if (previousMessages.any { it.id == recalled }) {
+                        com.jiacimu.lulu.ChatAutoVoicePlayback.withdraw(listOf(recalled))
+                    }
+                }
+            }
             SharedExperienceTimeline.recordConversationMessage(current, message)
         }
         CompanionOnlineStore.onConversationMessage(appendedConversation, message)
@@ -1106,6 +1142,21 @@ class InMemoryLuluChatStore(private val incrementalStorage: Boolean = false) : L
                 entry.value.value = previousMessages
                 conversationState.value = previousConversations
                 throw failure
+            }
+            val original = previousMessages.first { it.id == messageId }
+            val current = entry.value.value.firstOrNull { it.id == messageId }
+            val audio = com.jiacimu.lulu.ChatAutoVoicePlayback
+            if (current == null) {
+                audio.withdraw(listOf(messageId))
+            } else if (original.content != current.content || original.voiceSpeechText != current.voiceSpeechText) {
+                if (original.sender == LuluChatMessage.Sender.Character && !messageId.startsWith("voice-")) {
+                    audio.withdraw(listOf(messageId))
+                    audio.removeGenerated(messageId)
+                } else if (current.sender == LuluChatMessage.Sender.System) {
+                    com.jiacimu.lulu.recalledMessageIdFromReceipt(current.content)?.let { recalled ->
+                        if (entry.value.value.any { it.id == recalled }) audio.withdraw(listOf(recalled))
+                    }
+                }
             }
             return true
         }

@@ -787,23 +787,107 @@ object RoleDayScheduleStore {
      * Keep the already armed promise and remove only the duplicate worker.
      * Never remove the character's own reading/social/life plans.
      */
-    @Synchronized
     fun mergeMatchingDailyCallPlans(context: Context) {
-        val candidates = all(context).filter { it.status in setOf("planned", "due") }
-        candidates.forEach { plan ->
-            val task = CommitmentTaskStore.snapshot(plan.characterId).firstOrNull { c ->
-                isAuthoritativeScheduledReminder(c) && duplicatesScheduledReminder(plan, c)
-            } ?: return@forEach
-            // An older pair may have put "daily" on the plan and "once"
-            // on the promise; the single surviving alarm inherits recurrence.
-            if (plan.repeat == "daily" && task.repeat != "daily") {
-                CommitmentTaskStore.update(task.id) { current ->
-                    if (current.status != CommitmentTaskStatus.Scheduled) current
-                    else current.copy(repeat = "daily")
+        val retired = mutableListOf<RoleDayPlan>()
+        try {
+            collectCoveredPlans(context, retired)
+        } finally {
+            finishCoveredPlans(context, retired)
+        }
+    }
+
+    private fun bestOwner(plan: RoleDayPlan): CommitmentTask? =
+        CommitmentTaskStore.snapshot(plan.characterId)
+            .map { it to nativePlanCoverage(plan, it) }
+            .filterNot { it.second == NativePlanCoverage.None }
+            .maxByOrNull { it.second.ordinal }?.first
+
+    /** Snapshot Plan on its own; never retain that monitor while acquiring Task. */
+    internal fun collectCoveredPlans(context: Context, retired: MutableList<RoleDayPlan>) {
+        val candidates = synchronized(this) { all(context).filter { it.status in setOf("planned", "due") } }
+        for (plan in candidates) {
+            val owner = bestOwner(plan) ?: continue
+            if (transferCurrentPlan(context, plan, owner, null)) retired.add(plan)
+        }
+    }
+
+    /** No scheduler calls under either store monitor, even for restart reconciliation. */
+    internal fun finishCoveredPlans(context: Context, retired: List<RoleDayPlan>) {
+        if (retired.isEmpty()) return
+        for (plan in retired) {
+            // A restored/replaced row with this work name is not ours to cancel.
+            if (synchronized(this) { all(context).any { it.id == plan.id } }) continue
+            runCatching {
+                WorkManager.getInstance(context.applicationContext).cancelUniqueWork("role-own-plan-${plan.id}")
+            }.onFailure { android.util.Log.w("LuluSchedule", "Retired plan wake cleanup failed", it) }
+        }
+        refreshAutonomousWake(context)
+    }
+
+    /** A stale comparison is a true no-op in BOTH stores, including task revision.
+     * Only the due worker may advance one calendar slot; the recovery pass can
+     * retire a whole plan only after the responsibility owns the whole series. */
+    internal fun transferCurrentPlan(context: Context, plan: RoleDayPlan, owner: CommitmentTask,
+        advanceAt: Instant?): Boolean {
+        val coverage = nativePlanCoverage(plan, owner)
+        if (coverage == NativePlanCoverage.None || (advanceAt != null) != (coverage == NativePlanCoverage.CurrentOnly) ||
+            (advanceAt != null && advanceAt.isBefore(plan.dueAt))) return false
+        val adopt = coverage == NativePlanCoverage.InheritDaily
+        synchronized(CommitmentTaskStore) {
+            synchronized(this) {
+                var records = all(context)
+                if (records.singleOrNull { it.id == plan.id } != plan) return false
+                if (!CommitmentTaskStore.confirmPlanOwnerLocked(owner, adopt)) return false
+                if (adopt) {
+                    // A same-thread preference observer can have changed the plan
+                    // while the task was being published. Never overwrite that edit.
+                    records = all(context)
+                    if (records.singleOrNull { it.id == plan.id } != plan) return false
+                }
+                val updated = if (advanceAt == null) records.filterNot { it == plan } else
+                    records.map { if (it != plan) it else nextUnclaimedSlot(plan, advanceAt) }
+                persist(context, updated)
+                val live = all(context).filter { it.id == plan.id }
+                return live == updated.filter { it.id == plan.id }
+            }
+        }
+    }
+
+    private fun nextUnclaimedSlot(plan: RoleDayPlan, now: Instant) = plan.copy(
+        dueAt = nextDailyDue(plan.dueAt, now), status = "planned", lastWakeHandoffAt = null)
+
+    internal enum class ReminderWake { Independent, Handled, Recheck }
+
+    /** Resolve only this worker's exact slot. A one-off that is already running
+     * owns today, not tomorrow. Appending leaves this worker alive until it exits. */
+    internal fun handleNativeWake(context: Context, plan: RoleDayPlan, now: Instant,
+        enqueue: (RoleDayPlan) -> Unit = { scheduleWake(context, it, now, appendToCurrentWork = true) },
+    ): ReminderWake {
+        if (now.isBefore(plan.dueAt)) return ReminderWake.Recheck
+        val owner = bestOwner(plan) ?: return ReminderWake.Independent
+        val currentOnly = nativePlanCoverage(plan, owner) == NativePlanCoverage.CurrentOnly
+        if (!transferCurrentPlan(context, plan, owner, if (currentOnly) now else null)) return ReminderWake.Recheck
+        if (currentOnly) {
+            val next = nextUnclaimedSlot(plan, now)
+            if (synchronized(this) { all(context).singleOrNull { it.id == next.id } == next }) {
+                try {
+                    enqueue(next)
+                } catch (failure: Exception) {
+                    // Reopen this slot for technical retry only if nobody edited,
+                    // cancelled or removed its successor. Never roll back other rows.
+                    synchronized(this) {
+                        val records = all(context)
+                        if (records.singleOrNull { it.id == next.id } == next)
+                            persist(context, records.map { if (it == next) plan else it })
+                    }
+                    throw failure
                 }
             }
-            remove(context, plan.characterId, plan.id)
         }
+        // This worker is the duplicate itself: let it exit normally rather than
+        // cancel its own unique chain (possibly containing tomorrow's successor).
+        refreshAutonomousWake(context)
+        return ReminderWake.Handled
     }
 
     @Synchronized
@@ -1173,14 +1257,21 @@ class RoleScheduleWakeWorker(context: Context, params: WorkerParameters) :
             RoleDayScheduleStore.archiveStalePlans(applicationContext, role)
             return Result.success()
         }
-        val covered = CommitmentTaskStore.snapshot(role).any {
-            isAuthoritativeScheduledReminder(it) && duplicatesScheduledReminder(latest, it)
+        val now = Instant.now()
+        if (now.isBefore(latest.dueAt)) return Result.retry()
+        val handoff = try {
+            RoleDayScheduleStore.handleNativeWake(applicationContext, latest, now)
+        } catch (cancel: kotlinx.coroutines.CancellationException) {
+            throw cancel
+        } catch (failure: Exception) {
+            android.util.Log.w("LuluSchedule", "Reminder handoff not committed; recheck this slot", failure)
+            return Result.retry()
         }
-        if (covered) {
-            RoleDayScheduleStore.mergeMatchingDailyCallPlans(applicationContext)
-            return Result.success()
+        when (handoff) {
+            RoleDayScheduleStore.ReminderWake.Handled -> return Result.success()
+            RoleDayScheduleStore.ReminderWake.Recheck -> return Result.retry()
+            RoleDayScheduleStore.ReminderWake.Independent -> Unit
         }
-        if (Instant.now().isBefore(latest.dueAt)) return Result.retry()
         // Leave a paused appointment unclaimed. On resume or app startup,
         // restorePending can hand off the original slot without inventing a result.
         if (role.startsWith("resident:") &&
@@ -1286,6 +1377,47 @@ class RoleScheduleWakeWorker(context: Context, params: WorkerParameters) :
             Result.failure()
         }
     }
+}
+
+/** Separate the current callback from ownership of the rest of a series. */
+internal enum class NativePlanCoverage { None, CurrentOnly, InheritDaily, Full }
+
+internal fun nativePlanCoverage(plan: RoleDayPlan, task: CommitmentTask): NativePlanCoverage {
+    if (plan.status !in setOf("planned", "due") || plan.repeat !in setOf("once", "daily") ||
+        plan.commitmentTaskId.isNotBlank() || plan.concernId.isNotBlank() || plan.lastWakeHandoffAt != null ||
+        !isAuthoritativeScheduledReminder(task) || !duplicatesScheduledReminder(plan, task))
+        return NativePlanCoverage.None
+    val due = task.dueAt ?: return NativePlanCoverage.None
+    val zone = task.timezone?.let { runCatching { java.time.ZoneId.of(it) }.getOrNull() }
+        ?: java.time.ZoneId.systemDefault()
+    val appointment = plan.dueAt.atZone(zone)
+    val current = due.atZone(zone)
+    val sameDate = appointment.toLocalDate() == current.toLocalDate()
+    val hasReceipt = plan.resultEvidenceId.isNotBlank() || plan.resultSummary.isNotBlank() || plan.resolvedAt != null
+    if (plan.repeat == "once") {
+        if (hasReceipt) return NativePlanCoverage.None
+        // A daily task beginning tomorrow cannot consume today's independent slot.
+        return if (sameDate || (task.repeat == "daily" && plan.dueAt >= due &&
+                task.scheduleOccurrenceAt(appointment.toLocalDate(), zone) == plan.dueAt))
+            NativePlanCoverage.Full else NativePlanCoverage.None
+    }
+    // A temporary reschedule or an in-flight one-off cannot take over the whole
+    // series. Keep real preceding action receipts on the original plan as well.
+    val anchor = (task.dailyBaseDueAt ?: due).atZone(zone)
+    if (!hasReceipt &&
+        appointment.toLocalTime() == anchor.toLocalTime()) {
+        if (task.repeat == "daily" && !appointment.toLocalDate().isBefore(current.toLocalDate()) &&
+            task.scheduleOccurrenceAt(appointment.toLocalDate(), zone) == plan.dueAt)
+            return NativePlanCoverage.Full
+        // Existing legacy migration, only when the *already saved* daily plan
+        // really delegates this slot or the very next day, never an intervening day.
+        if (task.repeat == "once" && task.status == CommitmentTaskStatus.Scheduled &&
+            task.followUpKind.isBlank() && task.executionToken.isNullOrBlank() &&
+            task.dailyBaseDueAt == null && task.dailyNextDueAt == null && task.dailyNextAlarmId == null &&
+            (sameDate || appointment.toLocalDate() == current.toLocalDate().plusDays(1)))
+            return NativePlanCoverage.InheritDaily
+    }
+    return if (sameDate) NativePlanCoverage.CurrentOnly else NativePlanCoverage.None
 }
 
 /** The promise actually owns a native alarm or one already claimed execution. */

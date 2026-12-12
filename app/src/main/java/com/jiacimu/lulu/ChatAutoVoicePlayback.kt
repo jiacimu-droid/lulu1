@@ -11,6 +11,9 @@ import com.jiacimu.lulu.data.WorkshopHtmlWorks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -34,19 +37,86 @@ object ChatAutoVoicePlayback {
         val voiceId: String?,
         val requireAutoPlay: Boolean,
         val prepareOnly: Boolean = false,
-    )
+    ) {
+        val ticket = ChatVoiceTicket(messageId)
+        @Volatile var playWhenReady = false
+        @Volatile var preparation: kotlinx.coroutines.Job? = null
+    }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val queue = Channel<Request>(Channel.UNLIMITED)
+    // The channel retains only opaque tickets, never withdrawn text awaiting a slow provider.
+    private val queue = Channel<ChatVoiceTicket>(Channel.UNLIMITED)
     // Two rapid "朗读" taps or duplicate UI callbacks must not each
     // purchase a fresh synthesis for the same uncached message.
-    private val queuedOrSynthesizing = mutableSetOf<String>()
-    private val playAfterPreparation = mutableSetOf<String>()
-    private fun sendOnce(request: Request): Boolean = synchronized(this) {
-        if (!queuedOrSynthesizing.add(request.messageId)) return@synchronized true
-        if (queue.trySend(request).isSuccess) true
-        else { queuedOrSynthesizing.remove(request.messageId); false }
+    private val ticketLock = Any()
+    private val requests = mutableMapOf<String, Request>()
+    @Volatile private var playingTicket: ChatVoiceTicket? = null
+    private var currentReplay: ChatVoiceTicket? = null
+
+    private fun sendOnce(
+        request: Request, original: String, performance: String = "", tap: Boolean = false,
+    ): Boolean {
+        val id = request.messageId
+        val owner = MigratedDomainStores.chat.attachVoiceTicket(request.conversationId, id) { role, live ->
+            if (role != request.characterId || live.sender != LuluChatMessage.Sender.Character ||
+                live.content != original || live.voiceNote != request.prepareOnly ||
+                (request.prepareOnly && live.voiceSpeechText != performance) || id.startsWith("voice-")
+            ) return@attachVoiceTicket null
+            synchronized(ticketLock) {
+                requests.getOrPut(id) { request }.also { if (tap && it.prepareOnly) it.playWhenReady = true }
+            }
+        } ?: return false
+        if (owner !== request) return true
+        if (queue.trySend(request.ticket).isSuccess) return true
+        finishRequest(request)
+        return false
     }
+
+    private fun finishRequest(request: Request) = synchronized(ticketLock) {
+        // An edited message can already have a new ticket under the same id.
+        if (requests[request.messageId] === request) requests.remove(request.messageId)
+    }
+
+    /** Called only after the chat write succeeds. Mark the entire batch first. stop() can
+     * synchronously resume the worker; never call it from a store or registry critical section. */
+    internal fun withdraw(ids: Collection<String>) {
+        if (ids.isEmpty()) return
+        val stop = synchronized(ticketLock) {
+            val affected = mutableListOf<Request>()
+            for (id in ids) requests.remove(id)?.let { request ->
+                request.ticket.withdraw()
+                if (request === activeRequest) affected.add(request)
+            }
+            val replay = currentReplay?.takeIf { !it.archive && it.messageId in ids }
+            replay?.withdraw()
+            if (affected.isEmpty() && replay == null) return
+            affected to replay
+        }
+        scope.launch(Dispatchers.Main) {
+            stop.first.forEach { it.preparation?.cancel() }
+            val owner = playingTicket ?: return@launch
+            if (owner === stop.second || stop.first.any { it.ticket === owner }) engine?.stop()
+        }
+    }
+
+    private suspend fun prepareNote(request: Request, base: File): Boolean = supervisorScope {
+        val job = async(start = kotlinx.coroutines.CoroutineStart.LAZY) {
+            !request.ticket.withdrawn && engine?.synthesizeVoiceNoteToCache(
+                request.text.trim(), base, request.voiceId, request.ticket,
+            ) == true
+        }
+        request.preparation = job
+        try {
+            if (request.ticket.withdrawn) job.cancel()
+            job.await()
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            coroutineContext.ensureActive()
+            false // Only this attachment was revoked. Never cancel the queue or unrelated playback.
+        } finally {
+            request.preparation = null
+        }
+    }
+
     private var appContext: Context? = null
     private var engine: LuluSpeechEngine? = null
     private var workerStarted = false
@@ -55,7 +125,6 @@ object ChatAutoVoicePlayback {
     @Volatile private var activeRequest: Request? = null
     /** File-based playback is not part of the synthesis queue; guard it during eviction. */
     @Volatile private var activeReplayMessageId: String? = null
-    private var replayGeneration = 0L
     @Volatile private var visibleConversationId: String? = null
     private var settingsListener: android.content.SharedPreferences.OnSharedPreferenceChangeListener? = null
 
@@ -82,30 +151,34 @@ object ChatAutoVoicePlayback {
             }
             if (!workerStarted) {
                 workerStarted = true
-                scope.launch {
-                    for (request in queue) {
+                // Do not let a synchronous engine.stop() callback recursively start another player.
+                scope.launch(Dispatchers.Main) {
+                    for (ticket in queue) {
+                        val request = synchronized(ticketLock) {
+                            requests[ticket.messageId]?.takeIf { it.ticket === ticket }
+                        } ?: continue
                         try {
+                        if (ticket.withdrawn) continue
                         if (!request.prepareOnly && !AutomaticVoiceForeground.visible()) continue
                         if (request.requireAutoPlay && visibleConversationId != request.conversationId) continue
                         if (request.requireAutoPlay && (autoPlaySuppressed() ||
                             !VoiceSynthesisPolicy.chatAutomaticAllowed(applicationContext, request.characterId))) continue
                         val speech = request.text.trim()
                         if (speech.isBlank()) continue
-                        val base = cacheBase(request.messageId) ?: continue
+                        val base = (if (request.prepareOnly) voiceNoteBase(request.messageId)
+                            else generatedBase(request.messageId)) ?: continue
                         activeRequest = request
                         try {
                             if (request.prepareOnly) {
-                                val produced = runCatching {
-                                    engine?.synthesizeVoiceNoteToCache(speech, base, request.voiceId) == true
-                                }.getOrDefault(false)
-                                val shouldPlay = synchronized(this@ChatAutoVoicePlayback) {
-                                    playAfterPreparation.remove(request.messageId)
-                                }
+                                val produced = prepareNote(request, base)
+                                if (request.ticket.withdrawn) continue
+                                val shouldPlay = request.playWhenReady
                                 val audio = if (produced) cachedFile(request.messageId) else null
                                 if (audio != null) {
                                     runCatching { UserMessageFavorites.retainAudio(request.messageId, audio) }
                                     if (shouldPlay && AutomaticVoiceForeground.visible() &&
-                                        !playProtectedCached(request.messageId, audio)) {
+                                        !playProtectedCached(request.messageId, audio, prepared = request.ticket) &&
+                                        !request.ticket.withdrawn) {
                                         notifyVoiceFailure("语音无法播放，请重试")
                                     }
                                 } else if (shouldPlay && AutomaticVoiceForeground.visible()) {
@@ -113,13 +186,18 @@ object ChatAutoVoicePlayback {
                                 }
                                 continue
                             }
+                            if (request.ticket.withdrawn) continue
+                            playingTicket = request.ticket
                             suspendCancellableCoroutine<Unit> { continuation ->
                                 engine?.speakAndCache(
+                                    ticket = request.ticket,
+                                    onPcmLevel = null,
                                     text = speech,
                                     cacheBaseFile = base,
                                     scope = scope,
                                     onFinished = {
-                                        cachedFile(request.messageId)?.let { audio ->
+                                        if (playingTicket === request.ticket) playingTicket = null
+                                        if (!request.ticket.withdrawn) cachedFile(request.messageId)?.let { audio ->
                                             runCatching { UserMessageFavorites.retainAudio(request.messageId, audio) }
                                         }
                                         if (continuation.isActive) continuation.resume(Unit)
@@ -127,14 +205,16 @@ object ChatAutoVoicePlayback {
                                     voiceIdOverride = request.voiceId,
                                     source = if (request.requireAutoPlay) "chat_auto" else "chat_manual",
                                     allowGeneration = {
-                                        AutomaticVoiceForeground.visible() &&
+                                        !request.ticket.withdrawn && AutomaticVoiceForeground.visible() &&
                                             (!request.requireAutoPlay ||
                                                 visibleConversationId == request.conversationId &&
                                                 (!autoPlaySuppressed() &&
                                                     VoiceSynthesisPolicy.chatAutomaticAllowed(applicationContext, request.characterId)))
                                     },
                                 ) ?: continuation.resume(Unit)
-                                continuation.invokeOnCancellation { engine?.stop() }
+                                continuation.invokeOnCancellation {
+                                    if (playingTicket === request.ticket) engine?.stop()
+                                }
                             }
                         } finally {
                             if (activeRequest === request) activeRequest = null
@@ -143,18 +223,11 @@ object ChatAutoVoicePlayback {
                             throw cancelled
                         } catch (error: Exception) {
                             android.util.Log.w("ChatAutoVoicePlayback", "Voice request failed", error)
-                            if (!request.requireAutoPlay && AutomaticVoiceForeground.visible()) {
-                                val requestedPlayback = synchronized(this@ChatAutoVoicePlayback) {
-                                    playAfterPreparation.remove(request.messageId)
-                                }
-                                if (!request.prepareOnly || requestedPlayback) notifyVoiceFailure("语音播放失败，请重试")
-                            }
-                            runCatching { engine?.stop() }
+                            if (!request.ticket.withdrawn && !request.requireAutoPlay && AutomaticVoiceForeground.visible() &&
+                                (!request.prepareOnly || request.playWhenReady)) notifyVoiceFailure("语音播放失败，请重试")
+                            if (playingTicket === request.ticket) runCatching { engine?.stop() }
                         } finally {
-                            synchronized(this@ChatAutoVoicePlayback) {
-                                queuedOrSynthesizing.remove(request.messageId)
-                                playAfterPreparation.remove(request.messageId)
-                            }
+                            finishRequest(request)
                             // Refresh this cache's lifecycle after actual generation, not only at launch.
                             val current = System.currentTimeMillis()
                             if (current - lastCachePruneMillis >= CACHE_PRUNE_INTERVAL_MILLIS) {
@@ -233,6 +306,7 @@ object ChatAutoVoicePlayback {
                 voiceId = CharacterVoicePreferenceStore.playbackVoiceId(characterId),
                 requireAutoPlay = true,
             ),
+            original = text,
         )
     }
 
@@ -241,11 +315,16 @@ object ChatAutoVoicePlayback {
         speechText: String = ""): Boolean {
         val context = appContext ?: return false
         if (!VoiceSynthesisPolicy.enabled(context) || text.isBlank() || messageId.isBlank()) return false
-        if (hasCached(messageId)) return true
+        if (hasCached(messageId)) return MigratedDomainStores.chat.attachVoiceTicket(
+            conversationId, messageId,
+        ) { role, live ->
+            role == characterId && live.sender == LuluChatMessage.Sender.Character &&
+                live.voiceNote && live.content == text && live.voiceSpeechText == speechText
+        } == true
         return sendOnce(Request(characterId, messageId, conversationId,
             voiceNoteAudioText(context, text, speechText),
             CharacterVoicePreferenceStore.playbackVoiceId(characterId),
-            requireAutoPlay = false, prepareOnly = true))
+            requireAutoPlay = false, prepareOnly = true), text, speechText)
     }
 
     /**
@@ -261,20 +340,12 @@ object ChatAutoVoicePlayback {
         // It should remain replayable even if the conversation cache is gone.
         val favorite = UserMessageFavorites.store.entries.value.firstOrNull { it.messageId == messageId }
         val starredAudio = favorite?.let { UserMessageFavorites.store.audioFile(it) }
-        if (starredAudio != null) return playProtectedCached(messageId, starredAudio)
+        if (starredAudio != null) return playProtectedCached(messageId, starredAudio, archive = true)
         // An old phone transcript has no original performance to replay.
         // Never silently synthesize a different voice and pretend it was the call.
         if (messageId.startsWith("voice-")) return false
-        val characterMessage = resolveCharacterMessage(messageId)?.second
         if (!AutomaticVoiceForeground.visible()) return false
         if (!VoiceSynthesisPolicy.enabled(appContext ?: return false)) return false
-        if (characterMessage?.voiceNote == true) synchronized(this) {
-            if (messageId in queuedOrSynthesizing) {
-                playAfterPreparation.add(messageId)
-                return true
-            }
-        }
-
         val target = resolveCharacterMessage(messageId) ?: return false
         val characterId = target.first
         val message = target.second
@@ -285,18 +356,13 @@ object ChatAutoVoicePlayback {
         val request = Request(
             characterId = characterId,
             messageId = message.id,
-            conversationId = "", // Explicit tap works from a favorites page too.
+            conversationId = message.conversationId,
             text = audioText,
             voiceId = CharacterVoicePreferenceStore.playbackVoiceId(characterId),
             requireAutoPlay = false,
             prepareOnly = message.voiceNote,
         )
-        return synchronized(this) {
-            if (message.voiceNote) playAfterPreparation.add(messageId)
-            sendOnce(request).also { accepted ->
-                if (!accepted) playAfterPreparation.remove(messageId)
-            }
-        }
+        return sendOnce(request, message.content, message.voiceSpeechText, tap = true)
     }
 
     private fun notifyVoiceFailure(message: String) {
@@ -307,25 +373,34 @@ object ChatAutoVoicePlayback {
     }
 
     /** A replay is independent of the queued TTS worker, so pruning must own its lifetime. */
-    private fun playProtectedCached(messageId: String, audio: File): Boolean {
-        val generation = synchronized(this) {
-            replayGeneration += 1
+    private fun playProtectedCached(
+        messageId: String, audio: File, archive: Boolean = false, prepared: ChatVoiceTicket? = null,
+    ): Boolean {
+        val ticket = ChatVoiceTicket(messageId, archive)
+        fun register(): Boolean = synchronized(ticketLock) {
+            if (prepared?.withdrawn == true) return@synchronized false
+            currentReplay = ticket
             activeReplayMessageId = messageId
-            replayGeneration
+            true
         }
-        val started = runCatching {
-            engine?.playCached(audio) {
-                synchronized(this@ChatAutoVoicePlayback) {
-                    if (replayGeneration == generation) activeReplayMessageId = null
-                }
-            } == true
-        }.getOrElse {
+        // Favorites are independently archived. An ordinary cache hit is not proof
+        // that a deleted/recalled chat bubble is still an authorized source.
+        if (archive) register()
+        else if (MigratedDomainStores.chat.attachVoiceTicket(null, messageId) { _, _ -> register() } != true) return false
+        fun release() = synchronized(ticketLock) {
+            if (currentReplay === ticket) {
+                activeReplayMessageId = null
+                currentReplay = null
+            }
+            if (playingTicket === ticket) playingTicket = null
+        }
+        if (ticket.withdrawn) { release(); return false }
+        playingTicket = ticket
+        val started = runCatching { engine?.playCached(audio, ticket, ::release) == true }.getOrElse {
             android.util.Log.w("ChatAutoVoicePlayback", "Cached voice playback failed", it)
             false
         }
-        if (!started) synchronized(this) {
-            if (replayGeneration == generation) activeReplayMessageId = null
-        }
+        if (!started) release()
         return started
     }
 
@@ -381,12 +456,15 @@ object ChatAutoVoicePlayback {
 
     fun hasCached(messageId: String): Boolean = cachedFile(messageId) != null
 
-    fun remove(messageId: String) {
-        synchronized(this) { playAfterPreparation.remove(messageId) }
-        listOfNotNull(cacheBase(messageId), voiceNoteBase(messageId)).forEach { base ->
+    internal fun removeGenerated(messageId: String) {
+        listOfNotNull(generatedBase(messageId), voiceNoteBase(messageId)).forEach { base ->
             File(base.parentFile, "${base.name}.mp3").delete()
             File(base.parentFile, "${base.name}.wav").delete()
         }
+    }
+
+    internal fun removeDeletedFiles(messageId: String) {
+        removeGenerated(messageId)
         callRecordingTarget(messageId)?.let { file ->
             file.delete()
             File(file.parentFile, file.name + ".partial").delete()
@@ -395,8 +473,8 @@ object ChatAutoVoicePlayback {
 
     private fun resolveCharacterMessage(messageId: String): Pair<String, LuluChatMessage>? {
         MigratedDomainStores.chat.conversations.value.forEach { conversation ->
-            val message = MigratedDomainStores.chat.messages(conversation.id).value
-                .firstOrNull { it.id == messageId }
+            val message = MigratedDomainStores.chat.recordedMessages(conversation.id)
+                .lastOrNull { it.id == messageId }
                 ?.takeIf { it.sender == LuluChatMessage.Sender.Character }
                 ?: return@forEach
             val characterId = message.authorCharacterId
@@ -420,9 +498,12 @@ object ChatAutoVoicePlayback {
         return File(File(context.filesDir, "chat_voice_notes").apply { mkdirs() }, sha256(messageId))
     }
 
-    private fun cacheBase(messageId: String): File? {
+    private fun cacheBase(messageId: String): File? =
+        if (resolveCharacterMessage(messageId)?.second?.voiceNote == true) voiceNoteBase(messageId)
+        else generatedBase(messageId)
+
+    private fun generatedBase(messageId: String): File? {
         val context = appContext ?: return null
-        if (resolveCharacterMessage(messageId)?.second?.voiceNote == true) return voiceNoteBase(messageId)
         val directory = File(context.filesDir, "chat_voice_cache").apply { mkdirs() }
         return File(directory, sha256(messageId))
     }
@@ -435,8 +516,8 @@ object ChatAutoVoicePlayback {
             cachedFile(entry.messageId)?.let { audio -> runCatching { UserMessageFavorites.retainAudio(entry.messageId, audio) } }
         }
         val protectedIds = UserMessageFavorites.store.entries.value.mapTo(hashSetOf()) { sha256(it.messageId) }
-        val activeIds = synchronized(this) {
-            (queuedOrSynthesizing.toSet() +
+        val activeIds = synchronized(ticketLock) {
+            (requests.keys.toSet() +
                 listOfNotNull(activeRequest?.messageId, activeReplayMessageId))
                 .mapTo(hashSetOf(), ::sha256)
         }
@@ -473,8 +554,8 @@ object ChatAutoVoicePlayback {
             if (original != null && UserMessageFavorites.store.audioFile(entry) == null)
                 runCatching { UserMessageFavorites.retainAudio(entry.messageId, original) }
         }
-        val protected = synchronized(this) {
-            queuedOrSynthesizing.toSet() +
+        val protected = synchronized(ticketLock) {
+            requests.keys.toSet() +
                 listOfNotNull(activeRequest?.messageId, activeReplayMessageId) +
                 favoriteEntries.map(UserMessageFavorite::messageId)
         }.mapTo(hashSetOf(), ::sha256)

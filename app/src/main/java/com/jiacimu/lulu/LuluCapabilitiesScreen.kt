@@ -280,7 +280,10 @@ fun LuluCapabilitiesScreen(onBack: () -> Unit) {
                     Icons.Outlined.Storage,
                     "Gadgetbridge 健康数据",
                     when {
-                        gadgetbridgeState.importing -> "正在解析 ${gadgetbridgeState.sourceName.ifBlank { "Gadgetbridge.db" }}…"
+                        gadgetbridgeState.importing -> "正在校验健康数据…"
+                        gadgetbridgeState.error.isNotBlank() -> if (gadgetbridgeState.connected)
+                            "当前：${gadgetbridgeState.sourceName}；${gadgetbridgeState.error}"
+                        else "未连接；${gadgetbridgeState.error}"
                         gadgetbridgeState.connected -> "已授权：${gadgetbridgeState.sourceName.ifBlank { "Gadgetbridge.db" }}；每小时自动刷新"
                         else -> "未连接"
                     },

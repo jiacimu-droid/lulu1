@@ -13,13 +13,49 @@ internal object CharacterSocialActionOpportunities {
     private data class FavoriteCandidate(
         val at: java.time.Instant, val messageId: String, val preview: String, val isImage: Boolean,
     )
+
+    // Preserve list order, not SQL row order or wall time: takeLast(5) in each
+    // conversation came *before* the stable time sort across conversations.
+    internal fun recentWitnessed(
+        characterId: String,
+        messages: List<LuluChatMessage>,
+        favoriteIds: Set<String>,
+        lookup: (String, Collection<String>) -> List<SharedTimelineEvent> =
+            SharedExperienceTimeline::eventsByIds,
+    ): List<LuluChatMessage> {
+        val eligible = messages.asReversed().asSequence().filter {
+            it.sender == LuluChatMessage.Sender.User && it.status == LuluChatMessage.Status.Sent &&
+                it.content.isNotBlank() && "message-${it.id}" !in favoriteIds &&
+                CharacterMessageFavorites.entryId(characterId, it.id) !in favoriteIds
+        }
+        val newest = ArrayList<LuluChatMessage>(5)
+        // Two possible keys per message; eventsByIds trims each key, enforces
+        // this role's visibility and accepts at most 120 keys per SQL query.
+        pages@ for (batch in eligible.chunked(60)) {
+            val keys = ArrayList<String>(batch.size * 2)
+            for (message in batch) {
+                keys.add(message.id.trim())
+                keys.add("${message.id}:group:$characterId".trim())
+            }
+            val witnessed = lookup(characterId, keys).asSequence()
+                .filter { it.characterId == characterId && it.evidenceKind == EventEvidenceKind.UserStatement }
+                .mapTo(hashSetOf()) { it.id }
+            for ((index, message) in batch.withIndex()) {
+                if (keys[2 * index] !in witnessed && keys[2 * index + 1] !in witnessed) continue
+                newest.add(message)
+                if (newest.size == 5) break@pages
+            }
+        }
+        return newest.asReversed()
+    }
+
     fun prompt(characterId: String, selectedTools: Set<String>? = null): String {
         fun offered(vararg tools: String) = selectedTools == null || tools.any { it in selectedTools }
         val rename = offered("set_user_remark", "set_self_nickname")
         val favorite = offered("favorite_user_message", "save_photo")
         if (characterId.isBlank() || (!rename && !favorite)) return ""
-        val names = CharacterLifeStore.state(characterId).optJSONObject("socialNames")
-        val favoriteIds = LuluRepositories.lexicon.snapshot(characterId)
+        val names = if (rename) CharacterLifeStore.state(characterId).optJSONObject("socialNames") else null
+        val favoriteIds = if (!favorite) emptySet() else LuluRepositories.lexicon.snapshot(characterId)
             .filter { it.section == LexiconSection.Favorite }
             .mapTo(hashSetOf()) { it.id }
         val candidates = if (!favorite) emptyList() else MigratedDomainStores.chat.conversations.value.asSequence()
@@ -29,18 +65,8 @@ internal object CharacterSocialActionOpportunities {
                         !convo.id.endsWith("-study-focus"))
             }
             .flatMap { convo ->
-                MigratedDomainStores.chat.messages(convo.id).value.asSequence()
-                    .filter { it.sender == LuluChatMessage.Sender.User &&
-                        it.status == LuluChatMessage.Status.Sent &&
-                        it.content.isNotBlank() &&
-                        "message-${it.id}" !in favoriteIds &&
-                        CharacterMessageFavorites.entryId(characterId, it.id) !in favoriteIds &&
-                        SharedExperienceTimeline.eventsByIds(characterId,
-                            listOf(it.id, "${it.id}:group:$characterId")).any { e ->
-                            e.evidenceKind == EventEvidenceKind.UserStatement
-                        }
-                    }
-                    .toList().takeLast(5).asSequence()
+                recentWitnessed(characterId, MigratedDomainStores.chat.messages(convo.id).value, favoriteIds)
+                    .asSequence()
                     .map { message ->
                         val image = decodeQqChatImage(message.content)
                         val preview = if (image == null) message.content else

@@ -213,7 +213,10 @@ internal object CompanionActionRuntime {
         if (selected.isEmpty()) return sharedDecisionCapabilities(context, characterId, selected, userRequested)
         // The original catalog's authored tool lines carry parameter contracts.
         // Scene objects, pending duties, and observations stay on their existing paths.
-        val full = capabilityContext(context, characterId, allowSleepReward = false, includeWorldContext = false)
+        // Only authored contracts/targets survive this projection. The actor prompt
+        // requests the live, role-scoped social choices separately with its final tools.
+        val full = buildCapabilityContext(context, characterId, allowSleepReward = false,
+            includeWorldContext = false, includeSocialCandidates = false)
         val names = Regex("^- ([a-z][a-z0-9_]*)")
         val appDetails = full.lineSequence().filter { line ->
             names.find(line.trimStart())?.groupValues?.get(1) in selected
@@ -352,6 +355,15 @@ internal object CompanionActionRuntime {
         characterId: String,
         allowSleepReward: Boolean = true,
         includeWorldContext: Boolean = true,
+    ): String = buildCapabilityContext(context, characterId, allowSleepReward,
+        includeWorldContext, includeSocialCandidates = true)
+
+    private fun buildCapabilityContext(
+        context: Context,
+        characterId: String,
+        allowSleepReward: Boolean,
+        includeWorldContext: Boolean,
+        includeSocialCandidates: Boolean,
     ): String = buildString {
         MomentFriendAccess.initialize(context)
         appendLine(duelCapabilityContext(context, characterId))
@@ -444,7 +456,7 @@ internal object CompanionActionRuntime {
         appendLine("- favorite_user_message，args={\"messageId\":\"真实用户消息ID\",\"reason\":\"具体想珍藏的原因\"}：把本人确实收到、想珍藏的聊天消息保存在生活记录的「收藏」，需要真实消息ID和理由；这不是图片相册。若想保留图片文件，应自行选择 save_photo(messageId=真实图片消息ID)，保存后才可在本人相册查看；也可以出于不同理由分别选择两项，不替换本人有效决定。不用额外调用模型写理由。")
         appendLine("- set_user_remark，args={\"nickname\":\"给用户的专属备注\"}：角色自行在联系人里保存给用户的备注，不更改用户资料；应有真实的关系动机。")
         appendLine("- set_self_nickname，args={\"nickname\":\"新网名\"}：角色改变自己的聊天网名，不更改正式角色身份；不要为了表演深情频繁改名。")
-        appendLine(CharacterSocialActionOpportunities.prompt(characterId))
+        if (includeSocialCandidates) appendLine(CharacterSocialActionOpportunities.prompt(characterId))
         if (DigitalLifeProfileStore.isEnabled(characterId)) {
             CharacterPhoneInbox.initialize(context)
             appendLine("- like_moment，args={\"postId\":\"自己手机可见的真实帖子ID\"}：自主点赞。")

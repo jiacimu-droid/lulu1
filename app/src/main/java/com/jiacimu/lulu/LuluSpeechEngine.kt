@@ -27,6 +27,9 @@ internal class LuluSpeechEngine(context: Context) {
         val file: File,
         val fallbackText: String,
         val onPcmLevel: ((Float) -> Unit)? = null,
+        val ticket: ChatVoiceTicket? = null,
+        val target: File = file,
+        val allowed: () -> Boolean = { true },
     )
 
     private val appContext = context.applicationContext
@@ -65,6 +68,10 @@ internal class LuluSpeechEngine(context: Context) {
             override fun onDone(utteranceId: String?) {
                 val synthesis = pendingSynthesis
                 if (utteranceId != null && synthesis?.utteranceId == utteranceId) {
+                    if (synthesis.ticket != null) {
+                        completeChatSynthesis(synthesis, failed = false)
+                        return
+                    }
                     pendingSynthesis = null
                     if (synthesis.generation == playbackGeneration && synthesis.file.exists() && synthesis.file.length() > 0L) {
                         playAudioFile(synthesis.file, synthesis.generation, deleteAfterPlayback = false,
@@ -161,6 +168,12 @@ internal class LuluSpeechEngine(context: Context) {
         allowGeneration: () -> Boolean = { true },
         source: String = "manual_read",
         onPcmLevel: ((Float) -> Unit)? = null,
+    ) = speakAndCache(text, cacheBaseFile, scope, voiceIdOverride, onFinished, allowGeneration, source, onPcmLevel, null)
+
+    fun speakAndCache(
+        text: String, cacheBaseFile: File, scope: CoroutineScope, voiceIdOverride: String?,
+        onFinished: (() -> Unit)?, allowGeneration: () -> Boolean, source: String,
+        onPcmLevel: ((Float) -> Unit)?, ticket: ChatVoiceTicket?,
     ) {
         if (!allowGeneration() || !prefs.getBoolean("tts_enabled", true) || text.isBlank()) {
             onFinished?.invoke()
@@ -177,7 +190,7 @@ internal class LuluSpeechEngine(context: Context) {
         if (existing != null) {
             existing.setLastModified(System.currentTimeMillis())
             playAudioFile(existing, requestGeneration, deleteAfterPlayback = false,
-                onPcmLevel = onPcmLevel)
+                onPcmLevel = onPcmLevel, ticket = ticket)
             return
         }
 
@@ -200,13 +213,28 @@ internal class LuluSpeechEngine(context: Context) {
                 }
                     .onSuccess { bytes ->
                         if (requestGeneration == playbackGeneration) {
-                            target.writeBytes(bytes)
+                            if (ticket == null) target.writeBytes(bytes) else {
+                                val staged = ticket.stage(appContext.cacheDir)
+                                val published = try {
+                                    staged.writeBytes(bytes)
+                                    allowGeneration() && ticket.publish(staged, target)
+                                } catch (error: Exception) {
+                                    if (requestGeneration == playbackGeneration) reportVoiceFailure(error)
+                                    return@launch
+                                } finally { staged.delete() }
+                                if (!published) {
+                                    if (requestGeneration == playbackGeneration) finishPlayback()
+                                    return@launch
+                                }
+                            }
                             playAudioFile(target, requestGeneration, deleteAfterPlayback = false,
-                                onPcmLevel = onPcmLevel)
+                                onPcmLevel = onPcmLevel, ticket = ticket)
                         }
                     }
                     .onFailure { error ->
-                        if (requestGeneration == playbackGeneration) reportVoiceFailure(error)
+                        if (requestGeneration == playbackGeneration) {
+                            if (ticket?.withdrawn == true) finishPlayback() else reportVoiceFailure(error)
+                        }
                     }
             }
         } else {
@@ -214,20 +242,22 @@ internal class LuluSpeechEngine(context: Context) {
                 text = text,
                 target = File(cacheBaseFile.parentFile, "${cacheBaseFile.name}.wav"),
                 generation = requestGeneration,
+                ticket = ticket,
+                allowed = allowGeneration,
                 onPcmLevel = onPcmLevel,
             )
         }
     }
 
     /** Generate a durable attachment, never audible until the owner taps play. */
-    suspend fun synthesizeVoiceNoteToCache(text: String, base: File, voiceId: String?): Boolean {
-        if (!prefs.getBoolean("tts_enabled", true) || text.isBlank()) return false
+    suspend fun synthesizeVoiceNoteToCache(text: String, base: File, voiceId: String?, ticket: ChatVoiceTicket): Boolean {
+        if (ticket.withdrawn || !prefs.getBoolean("tts_enabled", true) || text.isBlank()) return false
         if (cachedAudioFile(base) != null) return true
         base.parentFile?.mkdirs()
         val provider = prefs.getString("tts_provider", "system")
         val extension = if (provider in setOf("elevenlabs", "minimax", "moss")) "mp3" else "wav"
         val target = File(base.parentFile, "${base.name}.$extension")
-        val temporary = File(base.parentFile, "${base.name}.$extension.partial")
+        val temporary = ticket.stage(appContext.cacheDir)
         return try {
             if (provider == "system") {
                 val ready = kotlinx.coroutines.CompletableDeferred<Boolean>()
@@ -244,36 +274,35 @@ internal class LuluSpeechEngine(context: Context) {
                         override fun onError(utteranceId: String?) { if (!completed.isCompleted) completed.complete(false) }
                         override fun onError(utteranceId: String?, errorCode: Int) { if (!completed.isCompleted) completed.complete(false) }
                     })
-                    if (voice.synthesizeToFile(text, null, temporary, "note-${base.name}") != TextToSpeech.SUCCESS ||
+                    if (ticket.withdrawn || voice.synthesizeToFile(text, null, temporary, "note-${base.name}") != TextToSpeech.SUCCESS ||
                         kotlinx.coroutines.withTimeoutOrNull(45_000L) { completed.await() } != true) return false
                 } finally { voice.shutdown() }
             } else {
+                if (ticket.withdrawn) return false
                 val bytes = when (provider) {
                     "elevenlabs" -> elevenSpeech.synthesize(text, voiceId, "chat_voice_note")
                     "moss" -> mossSpeech.synthesize(text, voiceId, "chat_voice_note")
-                    else -> requestMiniMaxAudio(text, voiceId)
+                    else -> requestMiniMaxAudio(text, voiceId) { !ticket.withdrawn }
                 }
-                if (bytes.isEmpty()) return false
+                if (ticket.withdrawn || bytes.isEmpty()) return false
                 withContext(Dispatchers.IO) { temporary.writeBytes(bytes) }
             }
             if (!prefs.getBoolean("tts_enabled", true) || !temporary.exists() || temporary.length() <= 0L) return false
-            withContext(Dispatchers.IO) { temporary.renameTo(target) || run {
-                temporary.copyTo(target, overwrite = true)
-                temporary.delete()
-                true
-            } }
+            withContext(Dispatchers.IO) { ticket.publish(temporary, target) }
         } finally { if (temporary.exists()) temporary.delete() }
     }
 
-    fun playCached(file: File, onFinished: (() -> Unit)? = null): Boolean {
-        if (!file.exists() || file.length() <= 0L) return false
+    fun playCached(file: File, onFinished: (() -> Unit)? = null): Boolean = playCached(file, null, onFinished)
+
+    fun playCached(file: File, ticket: ChatVoiceTicket?, onFinished: (() -> Unit)?): Boolean {
+        if (ticket?.withdrawn == true || !file.exists() || file.length() <= 0L) return false
         stop()
         lastPlaybackSucceeded = false
         lastError = ""
         completionCallback = onFinished
         val generation = ++playbackGeneration
         file.setLastModified(System.currentTimeMillis())
-        playAudioFile(file, generation, deleteAfterPlayback = false)
+        playAudioFile(file, generation, deleteAfterPlayback = false, ticket = ticket)
         return player != null
     }
 
@@ -363,24 +392,55 @@ internal class LuluSpeechEngine(context: Context) {
         if (result == TextToSpeech.ERROR) finishPlayback()
     }
 
-    private fun synthesizeSystemToCache(text: String, target: File, generation: Long,
-        onPcmLevel: ((Float) -> Unit)? = null) {
+    private fun synthesizeSystemToCache(
+        text: String, target: File, generation: Long, onPcmLevel: ((Float) -> Unit)? = null,
+        ticket: ChatVoiceTicket? = null, allowed: () -> Boolean = { true },
+    ) {
         configureSystemTts()
         target.parentFile?.mkdirs()
-        target.delete()
+        val staged = ticket?.stage(appContext.cacheDir) ?: target
+        staged.delete()
         val utteranceId = "lulu-cache-$generation-${System.nanoTime()}"
-        pendingSynthesis = PendingSynthesis(utteranceId, generation, target, text, onPcmLevel)
-        val result = systemTts.synthesizeToFile(text, null, target, utteranceId)
+        if (ticket != null && (!allowed() || ticket.withdrawn)) { finishPlayback(); return }
+        val pending = PendingSynthesis(utteranceId, generation, staged, text, onPcmLevel, ticket, target, allowed)
+        pendingSynthesis = pending
+        val result = systemTts.synthesizeToFile(text, null, staged, utteranceId)
         if (result == TextToSpeech.ERROR) {
+            if (ticket != null) { completeChatSynthesis(pending, failed = true); return }
             pendingSynthesis = null
-            target.delete()
+            staged.delete()
             if (generation == playbackGeneration) speakWithSystem(text, generation)
+        }
+    }
+
+    // A system-TTS callback may come from Binder after a delete, after stop or even after
+    // another request has acquired this engine. It owns only its own temporary output.
+    private fun completeChatSynthesis(pending: PendingSynthesis, failed: Boolean) {
+        val ticket = pending.ticket ?: return
+        positionHandler.post {
+            if (pendingSynthesis !== pending || playbackGeneration != pending.generation) {
+                pending.file.delete()
+                return@post
+            }
+            pendingSynthesis = null
+            val allowed = !ticket.withdrawn && pending.allowed()
+            val published = allowed && !failed && ticket.publish(pending.file, pending.target)
+            pending.file.delete()
+            when {
+                published -> playAudioFile(pending.target, pending.generation, false, pending.onPcmLevel, ticket)
+                failed && allowed && !ticket.withdrawn -> speakWithSystem(pending.fallbackText, pending.generation)
+                else -> finishPlayback()
+            }
         }
     }
 
     private fun handleTtsError(utteranceId: String?) {
         val synthesis = pendingSynthesis
         if (utteranceId != null && synthesis?.utteranceId == utteranceId) {
+            if (synthesis.ticket != null) {
+                completeChatSynthesis(synthesis, failed = true)
+                return
+            }
             pendingSynthesis = null
             synthesis.file.delete()
             if (synthesis.generation == playbackGeneration) {
@@ -514,7 +574,11 @@ internal class LuluSpeechEngine(context: Context) {
     }
 
     private fun playAudioFile(file: File, generation: Long, deleteAfterPlayback: Boolean,
-        onPcmLevel: ((Float) -> Unit)? = null) {
+        onPcmLevel: ((Float) -> Unit)? = null, ticket: ChatVoiceTicket? = null) {
+        if (ticket?.withdrawn == true) {
+            if (generation == playbackGeneration) finishPlayback()
+            return
+        }
         playbackWavLevel?.close()
         playbackWavLevel = null
         player?.release()
@@ -553,6 +617,12 @@ internal class LuluSpeechEngine(context: Context) {
                 true
             }
             prepare()
+            if (ticket != null && (ticket.withdrawn || playbackGeneration != generation)) {
+                release()
+                if (player === next) player = null
+                if (generation == playbackGeneration) finishPlayback()
+                return
+            }
             start()
             onPlaybackState?.invoke(true)
             }
