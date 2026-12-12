@@ -105,23 +105,32 @@ internal class LedgerStore(context: Context) {
         val entryId = row.optString("entryId")
         if (entryId.isBlank() || old.source != "screen" || old.app != receipt.app || old.at != at ||
             old.kind != receipt.kind.name || old.cents != receipt.cents) return@synchronized
-        if (old.cardLast4.isNotBlank() && receipt.cardLast4.isNotBlank() && old.cardLast4 != receipt.cardLast4) return@synchronized
-        if (LedgerIdentity.conflict(old.reference, receipt.reference)) return@synchronized
-        val entry = read().entries.singleOrNull { it.id == entryId } ?: return@synchronized
+        completeEvidence(rows, records, row, old, receipt, read())
+    }
+
+    // Only fill missing evidence on an existing, unedited auto entry. A later
+    // representation must not create a second entry or change the user's data.
+    private fun completeEvidence(rows: JSONArray, records: List<JSONObject>, row: JSONObject,
+                                 old: LedgerReceiptEvidence, receipt: AutoLedgerReceipt, data: LedgerData) {
+        val entryId = row.optString("entryId")
+        if (old.cardLast4.isNotBlank() && receipt.cardLast4.isNotBlank() && old.cardLast4 != receipt.cardLast4) return
+        if (LedgerIdentity.conflict(old.reference, receipt.reference)) return
+        val entry = data.entries.singleOrNull { it.id == entryId } ?: return
         if (entry.kind != receipt.kind || entry.cents != receipt.cents || entry.account != "总余额" ||
-            !entry.note.startsWith("自动记账 · ")) return@synchronized
+            !entry.note.startsWith("自动记账 · ")) return
         val name = receipt.merchant.takeIf { !receipt.orderTitle && row.optString("merchant").isBlank() }.orEmpty()
         val ref = LedgerIdentity.validated(receipt.reference).takeIf { row.optString("reference").isBlank() }.orEmpty()
-        if (name.isBlank() && ref.isEmpty()) return@synchronized
+        if (name.isBlank() && ref.isEmpty()) return
         val others = records.filter { it !== row && it.optString("entryId") == entryId }
         val updated = old.copy(merchant = name.ifBlank { old.merchant }, reference = ref.ifEmpty { old.reference })
-        if (others.isNotEmpty() && !AutoLedgerMergePolicy.compatible(others.map(::readEvidence), updated)) return@synchronized
+        if (others.isNotEmpty() && !AutoLedgerMergePolicy.compatible(others.map(::readEvidence), updated)) return
         if (name.isNotBlank()) row.put("merchant", name)
         if (ref.isNotEmpty()) row.put("reference", ref)
         check(prefs.edit().putString("auto_receipts", rows.toString()).commit())
     }
 
-    fun recordAuto(receipt: AutoLedgerReceipt, source: String, key: String, at: Long): Boolean = synchronized(lock) {
+    fun recordAuto(receipt: AutoLedgerReceipt, source: String, key: String, at: Long,
+                   noticeId: String = ""): Boolean = synchronized(lock) {
         if (!autoEnabled()) return@synchronized false
         val data = read()
         val old = JSONArray(prefs.getString("auto_receipts", "[]") ?: "[]")
@@ -133,6 +142,17 @@ internal class LedgerStore(context: Context) {
         val next = LedgerReceiptEvidence(source, receipt.app, receipt.kind.name, receipt.cents, at,
             receipt.walletHint, if (receipt.orderTitle) "" else receipt.merchant, receipt.payment,
             receipt.cardLast4, LedgerIdentity.validated(receipt.reference))
+        // Keep the original post key for old rows and exact delivery replays.
+        // An updated notification must still agree on direction, amount, shop,
+        // card and any comparable transaction reference. No timing/amount heuristic.
+        if (noticeId.isNotBlank()) {
+            val updates = records.filter { row -> row.optString("noticeId") == noticeId &&
+                AutoLedgerMergePolicy.compatible(listOf(readEvidence(row)), next, sameNotice = true) }
+            if (updates.isNotEmpty()) {
+                updates.singleOrNull()?.let { row -> completeEvidence(old, records, row, readEvidence(row), receipt, data) }
+                return@synchronized false
+            }
+        }
         val candidates = groups.values.filter { rows -> AutoLedgerMergePolicy.compatible(rows.map(::readEvidence), next) }
         // Prefer one proven match over ambiguous same-amount neighbours. Never let a
         // relay re-posting that same receipt evict earlier channels / deletion evidence.
@@ -149,6 +169,7 @@ internal class LedgerStore(context: Context) {
             .put("entryId", entryId).put("walletHint", receipt.walletHint)
             .put("merchant", receipt.merchant).put("category", receipt.category)
             .put("payment", receipt.payment).put("cardLast4", receipt.cardLast4)
+        if (noticeId.isNotBlank()) row.put("noticeId", noticeId)
         if (next.reference.isNotEmpty()) row.put("reference", next.reference)
         if (receipt.orderTitle) row.put("orderTitle", true)
         records.add(row)
@@ -222,9 +243,34 @@ internal fun PersonalLedgerScreen(onBack: () -> Unit) {
     val accessibility by com.jiacimu.lulu.system.LuluAccessibilityService.state.collectAsState()
     val notificationConnected by com.jiacimu.lulu.system.LuluNotificationListenerService.isConnected.collectAsState()
     val lastAutoStatus by AutoLedger.lastStatus.collectAsState()
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    fun listenerGranted() = runCatching {
+        if (android.os.Build.VERSION.SDK_INT >= 27) {
+            val listener = android.content.ComponentName(context, com.jiacimu.lulu.system.LuluNotificationListenerService::class.java)
+            context.getSystemService(android.app.NotificationManager::class.java)?.isNotificationListenerAccessGranted(listener)
+        } else androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+    }.getOrNull()
+    var notificationGranted by remember(context) { mutableStateOf(listenerGranted()) }
+    val noticeState = when {
+        notificationConnected -> "已连接"
+        notificationGranted == true -> "已授权，未连接"
+        notificationGranted == false -> "未授权"
+        else -> "未连接"
+    }
     var smsGranted by remember(context) { mutableStateOf(androidx.core.content.ContextCompat.checkSelfPermission(
         context, android.Manifest.permission.RECEIVE_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED) }
     val smsPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> smsGranted = granted }
+    DisposableEffect(lifecycle, context) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                notificationGranted = listenerGranted()
+                smsGranted = androidx.core.content.ContextCompat.checkSelfPermission(
+                    context, android.Manifest.permission.RECEIVE_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     LaunchedEffect(store, revision) {
         runCatching { withContext(Dispatchers.IO) { store.load() } }
             .onSuccess { data = it }.onFailure { message = "账本读取失败，原数据未覆盖。" }
@@ -242,17 +288,17 @@ internal fun PersonalLedgerScreen(onBack: () -> Unit) {
     }
     if (autoSettings) LuluAlertDialog(
         onDismissRequest = { autoSettings = false }, title = { Text("自动记账") },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("自动识别支付与收款", Modifier.weight(1f))
                 Switch(checked = autoEnabled, onCheckedChange = { store.setAutoEnabled(it); autoEnabled = it })
             }
             Text("本机识别微信、支付宝、美团的消费、收款、红包、转账及退款，以及已适配银行的 App 和短信通知。成功后静默入账；未实际支付或到账、自有账户互转和方向不明的凭证不计入。不需要 AI。退款作为资金退回收入单独分类。")
-            Text("无障碍：" + if (accessibility.connected) "已连接" else "未连接")
+            Text("前台支付结果页（无障碍）：" + if (accessibility.connected) "已连接" else "未连接")
             TextButton(onClick = { runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) } }) { Text("无障碍授权") }
-            Text("通知读取：" + if (notificationConnected) "已连接" else "未连接")
+            Text("后台通知：$noticeState")
             TextButton(onClick = { runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } }) { Text("通知读取授权") }
-            Text("短信接收：" + if (smsGranted) "已授权" else "未授权（仍可读取短信通知）")
+            Text("短信接收：" + if (smsGranted) "已授权" else if (notificationConnected) "未授权（仍可读取短信通知）" else "未授权")
             if (!smsGranted) TextButton(onClick = { smsPermission.launch(android.Manifest.permission.RECEIVE_SMS) }) { Text("授权新短信接收") }
             Text("最近识别：$lastAutoStatus", style = MaterialTheme.typography.bodySmall)
             Text("通知监听与新短信接收可在后台运行；无障碍读取当前真实支付结果页。普通转账提醒不等于到账，确认收款后由支付凭证核实。短信不读取历史，关闭自动记账即停止入账。", style = MaterialTheme.typography.bodySmall)
@@ -309,7 +355,8 @@ internal fun PersonalLedgerScreen(onBack: () -> Unit) {
             if (tab == 0) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("自动记账", fontWeight = FontWeight.Medium)
-                    Text(if (!autoEnabled) "未开启" else if (accessibility.connected || notificationConnected) "已开启 · 微信 / 支付宝 / 银行通知" else "已开启 · 等待系统授权",
+                    Text(if (!autoEnabled) "未开启" else "后台通知$noticeState · 前台结果页" +
+                        (if (accessibility.connected) "已连接" else "未连接") + if (smsGranted) " · 短信已授权" else "",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 TextButton(onClick = { autoSettings = true }) { Text("设置") }
