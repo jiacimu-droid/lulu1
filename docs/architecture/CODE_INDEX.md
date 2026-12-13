@@ -220,7 +220,7 @@
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreen.kt` | 544 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt` | 744 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/PersonalLedgerModel.kt` | 94 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 786 | 11 |
+| `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 854 | 11 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneBargeInPolicy.kt` | 63 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneCallTranscriptFilter.kt` | 100 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneEditorialLayout.kt` | 44 | 4 |
@@ -982,8 +982,8 @@
 | `app/src/main/res/xml/lulu_system_widget_info_square.xml` | 17 | 0 |
 | `app/src/main/res/xml/lulu_system_widget_info_tall.xml` | 17 | 0 |
 | `app/src/main/res/xml/lulu_system_widget_info_wide.xml` | 17 | 0 |
-| `app/src/test/java/com/jiacimu/lulu/AutoLedgerContinuityTest.kt` | 343 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/AutoLedgerNotificationTest.kt` | 317 | 3 |
+| `app/src/test/java/com/jiacimu/lulu/AutoLedgerContinuityTest.kt` | 417 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/AutoLedgerNotificationTest.kt` | 373 | 5 |
 | `app/src/test/java/com/jiacimu/lulu/AutoLedgerParserTest.kt` | 161 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/AvatarPcmAvailabilityTest.kt` | 25 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/BundledCuteStickerCatalogTest.kt` | 33 | 1 |

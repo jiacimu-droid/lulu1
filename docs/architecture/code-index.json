@@ -2433,7 +2433,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 347
+        "line": 415
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
@@ -2915,7 +2915,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 681
+        "line": 749
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WorldHomeEditor.kt",
@@ -6307,7 +6307,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 235
+        "line": 305
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt",
@@ -6375,19 +6375,19 @@
     "recordAuto": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 166
+        "line": 233
       }
     ],
     "listenerGranted": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 303
+        "line": 371
       }
     ],
     "selectPeriod": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-        "line": 387
+        "line": 455
       }
     ],
     "shouldCapture": [
@@ -16718,6 +16718,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryWorkingSet.kt",
         "line": 85
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/AutoLedgerNotificationTest.kt",
+        "line": 189
       }
     ],
     "auxiliaryCandidates": [
@@ -25980,16 +25984,22 @@
         "line": 24
       }
     ],
+    "provisional": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/AutoLedgerNotificationTest.kt",
+        "line": 181
+      }
+    ],
     "screen": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/AutoLedgerNotificationTest.kt",
-        "line": 244
+        "line": 300
       }
     ],
     "notice": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/AutoLedgerNotificationTest.kt",
-        "line": 272
+        "line": 328
       }
     ],
     "AutoLedgerParserTest": [
@@ -35982,8 +35992,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt",
-      "lines": 786,
-      "sha256": "af06da7f6b1f54f4ea56da457cdd77fb84b4687a54828a5eee80ae1100d4d18f",
+      "lines": 854,
+      "sha256": "b2fcc86cc901c1fdb5124e811c0a25db13ddafe2b0534c9dbc9cec4696c1b93d",
       "symbols": [
         {
           "name": "load",
@@ -36007,27 +36017,27 @@
         },
         {
           "name": "recordAuto",
-          "line": 166
+          "line": 233
         },
         {
           "name": "field",
-          "line": 235
+          "line": 305
         },
         {
           "name": "listenerGranted",
-          "line": 303
+          "line": 371
         },
         {
           "name": "save",
-          "line": 347
+          "line": 415
         },
         {
           "name": "selectPeriod",
-          "line": 387
+          "line": 455
         },
         {
           "name": "commit",
-          "line": 681
+          "line": 749
         }
       ]
     },
@@ -56908,8 +56918,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/AutoLedgerContinuityTest.kt",
-      "lines": 343,
-      "sha256": "b7d4f2bc9563e3e44bd7a9e00b5bb3014f6744a114db93db9f0cd5796cf6ddc6",
+      "lines": 417,
+      "sha256": "8096c1ec8e25d4c998ee17b0d565e26a621e128be257024b1fd6d5e3bc3e3925",
       "symbols": [
         {
           "name": "AutoLedgerContinuityTest",
@@ -56919,20 +56929,28 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/AutoLedgerNotificationTest.kt",
-      "lines": 317,
-      "sha256": "a372982ffc0f201cf74545ebcbca9a47f8a71625e2a7d08e16fa17c7661e5fa0",
+      "lines": 373,
+      "sha256": "02e71d137c0790a7b37d4e405e427089a1470cc05e81022316b8f30127abb458",
       "symbols": [
         {
           "name": "AutoLedgerNotificationTest",
           "line": 24
         },
         {
+          "name": "provisional",
+          "line": 181
+        },
+        {
+          "name": "evidence",
+          "line": 189
+        },
+        {
           "name": "screen",
-          "line": 244
+          "line": 300
         },
         {
           "name": "notice",
-          "line": 272
+          "line": 328
         }
       ]
     },

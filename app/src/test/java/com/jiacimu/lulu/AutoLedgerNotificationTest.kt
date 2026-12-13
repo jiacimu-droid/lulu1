@@ -173,6 +173,62 @@ class AutoLedgerNotificationTest {
         assertEquals(listOf(1L, 2L, 3L), drain().map { it.cents })
     }
 
+    @Test fun matchingDelayedIdCountsOnePaymentAndKeepsBothDeliveryLinksAfterReload() {
+        val bare = "支付成功￥0.01"
+        val full = "$bare，支付宝交易号：DEMO0001"
+        for (bareFirst in listOf(false, true)) {
+            reset()
+            fun provisional() = post("支付宝", bare, id = 2, posted = at + 2_000)
+            if (bareFirst) provisional()
+            post("支付宝", full, id = 1, posted = at + 1_000)
+            if (!bareFirst) provisional()
+            runBlocking { withTimeout(5000) {
+                LedgerStore.revision.first { book.load().entries.size == 2 }
+            } }
+            val prefs = context.getSharedPreferences("personal_ledger_v1", Context.MODE_PRIVATE)
+            fun evidence() = org.json.JSONArray(prefs.getString("auto_receipts", "[]"))
+            val first = if (bareFirst) 1 else 0
+            val provisionalIndex = 1 - first
+            val previous = evidence().getJSONObject(provisionalIndex)
+            val canonical = book.load().entries[first]
+            post("支付宝", full, id = 2, posted = at + 2_050, event = at + 2_000)
+            for (i in 3..5) post("支付宝", full, id = i,
+                posted = at + 300_000L + 30_000L * i, event = at + 1_000L * i)
+            assertEquals(listOf(canonical), drain())
+            // A second late delivery can arrive after the first redirect.
+            val again = requireNotNull(AutoLedgerParser.parse(alipay, "支付宝", full, true))
+            assertTrue(book.recordAuto(again.copy(reference = ""), "notification", "compact", at + 400_000, "late"))
+            assertFalse(book.recordAuto(again, "notification", "expanded", at + 400_100, "late"))
+            assertEquals(listOf(canonical), book.load().entries.filter { it.cents == 1L })
+            val link = evidence().getJSONObject(provisionalIndex)
+            for (key in listOf("key", "noticeId", "at")) assertEquals(previous.get(key), link.get(key))
+            assertEquals(previous.getString("entryId"), link.getString("priorEntryId"))
+            assertEquals(canonical.id, link.getString("entryId"))
+            assertEquals(evidence().getJSONObject(first).getString("reference"), link.getString("reference"))
+            val richer = requireNotNull(AutoLedgerParser.parse(alipay, "支付宝", "$full，银行卡(1234)", true))
+            val notice = link.getString("noticeId")
+            assertFalse(LedgerStore(context).recordAuto(richer, "notification", "again", at + 401_000, notice))
+            assertEquals("1234", evidence().getJSONObject(provisionalIndex).getString("cardLast4"))
+            assertFalse(prefs.all.toString().contains("DEMO0001"))
+            val before = book.load()
+            val kept = book.save(before, before.copy(entries = before.entries - canonical))
+            assertFalse(book.recordAuto(richer, "notification", "old", at + 402_000, notice))
+            assertFalse(book.recordAuto(richer, "notification", "new", at + 403_000, "another"))
+            assertEquals(kept, LedgerStore(context).load())
+        }
+    }
+
+    @Test fun aDifferentTransactionOrForeignExpansionDoesNotAbsorbTheSecondPayment() {
+        val bare = "支付成功￥0.01"
+        for (tail in listOf("支付宝交易号：DEMO0002", "美元，支付宝交易号：DEMO0001")) {
+            reset()
+            post("支付宝", "$bare，支付宝交易号：DEMO0001", id = 1)
+            post("支付宝", bare, id = 2, posted = at + 100)
+            post("支付宝", "$bare，$tail", id = 2, posted = at + 200, event = at + 100)
+            assertEquals(listOf(1L, 1L), drain().map { it.cents })
+        }
+    }
+
     @Test fun richerUpdateDoesNotMaskAnotherOrderWithReusedNotificationId() {
         post("支付宝", "支付成功￥0.01")
         post("支付宝", "支付成功￥0.01，支付宝交易号：DEMO0001", posted = at + 100, event = at)
