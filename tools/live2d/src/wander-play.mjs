@@ -1946,6 +1946,7 @@ if(config)try{
      player:at(world.player),companion:at(world.companion),voiceForeground:true,options});}
     finally{awaiting=false;}
    },
+   clearVoice:()=>voice.clear(),
    offerVoice:(role,receipt)=>voice.offer(role,receipt),
   }:null;
  duetUI=config.layout.riverJog?mountRiverDuet(document,{
@@ -2228,7 +2229,7 @@ if(config)try{
  }):null;
  select.addEventListener("change",()=>swatchUI?.pause());
  lostUI=mountLostRoom(document,{
-  runtime,rolePort:activityRolePort,notice:roleNotice,closeRoutes:()=>showRoutes(false),
+  runtime,rolePort:activityRolePort,notice:message=>{voice.clear();roleNotice(message);},closeRoutes:()=>showRoutes(false),
   pauseOthers(){
    invalidateCompanion();meetupUI?.cancel();theatreUI.pause();swatchUI?.pause();shopUI?.pause();
    streetUI?.pause();houseUI?.pause();parcelUI?.pause();orienteerUI?.pause();tofuUI?.pause();
