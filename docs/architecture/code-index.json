@@ -1785,7 +1785,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 657
+        "line": 665
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingReflectionStore.kt",
@@ -7627,7 +7627,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 516
+        "line": 524
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StarWishDomain.kt",
@@ -22589,7 +22589,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 665
+        "line": 673
       }
     ],
     "markCompletionHandled": [
@@ -22605,7 +22605,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 674
+        "line": 684
       }
     ],
     "syncMicroRestClockEvent": [
@@ -22615,7 +22615,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 697
+        "line": 710
       }
     ],
     "syncMicroRestClock": [
@@ -22625,99 +22625,99 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 695
+        "line": 708
       }
     ],
     "toggleCountdown": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 232
+        "line": 235
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 671
+        "line": 679
       }
     ],
     "currentCountUpSeconds": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 267
+        "line": 272
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 698
+        "line": 711
       }
     ],
     "syncCountUpClock": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 276
+        "line": 281
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 672
+        "line": 682
       }
     ],
     "toggleCountUp": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 287
+        "line": 292
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 670
+        "line": 678
       }
     ],
     "stopCountUp": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 298
+        "line": 303
       }
     ],
     "clearSession": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 304
+        "line": 309
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 669
+        "line": 677
       }
     ],
     "todayFocusSeconds": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 330
+        "line": 335
       }
     ],
     "focusDailyTotals": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 345
+        "line": 350
       }
     ],
     "focusHistory": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 371
+        "line": 376
       }
     ],
     "PomodoroCompanionSessions": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 647
+        "line": 655
       }
     ],
     "finishActiveSession": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 699
+        "line": 712
       }
     ],
     "handleNaturalCompletion": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 720
+        "line": 733
       }
     ],
     "PomodoroCountdownReceiver": [
@@ -31048,6 +31048,18 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/health/HealthRolePerceptionTest.kt",
         "line": 6
+      }
+    ],
+    "FocusRoundClosureTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/study/FocusRoundClosureTest.kt",
+        "line": 33
+      }
+    ],
+    "declinedCues": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/study/FocusRoundClosureTest.kt",
+        "line": 142
       }
     ],
     "MiniTheaterLibraryTest": [
@@ -52775,8 +52787,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-      "lines": 725,
-      "sha256": "d1fde6721d1a6b3c0a34e78f07821a3bf531c1420ba41fabece2dfd985e58e2d",
+      "lines": 738,
+      "sha256": "5ef61ca0ea2bfc0c5d82dab497314a7c84f5e7d4061b91044ce710a493465603",
       "symbols": [
         {
           "name": "PomodoroTimerMode",
@@ -52848,95 +52860,95 @@
         },
         {
           "name": "toggleCountdown",
-          "line": 232
+          "line": 235
         },
         {
           "name": "currentCountUpSeconds",
-          "line": 267
+          "line": 272
         },
         {
           "name": "syncCountUpClock",
-          "line": 276
+          "line": 281
         },
         {
           "name": "toggleCountUp",
-          "line": 287
+          "line": 292
         },
         {
           "name": "stopCountUp",
-          "line": 298
+          "line": 303
         },
         {
           "name": "clearSession",
-          "line": 304
+          "line": 309
         },
         {
           "name": "todayFocusSeconds",
-          "line": 330
+          "line": 335
         },
         {
           "name": "focusDailyTotals",
-          "line": 345
+          "line": 350
         },
         {
           "name": "focusHistory",
-          "line": 371
+          "line": 376
         },
         {
           "name": "create",
-          "line": 516
+          "line": 524
         },
         {
           "name": "PomodoroCompanionSessions",
-          "line": 647
+          "line": 655
         },
         {
           "name": "initialize",
-          "line": 657
-        },
-        {
-          "name": "beginSession",
           "line": 665
         },
         {
+          "name": "beginSession",
+          "line": 673
+        },
+        {
           "name": "clearSession",
-          "line": 669
+          "line": 677
         },
         {
           "name": "toggleCountUp",
-          "line": 670
+          "line": 678
         },
         {
           "name": "toggleCountdown",
-          "line": 671
+          "line": 679
         },
         {
           "name": "syncCountUpClock",
-          "line": 672
+          "line": 682
         },
         {
           "name": "syncCountdownClock",
-          "line": 674
+          "line": 684
         },
         {
           "name": "syncMicroRestClock",
-          "line": 695
+          "line": 708
         },
         {
           "name": "syncMicroRestClockEvent",
-          "line": 697
+          "line": 710
         },
         {
           "name": "currentCountUpSeconds",
-          "line": 698
+          "line": 711
         },
         {
           "name": "finishActiveSession",
-          "line": 699
+          "line": 712
         },
         {
           "name": "handleNaturalCompletion",
-          "line": 720
+          "line": 733
         }
       ]
     },
@@ -64778,6 +64790,21 @@
         {
           "name": "HealthRolePerceptionTest",
           "line": 6
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/study/FocusRoundClosureTest.kt",
+      "lines": 211,
+      "sha256": "09d35ce6a5cf48ff8233b0a8092d992f16b3647650f8c29177341b0bf2065443",
+      "symbols": [
+        {
+          "name": "FocusRoundClosureTest",
+          "line": 33
+        },
+        {
+          "name": "declinedCues",
+          "line": 142
         }
       ]
     },
