@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`31809cec644144a3d69ec4d5ca2acb16c1477847`
+- 基准提交：`6258a911b9fc82bd81a82fbcb30ab4ce5769ffae`
 - 分支：`main`
 - 已索引文件：1647
-- 已索引代码/文本行：373558
+- 已索引代码/文本行：373579
 - 已发现符号：5801
 
 | 文件 | 行数 | 符号数 |
@@ -878,7 +878,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneNotice.kt` | 108 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhonePreviewGate.kt` | 39 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt` | 3337 | 19 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt` | 2415 | 13 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt` | 2436 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluForegroundPhoneSession.kt` | 433 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluInstalledAppResolver.kt` | 64 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluLocalAdbAddress.kt` | 60 | 3 |

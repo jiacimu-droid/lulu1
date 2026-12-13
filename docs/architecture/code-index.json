@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-13T12:52:09.811063+00:00",
-  "commit": "31809cec644144a3d69ec4d5ca2acb16c1477847",
+  "generatedAt": "2026-12-13T17:06:28.503221+00:00",
+  "commit": "6258a911b9fc82bd81a82fbcb30ab4ce5769ffae",
   "branch": "main",
-  "sourceFingerprint": "2d449f57165b3c6d32481162c7d2b5214d74178f43a37644fd346dad79a15154",
+  "sourceFingerprint": "32a9bb5e0700e2af44231e3a82d952d56d56483e10afc6a6bb3845aa56f31dc4",
   "summary": {
     "files": 1647,
-    "lines": 373558,
+    "lines": 373579,
     "symbols": 5801
   },
   "symbolIndex": {
@@ -24123,7 +24123,7 @@
     "staleReplyExpression": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-        "line": 1547
+        "line": 1557
       }
     ],
     "LaunchableApp": [
@@ -54651,8 +54651,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-      "lines": 2415,
-      "sha256": "873806b925aaa97c6e75853829144c391311f5c475ea9d0345cff175239521af",
+      "lines": 2436,
+      "sha256": "833d23168aa18082c6b557ce529fbc000fd473bd57bc20f7f6282f01387f3e4d",
       "symbols": [
         {
           "name": "LuluDeviceToolBridge",
@@ -54704,7 +54704,7 @@
         },
         {
           "name": "staleReplyExpression",
-          "line": 1547
+          "line": 1557
         }
       ]
     },
