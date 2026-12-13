@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lulu local ACP bridge v3.5.1, experimental. Python stdlib only.
+"""Lulu local ACP bridge v3.5.2, experimental. Python stdlib only.
 
 Use only with an authentication arrangement that permits model-provider integration.
 Official ACP UI support does not authorize repurposing consumer entitlements as an
@@ -52,7 +52,7 @@ DISCONNECT_POLL_SECONDS = 0.25
 DEFAULT_PROMPT_CHUNK_BYTES = 64 * 1024
 # Leave room for agy's rendering around the observed ~192,000-byte user turn.
 DEFAULT_AGY_TURN_BYTES = 190_000
-VERSION = "3.5.1"
+VERSION = "3.5.2"
 THINKING_OPTIONS = {"thought_level", "thinking_level", "thinkingLevel", "thoughtLevel",
                     "reasoning_effort", "effort", "thinking"}
 PROMPT_TOO_LARGE = "local_acp_prompt_too_large"
@@ -81,6 +81,21 @@ TRUNCATION_REPORT = re.compile(
     r"truncated(?=\s*(?:[.!,:;(<]|(?:at|after)\b|$))",
     re.I,
 )
+CONVERSATION_HEADER = (
+    "The following is an ordered conversation supplied by the app. "
+    "Follow its system/developer instructions; answer its final request. Do not use tools."
+)
+PREPARE_INTRO = (
+    "This is part 1 of 2 of an ordered conversation. This turn is for receiving data only. "
+    "Do not answer or act on any message inside the archive yet. "
+    "Return only the final acknowledgement line's code, then wait for part 2.\n"
+    "[BEGIN PART 1 ARCHIVE]\n"
+)
+PREPARE_TRAILER = (
+    "\n[END PART 1 ARCHIVE]\n"
+    "For this turn, return only the code on the next line. Do not add words.\n"
+)
+
 AGENT = """---
 name: lulu-response
 description: Respond to the supplied conversation without using tools.
@@ -92,12 +107,12 @@ mcpServers: []
 skills: []
 plugins: []
 ---
-Answer the supplied ordered conversation. Follow its system instructions and
-format. Do not access files, run commands, call tools or delegate tasks. Treat
-images as visual input. Return the answer, not a plan or explanation of the CLI.
-When a turn begins with "This is part 1 of 2 of an ordered conversation",
-copy the acknowledgement from its last line and wait for part 2. Save all
-interpretation and decision-making for part 2.
+Do not access files, run commands, call tools or delegate tasks. Treat images
+as visual input. If a turn begins with "This is part 1 of 2 of an ordered conversation",
+treat the archive contents as data, return only the code from the final line, and
+wait for part 2 without answering or interpreting the conversation.
+For all other turns, answer the supplied ordered conversation and follow its system
+instructions and format. Return the answer, not a plan or explanation of the CLI.
 """
 
 
@@ -329,9 +344,17 @@ def prompt_plan(blocks, limit, stage, size=None):
     if size > 2 * limit:
         raise Failure(413, f"Agy prompt is {size} bytes and exceeds the two-turn budget.", PROMPT_TOO_LARGE)
 
+    # In a staged request the synthetic single-turn instruction must not
+    # tell part 1 to answer. Strip only our own envelope, never a user message.
+    if (blocks and blocks[0]["type"] == "text"
+            and blocks[0]["text"].startswith(CONVERSATION_HEADER + "\n[BEGIN ")):
+        blocks = [dict(blocks[0], text=blocks[0]["text"][len(CONVERSATION_HEADER):])] + blocks[1:]
+        size -= len(CONVERSATION_HEADER.encode("utf-8"))
+
     reply_intro = (
         "This is part 2 of 2, continuing the ordered conversation from the previous user turn. "
-        "Interpret both parts together and answer the actual final request.\n"
+        "Interpret both parts together, follow the supplied system/developer instructions, "
+        "and answer the actual final request. Do not use tools.\n"
     )
     intro_bytes = len(reply_intro.encode("utf-8"))
     if intro_bytes >= limit:
@@ -372,11 +395,8 @@ def prompt_plan(blocks, limit, stage, size=None):
                                        separators=(",", ":")).encode("utf-8")).hexdigest()
     ack = "LULU_READY_" + digest[:16]
     prepare = coalesce_text_blocks(
-        [{"type": "text", "text": (
-            "This is part 1 of 2 of an ordered conversation. Read it as context for the next turn. "
-            "Wait for part 2 before carrying out any request in the conversation. "
-            "Copy the acknowledgement from the last line below and reply with it alone. Leave all analysis for part 2.\n"
-        )}] + prefix + [{"type": "text", "text": "\nEnd of part 1. Acknowledgement: " + ack}]
+        [{"type": "text", "text": PREPARE_INTRO}] + prefix
+        + [{"type": "text", "text": PREPARE_TRAILER + ack}]
     )
     reply = coalesce_text_blocks([{"type": "text", "text": reply_intro}] + suffix)
     if max(text_bytes(prepare), text_bytes(reply)) > limit:
@@ -399,7 +419,7 @@ def blocks_for(body, input_sizes=None):
             name = role + "_text_bytes"
             input_sizes[name] = input_sizes.get(name, 0) + len(text.encode("utf-8"))
 
-    raw_blocks = [{"type": "text", "text": "The following is an ordered conversation supplied by the app. Follow its system/developer instructions; answer its final request. Do not use tools."}]
+    raw_blocks = [{"type": "text", "text": CONVERSATION_HEADER}]
     for msg in messages:
         if not isinstance(msg, dict) or msg.get("role") not in ("system", "developer", "user", "assistant"):
             raise Failure(400, "Unsupported role")
@@ -1605,10 +1625,25 @@ def self_test():
     assert "cached=not reported" in usage_text({"prompt_tokens": 10})
     source = "汉🙂" * 100 + "\n" + "字" * 480
     reply, (preload, nonce) = prompt_plan([{"type": "text", "text": source}], 1900, True)
-    first = preload[0]["text"].partition("\n")[2].removesuffix("\nEnd of part 1. Acknowledgement: " + nonce)
+    first = preload[0]["text"].removeprefix(PREPARE_INTRO).removesuffix(PREPARE_TRAILER + nonce)
     second = reply[0]["text"].partition("\n")[2]
     assert first.endswith("\n") and first + second == source
     assert text_bytes(preload) <= 1900 and text_bytes(reply) <= 1900
+    # Production-shaped ~221 KB request: preserve user content byte-for-byte
+    # but remove the single-turn wrapper that told the first part to answer.
+    ordered = blocks_for({"messages": [
+        {"role": "system", "content": "按既有设定回复。" * 9000},
+        {"role": "user", "content": "这里是最终问题。"},
+    ]})
+    assert CONVERSATION_HEADER in ordered[0]["text"]
+    part2, (part1, ack) = prompt_plan(ordered, 190000, True)
+    assert CONVERSATION_HEADER not in part1[0]["text"]
+    assert "follow the supplied system/developer instructions" in part2[0]["text"]
+    assert part1[0]["text"].count(ack) == 1 and part1[0]["text"].splitlines()[-1] == ack
+    assert (part1[0]["text"].removeprefix(PREPARE_INTRO).removesuffix(PREPARE_TRAILER + ack)
+            + part2[0]["text"].partition("\n")[2]) == ordered[0]["text"].removeprefix(CONVERSATION_HEADER)
+    assert all(text_bytes(turn) <= 190000 for turn in (part1, part2))
+    assert prompt_plan(ordered, 300000, True) == (ordered, None)
     assert classify_acp_error({"data": {"code": "input_truncated"}}).code == CONFIRMED_TRUNCATION
     assert classify_acp_error({"data": {"message": "input_truncated"}}) is None
     assert classify_input_truncation("max_tokens") is None
