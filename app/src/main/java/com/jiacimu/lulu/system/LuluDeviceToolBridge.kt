@@ -206,8 +206,11 @@ object LuluDeviceToolBridge {
         phoneOpening: Boolean = false,
         onPhonePresence: ((CompanionPresenceState) -> Unit)? = null,
         phoneHistoryMessages: List<LuluChatMessage> = emptyList(),
+        phoneRecalledEventIds: Set<String> = emptySet(),
     ): Result<ModelReply> {
         val turnTraceId = diagnosticTurnTraceId.ifBlank { java.util.UUID.randomUUID().toString() }
+        val recalledEventIds = if (phoneCallId.isNotBlank() && phoneRecalledEventIds.isNotEmpty())
+            recalledGroupEventIds + phoneRecalledEventIds else recalledGroupEventIds
         val actorRecall = com.jiacimu.lulu.data.ActorRecallSession()
         val preparationStartedNanos = System.nanoTime()
         val callSilence = silenceObservationId.isNotBlank() && sceneContext.contains("电话")
@@ -276,7 +279,7 @@ object LuluDeviceToolBridge {
         val recentCharacterReplies = if (currentSessionId.isBlank()) emptyList() else
             com.jiacimu.lulu.data.ConversationTurnEconomy.recentOwnReplies(
                 com.jiacimu.lulu.data.SharedExperienceTimeline.recentEvents(characterId, 80)
-                    .filterNot { it.id in regenerationExcludedEventIds || it.id in recalledGroupEventIds },
+                    .filterNot { it.id in regenerationExcludedEventIds || it.id in recalledEventIds },
                 characterId, currentSessionId, now,
             )
         val turnEconomyContext = com.jiacimu.lulu.data.ConversationTurnEconomy.context(
@@ -535,7 +538,7 @@ object LuluDeviceToolBridge {
                 recentContext = history,
                 taskIntent = if (rewriting) "以本人身份回应当前用户消息；此语言生成入口不会发起新工具操作" else "判断是直接回复还是执行一个真实手机工具",
                 excludedEventIds = regenerationExcludedEventIds,
-                hiddenEventIds = recalledGroupEventIds,
+                hiddenEventIds = recalledEventIds,
             )
         val decisionRoute = if (!rewriting && !bedtimePromptActive && (!isGroupChat || groupTextDecision) &&
             externalCallResult == null && com.jiacimu.lulu.ai.ToolDecision.enabled(appContext)) {
@@ -1726,7 +1729,7 @@ object LuluDeviceToolBridge {
             else phoneContinuation.lastImage
         val methodsOffered = if (recoveredHistoricalReceipt) emptyList() else
             com.jiacimu.lulu.data.CharacterExperienceLearning.immediateMethods(
-                characterId, requestId, plan.tool, recalledGroupEventIds + regenerationExcludedEventIds)
+                characterId, requestId, plan.tool, recalledEventIds + regenerationExcludedEventIds)
         val finalReply = LuluAiServices.gateway.generate(
             characterId = characterId,
             facts = buildString {

@@ -107,6 +107,22 @@ private suspend fun probePresentedWebGL(context: Context, webView: WebView?): In
     }
 }
 
+/** Audio progress and provisional speech are independent facts. A short
+ * phrase can arrive after VAD has already cleared userSpeaking. */
+internal fun videoCallCaption(state: LuluVoiceCallState, savedCaption: String): String {
+    if (!state.connected) return ""
+    val words = when {
+        state.speaking && state.playingTranscript.isNotBlank() -> state.playingTranscript
+        state.partialTranscript.isNotBlank() -> state.partialTranscript
+        savedCaption.isNotBlank() -> savedCaption
+        state.replyActivity != null -> ""
+        else -> state.statusMessage
+    }
+    // Keep the existing small overlay; never preview unaudible generated text.
+    return words.lineSequence().filter { it.isNotBlank() }.toList()
+        .takeLast(2).joinToString("\n").takeLast(96)
+}
+
 /**
  * True portrait full-screen virtual video call; existing audio-only UI remains untouched.
  * A creator portrait stays visible while WebGL is loading or unavailable.
@@ -116,6 +132,7 @@ internal fun Live2DFullscreenVideoCall(
     characterId: String,
     characterName: String,
     state: LuluVoiceCallState,
+    savedCaption: String,
     modelUrl: String?,
     creatorPreview: File?,
     coreReady: Boolean,
@@ -827,20 +844,7 @@ internal fun Live2DFullscreenVideoCall(
                         .background(Color(0xFF304C62).copy(alpha = .80f))
                         .padding(horizontal = 12.dp, vertical = 6.dp))
             }
-            val liveWords = when {
-                state.speaking -> state.playingTranscript
-                state.userSpeaking -> state.partialTranscript
-                // Progress belongs to the permanent header; subtitles
-                // describe audible speech instead of a stale waiting message.
-                state.replyActivity != null -> ""
-                else -> state.statusMessage
-            }
-            // Captions behave like subtitles: only the line being spoken
-            // now (plus the one just finished) stays on screen. The full
-            // transcript lives in the chat record; a whole-reply card
-            // would cover the character's face and body.
-            val caption = liveWords.split('\n').filter { it.isNotBlank() }
-                .takeLast(2).joinToString("\n").takeLast(96)
+            val caption = videoCallCaption(state, savedCaption)
             if (caption.isNotBlank() && state.connected) {
                 Text(caption, fontSize = 14.sp, maxLines = 3,
                     overflow = TextOverflow.Ellipsis,

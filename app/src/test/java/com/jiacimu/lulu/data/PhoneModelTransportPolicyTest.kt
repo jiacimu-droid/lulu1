@@ -2,6 +2,10 @@ package com.jiacimu.lulu.data
 
 import android.content.Context
 import com.jiacimu.lulu.LuluRepositories
+import com.jiacimu.lulu.PhoneTranscriptWindow
+import com.jiacimu.lulu.renderCallHistory
+import com.jiacimu.lulu.retractCharacterMessage
+import com.jiacimu.lulu.selectCallHistory
 import com.jiacimu.lulu.ai.CompanionContextMode
 import com.jiacimu.lulu.ai.LuluAiServices
 import com.jiacimu.lulu.ai.ModelConnection
@@ -234,5 +238,52 @@ class PhoneModelTransportPolicyTest {
             assertTrue(JSONObject(request.body.readUtf8()).getBoolean("stream"))
             assertEquals(1, server.requestCount)
         } finally { server.shutdown() }
+    }
+
+    @Test(timeout = 60_000) fun recalledPhoneSpeechStaysAuditableButNeverReentersTheWire() = runBlocking {
+        val app = RuntimeEnvironment.getApplication() as Context
+        CharacterLifeStore.initialize(app)
+        LuluDeviceToolBridge.initialize(app)
+        MigratedDomainStores.initialize(RuntimeEnvironment.getApplication())
+        val actor = MigratedDomainStores.characters.create("字幕测试")
+        val role = actor.characterId
+        val chat = MigratedDomainStores.chat
+        val room = chat.ensureConversation(role, actor.displayName)
+        val call = java.util.UUID.randomUUID().toString()
+        val prior = chat.appendCharacterMessage(room.id, "通话前已撤回的蓝桉叶。", role)
+        val hidden = chat.appendVoiceMessage(room.id, "voice-$call-agent-1", "通话中已撤回的白榆树。", true)
+        assertTrue(chat.retractCharacterMessage(prior.id, actor.displayName))
+        assertTrue(chat.retractCharacterMessage(hidden.id, actor.displayName))
+        val live = chat.appendVoiceMessage(room.id, "voice-$call-agent-2", "刚刚讲到橙色小猫。", true)
+        val owner = chat.appendVoiceMessage(room.id, "voice-$call-user-3", "我想继续听小猫的故事。", false)
+        val source = PhoneTranscriptWindow(chat.messages(room.id).value, room.id)
+        val rows = selectCallHistory(source)
+        val reply = "它叫奶糖。"
+        val body = JSONObject().put("action", "reply").put("text", reply)
+        val response = JSONObject().put("choices", JSONArray().put(JSONObject()
+            .put("message", JSONObject().put("content", body.toString())).put("finish_reason", "stop")))
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody(response.toString()))
+            server.start(java.net.InetAddress.getByName("127.0.0.1"), 0)
+            val config = LuluAiServices.connectionStore.saveConfiguration(
+                null, "phone-caption", server.url("/").toString(), "test-only")
+            val archive = LuluAiServices.connectionStore.addArchive(config.id, "test-model")
+            val result = LuluDeviceToolBridge.respond(
+                role, renderCallHistory(rows, actor.displayName, includeSourceIds = true),
+                owner.content, "字幕可见性", archiveId = archive.id, sceneContext = "正在与用户进行一对一实时电话",
+                phoneCallId = call, userEvidenceIds = listOf(owner.id),
+                phoneHistoryMessages = rows, phoneRecalledEventIds = source.hiddenEventIds(),
+            ).getOrThrow()
+            assertEquals(reply, result.text)
+            assertEquals(1, server.requestCount)
+            val request = checkNotNull(server.takeRequest(5, TimeUnit.SECONDS)).body.readUtf8()
+            assertTrue(request.contains(live.content))
+            assertTrue(request.contains(owner.content))
+            assertFalse(request.contains("蓝桉叶"))
+            assertFalse(request.contains("白榆树"))
+            val keys = listOf(prior.id, hidden.id)
+            assertEquals(keys.toSet(), SharedExperienceTimeline.eventsByIds(role, keys).map { it.id }.toSet())
+            assertTrue(chat.messages(room.id).value.containsAll(listOf(prior, hidden)))
+        }
     }
 }
