@@ -83,6 +83,8 @@ object CommitmentTaskStore {
         val current = mutableTasks.value.firstOrNull { it.id == task.id }
         val normalized = task.copy(
             revision = current?.revision ?: task.revision.coerceAtLeast(1L),
+            workshopTarget = if (current == null) task.workshopTarget
+                else WorkshopDelivery.transition(current, task.copy(workshopTarget = current.workshopTarget)),
             createdAt = current?.createdAt ?: task.createdAt,
             updatedAt = Instant.now(),
         )
@@ -113,6 +115,7 @@ object CommitmentTaskStore {
         val next = proposed.copy(
             id = current.id,
             characterId = current.characterId,
+            workshopTarget = WorkshopDelivery.transition(current, proposed),
             createdAt = current.createdAt,
             revision = current.revision + 1L,
             updatedAt = Instant.now(),
@@ -523,14 +526,16 @@ object CommitmentTaskStore {
             lastAlarmDeliverySource = deliverySource,
             lastActionResult = "到期步骤已领取，正在执行",
         )
+        val occurrence = if (isNewDaily && current.workshopTarget?.declared == true)
+            claimed.copy(workshopTarget = WorkshopDelivery.transition(current, claimed)) else claimed
         inFlight[current.id] = alarmId
         try {
-            persist(listOf(claimed) + mutableTasks.value.filterNot { it.id == current.id })
+            persist(listOf(occurrence) + mutableTasks.value.filterNot { it.id == current.id })
         } catch (error: Exception) {
             inFlight.remove(current.id)
             throw error
         }
-        return claimed
+        return occurrence
     }
 
     /** A late verification callback cannot consume another day's action token. */
@@ -864,8 +869,10 @@ object CommitmentTaskStore {
 
     /** A deleted/revised witness cannot keep an outcome falsely marked verified. */
     @Synchronized
-    internal fun invalidateCompletionEvidence(eventId: String) {
+    internal fun invalidateCompletionEvidence(eventId: String, recalledWorkRoom: String? = null, role: String? = null) {
         mutableTasks.value.filter { it.status == CommitmentTaskStatus.Completed &&
+            (recalledWorkRoom == null || (it.characterId == role && it.workshopTarget?.bound == true &&
+                it.workshopTarget.room == recalledWorkRoom)) &&
             eventId in it.completionEvidenceIds }.forEach { task ->
             update(task.id) { old -> old.copy(
                 status = CommitmentTaskStatus.WaitingForFeedback,

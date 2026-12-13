@@ -73,6 +73,8 @@ data class CommitmentTask(
     val startNow: Boolean = false,
     /** A new explicit retry may not be fulfilled by an older attempt's receipt. */
     val immediateRetryAt: Instant? = null,
+    /** Absent on legacy rows. Never infer a workshop target from the goal text. */
+    val workshopTarget: WorkshopDeliveryTarget? = null,
 )
 
 /**

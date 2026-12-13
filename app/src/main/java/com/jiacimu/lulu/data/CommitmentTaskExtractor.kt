@@ -136,6 +136,7 @@ internal fun parseCommitmentTaskDrafts(raw: String): List<CommitmentTaskDraft> =
                                 item.optString("promiseKind") !in setOf("long_term_supervision", "responsibility")),
                     targetTaskId = item.optString("targetTaskId").trim().takeIf(String::isNotBlank),
                     startNow = action == "create" && item.optBoolean("startNow"),
+                    workshopTarget = WorkshopDelivery.read(item),
                 ),
             )
         }
@@ -171,6 +172,7 @@ internal fun commitmentDraftsToChanges(drafts: List<CommitmentTaskDraft>): JSONA
             put("needsClarification", draft.needsClarification)
             put("completionCondition", draft.completionCondition)
             put("verificationMode", draft.verificationMode.orEmpty())
+            draft.workshopTarget?.let { put("workshopTarget", it.json()) }
             put("completionEvidenceIds", JSONArray(draft.completionEvidenceIds))
             put("verificationReason", draft.verificationReason)
             put("steps", JSONArray(draft.steps))

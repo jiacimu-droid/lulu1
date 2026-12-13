@@ -85,11 +85,15 @@ private suspend fun createCommitmentTask(
     // Match date as well as local time for once-only tasks; two different
     // days are not duplicates. A user asking for daily recurrence may upgrade
     // the existing one-off record rather than registering another alarm.
+    val workshop = if (draft.verificationMode == "delivery") {
+        WorkshopDelivery.accept(characterId, sourceEventIds, draft.workshopTarget)
+    } else null
     val existing = CommitmentTaskStore.active(characterId).firstOrNull { task ->
         // Do not duplicate a real alarm merely because the model rephrased
         // the same appointment or changed "once" to "daily". A different
         // outcome at the same clock is still an independent responsibility.
-        matchesExistingCommitmentCreation(task, draft)
+        matchesExistingCommitmentCreation(task, draft) &&
+            (workshop?.bound != true || task.workshopTarget?.room == workshop.room)
     }
     if (existing != null) {
         if (draft.startNow && sourceEventIds.any { it !in existing.sourceEventIds }) {
@@ -117,12 +121,15 @@ private suspend fun createCommitmentTask(
     }
     val existingLexicon = LuluRepositories.lexicon.snapshot(characterId)
         .asSequence()
-        .filter { it.section == LexiconSection.Promise }
+        // Distinct versions may have identical titles. Never share their editable owner.
+        .filter { it.section == LexiconSection.Promise && workshop?.declared != true }
         // A one-off and an ongoing duty may share the same title, not the
         // same legacy progress record (deleting it also cancels its task).
         .filter { (it.promiseKind == PromiseKind.LongTermSupervision) == (draft.promiseKind == "long_term_supervision") }
         .filter { Duration.between(it.updatedAt, now).abs() <= Duration.ofMinutes(5) }
-        .firstOrNull { entry -> entry.content.substringBefore("\n\n【任务进度】").sameTaskText(draft.goal) }
+        .firstOrNull { entry -> entry.content.substringBefore("\n\n【任务进度】").sameTaskText(draft.goal) &&
+            CommitmentTaskStore.snapshot(characterId).none { it.lexiconEntryId == entry.id && it.workshopTarget?.declared == true }
+        }
     val lexiconId = existingLexicon?.id ?: UUID.randomUUID().toString()
     if (existingLexicon == null) {
         LuluRepositories.lexicon.save(
@@ -166,6 +173,7 @@ private suspend fun createCommitmentTask(
         nextCheckAt = draft.dueAt,
         completionCondition = draft.completionCondition,
         verificationMode = draft.verificationMode ?: "outcome",
+        workshopTarget = workshop,
         steps = draft.steps,
         deliveryAction = draft.deliveryAction.ifBlank { "send_private_message" },
         repeat = draft.repeat ?: "once",
@@ -292,6 +300,25 @@ private suspend fun updateCommitmentTask(
             draft.action, draft.goal, null, "没有选中已有约定的精确ID，未更改任何任务",
         )
     val ongoing = draft.dueAt == null && draft.promiseKind == "long_term_supervision"
+    // A revision of an undated, already accepted work doesn't invent a clock.
+    val reviseWork = reschedule && target.workshopTarget != null && draft.workshopTarget != null &&
+        target.dueAt == null && draft.dueAt == null && target.repeat == "once" && draft.repeat != "daily" &&
+        target.promiseKind == "promise" && target.deliveryAction == "send_private_message" &&
+        draft.deliveryAction in setOf("", "send_private_message") && !draft.needsClarification
+    if (reviseWork) {
+        val intent = WorkshopDelivery.accept(characterId, sourceEventIds, draft.workshopTarget)
+        val saved = CommitmentTaskStore.updateIfUnchanged(target) { current ->
+            current.copy(
+                goal = draft.goal.ifBlank { current.goal },
+                completionCondition = draft.completionCondition.ifBlank { current.completionCondition },
+                workshopTarget = intent,
+                sourceEventIds = (current.sourceEventIds + sourceEventIds).distinct(),
+            )
+        }
+        saved?.let { CommitmentLexiconSync.syncTask(it) }
+        return CommitmentDraftOutcome(draft.action, draft.goal, saved?.id,
+            if (saved == null) "原约定已变化，未覆盖" else "已保留原任务并更新工坊交付条件，尚未验收")
+    }
     val needsClarification = draft.needsClarification || (draft.dueAt == null && !ongoing)
     // An uncertain correction must not invalidate a previously registered alarm.
     // Retaining its ID while changing status to NeedsClarification stops its callback.
@@ -342,6 +369,8 @@ private suspend fun updateCommitmentTask(
     // new time actually replaces it. Cancel still cancels as before.
     if (!(reschedule && needsClarification)) target.linkedAlarmId?.let(LuluAlarmSystem::cancel)
     if (reschedule && !needsClarification) target.dailyNextAlarmId?.let(LuluAlarmSystem::cancel)
+    val revisedWork = if (reschedule && target.workshopTarget != null && draft.workshopTarget != null)
+        WorkshopDelivery.accept(characterId, sourceEventIds, draft.workshopTarget) else null
     val next = CommitmentTaskStore.update(target.id) { current ->
         when {
             cancel -> current.copy(status = CommitmentTaskStatus.Cancelled, nextCheckAt = null,
@@ -355,6 +384,7 @@ private suspend fun updateCommitmentTask(
                 completionCondition = draft.completionCondition.ifBlank { current.completionCondition },
                 // Rescheduling does not silently downgrade the original proof standard.
                 verificationMode = current.verificationMode,
+                workshopTarget = revisedWork ?: current.workshopTarget,
                 steps = draft.steps.ifEmpty { current.steps },
                 deliveryAction = resolvedDelivery,
                 repeat = resolvedRepeat,
@@ -524,6 +554,8 @@ internal fun String.nearlySameTaskText(other: String): Boolean {
 }
 
 internal fun CommitmentTask.sameStandingScopeAs(draft: CommitmentTaskDraft): Boolean {
+    // Both recovery paths compare same-turn goals here before the full matcher.
+    if (draft.workshopTarget != null && workshopTarget?.sameIntent(draft.workshopTarget) != true) return false
     // Preserve timed alarm identity and upgrades. When there is no clock, a
     // one-off promise is not a standing duty, even in the same user turn.
     if (dueAt != null && draft.dueAt != null) return true
@@ -545,6 +577,9 @@ internal fun CommitmentTask.hasLegacyStandingEntry(): Boolean =
 internal fun matchesExistingCommitmentCreation(
     existing: CommitmentTask, draft: CommitmentTaskDraft,
 ): Boolean {
+    if (existing.workshopTarget?.declared == true || draft.workshopTarget != null) {
+        if (existing.workshopTarget?.sameIntent(draft.workshopTarget) != true) return false
+    }
     if (existing.startNow != draft.startNow ||
         existing.deliveryAction != draft.deliveryAction.ifBlank { "send_private_message" }) return false
     val oldAt = existing.dueAt
@@ -575,6 +610,7 @@ internal fun sameRecordedTimedCommitment(first: CommitmentTask, second: Commitme
     first.dueAt != null && first.dueAt == second.dueAt &&
     first.deliveryAction == second.deliveryAction &&
     first.verificationMode == second.verificationMode &&
+    first.workshopTarget?.declared != true && second.workshopTarget?.declared != true &&
     first.startNow == second.startNow &&
     (first.goal.sameTaskText(second.goal) ||
         first.goal.nearlySameTaskText(second.goal))

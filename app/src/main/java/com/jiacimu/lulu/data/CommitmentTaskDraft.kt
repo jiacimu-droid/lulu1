@@ -25,5 +25,6 @@ data class CommitmentTaskDraft(
     val targetTaskId: String? = null,
     val promiseKind: String? = null,
     val startNow: Boolean = false,
+    val workshopTarget: WorkshopDeliveryTarget? = null,
 )
 

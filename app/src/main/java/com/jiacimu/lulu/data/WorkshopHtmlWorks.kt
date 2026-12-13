@@ -190,6 +190,7 @@ internal object WorkshopHtmlWorks {
     }
 
     const val guide = """创造工坊 self_workshop：work_create(title,html 或 text,publish=布尔值)；work_list / work_read 查看本人草稿，work_revise / work_publish 用真实 id 和 expectedVersion，work_unpublish 撤下。publish=false 仅存草稿，true 才由执行器尝试把可点击卡片交付本人私聊；别手写卡片标记。按 deliveryStatus/deliveryFact 核对当前版本，发布≠送达≠打开。工具不记录是否打开；未知不能说没打开。用户说看过就按这条真实反馈理解；作品评价不是拆封状态。未送达才核查回执，条件恢复后重试同一版本。
+履行工坊交付约定时，在实际创建、修订、发布的 args 带上该约定的 commitmentTaskId、workshopRevision；不关联普通创作。发卡不代表对方打开或喜欢。
 【送一份有心意的作品】先从本轮真实对话挑一个只有这份作品才应出现的细节，或用角色自己的当下感受；别捏造共同经历、拿通用情话填模板或替用户说话。审美与内容由角色本人决定，下面是工坊能提供的做法和成品自查，不是固定套路。
 · 看：给首屏一个明确主角和一处构图重点；标题、画面、正文有阅读顺序，一两种主色即可。留白不是空，主体不被大段说明遮住。在 360/412px 竖屏自查文字、对比、滚动和不被挤掉的操作。
 · 玩：如果设计互动，让用户的选择真的改变接下来看到的内容或状态：比如翻出一段按选项不同的寄语、点亮几处后出现一个完整结尾。不把壳翻面、粒子或只改按钮文案当作完整玩法。动作有反馈，可退出/重玩；控件好点，不依赖悬停。支持减少动态效果。
@@ -201,6 +202,10 @@ internal object WorkshopHtmlWorks {
         val items = root.optJSONArray(KEY) ?: return emptyList()
         return (0 until items.length()).mapNotNull(items::optJSONObject)
     }
+    internal fun ownsWork(root: JSONObject, id: String): Boolean = rows(root).any {
+        !it.optBoolean("retired") && it.optString("id") == id && it.optJSONObject("draft") != null
+    }
+
     fun visible(root: JSONObject, publishedOnly: Boolean): List<JSONObject> =
         rows(root).filterNot { it.optBoolean("retired") }.mapNotNull { item ->
             val version = if (publishedOnly) item.optJSONObject("published") else item.optJSONObject("draft")
