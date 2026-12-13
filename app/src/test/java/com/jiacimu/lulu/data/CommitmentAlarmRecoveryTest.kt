@@ -845,6 +845,199 @@ class CommitmentAlarmRecoveryTest {
         assertEquals(DAILY_SKIP_STATUS, updated.dailyAttempts.single().status)
     }
 
+    /** Existing backups can have day plans tied to a recurring task, even
+     * though new personal plans are normally linked to undated tasks. */
+    private fun skipPlans(task: CommitmentTask, at: Instant, end: Instant): List<RoleDayPlan> {
+        fun row(id: String, dueAt: Instant, status: String = "planned", role: String = task.characterId,
+            parent: String = task.id) = JSONObject()
+            .put("id", id).put("characterId", role).put("commitmentTaskId", parent)
+            .put("title", id).put("createdAt", task.createdAt.toString()).put("dueAt", dueAt.toString())
+            .put("status", status).put("resultEvidenceId", if (status == "completed") "original" else "")
+        val plans = JSONArray()
+            .put(row("previous", at.minusSeconds(60)))
+            .put(row("first", at, "due"))
+            .put(row("last", end.minusSeconds(1)))
+            .put(row("next", end))
+            .put(row("later", end.plusSeconds(86_400)))
+            .put(row("history", at, "completed"))
+            .put(row("foreign", at, role = "someone-else"))
+            .put(row("independent", at, parent = "another-task"))
+        check(context.getSharedPreferences("lulu_role_day_plans_v1", Context.MODE_PRIVATE)
+            .edit().putString("plans", plans.toString()).commit())
+        return linkedAndUnrelatedPlans(task).also { assertEquals(8, it.size) }
+    }
+
+    private fun linkedAndUnrelatedPlans(task: CommitmentTask) =
+        RoleDayScheduleStore.storedPlans(context, task.characterId) +
+            RoleDayScheduleStore.storedPlans(context, "someone-else")
+
+    private fun assertRegistered(role: String, id: String, at: Instant?) {
+        val alarms = shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms
+        val matches = alarms.filter { registered ->
+            val intent = shadowOf(registered.operation ?: return@filter false).savedIntent
+            intent.action == "app.lulu.ALARM_TRIGGER" && intent.getStringExtra("alarm_id") == id &&
+                intent.getStringExtra("character_id") == role
+        }
+        assertEquals(listOfNotNull(at?.toEpochMilli()), matches.map { it.triggerAtMs })
+    }
+
+    private fun assertOnlyThisOccurrenceChanged(task: CommitmentTask, before: List<RoleDayPlan>) {
+        val after = linkedAndUnrelatedPlans(task).associateBy { it.id }
+        assertEquals(before.size, after.size)
+        for (plan in before) {
+            val actual = after.getValue(plan.id)
+            if (plan.id == "first" || plan.id == "last") {
+                assertNotNull(actual.resolvedAt)
+                assertEquals(plan.copy(status = "cancelled", resolvedAt = actual.resolvedAt,
+                    resultSummary = DAILY_SKIP_RECEIPT), actual)
+            } else assertEquals(plan, actual)
+        }
+    }
+
+    @Test fun skippingOpenWakeThroughDecisionPromotesTheActualNextAlarmOnce() = runBlocking {
+        com.jiacimu.lulu.LuluRepositories.initialize(context)
+        SharedExperienceTimeline.initialize(context)
+        val role = MigratedDomainStores.characters.create("合成测试", "仅本地").characterId
+        val zone = java.time.ZoneId.of("Asia/Shanghai")
+        val at = Instant.now().atZone(zone).toLocalDate().plusDays(1).atTime(23, 30).atZone(zone).toInstant()
+        val next = at.atZone(zone).plusDays(1).minusHours(2).toInstant()
+        val task = CommitmentTaskStore.save(CommitmentTask(characterId = role, goal = "每日叫醒",
+            repeat = "daily", timezone = zone.id, dueAt = at, deliveryAction = "start_call",
+            linkedAlarmId = "today", status = CommitmentTaskStatus.Scheduled, nextCheckAt = at,
+            dailyNextDueAt = next, dailyNextAlarmId = "tomorrow", sourceEventIds = listOf("original"),
+            dailyAttempts = listOf(DailyCommitmentAttempt(at.minusSeconds(86_400),
+                "WaitingForFeedback", "仍未确认", 2, "previous-review", at.plusSeconds(300)))))
+        fun alarm(id: String, due: Instant) = LuluAlarmSystem.create(role, "合成", due, task.goal,
+            id = id, commitmentTaskId = task.id).getOrThrow()
+        alarm("today", at)
+        val upcoming = alarm("tomorrow", next)
+        val previous = alarm("previous-review", at.plusSeconds(300))
+        val plans = skipPlans(task, at, next)
+        assertNull(task.resultWindowEnd())
+        val changes = JSONArray().put(JSONObject().put("action", "skip_occurrence")
+            .put("targetTaskId", task.id).put("dueAt", at.toString()))
+        suspend fun apply() = CommitmentDecisionRuntime.apply(context, role, "turn", listOf("skip"), changes)
+        val outcome = apply()
+        assertTrue(outcome.contains(task.id) && outcome.contains(DAILY_SKIP_RECEIPT))
+        assertTrue(CommitmentDecisionRuntime.handled(context, role, listOf("skip")))
+        assertTrue(SharedExperienceTimeline.eventsByIds(role, listOf("commitment:turn")).single()
+            .content.contains(DAILY_SKIP_RECEIPT))
+        val result = current(task)
+        assertEquals(CommitmentTaskStatus.Scheduled, result.status)
+        assertEquals(next, result.dueAt)
+        assertEquals(upcoming.id, result.linkedAlarmId)
+        assertNull(result.resultWindowEnd())
+        assertEquals(listOf("original", "skip"), result.sourceEventIds)
+        assertEquals(task.dailyAttempts.single(), result.dailyAttempts.first())
+        assertEquals(DAILY_SKIP_STATUS, result.dailyAttempts.single { it.dueAt == at }.status)
+        assertTrue(com.jiacimu.lulu.LuluRepositories.lexicon.snapshot(role).any { it.id == result.lexiconEntryId })
+        assertOnlyThisOccurrenceChanged(task, plans)
+        assertEquals(listOf(previous, upcoming), LuluAlarmSystem.list().filter { it.commitmentTaskId == task.id })
+        val saved = linkedAndUnrelatedPlans(task)
+        detach(CommitmentTaskStore, "prefs")
+        CommitmentTaskStore.initialize(context)
+        assertTrue(apply().contains("未重复执行"))
+        assertEquals(result, CommitmentTaskStore.skipDailyOccurrence(role, task.id, at, listOf("replay")))
+        assertEquals(result, current(task))
+        assertEquals(saved, linkedAndUnrelatedPlans(task))
+        assertRegistered(role, previous.id, previous.triggerAt)
+        assertRegistered(role, upcoming.id, next)
+        assertRegistered(role, "today", null)
+        assertEquals(listOf(previous, upcoming), LuluAlarmSystem.list().filter { it.commitmentTaskId == task.id })
+    }
+
+    @Test fun skippingOpenUpcomingKeepsLastNightsReviewAndRearmsAtTheLocalAnchorAcrossDst() {
+        val zone = java.time.ZoneId.of("America/New_York")
+        val spring = java.time.LocalDate.of(Instant.now().atZone(zone).year + 1, 3, 1)
+            .with(java.time.temporal.TemporalAdjusters.dayOfWeekInMonth(2, java.time.DayOfWeek.SUNDAY))
+        val base = spring.minusDays(2).atTime(23, 0).atZone(zone).toInstant()
+        val at = spring.minusDays(1).atTime(23, 30).atZone(zone).toInstant()
+        val next = spring.atTime(23, 0).atZone(zone).toInstant()
+        val now = base.plusSeconds(7_200)
+        for (kind in listOf("responsibility", "long_term_supervision")) {
+            val task = CommitmentTaskStore.save(CommitmentTask(characterId = "role", goal = "每天监督学习",
+                promiseKind = kind, repeat = "daily", timezone = zone.id, dueAt = base,
+                status = CommitmentTaskStatus.WaitingForFeedback, linkedAlarmId = "review-$kind",
+                nextCheckAt = now.plusSeconds(7_200), followUpKind = "verification", attemptCount = 2,
+                lastActionResult = "真实回执，尚未确认完成", dailyNextDueAt = at, dailyNextAlarmId = "skip-$kind"))
+            val review = LuluAlarmSystem.create(task.characterId, "合成", task.nextCheckAt!!, task.goal,
+                id = task.linkedAlarmId!!, silentCallback = true, commitmentTaskId = task.id).getOrThrow()
+            val skipped = LuluAlarmSystem.create(task.characterId, "合成", at, task.goal,
+                id = task.dailyNextAlarmId!!, commitmentTaskId = task.id).getOrThrow()
+            val plans = skipPlans(task, at, next)
+            assertNull(task.resultWindowEnd())
+            fun skip(role: String, target: Instant) =
+                CommitmentTaskStore.skipDailyOccurrence(role, task.id, target, listOf("explicit"), now)
+            assertNull(skip("someone-else", at))
+            assertNull(skip(task.characterId, at.plusSeconds(1)))
+            assertEquals(task, current(task))
+            assertEquals(plans, linkedAndUnrelatedPlans(task))
+            val result = skip(task.characterId, at)!!
+            assertEquals(task.status, result.status)
+            assertEquals(task.dueAt, result.dueAt)
+            assertEquals(task.nextCheckAt, result.nextCheckAt)
+            assertEquals(task.followUpKind, result.followUpKind)
+            assertEquals(task.attemptCount, result.attemptCount)
+            assertEquals(task.lastActionResult, result.lastActionResult)
+            assertEquals(review.id, result.linkedAlarmId)
+            assertEquals(review, LuluAlarmSystem.find(context, review.id))
+            assertNull(LuluAlarmSystem.find(context, skipped.id))
+            assertEquals(at, result.dailyAttempts.single().dueAt)
+            assertEquals(DAILY_SKIP_STATUS, result.dailyAttempts.single().status)
+            assertEquals(next, result.dailyNextDueAt)
+            val armed = LuluAlarmSystem.find(context, result.dailyNextAlarmId!!)!!
+            assertEquals(next, armed.triggerAt)
+            assertEquals(task.id, armed.commitmentTaskId)
+            assertEquals(task.characterId, armed.characterId)
+            assertOnlyThisOccurrenceChanged(task, plans)
+            assertEquals(result, skip(task.characterId, at))
+            assertRegistered(task.characterId, review.id, review.triggerAt)
+            assertRegistered(task.characterId, armed.id, next)
+            assertRegistered(task.characterId, skipped.id, null)
+            assertEquals(listOf(review, armed), LuluAlarmSystem.list().filter { it.commitmentTaskId == task.id })
+        }
+    }
+
+    @Test fun skippingOpenOverdueReviewCannotSweepTheGapBeforeTheNextRegisteredAlarm() {
+        val zone = java.time.ZoneId.of("Asia/Shanghai")
+        val now = Instant.now()
+        val day = now.atZone(zone).toLocalDate()
+        val at = day.minusDays(6).atTime(22, 0).atZone(zone).toInstant()
+        val boundary = at.atZone(zone).plusDays(1).toInstant()
+        val next = day.plusDays(1).atTime(21, 0).atZone(zone).toInstant()
+        val task = CommitmentTaskStore.save(CommitmentTask(characterId = "role", goal = "每日叫醒",
+            repeat = "daily", timezone = zone.id, dueAt = at, deliveryAction = "start_call",
+            status = CommitmentTaskStatus.WaitingForFeedback, lastActionResult = "曾来电，未确认",
+            linkedAlarmId = "old-review", nextCheckAt = now.plusSeconds(600),
+            followUpKind = "verification", dailyNextDueAt = next, dailyNextAlarmId = "future"))
+        val role = task.characterId
+        LuluAlarmSystem.create(role, "合成", task.nextCheckAt!!, task.goal, id = task.linkedAlarmId!!,
+            commitmentTaskId = task.id).getOrThrow()
+        val future = LuluAlarmSystem.create(role, "合成", next, task.goal, id = task.dailyNextAlarmId!!,
+            commitmentTaskId = task.id).getOrThrow()
+        val plans = skipPlans(task, at, boundary)
+        val result = CommitmentTaskStore.skipDailyOccurrence(role, task.id, at, listOf("explicit"), now)!!
+        assertOnlyThisOccurrenceChanged(task, plans)
+        assertEquals(next, result.dueAt)
+        assertEquals(future.id, result.linkedAlarmId)
+        assertEquals(DAILY_SKIP_STATUS, result.dailyAttempts.single().status)
+        assertTrue(result.dailyAttempts.single().result.contains(task.lastActionResult))
+        assertEquals(listOf(future), LuluAlarmSystem.list().filter { it.commitmentTaskId == task.id })
+        assertRegistered(role, future.id, next)
+        assertRegistered(role, task.linkedAlarmId!!, null)
+    }
+
+    @Test fun skippingOpenUnrepresentableLegacySlotDoesNotWriteASkipOrCancelAnAlarm() {
+        val task = CommitmentTaskStore.save(CommitmentTask(characterId = "role", goal = "每日叫醒",
+            repeat = "daily", timezone = "Asia/Shanghai", dueAt = Instant.MAX,
+            linkedAlarmId = "review", status = CommitmentTaskStatus.WaitingForFeedback))
+        val review = LuluAlarmSystem.create(task.characterId, "合成", Instant.now().plusSeconds(180),
+            task.goal, id = task.linkedAlarmId!!, commitmentTaskId = task.id).getOrThrow()
+        assertNull(CommitmentTaskStore.skipDailyOccurrence(task.characterId, task.id, Instant.MAX, listOf("skip")))
+        assertEquals(task, current(task))
+        assertRegistered(task.characterId, review.id, review.triggerAt)
+    }
+
     private fun saveTask(due: Instant, role: String = "role") = CommitmentTaskStore.save(CommitmentTask(
         characterId = role, goal = "09:30 打电话叫醒", status = CommitmentTaskStatus.Scheduled,
         dueAt = due, nextCheckAt = due, linkedAlarmId = "alarm", deliveryAction = "start_call"))
