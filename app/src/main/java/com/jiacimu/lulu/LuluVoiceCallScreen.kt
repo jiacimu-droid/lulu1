@@ -70,7 +70,6 @@ import com.jiacimu.lulu.ai.ModelUsage
 import com.jiacimu.lulu.data.LuluChatMessage
 import com.jiacimu.lulu.data.MigratedDomainStores
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
 private val CallInk = Color(0xFF111318)
@@ -758,7 +757,9 @@ private fun CallFrostButton(icon: androidx.compose.ui.graphics.vector.ImageVecto
  * A short release grace lets STT receive the trailing syllable before capture shuts down. */
 @Composable
 private fun CallMicrophoneControl(state: LuluVoiceCallState) {
-    var pressed by remember { mutableStateOf(false) }
+    val callId = state.callExperienceId
+    var activePress by remember(callId) { mutableStateOf<Any?>(null) }
+    val pressed = activePress != null
     val scale by animateFloatAsState(if (pressed) .95f else 1f, label = "mic press")
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
@@ -766,23 +767,15 @@ private fun CallMicrophoneControl(state: LuluVoiceCallState) {
                 .clip(CircleShape)
                 .graphicsLayer { scaleX = scale; scaleY = scale }
                 .background(if (pressed) Color(0xFF30323A) else CallInk)
-                .pointerInput(Unit) {
+                .pointerInput(callId) {
                     detectTapGestures(onPress = {
-                        pressed = true
+                        val press = Any()
+                        activePress = press
                         try {
-                        val releasedQuickly = withTimeoutOrNull(350L) { tryAwaitRelease() }
-                        if (releasedQuickly != null) {
-                            if (releasedQuickly) LuluVoiceCallSession.toggleMicrophone()
-                        } else {
-                            val temporary = LuluVoiceCallSession.state.value.microphoneMuted
-                            if (temporary) LuluVoiceCallSession.setMicrophoneMuted(false)
-                            tryAwaitRelease()
-                            if (temporary) {
-                                delay(450L)
-                                LuluVoiceCallSession.setMicrophoneMuted(true)
-                            }
+                            LuluVoiceCallSession.pressMicrophone(callId) { tryAwaitRelease() }
+                        } finally {
+                            if (activePress === press) activePress = null
                         }
-                        } finally { pressed = false }
                     })
                 }
                 .semantics {

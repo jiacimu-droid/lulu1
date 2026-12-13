@@ -845,10 +845,17 @@ internal object LuluVoiceCallSession {
         if (mutableState.value.phase == CallPhase.Dialing) endCall()
     }
 
+    private val microphoneGesture = CallMicrophoneGesture(state, ::applyMicrophoneMuted)
+
+    suspend fun pressMicrophone(callId: String, awaitRelease: suspend () -> Boolean) =
+        microphoneGesture.press(callId, awaitRelease)
+
     fun toggleMicrophone() = setMicrophoneMuted(!mutableState.value.microphoneMuted)
 
+    fun setMicrophoneMuted(nextMuted: Boolean) = microphoneGesture.setMuted(nextMuted)
+
     /** Real capture pause/resume, shared by tap toggle and temporary press-to-talk. */
-    fun setMicrophoneMuted(nextMuted: Boolean) {
+    private fun applyMicrophoneMuted(nextMuted: Boolean) {
         val current = mutableState.value
         if (!current.connected || current.microphoneMuted == nextMuted) return
         // A mute click means "I'm done"—freeze the recognizer's last words.
@@ -1110,6 +1117,7 @@ internal object LuluVoiceCallSession {
         // A minimized video may have retained its score for re-entry. The
         // actual call end MUST retire it even without any mounted WebView.
         Live2DVisualActionBus.stageClosed(current.characterId, current.callExperienceId)
+        microphoneGesture.invalidate()
         // Mark ended before stopping audio: callbacks cannot reopen the microphone or revive state.
         mutableState.update { it.copy(phase = CallPhase.Ended, opening = false, listening = false,
             userSpeaking = false, thinking = false, speaking = false, sleepMode = false,

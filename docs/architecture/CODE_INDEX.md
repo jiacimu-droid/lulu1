@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`caa4a9cc9720230fed5cac25d72c82f29cd23e75`
+- 基准提交：`d660439ef8db70f2a730c41249c65eb3beb6f1ab`
 - 分支：`main`
-- 已索引文件：1641
-- 已索引代码/文本行：371093
-- 已发现符号：5751
+- 已索引文件：1642
+- 已索引代码/文本行：371289
+- 已发现符号：5755
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -26,7 +26,7 @@
 | `app/src/main/java/com/jiacimu/lulu/CallExternalResultPolicy.kt` | 44 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/CallHangupGracePolicy.kt` | 20 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/CallOpeningTurn.kt` | 31 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/CallRecognitionResilience.kt` | 50 | 6 |
+| `app/src/main/java/com/jiacimu/lulu/CallRecognitionResilience.kt` | 109 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/CallReplyStream.kt` | 105 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/CallResponsibilityContext.kt` | 39 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/CallSilencePolicy.kt` | 61 | 5 |
@@ -180,8 +180,8 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluUpdateNotesDialog.kt` | 38 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluUsageLockSettingsSection.kt` | 15 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluVisionSettingsScreen.kt` | 121 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt` | 846 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt` | 2958 | 27 |
+| `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt` | 839 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt` | 2966 | 27 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetDailyRole.kt` | 311 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetFrame.kt` | 112 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetRoleActions.kt` | 105 | 4 |
@@ -995,6 +995,7 @@
 | `app/src/test/java/com/jiacimu/lulu/CallContractsTest.kt` | 320 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallExternalResultPolicyTest.kt` | 150 | 4 |
 | `app/src/test/java/com/jiacimu/lulu/CallHangupGracePolicyTest.kt` | 24 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/CallMicrophoneGestureTest.kt` | 136 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallRecognitionResilienceTest.kt` | 51 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallResponsibilityContextTest.kt` | 48 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallSilencePolicyTest.kt` | 105 | 1 |
