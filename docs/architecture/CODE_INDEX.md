@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`5c0aba3865667064940f71caa64393e6c7790f1e`
+- 基准提交：`ea0feb735921881f2b5b2a82e47c8094d5de3ffb`
 - 分支：`main`
 - 已索引文件：1642
-- 已索引代码/文本行：371451
-- 已发现符号：5758
+- 已索引代码/文本行：371662
+- 已发现符号：5763
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -213,8 +213,8 @@
 | `app/src/main/java/com/jiacimu/lulu/PerceptionStatusPresentation.kt` | 101 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreen.kt` | 544 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt` | 744 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/PersonalLedgerModel.kt` | 48 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 724 | 10 |
+| `app/src/main/java/com/jiacimu/lulu/PersonalLedgerModel.kt` | 94 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 786 | 11 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneBargeInPolicy.kt` | 63 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneCallTranscriptFilter.kt` | 72 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneEditorialLayout.kt` | 44 | 4 |
@@ -985,7 +985,7 @@
 | `app/src/main/res/xml/lulu_system_widget_info_square.xml` | 17 | 0 |
 | `app/src/main/res/xml/lulu_system_widget_info_tall.xml` | 17 | 0 |
 | `app/src/main/res/xml/lulu_system_widget_info_wide.xml` | 17 | 0 |
-| `app/src/test/java/com/jiacimu/lulu/AutoLedgerContinuityTest.kt` | 293 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/AutoLedgerContinuityTest.kt` | 343 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/AutoLedgerNotificationTest.kt` | 317 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/AutoLedgerParserTest.kt` | 161 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/AvatarPcmAvailabilityTest.kt` | 25 | 1 |
@@ -1078,7 +1078,7 @@
 | `app/src/test/java/com/jiacimu/lulu/NeteaseCloudAccountTest.kt` | 79 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/OfflineStickerAssetsTest.kt` | 36 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PerceptionStatusPresentationTest.kt` | 107 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/PersonalLedgerTest.kt` | 29 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/PersonalLedgerTest.kt` | 82 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneBargeInPolicyTest.kt` | 54 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneCallMediaSafetyTest.kt` | 67 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneCallTranscriptFilterTest.kt` | 69 | 1 |

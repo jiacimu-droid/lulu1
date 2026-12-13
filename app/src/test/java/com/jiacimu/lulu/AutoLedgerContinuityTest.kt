@@ -6,6 +6,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
+import org.json.JSONObject
+import java.time.Instant
+import java.time.ZoneId
+import java.time.OffsetDateTime
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
@@ -288,5 +292,51 @@ class AutoLedgerContinuityTest {
         assertNull(AutoLedgerParser.parse("com.tencent.mm", "朋友", frame(id = "DEMO0001"), true))
         assertNull(BankLedgerParser.parse("com.icbc", "交易提醒", "交易失败，消费人民币18.00元，本行交易流水号：FICTION0001"))
         assertEquals("", bank("6222 9999 0000 8888").merchant)
+    }
+
+    @Test fun manualSaveNowWinsOverOutOfOrderReceiptsAndEditsKeepTheirSlot() {
+        val now = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toOffsetDateTime()
+            .withHour(12).withMinute(15).withSecond(45)
+        val manual = LedgerEntry("one", now.toLocalDate(), LedgerKind.Expense, 100L, "学习", "现金")
+        val first = book.save(LedgerData(), LedgerData().upsert(manual), now.minusSeconds(4))
+        assertTrue(book.recordAuto(notify("甲商店"), "notification", "early", now.minusSeconds(15).toInstant().toEpochMilli()))
+        val second = manual.copy(id = "two", kind = LedgerKind.Income)
+        book.save(first, first.upsert(second), now)
+        val stored = book.load()
+        val rows = stored.entries.ledgerTimeline()
+        assertEquals(listOf("two", "one"), rows.take(2).map { it.id })
+        assertEquals(now.minusSeconds(15), rows.last().occurredAt)
+        assertEquals(now, rows.first().occurredAt)
+        assertEquals(now.toLocalDate().toString(), rows.last().dateLabel())
+        val third = second.copy(id = "three")
+        val tied = book.save(stored, stored.upsert(third), now)
+        val edited = tied.entries.single { it.id == second.id }.copy(note = "更正")
+        book.save(tied, tied.upsert(edited), now.plusHours(1))
+        val after = book.load()
+        assertEquals(listOf("three", "two", "one"), after.entries.ledgerTimeline().take(3).map { it.id })
+        assertEquals(now, after.entries.single { it.id == second.id }.occurredAt)
+        val backfill = manual.copy(id = "old", date = manual.date.minusDays(1))
+        val back = book.save(after, after.upsert(backfill), now)
+        assertEquals(backfill, back.entries.ledgerTimeline().last())
+        book.save(back, back.upsert(edited.copy(date = manual.date.minusDays(2))), now)
+        assertNull(book.load().entries.ledgerTimeline().last().occurredAt)
+    }
+
+    @Test fun legacyDatesKeepUnknownTimesAndReceiptEvidenceUntouched() {
+        val now = OffsetDateTime.parse("2026-12-01T00:00:00+08:00")
+        val legacy = JSONArray()
+        for (name in listOf("first", "second")) legacy.put(JSONObject()
+            .put("id", name).put("date", "2026-12-01").put("kind", "Income").put("cents", 101)
+            .put("category", "收入").put("account", "总余额").put("target", "").put("note", "备注 23:59"))
+        val raw = JSONObject().put("entries", legacy).put("plans", JSONArray()).toString()
+        prefs.edit().putString("snapshot", raw).putString("auto_receipts", "[]").commit()
+        val base = book.load()
+        assertEquals(raw, prefs.getString("snapshot", null))
+        val added = base.entries.first().copy(id = "new", note = "")
+        val saved = book.save(base, base.upsert(added), now)
+        assertEquals(listOf("new", "second", "first"), book.load().entries.ledgerTimeline().map { it.id })
+        assertEquals(now, saved.entries.last().occurredAt)
+        assertEquals(base.entries, saved.entries.take(2))
+        assertEquals("[]", prefs.getString("auto_receipts", null))
     }
 }
