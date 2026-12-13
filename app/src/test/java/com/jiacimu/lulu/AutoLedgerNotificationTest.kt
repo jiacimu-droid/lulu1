@@ -182,6 +182,119 @@ class AutoLedgerNotificationTest {
         assertEquals(listOf(1L, 1L), drain().map { it.cents })
     }
 
+    private fun bank(card: String, posted: Long = at + 1_000) =
+        post("账户通知", "尾号${card}卡支付宝快捷支付消费人民币0.01元，余额200元", pkg = "com.icbc", posted = posted)
+
+    @Test fun lateCardOrWalletEvidenceSurvivesRepostInEitherOrder() {
+        for (bankFirst in listOf(false, true)) for ((method, count) in listOf(
+            "银行卡(1234)" to 2, "余额支付" to 2, "银行卡(5678)" to 1
+        )) {
+            reset()
+            if (bankFirst) bank("5678", at - 1_000)
+            post("支付宝", "支付成功￥0.01")
+            post("支付宝", "支付成功￥0.01，$method", posted = at + 100, event = at)
+            post("支付宝", "支付成功￥0.01，$method", posted = at + 200, event = at)
+            if (!bankFirst) bank("5678")
+            val entries = drain()
+            assertEquals("bankFirst=$bankFirst method=$method", List(count) { 1L }, entries.map { it.cents })
+            assertEquals(1, entries.count { "尾号5678" in it.note })
+        }
+    }
+
+    @Test fun sameNoticeCannotHideNewCardOrDropEvidenceFromAnIndependentCompactReceipt() {
+        post("支付宝", "支付成功￥0.01")
+        post("支付宝", "支付成功￥0.01，银行卡(1234)", big = "支付成功￥0.01", posted = at + 100, event = at)
+        post("支付宝", "支付成功￥0.01，银行卡(5678)", posted = at + 200, event = at)
+        post("支付宝", "支付成功￥0.01，银行卡(1234)", posted = at + 300, event = at)
+        bank("5678")
+        assertEquals(listOf(1L, 1L), drain().map { it.cents })
+    }
+
+    @Test fun unchangedPostTimeCanCompleteTheSameNoticeButNotInventAnExtraSale() {
+        post("支付宝", "支付成功￥0.01")
+        post("支付宝", "支付成功￥0.01，银行卡(1234)")
+        post("支付宝", "支付成功￥0.01，银行卡(1234)")
+        bank("5678")
+        assertEquals(listOf(1L, 1L), drain().map { it.cents })
+    }
+
+    @Test fun samePostTimeCannotOverrideDistinctVerifiedTransactionsOrSplitAmbiguousReplays() {
+        for (id in listOf("DEMO0001", "DEMO0002", "DEMO0001", "DEMO0002")) {
+            post("支付宝", "支付成功￥0.01，支付宝交易号：$id")
+        }
+        post("支付宝", "支付成功￥0.01")
+        post("支付宝", "支付成功￥0.01，商户：甲店")
+        assertEquals(listOf(1L, 1L), drain().map { it.cents })
+    }
+
+    @Test fun retainedScreenQueuesPaymentOnlyAndCardOnlyChangesOnce() {
+        for (method in listOf("银行卡(1234)", "余额支付", "银行卡(5678)")) {
+            reset()
+            val first = "支付成功\n￥0.01" + if ("银行卡" in method) "\n支付方式：银行卡" else ""
+            AutoLedger.screen(context, alipay, first, at)
+            repeat(2) { AutoLedger.screen(context, alipay, "支付成功\n￥0.01\n支付方式：$method", at + 100 + it) }
+            bank("5678")
+            assertEquals(method, if ("5678" in method) 1 else 2, drain().size)
+        }
+    }
+
+    @Test fun genericNoticeCannotSwallowReferenceConflictingWithItsLinkedScreen() {
+        for (screenFirst in listOf(true, false)) for (id in listOf("DEMO0001", "DEMO0002")) {
+            reset()
+            fun screen() = AutoLedger.screen(context, alipay, "支付成功\n￥0.01\n支付宝交易号：DEMO0001", at)
+            if (screenFirst) screen()
+            post("支付宝", "支付成功￥0.01")
+            if (!screenFirst) screen()
+            repeat(2) { post("支付宝", "支付成功￥0.01，支付宝交易号：$id", posted = at + 200 + it, event = at) }
+            val entries = drain()
+            assertEquals("screenFirst=$screenFirst id=$id", if (id == "DEMO0001") 1 else 2, entries.size)
+            assertFalse(context.getSharedPreferences("personal_ledger_v1", Context.MODE_PRIVATE).all.toString().contains("DEMO000"))
+        }
+    }
+
+    @Test fun lateCardDoesNotChangeUserEditsOrRecreateDeletedEntries() {
+        for (delete in listOf(true, false)) {
+            reset()
+            post("支付宝", "支付成功￥0.01")
+            runBlocking { withTimeout(5000) { LedgerStore.revision.first { book.load().entries.size == 1 } } }
+            val old = book.load()
+            val kept = if (delete) emptyList() else listOf(old.entries.single().copy(note = "手动修改", account = "零钱"))
+            book.save(old, old.copy(entries = kept))
+            post("支付宝", "支付成功￥0.01，银行卡(1234)", posted = at + 100, event = at)
+            bank("1234")
+            assertEquals(kept, drain())
+        }
+    }
+
+    @Test fun linkedNoticeCannotHideADifferentTransactionWhenScreenGainsAReference() {
+        for (noticeFirst in listOf(true, false)) for (id in listOf("DEMO0001", "DEMO0002")) {
+            reset()
+            fun notice() = post("支付宝", "支付成功￥0.01，支付宝交易号：DEMO0001")
+            if (noticeFirst) notice()
+            AutoLedger.screen(context, alipay, "支付成功\n￥0.01", at)
+            if (!noticeFirst) notice()
+            repeat(2) { AutoLedger.screen(context, alipay, "支付成功\n￥0.01\n支付宝交易号：$id", at + 100 + it) }
+            assertEquals("noticeFirst=$noticeFirst id=$id", if (id == "DEMO0001") 1 else 2, drain().size)
+        }
+    }
+
+    @Test fun conflictingLateScreenDoesNotResurrectDeletedOrEditedLinkedRows() {
+        for (delete in listOf(true, false)) {
+            reset()
+            post("支付宝", "支付成功￥0.01，支付宝交易号：DEMO0001")
+            AutoLedger.screen(context, alipay, "支付成功\n￥0.01", at)
+            val prefs = context.getSharedPreferences("personal_ledger_v1", Context.MODE_PRIVATE)
+            runBlocking { withTimeout(5000) {
+                LedgerStore.revision.first { org.json.JSONArray(prefs.getString("auto_receipts", "[]")).length() == 2 }
+            } }
+            val old = book.load()
+            val kept = if (delete) emptyList() else listOf(old.entries.single().copy(account = "现金"))
+            book.save(old, old.copy(entries = kept))
+            AutoLedger.screen(context, alipay, "支付成功\n￥0.01\n支付宝交易号：DEMO0002", at + 100)
+            assertEquals(kept, drain())
+        }
+    }
+
     @Test fun lateAlipayReferenceCannotReviveDeletedExpense() {
         post("支付宝", "支付成功￥0.01")
         runBlocking { withTimeout(5000) { LedgerStore.revision.first { book.load().entries.size == 1 } } }

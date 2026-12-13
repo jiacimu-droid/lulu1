@@ -87,6 +87,17 @@ internal object AutoLedgerMergePolicy {
     fun exact(a: LedgerReceiptEvidence, b: LedgerReceiptEvidence): Boolean =
         a.isBank == b.isBank && a.app == b.app && a.reference.isNotEmpty() && a.reference == b.reference
 
+    // This can disprove a tentative match even if the first, generic notification
+    // had no identifying fields. Bank and wallet references have separate issuers.
+    fun differentPayment(a: String, b: String): Boolean =
+        (a == "银行卡" && b in nonCard) || (b == "银行卡" && a in nonCard)
+
+    fun distinctIdentity(a: LedgerReceiptEvidence, b: LedgerReceiptEvidence): Boolean {
+        fun different(x: String, y: String) = x.isNotBlank() && y.isNotBlank() && x != y
+        return different(a.cardLast4, b.cardLast4) || differentPayment(a.payment, b.payment) ||
+            (a.app == b.app && a.isBank == b.isBank && LedgerIdentity.conflict(a.reference, b.reference))
+    }
+
     fun compatible(rows: List<LedgerReceiptEvidence>, next: LedgerReceiptEvidence, sameNotice: Boolean = false): Boolean {
         if (rows.isEmpty() || rows.any { it.kind != next.kind || it.cents != next.cents }) return false
         if (sameNotice && (rows.size != 1 || rows.first().source != next.source || rows.first().app != next.app)) return false
@@ -99,7 +110,7 @@ internal object AutoLedgerMergePolicy {
         val wallet = all.filterNot { it.isBank }
         if (wallet.map { it.app }.distinct().size > 1 || bank.map { it.app }.distinct().size > 1) return false
         if (!identified && bank.map { it.walletHint }.filter { it.isNotBlank() }.distinct().size > 1) return false
-        if (rows.any { it.isBank == next.isBank && LedgerIdentity.conflict(it.reference, next.reference) }) return false
+        if (rows.any { distinctIdentity(it, next) }) return false
 
         // Different named merchants are contrary evidence even across SMS and app.
         // A proven shared reference can instead teach us two labels for one receipt.
@@ -408,6 +419,7 @@ internal object AutoLedger {
     private var screenReference = ""
     private var screenMerchant = ""
     private var screenCard = ""
+    private var screenPayment = ""
     private var screenQueued = false
     val lastStatus = kotlinx.coroutines.flow.MutableStateFlow("尚未收到支付凭证")
     private var lastPendingKey: String? = null
@@ -419,15 +431,13 @@ internal object AutoLedger {
     private fun persist(p: Pending) {
         runCatching {
             val store = LedgerStore(p.context)
-            if (p.evidenceOnly) {
-                store.completeScreenEvidence(p.receipt, p.key, p.at)
-                return@runCatching
-            }
-            if (store.recordAuto(p.receipt, p.source, p.key, p.at, p.noticeId)) {
+            val inserted = if (p.evidenceOnly) store.completeScreenEvidence(p.receipt, p.key, p.at, liveFrame = true)
+                else store.recordAuto(p.receipt, p.source, p.key, p.at, p.noticeId)
+            if (inserted) {
                 val direction = if (p.receipt.kind == LedgerKind.Income) "收入" else "支出"
                 val amount = java.math.BigDecimal.valueOf(p.receipt.cents, 2).toPlainString()
                 lastStatus.value = "${p.receipt.app} · 已记账 · $direction ¥$amount · ${p.receipt.category}"
-            } else if (enabled(p.context)) {
+            } else if (!p.evidenceOnly && enabled(p.context)) {
                 lastStatus.value = "${p.receipt.app} · 已核对，重复凭证未再次入账"
             }
         }.onFailure {
@@ -475,7 +485,7 @@ internal object AutoLedger {
     @Synchronized fun screen(context: Context, pkg: String, text: String, at: Long): ScreenRead {
         if (!enabled(context)) {
             screenSignature = null; screenKey = null; screenQueued = false; screenLeftAt = null
-            screenMerchant = ""; screenCard = ""; screenReference = ""
+            screenMerchant = ""; screenCard = ""; screenPayment = ""; screenReference = ""
             return ScreenRead.Retry
         }
         val receipt = AutoLedgerParser.parse(pkg, "", text, false)
@@ -499,18 +509,22 @@ internal object AutoLedger {
             LedgerIdentity.conflict(screenReference, receipt.reference) ||
             (!sameReference && returnedLater(at)) ||
             (differentShop && (!sameReference || receipt.reference.startsWith("order1:"))) ||
-            (screenCard.isNotBlank() && receipt.cardLast4.isNotBlank() && screenCard != receipt.cardLast4)) {
+            (screenCard.isNotBlank() && receipt.cardLast4.isNotBlank() && screenCard != receipt.cardLast4) ||
+            AutoLedgerMergePolicy.differentPayment(screenPayment, receipt.payment)) {
             screenSignature = signature
             screenKey = "s:" + UUID.randomUUID().toString()
             screenAt = at
             screenQueued = false
             screenMerchant = ""
             screenCard = ""
+            screenPayment = ""
             screenReference = ""
         }
         screenLeftAt = null
         val key = screenKey ?: return ScreenRead.Retry
         if (screenQueued && ((screenMerchant.isBlank() && merchant.isNotEmpty()) ||
+                (screenCard.isBlank() && receipt.cardLast4.isNotBlank()) ||
+                (screenPayment.isBlank() && receipt.payment.isNotBlank()) ||
                 (screenReference.isEmpty() && receipt.reference.isNotEmpty()))) {
             val supplement = Pending(context.applicationContext, receipt, "screen", key, screenAt, evidenceOnly = true)
             if (!queue.trySend(supplement).isSuccess) return ScreenRead.Retry
@@ -518,6 +532,7 @@ internal object AutoLedger {
         if (screenReference.isEmpty()) screenReference = receipt.reference
         if (merchant.isNotBlank()) screenMerchant = merchant
         if (receipt.cardLast4.isNotBlank()) screenCard = receipt.cardLast4
+        if (receipt.payment.isNotBlank()) screenPayment = receipt.payment
         if (!screenQueued) {
             screenQueued = queue.trySend(Pending(context.applicationContext, receipt, "screen", key, screenAt)).isSuccess
             lastStatus.value = if (screenQueued) "${receipt.app} · 已识别，正在保存" else "记账队列繁忙，等待重试"
@@ -548,7 +563,13 @@ internal object AutoLedger {
                 (if (bank) BankLedgerParser.blocks(view) else AutoLedgerParser.blocksNotice(view)) ||
                     (competingAmount.containsMatchIn(view) && AutoLedgerParser.onlyPrice(view) != receipts.first().cents))
         } || receipts.size > 1 && receipts.any { a -> receipts.any { b -> a !== b && contradict(a, b) } })
-        val receipt = if (conflict) null else receipts.firstOrNull { it.reference.isNotBlank() } ?: receipts.firstOrNull()
+        // Each accepted view already proves the payment on its own. Keep the card
+        // and payment evidence even when only the compact view supplies them.
+        val primary = receipts.firstOrNull { it.reference.isNotBlank() } ?: receipts.firstOrNull()
+        val receipt = if (conflict || primary == null) null else if (receipts.size == 1) primary else primary.copy(
+            cardLast4 = receipts.firstOrNull { it.cardLast4.isNotBlank() }?.cardLast4.orEmpty(),
+            payment = receipts.firstOrNull { it.payment.isNotBlank() }?.payment.orEmpty(),
+            walletHint = receipts.firstOrNull { it.walletHint.isNotBlank() }?.walletHint.orEmpty())
         if (receipt == null) {
             if (bank) return receipts.isNotEmpty() || (multiple && BankLedgerParser.parse(pkg, title, current) != null)
             val hint = AutoLedgerParser.pendingNotice(pkg, title, current)
