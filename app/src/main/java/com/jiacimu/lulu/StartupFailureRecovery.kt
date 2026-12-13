@@ -3,12 +3,17 @@ package com.jiacimu.lulu
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -18,6 +23,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import java.io.PrintWriter
 import java.io.StringWriter
+import java.util.UUID
+
+// Retain permission for this Activity's recreation, never through process death.
+internal class StartupRetrySession : androidx.lifecycle.ViewModel() {
+    var ticket: String? = null
+}
+
+internal data class StartupIncident(
+    val trace: String,
+    val version: Int,
+    val id: String?,
+    val attemptedVersion: Int = 0,
+    val ticket: String? = null,
+)
 
 /**
  * Records early Android startup crashes without resetting any user's character,
@@ -27,13 +46,17 @@ import java.io.StringWriter
 internal object StartupFailureRecovery {
     private const val PREFS = "lulu_startup_failure_diagnostic"
     private const val REPORT = "last_report"
+    private const val REPORT_VERSION = "report_version"
+    private const val REPORT_ID = "report_id"
+    private const val ATTEMPT_VERSION = "attempt_version"
+    private const val TICKET = "attempt_ticket"
+    private const val HISTORY = "history_ids"
+    private const val ARCHIVE = "past_report:"
     private const val RUNTIME_REPORT = "last_runtime_report"
     private const val RUNTIME_ACK = "acknowledged_runtime_report"
     private var installed = false
     @Volatile private var currentStage = "Activity launching"
     @Volatile private var startupUntil = 0L
-    @Volatile var recovering: Boolean = false
-        private set
 
     fun install(context: Context) {
         currentStage = "MigrationActivity.onCreate"
@@ -55,13 +78,75 @@ internal object StartupFailureRecovery {
 
     fun stage(stage: String) { currentStage = stage }
 
-    fun ready() {
+    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    private fun incident(context: Context): StartupIncident? {
+        val store = prefs(context)
+        if (!store.contains(REPORT)) return null
+        val saved = store.all
+        val trace = (saved[REPORT] as? String)?.takeIf { it.isNotBlank() } ?: return null
+        // A bare last_report is the old schema; malformed metadata must not grant a retry.
+        fun version(key: String): Int = if (key !in saved) 0 else
+            (saved[key] as? Int)?.takeIf { it > 0 } ?: Int.MAX_VALUE
+        return StartupIncident(trace, version(REPORT_VERSION), saved[REPORT_ID] as? String,
+            version(ATTEMPT_VERSION), saved[TICKET] as? String)
+    }
+
+    fun latest(context: Context): String? = incident(context)?.trace
+
+    fun archived(context: Context): List<String> {
+        val saved = prefs(context)
+        return saved.getString(HISTORY, null)?.split(',')?.mapNotNull { saved.getString(ARCHIVE + it, null) }.orEmpty()
+    }
+
+    // Only archive a given failure once, even across interrupted attempts and later upgrades.
+    private fun archive(saved: SharedPreferences, edit: SharedPreferences.Editor, report: StartupIncident) {
+        val id = report.id ?: UUID.nameUUIDFromBytes(report.trace.toByteArray()).toString()
+        if (saved.contains(ARCHIVE + id)) return
+        val previous = saved.getString(HISTORY, null)
+        edit.putString(ARCHIVE + id, report.trace)
+            .putString(HISTORY, if (previous.isNullOrBlank()) id else "$id,$previous")
+    }
+
+    /** A higher installed version gets one automatic trial, not one per launch. */
+    @Synchronized
+    fun blocker(context: Context, session: StartupRetrySession,
+        version: Int = BuildConfig.VERSION_CODE): StartupIncident? {
+        val report = incident(context) ?: return null
+        if (report.ticket != null && report.ticket == session.ticket && report.attemptedVersion == version) return null
+        if ((report.version == 0) != (report.id == null) ||
+            (report.attemptedVersion == 0) != (report.ticket == null) ||
+            version <= maxOf(report.version, report.attemptedVersion)) return report
+        return if (claim(context, session, report, version)) null else report
+    }
+
+    @Synchronized
+    fun retry(context: Context, session: StartupRetrySession, shown: StartupIncident): Boolean =
+        incident(context) == shown && claim(context, session, shown, BuildConfig.VERSION_CODE)
+
+    private fun claim(context: Context, session: StartupRetrySession, report: StartupIncident, version: Int): Boolean {
+        val token = UUID.randomUUID().toString()
+        // Commit the archive and fence before running any startup work. Keep the
+        // blocking report intact until this precise trial reaches the existing ready gate.
+        val saved = prefs(context)
+        val edit = saved.edit().putInt(ATTEMPT_VERSION, version).putString(TICKET, token)
+        archive(saved, edit, report)
+        if (!edit.commit()) return false
+        session.ticket = token
+        return true
+    }
+
+    @Synchronized
+    fun ready(context: Context, ticket: String?) {
+        val pending = incident(context)
+        if (pending != null) {
+            if (ticket == null || pending.ticket != ticket) return
+            prefs(context).edit().remove(REPORT).remove(REPORT_VERSION).remove(REPORT_ID)
+                .remove(ATTEMPT_VERSION).remove(TICKET).commit()
+        }
         currentStage = "App ready"
         startupUntil = 0L
     }
-
-    fun latest(context: Context): String? = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        .getString(REPORT, null)?.takeIf { it.isNotBlank() }
 
     fun recordCurrent(context: Context, error: Throwable) = record(context, currentStage, error)
 
@@ -107,41 +192,49 @@ internal object StartupFailureRecovery {
         }
     }
 
-
-    fun record(context: Context, stage: String, error: Throwable) {
-        runCatching {
+    @Synchronized
+    fun record(context: Context, stage: String, error: Throwable): StartupIncident {
+        val message = runCatching {
             val writer = StringWriter()
             error.printStackTrace(PrintWriter(writer))
-            val message = "启动阶段：$stage\n异常类型：${error.javaClass.name}\n" +
+            "启动阶段：$stage\n异常类型：${error.javaClass.name}\n安装版本号：${BuildConfig.VERSION_CODE}\n" +
                 writer.toString().take(6_500)
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .edit().putString(REPORT, message).commit()
+        }.getOrElse { error.javaClass.name }
+        val report = StartupIncident(message, BuildConfig.VERSION_CODE, UUID.randomUUID().toString())
+        runCatching {
+            val saved = prefs(context)
+            val edit = saved.edit().putString(REPORT, message).putInt(REPORT_VERSION, report.version)
+                .putString(REPORT_ID, report.id).remove(ATTEMPT_VERSION).remove(TICKET)
+            // Even a crash before the Activity gate must not overwrite an older trace.
+            incident(context)?.let { archive(saved, edit, it) }
+            edit.commit()
         }
+        return report
     }
 
-    fun display(activity: ComponentActivity, trace: String) {
-        recovering = true
-        activity.setContent { RecoveryScreen(trace, onRetry = {
-            activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .edit().remove(REPORT).commit()
-            recovering = false
-            activity.recreate()
+    fun display(activity: ComponentActivity, session: StartupRetrySession, report: StartupIncident) {
+        activity.setContent { RecoveryScreen(report, onRetry = {
+            if (retry(activity, session, report)) activity.recreate()
+            else android.widget.Toast.makeText(activity, "无法继续本次重试，请重新打开应用", android.widget.Toast.LENGTH_SHORT).show()
         }, onCopy = {
             val clipboard = activity.getSystemService(ClipboardManager::class.java)
-            clipboard?.setPrimaryClip(ClipData.newPlainText("Lulu startup crash", trace))
+            clipboard?.setPrimaryClip(ClipData.newPlainText("Lulu startup crash", report.trace))
         }) }
     }
 
-    @Composable private fun RecoveryScreen(trace: String, onRetry: () -> Unit, onCopy: () -> Unit) {
+    @Composable internal fun RecoveryScreen(report: StartupIncident, onRetry: () -> Unit, onCopy: () -> Unit) {
         MaterialTheme {
-            Column(Modifier.fillMaxSize().padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                Text("露露机启动诊断", style = MaterialTheme.typography.headlineMedium)
-                Text("启动过程遇到了运行时异常。角色数据、聊天记录、记忆和设置没有被本页面清除。请不要卸载或清除应用数据。")
-                Text(trace.lineSequence().take(4).joinToString("\n"),
-                    style = MaterialTheme.typography.bodySmall)
-                Button(onClick = onCopy) { Text("复制完整崩溃记录") }
-                OutlinedButton(onClick = onRetry) { Text("重新尝试正常启动") }
+            Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                OutlinedButton(onClick = onRetry, modifier = Modifier.fillMaxWidth()) { Text("重新尝试正常启动") }
+                Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("露露机启动诊断", style = MaterialTheme.typography.headlineMedium)
+                    Button(onClick = onCopy) { Text("复制完整崩溃记录") }
+                    if (report.ticket != null) Text("上次尝试尚未确认启动成功，以下为此前保存的诊断。")
+                    else Text("启动过程遇到了运行时异常。")
+                    Text("角色数据、聊天记录、记忆和设置没有被本页面清除。请不要卸载或清除应用数据。")
+                    Text(report.trace, style = MaterialTheme.typography.bodySmall)
+                }
             }
         }
     }

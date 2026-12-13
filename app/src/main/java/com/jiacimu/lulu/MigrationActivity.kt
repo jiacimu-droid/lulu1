@@ -63,7 +63,7 @@ class MigrationActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (StartupFailureRecovery.recovering) return
+        if (startupBlocked) return
         navigationIntent.value = intent
         navigationRequestSerial.longValue += 1L
         incomingLinkText(intent)?.let { incomingSharedNote.value = it }
@@ -73,6 +73,7 @@ class MigrationActivity : ComponentActivity() {
         VoiceWakeHandoff.consumeIfVisible(this)
     }
 
+    private var startupBlocked = false
     private var runtimeInitialized = false
     private val runtimeReady = androidx.compose.runtime.mutableStateOf(false)
     private val chatDataReady = androidx.compose.runtime.mutableStateOf(false)
@@ -101,7 +102,7 @@ class MigrationActivity : ComponentActivity() {
         // The in-app Compose card replaces the Android overlay on return.
         ListenTogetherSystemOverlay.dismiss()
         CompanionSystemMiniWindows.dismiss()
-        if (StartupFailureRecovery.recovering || !runtimeInitialized) return
+        if (startupBlocked || !runtimeInitialized) return
         VoiceWakeHandoff.consumeIfVisible(this)
         resumePeripheral("角色前台感知检查") {
             ProactivePerceptionScheduler.startForegroundChecks(applicationContext)
@@ -133,7 +134,7 @@ class MigrationActivity : ComponentActivity() {
 
     override fun onPause() {
         VoiceWakeHandoff.activityVisible = false
-        if (StartupFailureRecovery.recovering || !runtimeInitialized) {
+        if (startupBlocked || !runtimeInitialized) {
             super.onPause()
             return
         }
@@ -150,7 +151,7 @@ class MigrationActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations && !isFinishing && runtimeInitialized && !StartupFailureRecovery.recovering) {
+        if (!isChangingConfigurations && !isFinishing && runtimeInitialized && !startupBlocked) {
             resumePeripheral("跨应用电话与专注小窗") {
                 CompanionSystemMiniWindows.present(applicationContext)
             }
@@ -158,7 +159,7 @@ class MigrationActivity : ComponentActivity() {
     }
 
     override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
-        if (!StartupFailureRecovery.recovering && runtimeInitialized &&
+        if (!startupBlocked && runtimeInitialized &&
             event.actionMasked == android.view.MotionEvent.ACTION_DOWN)
             com.jiacimu.lulu.data.UserInteractionPresenceStore.touch()
         return super.dispatchTouchEvent(event)
@@ -171,10 +172,13 @@ class MigrationActivity : ComponentActivity() {
         // A backup restore staged in Settings must land before any store
         // reads its files; it only runs when a restore is pending.
         LuluDataBackup.applyPendingRestoreIfNeeded(appContext)
-        StartupFailureRecovery.latest(appContext)?.let { report ->
-            StartupFailureRecovery.display(this, report)
+        val retrySession = androidx.lifecycle.ViewModelProvider(this)[StartupRetrySession::class.java]
+        StartupFailureRecovery.blocker(appContext, retrySession)?.let { report ->
+            startupBlocked = true
+            StartupFailureRecovery.display(this, retrySession, report)
             return
         }
+        val startupTicket = retrySession.ticket
         // Do not start companions, model/network clients or device perception before
         // this installation has accepted the current user agreement.
         if (!LuluFirstRunAgreement.accepted(appContext)) {
@@ -315,7 +319,10 @@ class MigrationActivity : ComponentActivity() {
                 ProactivePerceptionScheduler.startForegroundChecks(appContext)
             }
             window.decorView.postDelayed({
-                if (!StartupFailureRecovery.recovering) StartupFailureRecovery.ready()
+                if (!startupBlocked && runtimeReady.value &&
+                    (startupTicket == null || (!isDestroyed && !isFinishing && !isChangingConfigurations))) {
+                    StartupFailureRecovery.ready(appContext, startupTicket)
+                }
             }, 5_000L)
         }
         // Optional maintenance must not be a prerequisite for navigation.
@@ -351,10 +358,9 @@ class MigrationActivity : ComponentActivity() {
                 diagnosticsReady.value = false
                 desktopReady.value = false
                 // Keep all existing stores intact when the new version fails.
-                StartupFailureRecovery.recordCurrent(appContext, error)
-                StartupFailureRecovery.display(this@MigrationActivity,
-                    StartupFailureRecovery.latest(appContext)
-                        ?: (error.javaClass.name + ": " + error.message.orEmpty()))
+                startupBlocked = true
+                val report = StartupFailureRecovery.recordCurrent(appContext, error)
+                StartupFailureRecovery.display(this@MigrationActivity, retrySession, report)
             }
         }
         }
