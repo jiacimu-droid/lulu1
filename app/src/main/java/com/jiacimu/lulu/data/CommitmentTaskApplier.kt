@@ -27,6 +27,7 @@ internal suspend fun applyCommitmentTaskDrafts(
     sourceTurnId: String,
     sourceEventIds: List<String>,
     drafts: List<CommitmentTaskDraft>,
+    proofView: CommitmentProofView? = null,
 ): List<CommitmentDraftOutcome> {
     return drafts.map { raw ->
         val timedWake = raw.dueAt != null && raw.action == "create" &&
@@ -41,7 +42,7 @@ internal suspend fun applyCommitmentTaskDrafts(
             "reschedule" -> updateCommitmentTask(characterId, draft, sourceEventIds, reschedule = true)
             "skip_occurrence" -> skipCommitmentOccurrence(characterId, draft, sourceEventIds)
             "cancel" -> updateCommitmentTask(characterId, draft, sourceEventIds, cancel = true)
-            "complete" -> updateCommitmentTask(characterId, draft, sourceEventIds, complete = true)
+            "complete" -> completeCommitmentTask(characterId, draft, proofView)
             "review" -> scheduleCommitmentReview(characterId, draft)
             else -> CommitmentDraftOutcome(draft.action, draft.goal, null, "未知的约定动作，未执行")
         }
@@ -261,13 +262,27 @@ private suspend fun reviseNextDailyOccurrence(
         "已原位调整下一次每日提醒，保留上次真实回执；未新建责任")
 }
 
+// Verification evidence is NOT a creation source. Removing a later answer
+// must reopen the original duty, not delete it via removeBySourceEvent().
+private suspend fun completeCommitmentTask(
+    characterId: String, draft: CommitmentTaskDraft, view: CommitmentProofView?,
+): CommitmentDraftOutcome {
+    val task = findTargetTask(characterId, draft)
+        ?: return CommitmentDraftOutcome(draft.action, draft.goal, null, "没有选中已有约定的精确ID，未更改任何任务")
+    val proof = CommitmentOutcomeVerification.settle(
+        task, draft.completionEvidenceIds, draft.verificationReason, view, draft.dueAt)
+    if (!proof.accepted) return CommitmentDraftOutcome(draft.action, draft.goal, null, proof.reason)
+    val saved = CommitmentTaskStore.snapshot(characterId).firstOrNull { it.id == task.id }
+    saved?.let { CommitmentLexiconSync.syncTask(it) }
+    return CommitmentDraftOutcome(draft.action, draft.goal, task.id, saved?.readableLastResult().orEmpty())
+}
+
 private suspend fun updateCommitmentTask(
     characterId: String,
     draft: CommitmentTaskDraft,
     sourceEventIds: List<String>,
     reschedule: Boolean = false,
     cancel: Boolean = false,
-    complete: Boolean = false,
 ): CommitmentDraftOutcome {
     // No silent drop: a change that names no existing responsibility must
     // say so in its outcome, so the receipt can tell the next turn that
@@ -324,30 +339,13 @@ private suspend fun updateCommitmentTask(
     // No-gap rule: a reschedule that lands in "needs clarification" has no
     // new time to schedule, so cancelling the old alarm would leave the
     // responsibility with no alarm at all. Keep the old alarm until a clear
-    // new time actually replaces it. Cancel/complete still cancel as before.
-    // Failed verification must not cancel the real pending reminder/review.
-    if (!complete && !(reschedule && needsClarification)) target.linkedAlarmId?.let(LuluAlarmSystem::cancel)
+    // new time actually replaces it. Cancel still cancels as before.
+    if (!(reschedule && needsClarification)) target.linkedAlarmId?.let(LuluAlarmSystem::cancel)
     if (reschedule && !needsClarification) target.dailyNextAlarmId?.let(LuluAlarmSystem::cancel)
     val next = CommitmentTaskStore.update(target.id) { current ->
         when {
             cancel -> current.copy(status = CommitmentTaskStatus.Cancelled, nextCheckAt = null,
                 linkedAlarmId = null, executionToken = null, followUpKind = "", lastActionResult = "用户取消了约定")
-            complete -> {
-                val proof = CommitmentOutcomeVerification.evaluate(
-                    current, draft.completionEvidenceIds, draft.verificationReason,
-                    SharedExperienceTimeline.eventsByIds(current.characterId, draft.completionEvidenceIds),
-                )
-                if (proof.accepted) current.copy(
-                    status = CommitmentTaskStatus.Completed, nextCheckAt = null,
-                    linkedAlarmId = null, followUpKind = "",
-                    completionEvidenceIds = proof.evidenceIds,
-                    lastVerificationReason = draft.verificationReason.take(240),
-                    lastActionResult = "目标根据实际证据完成核验：${proof.evidenceIds.joinToString()}；${draft.verificationReason.take(140)}",
-                ) else current.copy(
-                    lastVerificationReason = proof.reason,
-                    lastActionResult = "尝试结案未通过证据核验：${proof.reason}；目标仍未完成",
-                )
-            }
             reschedule -> current.copy(
                 goal = draft.goal.ifBlank { current.goal },
                 dueAt = draft.dueAt,
@@ -395,22 +393,9 @@ private suspend fun updateCommitmentTask(
             else -> current
         }.let { it.copy(sourceEventIds = (it.sourceEventIds + sourceEventIds).distinct()) }
     }
-    if (complete && next?.status == CommitmentTaskStatus.Completed) {
-        target.linkedAlarmId?.let(LuluAlarmSystem::cancel)
-        com.jiacimu.lulu.system.LuluAudibleWakeRinger.stop(target.id)
-    }
-    // Parent update centrally invalidates obsolete future child actions.
-    // Failed verification changes only its receipt and keeps them scheduled.
-    // Only an actual reschedule may register a new alarm. A rejected
-    // completion must not reschedule the existing one or claim it was applied.
     if (reschedule && next?.status == CommitmentTaskStatus.Scheduled) scheduleTaskAlarm(next)
     CommitmentTaskStore.snapshot(characterId).firstOrNull { it.id == target.id }?.let { CommitmentLexiconSync.syncTask(it) }
-    val completed = next?.status == CommitmentTaskStatus.Completed
-    return CommitmentDraftOutcome(
-        draft.action, draft.goal,
-        if (complete && !completed) null else target.id,
-        next?.readableLastResult().orEmpty(),
-    )
+    return CommitmentDraftOutcome(draft.action, draft.goal, target.id, next?.readableLastResult().orEmpty())
 }
 
 private fun findTargetTask(characterId: String, draft: CommitmentTaskDraft): CommitmentTask? {
@@ -542,14 +527,16 @@ internal fun CommitmentTask.sameStandingScopeAs(draft: CommitmentTaskDraft): Boo
     // Preserve timed alarm identity and upgrades. When there is no clock, a
     // one-off promise is not a standing duty, even in the same user turn.
     if (dueAt != null && draft.dueAt != null) return true
-    val standing = promiseKind == "long_term_supervision" ||
-        (promiseKind.isBlank() && lexiconEntryId != null &&
-            LuluRepositories.lexicon.snapshot(characterId).any {
-                it.id == lexiconEntryId && it.section == LexiconSection.Promise &&
-                    it.promiseKind == PromiseKind.LongTermSupervision
-            })
+    val standing = promiseKind == "long_term_supervision" || hasLegacyStandingEntry()
     return standing == (draft.promiseKind == "long_term_supervision")
 }
+
+internal fun CommitmentTask.hasLegacyStandingEntry(): Boolean =
+    promiseKind.isBlank() && lexiconEntryId != null &&
+        LuluRepositories.lexicon.snapshot(characterId).any {
+            it.id == lexiconEntryId && it.section == LexiconSection.Promise &&
+                it.promiseKind == PromiseKind.LongTermSupervision
+        }
 
 /** The repeat mode is NOT the identity of a single concrete promise.
  * One daily reminder and today's once-only copy must share one task/alarm.

@@ -94,6 +94,16 @@ object CommitmentTaskStore {
     fun update(id: String, transform: (CommitmentTask) -> CommitmentTask): CommitmentTask? =
         updateLocked(id, transform = transform)
 
+    // A recurring id can point at a different occurrence by the time a model
+    // returns. save() can also replace a row without changing the revision.
+    @Synchronized
+    internal fun updateIfUnchanged(expected: CommitmentTask,
+        transform: (CommitmentTask) -> CommitmentTask,
+    ): CommitmentTask? {
+        if (mutableTasks.value.none { it == expected } || !expected.status.isActive()) return null
+        return updateLocked(expected.id, verifyWrite = true, transform = transform)
+    }
+
     private fun updateLocked(id: String, verifyWrite: Boolean = false,
         transform: (CommitmentTask) -> CommitmentTask,
     ): CommitmentTask? {

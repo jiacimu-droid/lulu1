@@ -129,14 +129,16 @@ internal object CommitmentDecisionRuntime {
     }
 
     suspend fun apply(context: Context, characterId: String, sourceTurnId: String,
-        evidenceIds: List<String>, changes: JSONArray): String = mutex.withLock {
+        evidenceIds: List<String>, changes: JSONArray,
+        proofView: CommitmentProofView? = null,
+    ): String = mutex.withLock {
         if (handled(context, characterId, evidenceIds)) return@withLock "本轮约定变更已有保存回执，未重复执行。"
         CommitmentTaskStore.initialize(context)
         val active = CommitmentTaskStore.active(characterId)
         val drafts = CommitmentDecisionProtocol.drafts(changes, active)
-        val completed = drafts.filter { it.action == "complete" }.mapNotNull { it.targetTaskId }.toSet()
         val before = CommitmentTaskStore.snapshot(characterId).associateBy(CommitmentTask::id)
-        val outcomes = applyCommitmentTaskDrafts(characterId, sourceTurnId, evidenceIds, drafts)
+        val outcomes = applyCommitmentTaskDrafts(characterId, sourceTurnId, evidenceIds, drafts, proofView)
+        val completed = outcomes.filter { it.action == "complete" }.mapNotNull { it.appliedTaskId }.toSet()
         // A rejected completion suggestion cannot change music/alarms.
         if (evidenceIds.isNotEmpty() && CommitmentTaskStore.snapshot(characterId).any {
                 it.id in completed && it.status == CommitmentTaskStatus.Completed &&
