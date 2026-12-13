@@ -155,6 +155,80 @@ class AutoLedgerContinuityTest {
         assertNull(BankLedgerParser.parse("com.android.mms", "95588", "【工商银行】本行交易流水号：FICTION0001"))
     }
 
+    @Test fun legacyAmbiguousStrongIdNeverCreatesAnotherEntryOrRewritesEitherRow() {
+        val confirmed = bank(id = "FICTION0001", sms = false)
+        assertTrue(book.recordAuto(confirmed, "bank_app", "first", at))
+        assertTrue(book.recordAuto(confirmed.copy(reference = ""), "bank_app", "second", at + 50))
+        // Simulate an older installation that already filled the second ID in place.
+        val receipts = JSONArray(prefs.getString("auto_receipts", "[]"))
+        receipts.getJSONObject(1).put("reference", confirmed.reference)
+        prefs.edit().putString("auto_receipts", receipts.toString()).commit()
+        val before = prefs.all.toMap()
+        repeat(3) { assertFalse(LedgerStore(context).recordAuto(confirmed, "bank_app", "new-$it", at + 600_000 + it)) }
+        assertEquals(before, prefs.all)
+        assertEquals(2, book.load().entries.size)
+        assertTrue(book.recordAuto(confirmed.copy(cardLast4 = "5678"), "bank_app", "different", at + 610_000))
+    }
+
+    @Test fun lateIdMustNotCollapseConflictingOrIncomparableReceipts() {
+        val a = bank(id = "FICTION0001", sms = false)
+        val order = requireNotNull(AutoLedgerParser.parse(pkg, "", frame(id = "DEMO0001"), false))
+        for ((first, second) in listOf(
+            a to a.copy(app = "招商银行"), a to a.copy(kind = LedgerKind.Income),
+            a to a.copy(cents = 1801L), a to a.copy(cardLast4 = "5678"),
+            a to a.copy(walletHint = "微信支付"), a to a.copy(merchant = "另一家店"), order to order,
+        )) {
+            reset()
+            val source = if (first == order) "notification" else "bank_app"
+            assertTrue(book.recordAuto(first, source, "a", at, "one"))
+            assertTrue(book.recordAuto(second.copy(reference = ""), source, "b", at + 10, "two"))
+            val before = book.load()
+            assertFalse(book.recordAuto(second, source, "b2", at + 15, "two"))
+            assertEquals(before, LedgerStore(context).load())
+        }
+    }
+
+    @Test fun aLinkedProvisionalGroupOrAnUnknownLegacyClockCannotBeRedirected() {
+        val paid = bank(id = "FICTION0001", sms = false)
+        for (linked in listOf(false, true)) {
+            reset()
+            assertTrue(book.recordAuto(paid, "bank_app", "first", at, "one"))
+            assertTrue(book.recordAuto(paid.copy(reference = ""), "bank_app", "second", at + 300_000, "two"))
+            if (linked) {
+                assertFalse(book.recordAuto(notify("甲商店"), "notification", "third", at + 300_020))
+            } else {
+                val raw = JSONObject(prefs.getString("snapshot", null)!!)
+                raw.getJSONArray("entries").getJSONObject(1).remove("occurredAt")
+                prefs.edit().putString("snapshot", raw.toString()).commit()
+            }
+            val before = book.load()
+            assertFalse(book.recordAuto(paid, "bank_app", "expanded", at + 300_030, "two"))
+            assertFalse(book.recordAuto(paid, "bank_app", "later", at + 700_000, "three"))
+            assertEquals(before, LedgerStore(context).load())
+        }
+    }
+
+    @Test fun neitherSideOfALateIdentityMayEraseAnOwnerEditOrReviveADeletion() {
+        val paid = bank(id = "FICTION0001", sms = false)
+        for (index in 0..1) for (change in listOf("delete", "category", "note", "amount")) {
+            reset()
+            assertTrue(book.recordAuto(paid, "bank_app", "a", at, "one"))
+            assertTrue(book.recordAuto(paid.copy(reference = ""), "bank_app", "b", at + 100, "two"))
+            val old = book.load()
+            val entry = old.entries[index]
+            val next = when (change) {
+                "delete" -> old.copy(entries = old.entries - entry)
+                "category" -> old.upsert(entry.copy(category = "手选分类"))
+                "amount" -> old.upsert(entry.copy(cents = 1717L))
+                else -> old.upsert(entry.copy(note = entry.note + " · 我的备注"))
+            }
+            val saved = book.save(old, next)
+            assertFalse(book.recordAuto(paid, "bank_app", "updated", at + 110, "two"))
+            assertFalse(book.recordAuto(paid, "bank_app", "reposted", at + 400_000, "three"))
+            assertEquals("$index $change", saved, LedgerStore(context).load())
+        }
+    }
+
     @Test fun oldRowsAndManualChangesRemainAuthoritative() {
         assertTrue(book.recordAuto(bank(), "bank_sms_direct", "a", at))
         val receipts = JSONArray(prefs.getString("auto_receipts", "[]"))
