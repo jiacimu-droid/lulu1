@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -15,18 +14,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -37,9 +36,8 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
+import java.time.OffsetDateTime
 import java.time.YearMonth
-import java.time.DayOfWeek
-import java.time.temporal.TemporalAdjusters
 import java.util.UUID
 
 internal class LedgerStore(context: Context) {
@@ -52,8 +50,12 @@ internal class LedgerStore(context: Context) {
         val plans = root.getJSONArray("plans")
         return LedgerData(List(entries.length()) { i ->
             val o = entries.getJSONObject(i)
-            LedgerEntry(o.getString("id"), LocalDate.parse(o.getString("date")), LedgerKind.valueOf(o.getString("kind")),
-                o.getLong("cents"), o.getString("category"), o.getString("account"), o.getString("target"), o.getString("note"))
+            val day = LocalDate.parse(o.getString("date"))
+            val occurredAt = o.optString("occurredAt").takeIf(String::isNotBlank)?.let { rawTime ->
+                runCatching { OffsetDateTime.parse(rawTime) }.getOrNull()?.takeIf { it.toLocalDate() == day }
+            }
+            LedgerEntry(o.getString("id"), day, LedgerKind.valueOf(o.getString("kind")),
+                o.getLong("cents"), o.getString("category"), o.getString("account"), o.getString("target"), o.getString("note"), occurredAt)
         }, List(plans.length()) { i ->
             val o = plans.getJSONObject(i)
             LedgerPlan(YearMonth.parse(o.getString("month")), o.getString("name"), o.getLong("cents"), o.getBoolean("allocation"))
@@ -63,7 +65,8 @@ internal class LedgerStore(context: Context) {
         val entries = JSONArray()
         data.entries.forEach { entries.put(JSONObject().put("id", it.id).put("date", it.date.toString())
             .put("kind", it.kind.name).put("cents", it.cents).put("category", it.category)
-            .put("account", it.account).put("target", it.target).put("note", it.note)) }
+            .put("account", it.account).put("target", it.target).put("note", it.note)
+            .put("occurredAt", it.occurredAt?.toString())) }
         val plans = JSONArray()
         data.plans.forEach { plans.put(JSONObject().put("month", it.month.toString()).put("name", it.name)
             .put("cents", it.cents).put("allocation", it.allocation)) }
@@ -73,15 +76,24 @@ internal class LedgerStore(context: Context) {
         revision.value += 1
     }
     // Merge only the changes made by the UI against the freshest persisted snapshot.
-    fun save(base: LedgerData, next: LedgerData): LedgerData = synchronized(lock) {
+    fun save(base: LedgerData, next: LedgerData, now: OffsetDateTime = OffsetDateTime.now()): LedgerData = synchronized(lock) {
         val latest = read()
-        val removed = base.entries.filter { old -> next.entries.none { it.id == old.id } }.map { it.id }.toSet()
-        val changed = next.entries.filter { it !in base.entries }
-        val changedIds = changed.map { it.id }.toSet()
+        val originals = base.entries.associateBy { it.id }
+        val removed = originals.keys - next.entries.map { it.id }.toSet()
+        val changed = next.entries.mapNotNull { entry ->
+            val old = originals[entry.id]
+            when {
+                entry == old -> null
+                // Stamp only a new entry for today. Editing or backdating isn't a new payment.
+                old == null && entry.date == now.toLocalDate() -> entry.copy(occurredAt = now)
+                old != null && old.date != entry.date -> entry.copy(occurredAt = null)
+                else -> entry
+            }
+        }
         val removedPlans = base.plans.filter { it !in next.plans }.toSet()
         val addedPlans = next.plans.filter { it !in base.plans }
         val merged = latest.copy(
-            entries = latest.entries.filterNot { it.id in removed || it.id in changedIds } + changed,
+            entries = latest.entries.withLedgerChanges(changed, removed),
             plans = latest.plans.filterNot { it in removedPlans || addedPlans.any { p -> p.month == it.month && p.name == it.name && p.allocation == it.allocation } } + addedPlans
         )
         write(merged)
@@ -232,9 +244,10 @@ internal class LedgerStore(context: Context) {
         val card = field("cardLast4")
         val payment = field("payment")
         val note = listOf("自动记账", app, merchant, payment, if (card.isNotBlank()) "尾号" + card else "",
-            local.toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")))
+            local.toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm", java.util.Locale.ROOT)))
             .filter { it.isNotBlank() }.joinToString(" · ")
-        val entry = LedgerEntry(entryId, local.toLocalDate(), receipt.kind, receipt.cents, category, "总余额", note = note)
+        val entry = LedgerEntry(entryId, local.toLocalDate(), receipt.kind, receipt.cents, category, "总余额",
+            note = note, occurredAt = local.toOffsetDateTime())
         // Never recreate a deleted entry or overwrite user-edited amount/account.
         val updated = when {
             match == null -> data.upsert(entry)
@@ -257,7 +270,6 @@ internal class LedgerStore(context: Context) {
 }
 private val ledgerExpenseCategories = listOf("餐饮", "购物", "交通", "学习", "AI", "娱乐", "医疗", "住房", "订阅", "其他")
 private fun LedgerEntry.displayCategory() = if (kind == LedgerKind.Expense && category.equals("AI", ignoreCase = true)) "AI" else category
-private fun LocalDate.ledgerWeekStart() = with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 private fun LedgerData.currentBalance(): Long = entries.filter { !it.date.isAfter(LocalDate.now()) }.let { copy(entries = it).balances().sumOf { pair -> pair.second } }
 private val ledgerColors = listOf(Color(0xFF597C72), Color(0xFFBA8472), Color(0xFF8795B2), Color(0xFFB3A06C), Color(0xFF9B83A8))
 
@@ -272,8 +284,9 @@ internal fun PersonalLedgerScreen(onBack: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var month by remember { mutableStateOf(YearMonth.now()) }
     var tab by remember { mutableIntStateOf(0) }
-    var weekly by remember { mutableStateOf(false) }
-    var week by remember { mutableStateOf(LocalDate.now().ledgerWeekStart()) }
+    var today by remember { mutableStateOf(LocalDate.now()) }
+    var overview by remember { mutableStateOf(LedgerPeriod()) }
+    var details by remember { mutableStateOf(LedgerPeriod()) }
     var adjusting by remember { mutableStateOf(false) }
     var filter by remember { mutableStateOf("") }
     var editing by remember { mutableStateOf<LedgerEntry?>(null) }
@@ -306,13 +319,26 @@ internal fun PersonalLedgerScreen(onBack: () -> Unit) {
     DisposableEffect(lifecycle, context) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                today = LocalDate.now()
                 notificationGranted = listenerGranted()
                 smsGranted = androidx.core.content.ContextCompat.checkSelfPermission(
                     context, android.Manifest.permission.RECEIVE_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED
             }
         }
         lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer) }
+        val calendar = object : android.content.BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: android.content.Intent?) { today = LocalDate.now() }
+        }
+        val dates = android.content.IntentFilter(android.content.Intent.ACTION_DATE_CHANGED).apply {
+            addAction(android.content.Intent.ACTION_TIME_CHANGED)
+            addAction(android.content.Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        androidx.core.content.ContextCompat.registerReceiver(context, calendar, dates,
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            context.unregisterReceiver(calendar)
+        }
     }
     LaunchedEffect(store, revision) {
         runCatching { withContext(Dispatchers.IO) { store.load() } }
@@ -353,47 +379,69 @@ internal fun PersonalLedgerScreen(onBack: () -> Unit) {
         LedgerEntryScreen(entry, busy, message, { if (!busy) { editing = null; message = "" } }) { save(current.upsert(it)) }
         return
     }
-    val isWeek = weekly && tab < 2
-    val periodStart = if (isWeek) week else month.atDay(1)
-    val periodEnd = if (isWeek) week.plusDays(6) else month.atEndOfMonth()
-    val today = LocalDate.now()
-    Scaffold(containerColor = MaterialTheme.colorScheme.surface,
-        floatingActionButton = { if (data != null && tab < 2) ExtendedFloatingActionButton(
-            containerColor = ledgerColors[0], contentColor = Color.White,
-            onClick = { if (!busy) {
-                message = ""
-                editing = LedgerEntry(UUID.randomUUID().toString(),
-                    if (today in periodStart..periodEnd) today else periodStart, LedgerKind.Expense, 0, "餐饮", "总余额")
-            } }) { Text("＋ 记一笔") } }) { padding ->
+    val period = when (tab) {
+        0 -> overview
+        1 -> details
+        else -> LedgerPeriod(anchor = month.atDay(1))
+    }
+    fun selectPeriod(next: LedgerPeriod) {
+        if (tab == 0) overview = next else if (tab == 1) details = next
+        else month = YearMonth.from(next.anchor ?: today)
+    }
+    val window = period.dates(today)
+    val periodStart = window.start
+    val periodEnd = window.endInclusive
+    val periodName = when (period.span) {
+        LedgerSpan.Day -> if (today in window) "今日" else "当日"
+        LedgerSpan.Week -> if (today in window) "本周" else "当周"
+        LedgerSpan.Month -> if (today in window) "本月" else "当月"
+    }
+    Scaffold(containerColor = MaterialTheme.colorScheme.surface) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack, enabled = !busy) { Icon(Icons.Outlined.ArrowBack, "返回") }
                 if (tab != 3) {
-                    TextButton(onClick = {
-                        if (isWeek) { week = week.minusWeeks(1); month = YearMonth.from(week.plusDays(3)) }
-                        else month = month.minusMonths(1)
-                    }) { Text("‹") }
-                    Text(if (isWeek) "${week.monthValue}/${week.dayOfMonth}–${periodEnd.monthValue}/${periodEnd.dayOfMonth}" else month.toString(),
-                        modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    IconButton(onClick = { selectPeriod(period.shift(today, -1)) }) {
+                        Icon(Icons.Outlined.ChevronLeft, "上一" + period.span.label)
+                    }
+                    val caption = when (period.span) {
+                        LedgerSpan.Day -> periodStart.toString()
+                        LedgerSpan.Week -> if (periodStart.year != periodEnd.year) "$periodStart\n至 $periodEnd"
+                            else "${periodStart.year}年\n${periodStart.monthValue}/${periodStart.dayOfMonth} – ${periodEnd.monthValue}/${periodEnd.dayOfMonth}"
+                        LedgerSpan.Month -> YearMonth.from(periodStart).toString()
+                    }
+                    Text(caption, Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    TextButton(onClick = {
-                        if (isWeek) { week = week.plusWeeks(1); month = YearMonth.from(week.plusDays(3)) }
-                        else month = month.plusMonths(1)
-                    }) { Text("›") }
-                    if (tab < 2) {
-                        FilterChip(selected = weekly, onClick = {
-                            if (!weekly) week = (if (month == YearMonth.now()) today else month.atDay(1)).ledgerWeekStart()
-                            else month = YearMonth.from(week.plusDays(3))
-                            weekly = !weekly
-                        }, label = { Text(if (weekly) "周 ▾" else "月 ▾") },
-                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = ledgerColors[0], selectedLabelColor = Color.White))
+                    IconButton(onClick = { selectPeriod(period.shift(today, 1)) }) {
+                        Icon(Icons.Outlined.ChevronRight, "下一" + period.span.label)
                     }
                 } else Text("我的余额", style = MaterialTheme.typography.titleMedium)
+                if (tab < 2) Button(
+                    enabled = data != null && !busy,
+                    contentPadding = PaddingValues(horizontal = 12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = ledgerColors[0], contentColor = Color.White),
+                    onClick = {
+                        message = ""
+                        editing = LedgerEntry(UUID.randomUUID().toString(), if (today in window) today else periodStart,
+                            LedgerKind.Expense, 0, "餐饮", "总余额")
+                    }
+                ) { Text("记一笔") }
             }
             TabRow(selectedTabIndex = tab) {
                 listOf("概览", "明细", "预算", "余额").forEachIndexed { i, name ->
                     Tab(selected = tab == i, onClick = { tab = i }, text = { Text(name) })
                 }
+            }
+            if (tab < 2) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                LedgerSpan.entries.forEach { span ->
+                    FilterChip(selected = period.span == span, onClick = {
+                        selectPeriod(LedgerPeriod(span, if (today in window) null else period.anchor))
+                    }, label = { Text(span.label, Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }, modifier = Modifier.weight(1f),
+                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = ledgerColors[0],
+                            selectedLabelColor = Color.White))
+                }
+                TextButton(onClick = { selectPeriod(LedgerPeriod(LedgerSpan.Day)) }) { Text("今天") }
             }
             if (tab == 0) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -409,36 +457,39 @@ internal fun PersonalLedgerScreen(onBack: () -> Unit) {
             if (snapshot == null) {
                 if (message.isBlank()) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally).padding(20.dp))
             } else {
-                val monthly = remember(snapshot, periodStart, periodEnd) { snapshot.entries.filter { it.date in periodStart..periodEnd }.map { it.copy(category = it.displayCategory()) } }
-                val totals = remember(monthly) { monthly.totals() }
-                val expenses = remember(monthly) { monthly.categories(LedgerKind.Expense) }
-                val incomes = remember(monthly) { monthly.categories(LedgerKind.Income) }
-                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 100.dp),
+                val periodEntries = remember(snapshot, periodStart, periodEnd) { snapshot.entries.filter { it.date in periodStart..periodEnd }.map { it.copy(category = it.displayCategory()) } }
+                val totals = remember(periodEntries) { periodEntries.totals() }
+                val expenses = remember(periodEntries) { periodEntries.categories(LedgerKind.Expense) }
+                val incomes = remember(periodEntries) { periodEntries.categories(LedgerKind.Income) }
+                val rows = remember(periodEntries, filter, tab) {
+                    if (tab != 1) emptyList() else periodEntries.filter { e ->
+                        (e.kind == LedgerKind.Expense || e.kind == LedgerKind.Income) &&
+                            (filter.isBlank() || listOf(e.category, e.note, e.kind.label, ledgerMoney(e.cents)).any { it.contains(filter, true) })
+                    }.ledgerTimeline()
+                }
+                val listState = key(tab, periodStart, periodEnd) { rememberLazyListState() }
+                LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     when (tab) {
                         0 -> {
                             item { LedgerPanel {
-                                Text(if (isWeek) "本周结余" else "本月结余", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(ledgerMoney(totals.net), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.SemiBold)
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Column { Text("收入"); Text(ledgerMoney(totals.income), color = ledgerColors[0]) }
-                                    Column { Text("支出"); Text(ledgerMoney(totals.expense), color = MaterialTheme.colorScheme.error) }
-                                }
+                                Text(periodName + "结余", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(ledgerMoney(totals.net), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+                                LedgerIncomeExpense(totals)
                             } }
-                            item { LedgerPanel { Text("支出分类", style = MaterialTheme.typography.titleMedium); LedgerBreakdown(expenses) } }
-                            if (incomes.isNotEmpty()) item { LedgerPanel { Text("收入来源", style = MaterialTheme.typography.titleMedium); LedgerBreakdown(incomes) } }
+                            item { LedgerPanel { LedgerBreakdown("支出分类", expenses, ledgerColors[1]) } }
+                            item { LedgerPanel { LedgerBreakdown("收入分类", incomes, ledgerColors[0]) } }
                         }
                         1 -> {
+                            item { LedgerPanel { LedgerIncomeExpense(totals, periodName) } }
                             item { OutlinedTextField(filter, { filter = it }, label = { Text("搜索分类、备注或金额") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
-                            val rows = monthly.filter { e -> (e.kind == LedgerKind.Expense || e.kind == LedgerKind.Income) && listOf(e.category,e.note,e.kind.label,ledgerMoney(e.cents)).any { it.contains(filter, true) } }
-                                .sortedByDescending { it.date }
                             if (rows.isEmpty()) item { Text("没有符合条件的账单") }
                             items(rows, key = { it.id }) { e ->
                                 LedgerPanel {
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                         Column(Modifier.weight(1f)) {
                                             Text(e.kind.label + " · " + e.category, fontWeight = FontWeight.Medium)
-                                            Text(e.date.toString(),
+                                            Text(e.dateLabel(),
                                                 style = MaterialTheme.typography.bodySmall)
                                             if (e.note.isNotBlank()) Text(e.note, style = MaterialTheme.typography.bodySmall)
                                         }
@@ -529,27 +580,38 @@ private fun LedgerBar(value: Long, total: Long, color: Color) {
     }
 }
 @Composable
-private fun LedgerBreakdown(rows: List<Pair<String, Long>>) {
-    val total = rows.sumOf { it.second }
-    if (total == 0L) { Text("暂无记录", color = MaterialTheme.colorScheme.onSurfaceVariant); return }
-    Canvas(Modifier.fillMaxWidth().height(135.dp)) {
-        val side = minOf(size.width, size.height)
-        var start = -90f
-        rows.forEachIndexed { i, row ->
-            val sweep = (row.second.toDouble()/total*360).toFloat()
-            drawArc(ledgerColors[i % ledgerColors.size], start, sweep, false,
-                topLeft = Offset((size.width-side)/2+12.dp.toPx(),12.dp.toPx()),
-                size = Size(side-24.dp.toPx(),side-24.dp.toPx()), style = Stroke(width = 20.dp.toPx()))
-            start += sweep
+private fun LedgerIncomeExpense(totals: LedgerTotals, prefix: String = "") {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(prefix + "收入", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(ledgerMoney(totals.income), style = MaterialTheme.typography.titleMedium)
         }
-    }
-    rows.forEachIndexed { i, (name, cents) ->
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("● " + name, Modifier.weight(1f), color = ledgerColors[i % ledgerColors.size])
-            Text(ledgerMoney(cents) + " · " + String.format(java.util.Locale.ROOT, "%.1f%%", cents * 100.0 / total))
+        Column(Modifier.weight(1f)) {
+            Text(prefix + "支出", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(ledgerMoney(totals.expense), style = MaterialTheme.typography.titleMedium)
         }
     }
 }
+
+@Composable
+private fun LedgerBreakdown(title: String, rows: List<Pair<String, Long>>, color: Color) {
+    val total = rows.sumOf { it.second }
+    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    if (total == 0L) { Text("暂无记录", color = MaterialTheme.colorScheme.onSurfaceVariant); return }
+    rows.forEach { (name, cents) ->
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Text(ledgerMoney(cents), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                Text(String.format(java.util.Locale.ROOT, "%.1f%%", cents * 100.0 / total),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            LedgerBar(cents, total, color)
+        }
+    }
+}
+
 @Composable
 private fun LedgerField(
     label: String, value: String, change: (String) -> Unit, placeholder: String = "",
