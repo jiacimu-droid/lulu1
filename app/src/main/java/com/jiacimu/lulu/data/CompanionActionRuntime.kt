@@ -11,6 +11,7 @@ import com.jiacimu.lulu.study.ReadingBackgroundBridge
 import org.json.JSONObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.withLock
 import com.jiacimu.lulu.study.*
@@ -656,6 +657,8 @@ internal object CompanionActionRuntime {
         requestPeerReview: Boolean = true,
         unavailableEventIds: Set<String> = emptySet(),
     ): CompanionActionResult = runCatching {
+        val privateTurn = currentCoroutineContext()[PrivateTurnSources]
+        require(privateTurn?.isCurrent() != false) { "本轮私聊来源已更改，旧动作未执行" }
         val character = MigratedDomainStores.characters.get(characterId)
         val normalizedAction = action.trim().lowercase()
         if (args.optString("planId").isNotBlank() &&
@@ -1147,7 +1150,10 @@ internal object CompanionActionRuntime {
                 for ((index, content) in outgoing.withIndex()) {
                     val delivered = MigratedDomainStores.chat.appendCharacterMessageIfSourceCurrent(
                         conversation.id, content, characterId, null, batchId, false, "",
-                        sourceStillCurrent = { watermark == null || com.jiacimu.lulu.isReplySourceWatermarkCurrent(watermark) },
+                        sourceStillCurrent = {
+                            privateTurn?.isCurrent() != false &&
+                                (watermark == null || com.jiacimu.lulu.isReplySourceWatermarkCurrent(watermark))
+                        },
                     ) ?: break
                     deliveredIds += delivered.id
                     // Only actual authored speech counts, never the bare invitation card.

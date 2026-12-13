@@ -14,6 +14,8 @@ import com.jiacimu.lulu.data.LuluGroupMember
 import com.jiacimu.lulu.data.MigratedDomainStores
 import com.jiacimu.lulu.data.SharedExperienceTimeline
 import com.jiacimu.lulu.data.MemoryTestEnvironment
+import com.jiacimu.lulu.data.PrivateTurnSources
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -96,6 +98,59 @@ class QqReplySourceWatermarkTest {
         val explicit = groupPeerEvidenceLine("乙", unknown, false, "多年老友")
         assertTrue(explicit, explicit.contains("本人的明确关系约定：多年老友"))
         assertFalse(explicit.contains("尚无可核实的双方交往"))
+    }
+
+    @Test fun deliveryUsesOriginalRevisionEvenIfFreshlyCapturedIdsStillMatch() = runBlocking {
+        val app = RuntimeEnvironment.getApplication()
+        val role = MigratedDomainStores.characters.create("私聊版本").characterId
+        val chat = MigratedDomainStores.chat
+        val room = chat.ensureConversation(role, "回执版本")
+        val first = chat.sendUserMessage(room.id, "我指的是纸灯。")
+        val second = chat.sendUserMessage(room.id, "那个真好看。")
+        val rows = listOf(first, second)
+        val original = PrivateTurnSources(role, rows)
+        assertTrue(original.isCurrent())
+        assertFalse(PrivateTurnSources("another-role", rows).isCurrent())
+        val ids = rows.mapTo(hashSetOf()) { it.id }
+        val args = JSONObject().put("text", "这盏灯真好看。").put("_replyEvidenceIds", JSONArray(ids.toList()))
+        assertTrue(chat.editMessage(first.id, "我说的是另一盏灯。"))
+        assertTrue(chat.editMessage(first.id, first.content))
+        assertNotNull(captureReplySourceWatermark(room.id, role, ids))
+        val stale = withContext(original) { CompanionActionRuntime.execute(app, role, "send_private_message", args) }
+        assertFalse(stale.success)
+        assertTrue(stale.deliveredMessageIds.isEmpty())
+        assertFalse(original.commitLearning { fail("旧反馈不能借新版本写入成长") })
+        val corrected = PrivateTurnSources(role, chat.recordedMessages(room.id).filter { it.id in ids })
+        val delivered = withContext(corrected) { CompanionActionRuntime.execute(app, role, "send_private_message", args) }
+        assertTrue(delivered.summary, delivered.success)
+        val real = delivered.deliveredMessageIds.single()
+        assertTrue(chat.deleteMessage(second.id))
+        assertFalse(corrected.commitLearning { fail("删掉合并输入的一部分后不得写入成长") })
+        assertTrue(chat.recordedMessages(room.id).any { it.id == real })
+    }
+
+    @Test fun privateSourceLeaseTracksOnlyShownRowsAndVisibleQuote() {
+        val role = MigratedDomainStores.characters.create("引用边界").characterId
+        val chat = MigratedDomainStores.chat
+        val room = chat.ensureConversation(role, "同室旧消息")
+        val past = chat.sendUserMessage(room.id, "未被引用的旧话。")
+        val quote = chat.appendCharacterMessage(room.id, "指着窗外的街灯。", role)
+        val current = chat.sendUserMessage(room.id, "这盏啊。", quote.id)
+        val shown = mutableListOf<com.jiacimu.lulu.data.LuluChatMessage>()
+        PrivateTurnSources.collectShown(chat.recordedMessages(room.id), setOf(current.id), shown, includeQuotes = true)
+        assertEquals(setOf(quote.id, current.id), shown.map { it.id }.toSet())
+        val original = PrivateTurnSources(role, shown)
+        assertTrue(original.isCurrent())
+        assertTrue(chat.editMessage(past.id, "不相关的更正。"))
+        chat.appendCharacterMessage(room.id, "房间正常追加。", role)
+        assertTrue(original.isCurrent())
+        var writes = 0
+        assertTrue(original.commitLearning { writes++ })
+        assertEquals(1, writes)
+        assertTrue(chat.editMessage(quote.id, "指着门口的纸灯。"))
+        assertFalse(original.isCurrent())
+        assertFalse(original.commitLearning { writes++ })
+        assertEquals(1, writes)
     }
 
     @Test fun privateReplyCannotTreatEditedThenRestoredTextAsOriginalVersion() {
