@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`8eef9ead2dbada92d6283ee4cbcd162275e713d9`
+- 基准提交：`97f509ef89aaed45efcb27819b0efd2e534f358c`
 - 分支：`main`
 - 已索引文件：1642
-- 已索引代码/文本行：371662
-- 已发现符号：5763
+- 已索引代码/文本行：372000
+- 已发现符号：5775
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -103,7 +103,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsDirectSinging.kt` | 119 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsModels.kt` | 66 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsMusic.kt` | 274 | 10 |
-| `app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt` | 445 | 18 |
+| `app/src/main/java/com/jiacimu/lulu/ElevenLabsRealtimeStt.kt` | 447 | 18 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsRoleSongPipeline.kt` | 310 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsSingingSvc.kt` | 204 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsSongAudioMix.kt` | 223 | 2 |
@@ -181,7 +181,7 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluUsageLockSettingsSection.kt` | 15 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluVisionSettingsScreen.kt` | 121 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt` | 839 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt` | 2966 | 27 |
+| `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt` | 2993 | 29 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetDailyRole.kt` | 311 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetFrame.kt` | 112 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetRoleActions.kt` | 105 | 4 |
@@ -228,7 +228,7 @@
 | `app/src/main/java/com/jiacimu/lulu/PresenceGoalPresentation.kt` | 262 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/PresencePresentation.kt` | 66 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/ProactiveIncomingCallOverlay.kt` | 208 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt` | 600 | 7 |
+| `app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt` | 726 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatAnimatedGif.kt` | 43 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatBubble.kt` | 87 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatComposer.kt` | 459 | 1 |
@@ -1115,7 +1115,7 @@
 | `app/src/test/java/com/jiacimu/lulu/ScreenRecordViewerGeometryTest.kt` | 25 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeFailurePolicyTest.kt` | 20 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTranscriptStateTest.kt` | 30 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTransportTest.kt` | 445 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTransportTest.kt` | 628 | 6 |
 | `app/src/test/java/com/jiacimu/lulu/SelfPrefaceHomeSummaryTest.kt` | 125 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/SelfThoughtNotebookTest.kt` | 41 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/SelfTodoCalendarTest.kt` | 179 | 15 |

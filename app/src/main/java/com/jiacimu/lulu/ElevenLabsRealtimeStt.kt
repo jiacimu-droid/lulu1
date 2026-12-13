@@ -22,6 +22,8 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
+internal const val SCRIBE_MUTE_TEXT_MS = 3_500L
+
 /**
  * Phone-specific Scribe v2 Realtime / v3 Live transport. It is NOT an ElevenLabs Agent,
  * a TTS engine, or a delayed /speech-to-text upload disguised as realtime.
@@ -121,7 +123,7 @@ internal class ElevenLabsRealtimeStt(
                             onPartial(synchronized(lock) { transcript.preview(partial) })
                             // Mute can arrive before the final server commit; allow
                             // the server to settle first, then preserve visible text.
-                            if (muteFinishing.get()) scheduleMuteFinish(3_500L)
+                            if (muteFinishing.get()) scheduleMuteFinish(SCRIBE_MUTE_TEXT_MS)
                         }
                     }
                     "committed_transcript" -> {
@@ -239,7 +241,7 @@ internal class ElevenLabsRealtimeStt(
         // ElevenLabs documents commit=true on input_audio_chunk; a short silent
         // tail is sent AFTER the already queued speech, not as a keepalive.
         enqueue(Packet(ByteArray(3_200), commit = true))
-        scheduleMuteFinish(if (muteHadSpeechEvidence) 3_500L else 7_000L)
+        scheduleMuteFinish(if (muteHadSpeechEvidence) SCRIBE_MUTE_TEXT_MS else 7_000L)
     }
 
     private fun scheduleMuteFinish(waitMs: Long) {

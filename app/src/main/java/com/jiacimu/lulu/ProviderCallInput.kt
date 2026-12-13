@@ -22,6 +22,7 @@ internal class ProviderCallInput(private val context: Context, private val scope
     private val onCaptureFinished: () -> Unit = {},
     private val onPartial: (String) -> Unit, private val onText: (String, String?) -> Unit,
     private val onStatus: (String) -> Unit, private val onError: (String) -> Unit,
+    private val scribeTurns: ScribeTurnDelivery? = null,
     private val onNoSpeech: () -> Unit = { onError("没有识别出文字，请再说一次") }) {
     private val microphone = CallAudioInput(scope)
     private val realtimeCapture = RealtimeCaptureOwner<ElevenLabsRealtimeStt>(microphone::stop)
@@ -29,7 +30,8 @@ internal class ProviderCallInput(private val context: Context, private val scope
     private val localModel = LocalWhisperModels.selected(context)
     private val acousticEnabled = context.getSharedPreferences("lulu_advanced_settings", 0)
         .getBoolean("call_acoustic_cues_enabled", true)
-    private var realtimeAcoustics = VoiceAcousticAnalyzer()
+    private val realtimeAcoustics = VoiceAcousticAnalyzer()
+    private val realtimeSources = mutableMapOf<ElevenLabsRealtimeStt, ScribeTurnDelivery.Source>()
     private var transcription: Job? = null
     @Volatile private var realtime: ElevenLabsRealtimeStt? = null
     // The old realtime socket can finish an already spoken sentence while a
@@ -43,6 +45,7 @@ internal class ProviderCallInput(private val context: Context, private val scope
         realtimeCapture.release(target)
         if (realtime === target) realtime = null
         target.stop()
+        realtimeSources.remove(target)?.close()
         val elapsed = (SystemClock.elapsedRealtime() - started).coerceAtLeast(0L)
         VoiceUsageAudit.record(context, "ElevenLabs", "stt_realtime_session", 0,
             elevenModel, audioMs = target.sentAudioMillis(), durationMs = elapsed)
@@ -62,7 +65,7 @@ internal class ProviderCallInput(private val context: Context, private val scope
     @Volatile private var finalTranscriptPending = false
     val hasPendingUtterance: Boolean get() =
         capturingVoice || queuedChunks.get() > 0 || finalTranscriptPending ||
-            currentPhrase.isNotBlank() || realtimeStartedAtElapsed.keys.any { it.hasPendingUtterance }
+            currentPhrase.isNotBlank() || scribeTurns?.hasWaitingText == true || realtimeStartedAtElapsed.keys.any { it.hasPendingUtterance }
 
     /** Realtime streams live PCM; batch Scribe automatically uploads
      * finished PCM segments through the existing ordered cloud-ASR queue. */
@@ -206,6 +209,7 @@ internal class ProviderCallInput(private val context: Context, private val scope
             onError("请先配置 ElevenLabs API Key")
             return
         }
+        val source = scribeTurns?.open()
         lateinit var recognizer: ElevenLabsRealtimeStt
         recognizer = ElevenLabsRealtimeStt(
             scope = scope,
@@ -216,21 +220,27 @@ internal class ProviderCallInput(private val context: Context, private val scope
             onSpeech = {
                 // Delayed server events for an already muted utterance must
                 // not revoke its original capture authorization.
-                if (epoch == generation && !capturePaused) {
+                if (epoch == generation && !capturePaused && realtime === recognizer) {
                     capturingVoice = true
                     onSpeech()
                 }
             },
             onCaptureFinished = {
-                if (epoch == generation) {
+                if (epoch == generation && !capturePaused && realtime === recognizer) {
                     capturingVoice = false
                     onCaptureFinished()
                 }
             },
             endSilenceMs = prefs.getInt("voice_end_silence_ms", 2_500),
-            onPartial = { if (epoch == generation) onPartial(it) },
-            onText = { if (epoch == generation) onText(it,
-                if (acousticEnabled) realtimeAcoustics.finish() else null) },
+            onPartial = { if (epoch == generation) {
+                source?.preview(it)
+                if (realtime === recognizer) onPartial(it)
+            } },
+            onText = { if (epoch == generation) {
+                val note = if (acousticEnabled && (source == null || (realtime === recognizer && !capturePaused)))
+                    realtimeAcoustics.finish() else null
+                if (source != null) source.submit(it, note) else onText(it, note)
+            } },
             onError = { if (epoch == generation && realtime === recognizer) onError(it) },
             onNoSpeech = {
                 if (epoch == generation && realtime === recognizer) {
@@ -253,12 +263,13 @@ internal class ProviderCallInput(private val context: Context, private val scope
                 }
             },
             onProvisionalMuteResult = {
-                if (epoch == generation)
+                if (epoch == generation && realtime === recognizer)
                     onStatus("麦克风已关闭：最终字幕未返回，已保留屏幕上识别的文字")
             },
         )
         realtime = recognizer
         realtimeStartedAtElapsed[recognizer] = SystemClock.elapsedRealtime()
+        if (source != null) realtimeSources[recognizer] = source
         realtimeCapture.claim(recognizer)
         onStatus("${CallVoiceConfiguration.elevenSttLabel(elevenModel)} 已选择，正在连接实时识别…")
         try {
@@ -285,7 +296,10 @@ internal class ProviderCallInput(private val context: Context, private val scope
             onLevel = { if (epoch == generation && realtime === recognizer) onLevel(it) },
             onSpeech = {}, // Scribe transcript events own speech onset/end.
             onFrame = { if (epoch == generation && !capturePaused && realtime === recognizer) {
-                if (acousticEnabled) realtimeAcoustics.consume(it)
+                if (acousticEnabled) synchronized(realtimeAcoustics) {
+                    // A last IO frame may race the main-thread mute snapshot.
+                    if (!capturePaused && realtime === recognizer) realtimeAcoustics.consume(it)
+                }
                 recognizer.audioFrame(it)
             } },
             onSegment = { _, _ -> },
@@ -355,7 +369,7 @@ internal class ProviderCallInput(private val context: Context, private val scope
         )
     }
 
-    fun pauseCapture() {
+    fun pauseCapture(allowRealtimeTail: Boolean = false) {
         if (capturePaused) return
         capturePaused = true
         pauseReleaseJob?.cancel()
@@ -366,6 +380,11 @@ internal class ProviderCallInput(private val context: Context, private val scope
             capturingVoice = false
             val spokenSession = realtime
             spokenSession?.let(realtimeCapture::release)
+            if (spokenSession != null) realtimeSources[spokenSession]?.freeze(
+                allowed = allowRealtimeTail && (spokenSession.hasPendingUtterance || spokenSession.hasCapturedAudio),
+                pendingText = spokenSession.hasPendingUtterance,
+                note = if (acousticEnabled && allowRealtimeTail) realtimeAcoustics.finish() else null,
+            )
             spokenSession?.finishCaptureOnMute {
                 closeRealtimeSession(spokenSession)
             }
@@ -579,6 +598,7 @@ internal class ProviderCallInput(private val context: Context, private val scope
         generation++
         capturingVoice = false
         capturePaused = false
+        scribeTurns?.stop()
         if (!usesServerVad) microphone.stop()
         closeRealtimeSession()
         realtimeStartedAtElapsed.keys.toList().forEach { closeRealtimeSession(it) }
@@ -595,5 +615,111 @@ internal class ProviderCallInput(private val context: Context, private val scope
         presentingChunk.set(-1)
         currentPhrase = ""
         finalTranscriptPending = false
+    }
+}
+
+/**
+ * Main-thread ownership of a phone's Scribe turns. A muted socket can finish in
+ * parallel with any number of newer sockets, but never borrows their permission,
+ * clears their preview, or consumes their acoustic samples. PCM alone (including
+ * playback silence) must not keep later words behind the 7 s first-text timeout.
+ */
+internal class ScribeTurnDelivery(
+    private val scope: CoroutineScope,
+    private val sameCallAndInput: () -> Boolean,
+    private val liveAllowed: () -> Boolean,
+    private val isEcho: (String) -> Boolean,
+    private val consumeLive: (accepted: Boolean) -> Unit,
+    private val deliver: (text: String, note: String?, preserveInput: Boolean, followedByReadyTurn: Boolean) -> Unit,
+) {
+    private data class Ready(val source: Long, val send: (late: Boolean, followed: Boolean) -> Unit)
+    private var latest = 0L
+    private var lastDelivered = 0L
+    private val barriers = mutableMapOf<Long, Job>()
+    private val ready = mutableListOf<Ready>()
+    val hasWaitingText get() = ready.isNotEmpty()
+
+    fun open() = Source(++latest)
+
+    inner class Source(private val id: Long) {
+        private var preview = ""
+        private var revision = 0L
+        private var muteAllowed: Boolean? = null
+        private var mutedAt: java.time.Instant? = null
+        private var mutedNote: String? = null
+        private var ended = false
+
+        fun preview(text: String) {
+            if (muteAllowed == null) {
+                revision++
+                preview = text
+            } else if (text.isBlank()) unblock()
+        }
+
+        fun freeze(allowed: Boolean, pendingText: Boolean, note: String?) {
+            muteAllowed = allowed
+            mutedAt = java.time.Instant.now()
+            mutedNote = note
+            // Only words already present at mute may hold a newer final. Cap
+            // ordering at the original drain window even if the server repeats
+            // partials. The sockets drain concurrently, not one timeout per turn.
+            if (allowed && pendingText && PhoneTranscriptEvidence.isConfirmedSpeech(preview) && !isEcho(preview)) {
+                barriers[id] = scope.launch {
+                    delay(SCRIBE_MUTE_TEXT_MS)
+                    // The transport's normal drain shares this exact deadline.
+                    // Let its posted final run first; only delayed retries need the cap.
+                    yield()
+                    unblock()
+                }
+            }
+            preview = ""
+        }
+
+        fun submit(text: String, liveNote: String?) {
+            if (ended || !sameCallAndInput()) return
+            val frozen = muteAllowed
+            if (frozen != null) ended = true
+            val accepted = (frozen ?: (id == latest && liveAllowed())) &&
+                PhoneTranscriptEvidence.isConfirmedSpeech(text) && !isEcho(text)
+            if (id == latest) consumeLive(accepted)
+            preview = ""
+            if (accepted) {
+                val note = if (frozen != null) mutedNote else liveNote
+                val atFinal = revision
+                ready += Ready(id) { late, followed ->
+                    if (sameCallAndInput()) {
+                        val sourceNote = if (!late) note else listOfNotNull(note,
+                            "【转写时序，非用户原话】本句来自 $mutedAt 关闭的前段麦克风，比已经收到的后段语音更早说出。"
+                        ).joinToString("\n")
+                        deliver(text, sourceNote, id != latest || atFinal != revision, followed)
+                    }
+                }
+            }
+            unblock()
+        }
+
+        fun close() {
+            ended = true
+            unblock()
+        }
+
+        private fun unblock() {
+            barriers.remove(id)?.cancel()
+            if (ready.isEmpty()) return
+            val firstBlocked = barriers.keys.minOrNull() ?: Long.MAX_VALUE
+            val batch = ready.filter { it.source <= firstBlocked }.sortedBy { it.source }
+            ready.removeAll { it.source <= firstBlocked }
+            batch.forEachIndexed { i, turn ->
+                val late = turn.source < lastDelivered
+                lastDelivered = maxOf(lastDelivered, turn.source)
+                turn.send(late, i < batch.lastIndex)
+            }
+        }
+    }
+
+    fun stop() {
+        barriers.values.forEach { it.cancel() }
+        barriers.clear()
+        ready.clear()
     }
 }

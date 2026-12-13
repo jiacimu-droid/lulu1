@@ -554,9 +554,9 @@ internal object LuluVoiceCallSession {
     // window may reach the user-message pipeline. Cloud callbacks can arrive
     // well after the character began loudspeaker playback.
     private var cloudCaptureTurnAllowed = false
-    // Permission belongs to the actual audio captured before mute, not the
-    // current microphone toggle observed when the async Scribe reply arrives.
-    private var elevenSpeechCapturedBeforeMute = false
+    // Only batch STT shares one ordered recorder queue. Realtime tails carry
+    // their own permission snapshot across a quick mute/unmute.
+    private var batchSpeechCapturedBeforeMute = false
     private var userSpeechInProgress = false
     private fun confirmedSpeechInProgress() = userSpeechInProgress &&
         (systemSpeechConfirmed || providerSpeechConfirmed)
@@ -865,14 +865,18 @@ internal object LuluVoiceCallSession {
         val input = providerInput
         val pendingCapturedAudio = nextMuted &&
             (input?.hasPendingUtterance == true || input?.hasBufferedRealtimeAudio == true)
+        val realtime = input?.usesServerVad == true
+        // A server may not send its first partial until AFTER mute. Freeze
+        // this socket's permission before changing the visible microphone.
+        val allowRealtimeTail = nextMuted && realtime && (cloudCaptureTurnAllowed ||
+            PhoneBargeInPolicy.shouldCapture(false, current.speaking, privateCallOutput()))
         if (nextMuted) {
-            // A realtime server may not send its first partial until AFTER mute.
-            // The mic was eligible at capture time; validate the later stable
-            // server text for actual speech and echo before handing it to AI.
-            elevenSpeechCapturedBeforeMute = pendingCapturedAudio &&
-                (cloudCaptureTurnAllowed ||
-                    (input?.usesServerVad == true &&
-                        PhoneBargeInPolicy.shouldCapture(false, current.speaking, privateCallOutput())))
+            batchSpeechCapturedBeforeMute = !realtime && pendingCapturedAudio && cloudCaptureTurnAllowed
+            if (realtime) {
+                cloudCaptureTurnAllowed = false
+                providerSpeechStartedMillis = 0L
+                providerRecognitionPendingUntilMillis = 0L
+            }
         }
         mutableState.update {
             it.copy(
@@ -880,8 +884,8 @@ internal object LuluVoiceCallSession {
                 userSpeaking = if (nextMuted) false else it.userSpeaking,
                 listening = if (nextMuted) false else it.listening,
                 inputLevel = if (nextMuted) 0f else it.inputLevel,
-                partialTranscript = if (nextMuted && providerInput == null &&
-                    pendingSystemSpeech.isBlank()) "" else it.partialTranscript,
+                partialTranscript = if ((!nextMuted && realtime) || (nextMuted &&
+                    providerInput == null && pendingSystemSpeech.isBlank())) "" else it.partialTranscript,
                 statusMessage = when {
                     nextMuted && pendingCapturedAudio -> "麦克风已释放，正在完成刚才那段语音的识别…"
                     nextMuted -> "麦克风已释放，可在其他应用语音输入"
@@ -898,7 +902,7 @@ internal object LuluVoiceCallSession {
             restartListeningJob?.cancel()
             systemSpeechNetworkRetry.reset()
             resetSystemRecognitionTurn()
-            providerInput?.pauseCapture()
+            input?.pauseCapture(allowRealtimeTail)
             // The system recognizer owns its own partials; cloud Scribe has
             // an in-flight, already displayed transcript that must survive mute
             // until its manual commit drains. Do not clear it through the
@@ -1772,6 +1776,8 @@ internal object LuluVoiceCallSession {
         externalToolResult: com.jiacimu.lulu.data.SharedTimelineEvent? = null,
         persistedUserEvidenceIds: List<String> = emptyList(),
         acousticNote: String? = null,
+        preserveNewerCapture: Boolean = false,
+        followedByReadyTurn: Boolean = false,
     ) {
         val current = mutableState.value
         if (current.connected && !opening && !autonomousSleep &&
@@ -1819,7 +1825,7 @@ internal object LuluVoiceCallSession {
             }
         }
         if (!autonomousSleep && !autonomousSilence) {
-            userSpeechInProgress = false
+            if (!preserveNewerCapture) userSpeechInProgress = false
             if (spoken.isNotBlank() && !opening) {
                 noteCallUserActivity()
                 lastConfirmedUserSpeechMillis = SystemClock.elapsedRealtime()
@@ -1858,7 +1864,11 @@ internal object LuluVoiceCallSession {
         val turnUserEvidenceIds = if (opening || autonomousSleep || autonomousSilence) emptyList()
         else if (!alreadyPersisted) listOf("voice-${current.callExperienceId}-user-$generation")
         else persistedUserEvidenceIds.distinct()
-        mutableState.update { it.copy(thinking = true, userSpeaking = false, opening = opening, partialTranscript = "", errorMessage = "", statusMessage = if (autonomousSilence) "${current.characterName} 正陪着你" else "${current.characterName} 正在想怎么回答") }
+        mutableState.update { it.copy(thinking = true, opening = opening,
+            userSpeaking = preserveNewerCapture && it.userSpeaking,
+            partialTranscript = if (preserveNewerCapture) it.partialTranscript else "",
+            errorMessage = if (preserveNewerCapture) it.errorMessage else "",
+            statusMessage = if (autonomousSilence) "${current.characterName} 正陪着你" else "${current.characterName} 正在想怎么回答") }
         // Keep a second recognition window alive while the model thinks.
         // The user may continue or correct what they just said without
         // waiting for the agent to generate the next line.
@@ -1867,6 +1877,10 @@ internal object LuluVoiceCallSession {
             scheduleListening(220L)
         }
         replyJob = scope.launch {
+            // Preserve every real message above. Only a second already-validated
+            // turn in this very same drain may supersede the first unplayed reply
+            // before it reaches the model. No timer or yield on a normal turn.
+            if (followedByReadyTurn) kotlinx.coroutines.yield()
             val latest = mutableState.value
             val library = LuluAiServices.connectionStore.library.value
             // Sleep is an independent call mode: it always uses the fixed
@@ -2463,7 +2477,7 @@ internal object LuluVoiceCallSession {
         providerInput?.stop()
         activeSttConfiguration = sttConfiguration(context)
         cloudCaptureTurnAllowed = false
-        elevenSpeechCapturedBeforeMute = false
+        batchSpeechCapturedBeforeMute = false
         val id = mutableState.value.callExperienceId
         fun sameSession() = inputGeneration == sttInputGeneration &&
             mutableState.value.callExperienceId == id &&
@@ -2478,6 +2492,24 @@ internal object LuluVoiceCallSession {
         )
         val scribeRealtime =
             selectedElevenPath == CallVoiceConfiguration.ElevenInputPath.CONTINUOUS_REALTIME
+        fun consumeProviderTurn(accepted: Boolean) {
+            batchSpeechCapturedBeforeMute = false
+            cloudCaptureTurnAllowed = false
+            userSpeechInProgress = false
+            providerSpeechConfirmed = false
+            providerSpeechStartedMillis = 0L
+            providerRecognitionPendingUntilMillis = 0L
+            mutableState.update {
+                if (accepted) it.copy(userSpeaking = false)
+                else it.copy(partialTranscript = "", userSpeaking = false,
+                    statusMessage = if (it.thinking) it.statusMessage else "等待你说话")
+            }
+        }
+        fun deliverProviderTurn(text: String, note: String?, preserve: Boolean, followed: Boolean) {
+            interruptSystemReplyForSpeech(confirmedCloudSpeech = true)
+            handleUserSpeech(text, allowWhileMuted = true, acousticNote = note,
+                preserveNewerCapture = preserve, followedByReadyTurn = followed)
+        }
         val input = ProviderCallInput(context, scope,
             sttEngine = selectedSttEngine,
             elevenPath = selectedElevenPath,
@@ -2568,36 +2600,31 @@ internal object LuluVoiceCallSession {
                         userSpeaking = userSpeechInProgress && PhoneTranscriptEvidence.isConfirmedSpeech(candidate))
                 }
             } },
-            onText = { text, acousticNote ->
-                if (sameSession()) {
-                    val isEcho = isPlaybackEchoFromCloud(text)
+            scribeTurns = if (!scribeRealtime) null else ScribeTurnDelivery(
+                scope, ::sameSession,
+                liveAllowed = {
                     val call = mutableState.value
-                    val characterAudio = call.speaking
-                    val previouslyCapturedBatch = !scribeRealtime &&
-                        !userSpeechInProgress &&
+                    cloudCaptureTurnAllowed && PhoneBargeInPolicy.shouldCapture(
+                        call.microphoneMuted, call.speaking, privateCallOutput())
+                },
+                isEcho = ::isPlaybackEchoFromCloud,
+                consumeLive = ::consumeProviderTurn,
+                deliver = ::deliverProviderTurn,
+            ),
+            onText = { text, acousticNote ->
+                // Segmented (non-realtime) engines retain the ordered batch queue.
+                if (sameSession()) {
+                    val call = mutableState.value
+                    val previouslyCapturedBatch = !userSpeechInProgress &&
                         providerRecognitionPendingUntilMillis > SystemClock.elapsedRealtime()
-                    val safeCapture = elevenSpeechCapturedBeforeMute ||
+                    val safeCapture = batchSpeechCapturedBeforeMute ||
                         (cloudCaptureTurnAllowed && !call.microphoneMuted &&
-                            (PhoneBargeInPolicy.shouldCapture(false, characterAudio, privateCallOutput()) ||
+                            (PhoneBargeInPolicy.shouldCapture(false, call.speaking, privateCallOutput()) ||
                                 previouslyCapturedBatch))
-                    elevenSpeechCapturedBeforeMute = false
-                    cloudCaptureTurnAllowed = false
-                    userSpeechInProgress = false
-                    providerSpeechConfirmed = false
-                    providerSpeechStartedMillis = 0L
-                    providerRecognitionPendingUntilMillis = 0L
-                    mutableState.update { it.copy(userSpeaking = false) }
-                    // Check BEFORE calling handleUserSpeech: it writes sender=User
-                    // and begins another model reply. Speaker TTS must never
-                    // manufacture one of those turns.
-                    if (PhoneTranscriptEvidence.isConfirmedSpeech(text) && !isEcho && safeCapture) {
-                        interruptSystemReplyForSpeech(confirmedCloudSpeech = true)
-                        handleUserSpeech(text, allowWhileMuted = true, acousticNote = acousticNote)
-                    }
-                    if (isEcho || !safeCapture || !PhoneTranscriptEvidence.isConfirmedSpeech(text)) mutableState.update {
-                        it.copy(partialTranscript = "", userSpeaking = false,
-                            statusMessage = if (it.thinking) it.statusMessage else "等待你说话")
-                    }
+                    val accepted = PhoneTranscriptEvidence.isConfirmedSpeech(text) &&
+                        !isPlaybackEchoFromCloud(text) && safeCapture
+                    consumeProviderTurn(accepted)
+                    if (accepted) deliverProviderTurn(text, acousticNote, false, false)
                 }
             },
             onStatus = { note -> if (sameSession()) {
@@ -2620,7 +2647,7 @@ internal object LuluVoiceCallSession {
                 // Keep the recognizer running and do not disturb the character reply.
                 userSpeechInProgress = false
                 cloudCaptureTurnAllowed = false
-                elevenSpeechCapturedBeforeMute = false
+                batchSpeechCapturedBeforeMute = false
                 providerSpeechConfirmed = false
                 providerSpeechStartedMillis = 0L
                 providerRecognitionPendingUntilMillis = 0L
@@ -2633,7 +2660,7 @@ internal object LuluVoiceCallSession {
             onError = { error -> if (sameSession()) {
                 userSpeechInProgress = false
                 cloudCaptureTurnAllowed = false
-                elevenSpeechCapturedBeforeMute = false
+                batchSpeechCapturedBeforeMute = false
                 providerSpeechConfirmed = false
                 providerSpeechStartedMillis = 0L
                 providerRecognitionPendingUntilMillis = 0L

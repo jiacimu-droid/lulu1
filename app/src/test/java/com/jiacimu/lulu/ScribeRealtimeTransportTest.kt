@@ -412,6 +412,189 @@ class ScribeRealtimeTransportTest {
         }
     }
 
+    private data class Heard(val text: String, val note: String?, val preserve: Boolean, val followed: Boolean)
+
+    /** Real transport timers and fake sockets; no microphone, service, or network. */
+    private class PairCall(val model: String = CallVoiceConfiguration.SCRIBE_V3_LIVE) : AutoCloseable {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+        val heard = mutableListOf<Heard>()
+        val sockets = mutableListOf<ElevenLabsRealtimeStt>()
+        var callId = 1
+        var generation = 1
+        var liveAllowed = true
+        val turns = ScribeTurnDelivery(scope, { callId == 1 && generation == 1 }, { liveAllowed },
+            { it == "回声" }, { liveAllowed = false },
+            { text, note, preserve, followed -> heard += Heard(text, note, preserve, followed) })
+
+        fun advance(ms: Long = 0) = shadowOf(Looper.getMainLooper()).idleFor(ms, TimeUnit.MILLISECONDS)
+
+        inner class Mic(val note: String) {
+            val wire = FakeWire()
+            val source = turns.open()
+            val stt = ElevenLabsRealtimeStt(scope, "test-key", { true }, {}, {}, modelId = model,
+                onPartial = source::preview, onText = { source.submit(it, note) },
+                onError = {}, socketFactory = wire)
+            init {
+                liveAllowed = true
+                sockets += stt
+                stt.start()
+                stt.audioFrame(ByteArray(3_200) { 11 })
+                advance()
+            }
+            fun partial(text: String) { wire.receive("partial_transcript", text); advance() }
+            fun commit(text: String) { wire.receive("committed_transcript", text); advance() }
+            fun mute(allowed: Boolean = true) {
+                source.freeze(allowed, stt.hasPendingUtterance, "已关闭$note")
+                stt.finishCaptureOnMute { stt.stop(); source.close() }
+            }
+        }
+
+        override fun close() { turns.stop(); sockets.forEach { it.stop() }; scope.cancel() }
+    }
+
+    @Test fun immediateReopenAdmitsBothSocketsInOrderWithoutStealingLiveStateOrAcoustics() {
+        for (model in listOf(CallVoiceConfiguration.SCRIBE_V3_LIVE, CallVoiceConfiguration.SCRIBE_V2_REALTIME)) {
+            for (gap in listOf(40L, 500L, 850L)) PairCall(model).use { c ->
+                val a = c.Mic("A")
+                a.partial("去公园散步")
+                a.mute()
+                val b = c.Mic("B")
+                a.commit("去公园散步")
+                c.advance(gap)
+                b.commit("再去吃晚饭")
+                val v3 = model == CallVoiceConfiguration.SCRIBE_V3_LIVE
+                val bReady = if (v3) 400L else 1_600L
+                c.advance(maxOf(650L - gap, bReady))
+                assertEquals(listOf(Heard("去公园散步", "已关闭A", true, gap + bReady < 650L),
+                    Heard("再去吃晚饭", "B", false, false)), c.heard)
+                assertFalse(c.turns.hasWaitingText)
+            }
+        }
+    }
+
+    @Test fun oldDisconnectCannotConsumeLiveAuthorizationAndSameWordsAreNotDuplicates() {
+        PairCall().use { c ->
+            val a = c.Mic("A")
+            a.partial("就这样")
+            a.mute()
+            val b = c.Mic("B")
+            b.commit("就这样")
+            c.advance(25)
+            a.wire.listener.onClosed(a.wire, 1006, "fake")
+            c.advance(1)
+            assertEquals(listOf(Heard("就这样", "已关闭A", true, false)), c.heard)
+            assertTrue(c.liveAllowed)
+            c.advance(374)
+            assertEquals(listOf("就这样", "就这样"), c.heard.map { it.text })
+        }
+    }
+
+    @Test fun oldPcmAloneNeverDelaysLiveTextAndLateWordsCarrySeparateChronology() {
+        for (late in listOf(false, true)) PairCall().use { c ->
+            val a = c.Mic("A")
+            a.mute()
+            val b = c.Mic("B")
+            b.commit("再去吃晚饭")
+            c.advance(400)
+            assertEquals(listOf(Heard("再去吃晚饭", "B", false, false)), c.heard)
+            c.advance(2_000)
+            if (late) a.commit("去公园散步")
+            c.advance(5_000)
+            assertEquals(if (late) 2 else 1, c.heard.size)
+            if (late) {
+                assertEquals("去公园散步", c.heard.last().text)
+                assertTrue(c.heard.last().note.orEmpty().startsWith("已关闭A\n【转写时序"))
+                assertTrue(c.heard.last().preserve)
+            }
+        }
+    }
+
+    @Test fun unauthorizedOrEchoingPartialCannotBlockOrBorrowTheNewMicrophone() {
+        for (old in listOf("未授权语音", "回声", "（音乐）")) PairCall().use { c ->
+            val a = c.Mic("A")
+            a.partial(old)
+            a.mute(allowed = old != "未授权语音")
+            val b = c.Mic("B")
+            b.commit("再去吃晚饭")
+            c.advance(400)
+            assertEquals(listOf("再去吃晚饭"), c.heard.map { it.text })
+            c.advance(4_000)
+            assertEquals(1, c.heard.size)
+        }
+    }
+
+    @Test fun partialWindowsOverlapAndQueuedFinalCannotEraseAnEvenNewerPreview() {
+        PairCall().use { c ->
+            repeat(3) {
+                c.Mic("旧$it").apply { partial("第${it}段话"); mute() }
+                c.advance(20)
+            }
+            val b = c.Mic("B")
+            b.commit("另一段话")
+            c.advance(400)
+            assertTrue(c.turns.hasWaitingText)
+            b.partial("仍然在说")
+            c.advance(3_080)
+            assertEquals(listOf("第0段话", "第1段话", "第2段话", "另一段话"), c.heard.map { it.text })
+            assertTrue(c.heard.last().preserve)
+        }
+    }
+
+    @Test fun staleCallOrEngineCannotDeliverAnOldTailOrQueuedNewFinal() {
+        for (replace in 0..2) PairCall().use { c ->
+            val a = c.Mic("A")
+            a.partial("去公园散步")
+            a.mute()
+            c.Mic("B").commit("再去吃晚饭")
+            c.advance(400)
+            assertTrue(c.turns.hasWaitingText)
+            when (replace) {
+                0 -> c.callId++
+                1 -> c.generation++
+                else -> c.close()
+            }
+            c.advance(7_100)
+            assertTrue(c.heard.isEmpty())
+            assertFalse(c.turns.hasWaitingText)
+        }
+    }
+
+    @Test fun serverExtendingPartialCannotExtendTheOriginalOrderingDeadline() {
+        PairCall().use { c ->
+            val a = c.Mic("A")
+            a.partial("去公园")
+            a.mute()
+            c.Mic("B").commit("再去吃晚饭")
+            c.advance(3_000)
+            assertTrue(c.heard.isEmpty())
+            a.partial("去公园散步")
+            c.advance(500)
+            assertEquals(listOf("再去吃晚饭"), c.heard.map { it.text })
+            a.commit("去公园散步")
+            c.advance(650)
+            assertEquals(listOf("再去吃晚饭", "去公园散步"), c.heard.map { it.text })
+            assertTrue(c.heard.last().note.orEmpty().contains("转写时序"))
+        }
+    }
+
+    @Test fun oldFailureUnblocksAnAlreadyValidatedFinalAndDoesNotRescueDeniedLiveSpeech() {
+        for (allowB in listOf(false, true)) PairCall().use { c ->
+            val a = c.Mic("A")
+            a.partial("去公园散步")
+            a.mute()
+            val b = c.Mic("B")
+            c.liveAllowed = allowB
+            b.commit("再去吃晚饭")
+            c.advance(450)
+            assertTrue(c.heard.isEmpty())
+            a.wire.listener.onClosed(a.wire, 1006, "fake")
+            c.advance()
+            val expected = if (allowB) listOf("去公园散步", "再去吃晚饭") else listOf("去公园散步")
+            assertEquals(expected, c.heard.map { it.text })
+            assertFalse(c.turns.hasWaitingText)
+        }
+    }
+
     private class FakeWire : WebSocket.Factory, WebSocket {
         lateinit var request: Request
         lateinit var listener: WebSocketListener
