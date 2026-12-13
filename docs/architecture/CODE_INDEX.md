@@ -32,7 +32,7 @@
 | `app/src/main/java/com/jiacimu/lulu/CallExternalResultPolicy.kt` | 44 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/CallHangupGracePolicy.kt` | 20 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/CallOpeningTurn.kt` | 31 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/CallRecognitionResilience.kt` | 50 | 6 |
+| `app/src/main/java/com/jiacimu/lulu/CallRecognitionResilience.kt` | 109 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/CallReplyStream.kt` | 105 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/CallResponsibilityContext.kt` | 39 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/CallSilencePolicy.kt` | 61 | 5 |
@@ -186,8 +186,8 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluUpdateNotesDialog.kt` | 38 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluUsageLockSettingsSection.kt` | 15 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluVisionSettingsScreen.kt` | 121 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt` | 846 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt` | 2958 | 27 |
+| `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt` | 839 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt` | 2966 | 27 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetDailyRole.kt` | 311 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetFrame.kt` | 112 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetRoleActions.kt` | 105 | 4 |
@@ -991,6 +991,7 @@
 | `app/src/test/java/com/jiacimu/lulu/CallContractsTest.kt` | 320 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallExternalResultPolicyTest.kt` | 150 | 4 |
 | `app/src/test/java/com/jiacimu/lulu/CallHangupGracePolicyTest.kt` | 24 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/CallMicrophoneGestureTest.kt` | 136 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallRecognitionResilienceTest.kt` | 51 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallResponsibilityContextTest.kt` | 48 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallSilencePolicyTest.kt` | 105 | 1 |

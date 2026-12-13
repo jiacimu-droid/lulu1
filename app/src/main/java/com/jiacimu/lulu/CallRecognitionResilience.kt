@@ -1,5 +1,64 @@
 package com.jiacimu.lulu
 
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** Confined to the call's main dispatcher. A press can outlive its button,
+ * overlap the next press during release grace, or lose to an explicit choice. */
+internal class CallMicrophoneGesture(
+    private val state: StateFlow<LuluVoiceCallState>,
+    private val applyMuted: (Boolean) -> Unit,
+) {
+    private class Press(val callId: String)
+    private var latest: Press? = null
+    private var temporary: Press? = null
+
+    fun invalidate() {
+        latest = null
+        temporary = null
+    }
+
+    fun setMuted(muted: Boolean) {
+        // Even an explicit "on" during temporary capture takes ownership.
+        invalidate()
+        applyMuted(muted)
+    }
+
+    suspend fun press(callId: String, awaitRelease: suspend () -> Boolean) {
+        fun live() = state.value.let { it.connected && it.callExperienceId == callId }
+        if (callId.isBlank() || !live()) return
+        val press = Press(callId)
+        val wasMuted = state.value.microphoneMuted
+        latest = press
+        try {
+            val tap = withTimeoutOrNull(350L) { awaitRelease() }
+            currentCoroutineContext().ensureActive()
+            if (latest !== press || !live()) return
+            if (tap != null) {
+                // A previous tail may have closed since down. A tap on an open
+                // mic must not accidentally reopen it.
+                if (tap) setMuted(!wasMuted)
+                return
+            }
+            if (state.value.microphoneMuted || temporary?.callId == callId) {
+                temporary = press
+                if (state.value.microphoneMuted) applyMuted(false)
+            }
+            if (awaitRelease() && temporary === press) delay(450L)
+        } finally {
+            if (latest === press) latest = null
+            if (temporary === press) {
+                temporary = null
+                // Non-suspending: detach/cancel still shuts down actual capture.
+                if (live()) applyMuted(true)
+            }
+        }
+    }
+}
+
 /** A retired socket may finish draining after the shared input belongs to its replacement. */
 internal class RealtimeCaptureOwner<T : Any>(private val stopCapture: () -> Unit) {
     private var current: T? = null
