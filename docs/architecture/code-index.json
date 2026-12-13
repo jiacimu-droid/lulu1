@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-13T17:06:28.503221+00:00",
-  "commit": "6258a911b9fc82bd81a82fbcb30ab4ce5769ffae",
+  "generatedAt": "2026-12-13T17:53:08.632408+00:00",
+  "commit": "ae78e54552efc865fc8019481613c56bca48d981",
   "branch": "main",
-  "sourceFingerprint": "32a9bb5e0700e2af44231e3a82d952d56d56483e10afc6a6bb3845aa56f31dc4",
+  "sourceFingerprint": "5f03e3fcc2b7cda6f0a70e1d4e0ce77e29b11c2b1dbdbf639675e95ca1eb755d",
   "summary": {
     "files": 1647,
-    "lines": 373579,
-    "symbols": 5801
+    "lines": 373803,
+    "symbols": 5805
   },
   "symbolIndex": {
     "digest": [
@@ -1967,7 +1967,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
-        "line": 55
+        "line": 78
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LearningCompetencyPolicy.kt",
@@ -2745,7 +2745,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
-        "line": 62
+        "line": 94
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt",
@@ -6223,7 +6223,7 @@
     "acknowledge": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt",
-        "line": 85
+        "line": 87
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPerceptionContext.kt",
@@ -6241,13 +6241,13 @@
     "tokenCount": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt",
-        "line": 223
+        "line": 244
       }
     ],
     "duration": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt",
-        "line": 419
+        "line": 440
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
@@ -6938,6 +6938,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqHoldVoiceInput.kt",
         "line": 148
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
+        "line": 124
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluMikaTextAccuracy.kt",
@@ -7873,13 +7877,31 @@
     "install": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
-        "line": 37
+        "line": 60
+      }
+    ],
+    "version": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
+        "line": 89
+      }
+    ],
+    "archived": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
+        "line": 96
+      }
+    ],
+    "blocker": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
+        "line": 113
       }
     ],
     "ready": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
-        "line": 57
+        "line": 140
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGuardianEncounter.kt",
@@ -7889,37 +7911,37 @@
     "recordCurrent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
-        "line": 65
+        "line": 150
       }
     ],
     "latestRuntime": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
-        "line": 67
+        "line": 152
       }
     ],
     "pendingRuntime": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
-        "line": 72
+        "line": 157
       }
     ],
     "acknowledgeRuntime": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
-        "line": 79
+        "line": 164
       }
     ],
     "recordWarning": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
-        "line": 100
+        "line": 185
       }
     ],
     "record": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
-        "line": 109
+        "line": 196
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WatchTogetherRoom.kt",
@@ -8009,7 +8031,7 @@
     "display": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
-        "line": 121
+        "line": 214
       }
     ],
     "withField": [
@@ -27287,7 +27309,7 @@
     "StartupFailureRecoveryTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/StartupFailureRecoveryTest.kt",
-        "line": 14
+        "line": 18
       }
     ],
     "StickerFlexibleTextImportTest": [
@@ -35782,8 +35804,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/MigrationActivity.kt",
-      "lines": 363,
-      "sha256": "7cb172ef543ea376a914c533d5aefed70adfa53efc51e6b7d2f9ea524473b0f1",
+      "lines": 369,
+      "sha256": "3bdab2aa9100498fbe8b270b62de88dcaf199d8efaa020b6a806dd19d73fc38c",
       "symbols": [
         {
           "name": "MigrationActivity",
@@ -36008,8 +36030,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt",
-      "lines": 744,
-      "sha256": "56887504f7c4ae216eaee9d5d71dcf5c2c5045f1927d0531ee74a2b60f865d68",
+      "lines": 765,
+      "sha256": "e9503a9c1bac3bb1124b6bde66b9bc5034d6fc676ed8dd0cefe149703cc1944a",
       "symbols": [
         {
           "name": "OptimizedPerformanceFeatureScreen",
@@ -36017,15 +36039,15 @@
         },
         {
           "name": "acknowledge",
-          "line": 85
+          "line": 87
         },
         {
           "name": "tokenCount",
-          "line": 223
+          "line": 244
         },
         {
           "name": "duration",
-          "line": 419
+          "line": 440
         }
       ]
     },
@@ -37439,52 +37461,68 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
-      "lines": 149,
-      "sha256": "98f01a7ff7d291523a8b49f829df2372715b4216a999090a5db9aef8bd7f9bab",
+      "lines": 242,
+      "sha256": "985475998159e814c38ef75b0d99650762caf704449010f1aa12c45e12a35be5",
       "symbols": [
         {
           "name": "install",
-          "line": 37
+          "line": 60
         },
         {
           "name": "stage",
-          "line": 55
+          "line": 78
         },
         {
-          "name": "ready",
-          "line": 57
+          "name": "version",
+          "line": 89
         },
         {
           "name": "latest",
-          "line": 62
+          "line": 94
+        },
+        {
+          "name": "archived",
+          "line": 96
+        },
+        {
+          "name": "blocker",
+          "line": 113
+        },
+        {
+          "name": "retry",
+          "line": 124
+        },
+        {
+          "name": "ready",
+          "line": 140
         },
         {
           "name": "recordCurrent",
-          "line": 65
+          "line": 150
         },
         {
           "name": "latestRuntime",
-          "line": 67
+          "line": 152
         },
         {
           "name": "pendingRuntime",
-          "line": 72
+          "line": 157
         },
         {
           "name": "acknowledgeRuntime",
-          "line": 79
+          "line": 164
         },
         {
           "name": "recordWarning",
-          "line": 100
+          "line": 185
         },
         {
           "name": "record",
-          "line": 109
+          "line": 196
         },
         {
           "name": "display",
-          "line": 121
+          "line": 214
         }
       ]
     },
@@ -59026,12 +59064,12 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/StartupFailureRecoveryTest.kt",
-      "lines": 58,
-      "sha256": "9136853c5399c67f86e6be881175c332a918663a8b23594a1efb4001c9ffd376",
+      "lines": 162,
+      "sha256": "793c7cbff46199f39a4672ca686fc55ae9570b0377c8900b59f1628f1ee6446f",
       "symbols": [
         {
           "name": "StartupFailureRecoveryTest",
-          "line": 14
+          "line": 18
         }
       ]
     },

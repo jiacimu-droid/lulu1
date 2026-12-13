@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`6258a911b9fc82bd81a82fbcb30ab4ce5769ffae`
+- 基准提交：`ae78e54552efc865fc8019481613c56bca48d981`
 - 分支：`main`
 - 已索引文件：1647
-- 已索引代码/文本行：373579
-- 已发现符号：5801
+- 已索引代码/文本行：373803
+- 已发现符号：5805
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -194,7 +194,7 @@
 | `app/src/main/java/com/jiacimu/lulu/MigratedChatHubScreenV2.kt` | 659 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/MigratedChatTopBarCompat.kt` | 39 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/MigratedFeatureScreens.kt` | 261 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/MigrationActivity.kt` | 363 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/MigrationActivity.kt` | 369 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/MigrationDesktopScreenV2.kt` | 708 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/MigrationRoutes.kt` | 106 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/MiniMaxAsrStreamAccumulator.kt` | 28 | 1 |
@@ -212,7 +212,7 @@
 | `app/src/main/java/com/jiacimu/lulu/OptionalModelRolesSettings.kt` | 138 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/PerceptionStatusPresentation.kt` | 101 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreen.kt` | 544 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt` | 744 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt` | 765 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/PersonalLedgerModel.kt` | 94 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 854 | 11 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneBargeInPolicy.kt` | 63 | 4 |
@@ -288,7 +288,7 @@
 | `app/src/main/java/com/jiacimu/lulu/SleepCallContinuationPolicy.kt` | 98 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/SleepGuidanceGuide.kt` | 60 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/SleepNarrativeStore.kt` | 90 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt` | 149 | 11 |
+| `app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt` | 242 | 15 |
 | `app/src/main/java/com/jiacimu/lulu/StatefulCharacterPortrait.kt` | 24 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/StickerFlexibleTextImport.kt` | 200 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/StickerImportManifest.kt` | 129 | 3 |
@@ -1131,7 +1131,7 @@
 | `app/src/test/java/com/jiacimu/lulu/SleepCallContinuationPolicyTest.kt` | 140 | 5 |
 | `app/src/test/java/com/jiacimu/lulu/SleepGuidanceGuideTest.kt` | 55 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/SleepNarrativeStoreTest.kt` | 66 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/StartupFailureRecoveryTest.kt` | 58 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/StartupFailureRecoveryTest.kt` | 162 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/StickerFlexibleTextImportTest.kt` | 86 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/StickerImportManifestTest.kt` | 62 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/StickerPackArchiveTest.kt` | 63 | 1 |
