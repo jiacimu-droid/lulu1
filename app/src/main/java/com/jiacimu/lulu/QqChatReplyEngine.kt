@@ -438,6 +438,8 @@ internal suspend fun appendRoleReplyWithPacingReceipt(
     sourceWatermark: ReplySourceWatermark? = null,
     diagnosticTurnTraceId: String = "",
 ): RoleReplyDeliveryReceipt {
+    val privateTurn = currentCoroutineContext()[com.jiacimu.lulu.data.PrivateTurnSources]
+    if (privateTurn?.isCurrent() == false) return RoleReplyDeliveryReceipt(superseded = true)
     val watermark = sourceWatermark ?: if (!actionableUserMessageIds.isNullOrEmpty())
         captureReplySourceWatermark(conversationId, characterId, actionableUserMessageIds)
     else null
@@ -480,7 +482,9 @@ internal suspend fun appendRoleReplyWithPacingReceipt(
             voiceNote = sendVoiceNote,
             voiceSpeechText = if (sendVoiceNote) plannedBubbles[index].speechText else "",
             onExistingWorkCard = { existingWorkCard = true },
-            sourceStillCurrent = { watermark == null || isReplySourceWatermarkCurrent(watermark) },
+            sourceStillCurrent = {
+                privateTurn?.isCurrent() != false && (watermark == null || isReplySourceWatermarkCurrent(watermark))
+            },
         ) ?: run {
             stale = true
             return@forEachIndexed

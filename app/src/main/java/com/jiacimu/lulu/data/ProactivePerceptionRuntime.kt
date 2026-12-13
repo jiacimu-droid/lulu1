@@ -1223,12 +1223,23 @@ object ProactivePerceptionRuntime {
         // The generation may take seconds. Any NEW user bubble can open a newer
         // durable revision before this model completes; its older unsent choice
         // cannot be treated as the reply to the entire new user turn.
+        var privateSources: PrivateTurnSources? = null
+        val privateUnreadIds = hashSetOf<String>()
         fun batchSuperseded(): Boolean =
             (onlineRevision != null &&
                 !OnlineChatBatchStore.isCurrent(appContext, characterId, onlineRevision)) ||
                 (userBubbleVersion != null &&
-                    OnlineChatBatchStore.userBubbleVersion(characterId) != userBubbleVersion)
-        fun deferSupersededDecision(note: String = "连续消息已合并为更新的未读批次 · 旧回复草稿未发送"): Action? {
+                    OnlineChatBatchStore.userBubbleVersion(characterId) != userBubbleVersion) ||
+                privateSources?.isCurrent() == false
+        fun deferSupersededDecision(note: String? = null): Action? {
+            val privateChanged = privateSources?.isCurrent() == false
+            if (privateChanged && privateUnreadIds.isNotEmpty()) {
+                // Keep only this turn's live, still-pending private inputs. No
+                // new owner bubble, model retry or replay of a delivered action.
+                val live = CompanionOnlineStore.unreadChatSnapshot(characterId)
+                CompanionOnlineStore.retainUnresolvedPrivateReplies(characterId,
+                    live.copy(messageIds = live.messageIds.intersect(privateUnreadIds)))
+            }
             // Batch 1 diagnosis only: batch-superseded silences previously
             // lived only in recordPerceptionAttempt, not under the shadow tag.
             // Log.d only; this does not change the SILENT return.
@@ -1236,7 +1247,9 @@ object ProactivePerceptionRuntime {
                 "ProactiveGateShadow",
                 "guardSilent characterId=$characterId reason=batchSuperseded trigger=$trigger",
             )
-            CompanionPresenceStore.recordPerceptionAttempt(characterId, note, Instant.now())
+            val detail = note ?: if (privateChanged) "私聊来源已更新，未交付部分暂缓"
+                else "连续消息已合并为更新的未读批次 · 旧回复草稿未发送"
+            CompanionPresenceStore.recordPerceptionAttempt(characterId, detail, Instant.now())
             return null
         }
         if (batchSuperseded()) return deferSupersededDecision()
@@ -1278,7 +1291,9 @@ object ProactivePerceptionRuntime {
         val availableGroups = MigratedDomainStores.chat.conversations.value.filter {
             it.groupChat?.members?.any { member -> member.characterId == characterId } == true
         }
-        val onlineUnread = CompanionOnlineStore.unreadChatSnapshot(characterId)
+        val privateRows = mutableListOf<LuluChatMessage>()
+        val onlineUnread = CompanionOnlineStore.unreadChatSnapshot(characterId, privateInputs = privateRows)
+        privateRows.mapTo(privateUnreadIds) { it.id }
         val groupSourceWatermarks = availableGroups.mapNotNull { room ->
             val ids = MigratedDomainStores.chat.messages(room.id).value.filter {
                 it.id in onlineUnread.messageIds && it.sender == LuluChatMessage.Sender.User
@@ -1294,10 +1309,11 @@ object ProactivePerceptionRuntime {
         val phoneUnread = CharacterPhoneInbox.unreadMoments(characterId)
         // Normal live chat is generated here, in the same paid decision call.
         // Do not leave conversational context only on the legacy chat-page path.
+        val privateHistory = if (conversation.groupChat == null)
+            messages.filter { DigitalLifeProfileStore.allowsTimestamp(characterId, it.createdAt) } else emptyList()
         val privateDialogue = if (conversation.groupChat == null)
             PrivateChatExpressionContext.unreadConversation(
-                characterId, conversation.id,
-                messages.filter { DigitalLifeProfileStore.allowsTimestamp(characterId, it.createdAt) },
+                characterId, conversation.id, privateHistory,
                 onlineUnread,
             ) else emptyList() // A group-only wake must never masquerade as an owner DM.
         val privateInput = privateDialogue.lastOrNull()?.content.orEmpty()
@@ -1323,10 +1339,16 @@ object ProactivePerceptionRuntime {
         val pendingUserContext = userActivities.filter {
             it.awaitingReply && it.message.id in onlineUnread.messageIds
         }.take(12).joinToString("\n") { formatUserActivity(it, zoneId) }.take(4_000)
-        val recentUserActivityContext = userActivities.filter {
-            privateDialogue.isEmpty() || it.message.id !in onlineUnread.messageIds
-        }.take(12)
-            .joinToString("\n") { formatUserActivity(it, zoneId) }.take(4_000)
+        val recentUserActivityContext = buildString {
+            for (activity in userActivities.filter {
+                privateDialogue.isEmpty() || it.message.id !in onlineUnread.messageIds
+            }.take(12)) {
+                if (isNotEmpty()) append('\n')
+                if (length >= 4_000) break
+                if (activity.conversation.groupChat == null) privateRows += activity.message
+                append(formatUserActivity(activity, zoneId))
+            }
+        }.take(4_000)
         val recent = messages.asReversed().asSequence()
             .filterNot { it.sender == LuluChatMessage.Sender.System && it.content.startsWith("[共同活动]") }
             .take(20).toList().asReversed().joinToString("\n") { message ->
@@ -1352,6 +1374,19 @@ object ProactivePerceptionRuntime {
                 message.id to "${message.createdAt.atZone(zoneId).format(DateTimeFormatter.ofPattern("HH:mm"))} $who：$words"
             }
         val witnessedDialogue = witnessedDialogueRows.joinToString("\n") { it.second }
+        // Freeze precisely this turn's direct dialogue, visible quotations and
+        // cross-scene private inputs. Don't bind to an entire room or to a
+        // global timeline version: unrelated changes must not cancel a reply.
+        if (conversation.groupChat == null) {
+            val shown = if (privateDialogue.isNotEmpty())
+                privateDialogue.flatMapTo(hashSetOf()) { it.sourceMessageIds }
+            else witnessedDialogueRows.mapTo(hashSetOf()) { it.first }
+            PrivateTurnSources.collectShown(if (privateDialogue.isEmpty()) messages else privateHistory,
+                shown, privateRows, includeQuotes = privateDialogue.isNotEmpty())
+        }
+        val privateTurn = PrivateTurnSources(characterId, privateRows)
+        privateSources = privateTurn
+        if (batchSuperseded()) return deferSupersededDecision()
         val recentLifeEvents = SharedExperienceTimeline.recentRoleLife(characterId)
             .filterNot(MemoryEvidenceSelection::isRoutinePerceptionReceipt)
         val recentLifeContext = recentLifeEvents.joinToString("\n") { event ->
@@ -2151,7 +2186,7 @@ object ProactivePerceptionRuntime {
         }
         if (onlineUnread.messageIds.isNotEmpty() &&
             !CompanionOnlineStore.hasOriginalUnreadEvidence(
-                onlineUnread, CompanionOnlineStore.unreadChatSnapshot(characterId))) {
+                onlineUnread, CompanionOnlineStore.unreadChatSnapshot(characterId), privateUnreadIds)) {
             CompanionPresenceStore.recordPerceptionAttempt(
                 characterId, "旧消息已由其他回复处理，本次不重复发言", Instant.now())
             recordDiscardedModelResult("原未读已由另一回复处理")
@@ -2398,10 +2433,11 @@ object ProactivePerceptionRuntime {
         } else null
         // A manual reply/another worker may finish during the extra model call.
         // Never duplicate a delivered answer or consume an already-seen batch.
+        if (!privateTurn.isCurrent()) return deferSupersededDecision()
         if (!groupSourcesCurrent()) return null
         if (onlineUnread.messageIds.isNotEmpty() &&
             !CompanionOnlineStore.hasOriginalUnreadEvidence(
-                onlineUnread, CompanionOnlineStore.unreadChatSnapshot(characterId))) {
+                onlineUnread, CompanionOnlineStore.unreadChatSnapshot(characterId), privateUnreadIds)) {
             CompanionPresenceStore.recordPerceptionAttempt(
                 characterId, "补正期间消息已由其他回复处理，本次不重复发言", Instant.now())
             return null
@@ -2855,7 +2891,7 @@ object ProactivePerceptionRuntime {
         if (!groupSourcesCurrent()) return null
         if (onlineUnread.messageIds.isNotEmpty() &&
             !CompanionOnlineStore.hasOriginalUnreadEvidence(
-                onlineUnread, CompanionOnlineStore.unreadChatSnapshot(characterId))) {
+                onlineUnread, CompanionOnlineStore.unreadChatSnapshot(characterId), privateUnreadIds)) {
             return null
         }
         if (CompanionPresenceStore.isInCall(characterId)) {
@@ -3165,6 +3201,7 @@ object ProactivePerceptionRuntime {
                 "proactive-evidence-${salientInteraction.id.hashCode().toUInt().toString(16)}-$executionVariant"
             else -> "proactive-${now.toEpochMilli()}"
         }
+        if (!privateTurn.isCurrent()) return deferSupersededDecision()
         CharacterTurnStateCommit.commit(
             context = appContext,
             characterId = characterId,
@@ -3434,6 +3471,7 @@ object ProactivePerceptionRuntime {
                 return
             }
             try {
+                if (!privateTurn.isCurrent()) return
                 val receipt = CommitmentDecisionRuntime.apply(
                     appContext, characterId, "${conversation.id}:${validSources.last()}:$characterId",
                     validSources, changes, proofView,
@@ -3475,7 +3513,7 @@ object ProactivePerceptionRuntime {
         val execution = try {
             CompanionPresenceStore.withDecisionDeliveryMoment(deliveryMindSnapshot) {
                 SearchResultContinuation.finishAcceptedTurn(protectedSearchTurn) {
-                    performAction(
+                    withContext(privateTurn) { performAction(
                 appContext, character, decision.copy(motiveId = resolvedMotiveId), availableGroups, now,
                 goalReviewMode = trigger.startsWith("持续目标定时复盘"),
                 hasFreshUserMessage = messageStimulus != null,
@@ -3491,7 +3529,7 @@ object ProactivePerceptionRuntime {
                 turnTraceId = turnTraceId,
                 groupNoticeFollowUp = trigger == GroupSocialOpportunity.WAKE_TRIGGER ||
                     trigger == com.jiacimu.lulu.GroupChatRoundCoordinator.OWNER_TRIGGER || trigger == "朋友圈新动态提醒",
-                    )
+                    ) }
                 }
             }
         } finally {
@@ -3513,6 +3551,14 @@ object ProactivePerceptionRuntime {
                     characterId, verifiedReceipt.take(140), Instant.now())
             }
         }
+        // Real effects already delivered remain receipts. A changed private
+        // premise cannot teach the old judgement or consume the new wording.
+        if (!privateTurn.isCurrent()) {
+            CharacterInnerLifeStore.completeDecision(
+                characterId, executionDecisionId, shadowRequestId, execution.summary, execution.success,
+            )
+            return deferSupersededDecision("私聊来源已更新，已执行回执保留，旧轮后续暂缓")
+        }
         // Run non-blocking learning/afterglow persistence AFTER action & first bubble delivery
         // so slow SharedPreferences/ledger disk commits never delay the user's visible chat reply.
         if (freshStimulus) {
@@ -3523,10 +3569,15 @@ object ProactivePerceptionRuntime {
                 )
             }
         }
-        runCatching {
-            CharacterLearningLedger.observeInteraction(characterId, decision.experienceLearning,
-                decision.learningFeedback, decision.learningChallenge, onlineUnread.messageIds)
+        if (decision.experienceLearning != null || decision.learningFeedback != null || decision.learningChallenge != null) {
+            runCatching {
+                privateTurn.commitLearning {
+                    CharacterLearningLedger.observeInteraction(characterId, decision.experienceLearning,
+                        decision.learningFeedback, decision.learningChallenge, onlineUnread.messageIds)
+                }
+            }
         }
+        if (!privateTurn.isCurrent()) return deferSupersededDecision("私聊来源已更新，旧轮后续暂缓")
         runCatching {
             CharacterExperienceLearning.reviewMethods(appContext, characterId, decision.toolMethods, toolMethodsOffered)
         }.onFailure { android.util.Log.w("CharacterLearning", "Tool method review was not saved", it) }
@@ -3663,6 +3714,7 @@ object ProactivePerceptionRuntime {
                 ?.id.orEmpty()
             }
         } else ""
+        if (!privateTurn.isCurrent()) return deferSupersededDecision("私聊来源已更新，旧轮后续暂缓")
         CharacterLearningLedger.recordApplication(characterId, decision.learningApplication,
             actionEvidenceId, decision.action.name.lowercase(), execution.primarySuccess, execution.primarySummary)
         // Relational delivery and exploration use the SAME executor receipt
@@ -3891,6 +3943,7 @@ object ProactivePerceptionRuntime {
         // A consciously quiet character has still *seen* the words; leaving
         // these eternally unread caused the online-life worker to abort every
         // follow-up pulse. Parsing failure and executor failure remain unread.
+        if (!privateTurn.isCurrent()) return deferSupersededDecision("私聊来源已更新，已执行回执保留，旧轮不推进已读")
         val seenBecauseOfActualDeliveryOrChoice = UnifiedReplyAndActionPolicy.markSeen(
             unreadPresent = onlineUnread.text.isNotBlank(),
             chosenAction = decision.action.name.lowercase(),
@@ -4031,7 +4084,9 @@ object ProactivePerceptionRuntime {
         turnTraceId: String = "",
         groupNoticeFollowUp: Boolean = false,
     ): ActionExecution {
+        val privateTurn = currentCoroutineContext()[PrivateTurnSources]
         fun ownerTurnSuperseded(): Boolean =
+            privateTurn?.isCurrent() == false ||
             OnlineChatBatchStore.userBubbleVersion(character.characterId) != acceptedTurnSignalVersion ||
                 (acceptedOnlineRevision != null &&
                     !OnlineChatBatchStore.isCurrent(appContext, character.characterId, acceptedOnlineRevision))

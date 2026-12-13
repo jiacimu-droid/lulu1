@@ -31,6 +31,83 @@ class AutonomousActionBoundaryIntegrationTest {
         return person.characterId
     }
 
+    @Test(timeout = 60_000) fun supersededPrivateInputsCannotDeliverAnOldReplyOrConsumeTheNewInput() = runBlocking {
+        val actor = role()
+        val chat = MigratedDomainStores.chat
+        val room = chat.ensureConversation(actor, "改口校验")
+        val other = chat.ensureConversation(role(), "另一位")
+        val neighbour = chat.sendUserMessage(other.id, "别处的消息")
+        val first = chat.sendUserMessage(room.id, "我准备出门。")
+        val second = chat.sendUserMessage(room.id, "这次真的有用。")
+        val sent = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val server = okhttp3.mockwebserver.MockWebServer()
+        server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+            override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest): okhttp3.mockwebserver.MockResponse {
+                sent.add(request.body.readUtf8())
+                val reply = when (sent.size) {
+                    1 -> {
+                        chat.editMessage(second.id, "我说的不是这个。")
+                        chat.editMessage(second.id, second.content)
+                        "过时的评价"
+                    }
+                    2 -> {
+                        chat.deleteMessage(first.id)
+                        "过时的出门提醒"
+                    }
+                    else -> {
+                        chat.editMessage(neighbour.id, "别处修改")
+                        chat.appendCharacterMessage(room.id, "真实的无关追加", actor)
+                        "收到这次的意思。"
+                    }
+                }
+                val decision = JSONObject().put("action", "message").put("text", reply)
+                    .put("reason", "回应真实私聊").put("appraisal",
+                        JSONObject().put("privateIdeas", JSONArray().put("我会记住这次说明")))
+                    .put("commitmentChanges", JSONArray())
+                return okhttp3.mockwebserver.MockResponse().setHeader("Content-Type", "application/json")
+                    .setBody(JSONObject().put("choices", JSONArray().put(JSONObject().put("message",
+                        JSONObject().put("content", decision.toString())).put("finish_reason", "stop"))).toString())
+            }
+        }
+        server.start()
+        try {
+            val store = com.jiacimu.lulu.ai.LuluAiServices.connectionStore
+            val config = store.saveConfiguration(null, "private-turn-${UUID.randomUUID()}", server.url("/").toString(), "test")
+            val archive = store.addArchive(config.id, "test")
+            com.jiacimu.lulu.ai.ScopedModelSelections.initialize(app)
+            com.jiacimu.lulu.ai.ScopedModelSelections.selectCharacterChatArchive(actor, archive.id, store.library.value)
+            suspend fun turn(): Int {
+                OnlineChatBatchStore.cancel(app, actor)
+                val batch = OnlineChatBatchStore.onUserBubble(app, actor,
+                    atMillis = System.currentTimeMillis() - OnlineChatBatchStore.QUIET_MILLIS - 1_000L)
+                return ProactivePerceptionRuntime.runDueCycle(app, "私聊新消息", actor, force = true,
+                    onlineRevision = batch.revision, requiresUnread = true)
+            }
+            fun pending() = CompanionOnlineStore.unreadChatSnapshot(actor).messageIds
+            fun replies() = chat.recordedMessages(room.id).filter { it.sender == LuluChatMessage.Sender.Character }
+            assertEquals(0, turn())
+            assertEquals(1, sent.size)
+            assertTrue(first.content in sent[0] && second.content in sent[0])
+            assertEquals(3L, SharedExperienceTimeline.eventsByIds(actor, listOf(second.id)).single().revision)
+            assertEquals(setOf(first.id, second.id), pending())
+            assertTrue(replies().isEmpty())
+            assertEquals(0, turn())
+            assertEquals(2, sent.size)
+            assertTrue(first.content in sent[1] && second.content in sent[1])
+            assertEquals(setOf(second.id), pending())
+            assertEquals(setOf(second.id), CompanionOnlineStore.unreadChatSnapshot(actor).unresolvedReplyIds)
+            assertTrue(replies().isEmpty())
+            assertEquals(1, turn())
+            assertEquals(3, sent.size)
+            assertTrue(second.content in sent[2])
+            assertEquals(listOf("真实的无关追加", "收到这次的意思。"), replies().map { it.content })
+            assertTrue(pending().isEmpty())
+        } finally {
+            OnlineChatBatchStore.cancel(app, actor)
+            server.shutdown()
+        }
+    }
+
     @Test fun explicitSpaceBlocksPrimaryAndSideContactWithoutErasingIndependentLife() = runBlocking {
         val actor = role()
         val now = Instant.now()

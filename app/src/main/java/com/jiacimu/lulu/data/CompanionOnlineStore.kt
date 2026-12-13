@@ -328,7 +328,9 @@ object CompanionOnlineStore {
     /** The original messages must still be pending after an asynchronous model call. */
     internal fun hasOriginalUnreadEvidence(
         original: CompanionUnreadSnapshot, current: CompanionUnreadSnapshot,
-    ): Boolean = original.messageIds.any { it in current.messageIds }
+        privateInputIds: Set<String> = emptySet(),
+    ): Boolean = if (privateInputIds.isEmpty()) original.messageIds.any { it in current.messageIds }
+        else current.messageIds.containsAll(privateInputIds)
 
     fun initialize(context: Context) {
         synchronized(lock) {
@@ -641,7 +643,14 @@ object CompanionOnlineStore {
             .map { it.id }.toSet()
     }
 
-    fun unreadChatSnapshot(characterId: String, limit: Int = 30): CompanionUnreadSnapshot {
+    fun unreadChatSnapshot(characterId: String, limit: Int = 30): CompanionUnreadSnapshot =
+        unreadChatSnapshot(characterId, limit, null)
+
+    /** Capture the exact private rows used in this rendering, not whatever
+     * happens to occupy their IDs after a model or tool call. */
+    internal fun unreadChatSnapshot(
+        characterId: String, limit: Int = 30, privateInputs: MutableList<LuluChatMessage>?,
+    ): CompanionUnreadSnapshot {
         val (acknowledged, unresolved) = synchronized(lock) {
             deliveredIdsLocked(characterId).toHashSet() to unresolvedReplyIdsLocked(characterId)
         }
@@ -696,6 +705,7 @@ object CompanionOnlineStore {
             }
         val ownerLabel by lazy(LazyThreadSafetyMode.NONE) { UserProfileContext.displayLabel() }
         val renderedLines = events.map { (conversation, message) ->
+            if (conversation.groupChat == null) privateInputs?.add(message)
             val scene = conversation.groupChat?.name?.let { "群聊《$it》 groupId=${conversation.id}" } ?: "私聊"
             val speaker = when (message.sender) {
                 LuluChatMessage.Sender.User -> ownerLabel
