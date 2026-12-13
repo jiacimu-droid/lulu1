@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`0ecea9309a5d7e2cb64d0714cf61a25edd711d57`
+- 基准提交：`1851c36d6d191a9fe3d4023ebc52f8a8069d2517`
 - 分支：`main`
-- 已索引文件：1644
-- 已索引代码/文本行：372733
-- 已发现符号：5790
+- 已索引文件：1645
+- 已索引代码/文本行：372957
+- 已发现符号：5792
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -830,7 +830,7 @@
 | `app/src/main/java/com/jiacimu/lulu/study/MiniTheaterScreen.kt` | 231 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheater.kt` | 321 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheaterScreen.kt` | 702 | 9 |
-| `app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt` | 725 | 40 |
+| `app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt` | 738 | 40 |
 | `app/src/main/java/com/jiacimu/lulu/study/PomodoroCountdownCompletion.kt` | 63 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/study/PomodoroMiniWindow.kt` | 204 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/study/ReadingBackgroundBridge.kt` | 196 | 8 |
@@ -1547,6 +1547,7 @@
 | `app/src/test/java/com/jiacimu/lulu/health/GadgetbridgeSourceSwitchTest.kt` | 196 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/health/HealthRoleGrantTest.kt` | 143 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/health/HealthRolePerceptionTest.kt` | 56 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/study/FocusRoundClosureTest.kt` | 211 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/study/MiniTheaterLibraryTest.kt` | 94 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/study/PersonalMiniTheaterTest.kt` | 614 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/study/PrivatePomodoroTimerTest.kt` | 321 | 1 |

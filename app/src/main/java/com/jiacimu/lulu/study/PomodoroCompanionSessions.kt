@@ -230,11 +230,15 @@ class PomodoroCompanionStore private constructor(context: Context) {
     fun syncMicroRestClock(nowMillis: Long = System.currentTimeMillis()): Boolean =
         syncMicroRestClockEvent(nowMillis) == MicroRestCue.Start
 
-    fun toggleCountdown(nowMillis: Long = System.currentTimeMillis()) {
+    /** True only when this press won the same natural finish as the tick/alarm. */
+    @Synchronized
+    fun toggleCountdown(nowMillis: Long = System.currentTimeMillis()): Boolean {
         val current = mutable.value
         if (current.timerMode != PomodoroTimerMode.Countdown ||
-            current.activeSessionId.isBlank() || current.completionHandled) return
+            current.activeSessionId.isBlank() || current.completionHandled) return false
         if (current.countdownRunning) {
+            // Pause may arrive after zero but before the next tick. Do not erase the deadline first.
+            if (current.countdownEndAtEpochMillis in 1L..nowMillis) return syncCountdownClock(nowMillis)
             val remaining = ((current.countdownEndAtEpochMillis - nowMillis).coerceAtLeast(0L) + 999L)
                 .div(1000L).toInt()
             val restPauseMs = when {
@@ -263,6 +267,7 @@ class PomodoroCompanionStore private constructor(context: Context) {
         } else {
             markCompletionHandled(current.selectedMinutes * 60, nowMillis)
         }
+        return false
     }
 
     fun currentCountUpSeconds(nowMillis: Long = System.currentTimeMillis()): Int {
@@ -456,9 +461,12 @@ class PomodoroCompanionStore private constructor(context: Context) {
         if (next.countdownEndAtEpochMillis != previous.countdownEndAtEpochMillis ||
             next.activeSessionId != previous.activeSessionId) {
             PomodoroCountdownCompletion.schedule(appContext, next)
-            if (next.activeSessionId != previous.activeSessionId || next.completionHandled) {
-                PomodoroCompanionSessions.refreshStudyWatch(appContext)
-            }
+        }
+        // Finishing while paused changes neither the session ID nor its already-zero alarm time.
+        if (next.activeSessionId != previous.activeSessionId ||
+            (previous.timerMode == PomodoroTimerMode.Countdown && previous.activeSessionId.isNotBlank() &&
+                !previous.completionHandled && next.completionHandled)) {
+            PomodoroCompanionSessions.refreshStudyWatch(appContext)
         }
     }
 
@@ -668,22 +676,27 @@ object PomodoroCompanionSessions {
     }
     fun clearSession() = store.clearSession()
     fun toggleCountUp() = store.toggleCountUp()
-    fun toggleCountdown() = store.toggleCountdown()
+    fun toggleCountdown() {
+        if (store.toggleCountdown()) playCompletionCue()
+    }
     fun syncCountUpClock(): Int = store.syncCountUpClock()
     @Synchronized
     fun syncCountdownClock(): Boolean {
         val finished = store.syncCountdownClock()
-        if (finished) soundScope.launch {
+        if (finished) playCompletionCue()
+        return finished
+    }
+    private fun playCompletionCue() {
+        soundScope.launch {
             if (!PomodoroMicroRestChime.play(soundContext, MicroRestCue.SessionFinished)) {
                 Log.w("PomodoroChime", "Countdown completion cue could not be played")
             }
         }
-        return finished
     }
     @Synchronized
-    internal fun claimCountdownCompletion(sessionId: String, endAt: Long): Boolean {
+    internal fun claimCountdownCompletion(sessionId: String, endAt: Long): Boolean = synchronized(store) {
         val timer = store.state.value
-        return timer.activeSessionId == sessionId && timer.countdownEndAtEpochMillis == endAt &&
+        timer.activeSessionId == sessionId && timer.countdownEndAtEpochMillis == endAt &&
             store.syncCountdownClock()
     }
 
@@ -697,9 +710,9 @@ object PomodoroCompanionSessions {
     fun syncMicroRestClockEvent(): MicroRestCue? = store.syncMicroRestClockEvent()
     fun currentCountUpSeconds(): Int = store.currentCountUpSeconds()
 
-    fun finishActiveSession(): Pair<Int, String> {
+    fun finishActiveSession(): Pair<Int, String> = synchronized(store) {
         val timer = store.state.value
-        if (timer.activeSessionId.isBlank() || timer.completionHandled) return 0 to "本轮已经结束"
+        if (timer.activeSessionId.isBlank() || timer.completionHandled) return@synchronized 0 to "本轮已经结束"
         val elapsed = if (timer.timerMode == PomodoroTimerMode.CountUp) {
             store.stopCountUp()
         } else {
@@ -711,7 +724,7 @@ object PomodoroCompanionSessions {
         }
         store.markCompletionHandled(elapsed)
         val minutes = ceil(elapsed / 60.0).toInt()
-        return minutes to if (minutes > 0) "本轮专注 $minutes 分钟" else "本轮计时已结束"
+        minutes to if (minutes > 0) "本轮专注 $minutes 分钟" else "本轮计时已结束"
     }
 
     internal fun refreshStudyWatch(context: Context) {
