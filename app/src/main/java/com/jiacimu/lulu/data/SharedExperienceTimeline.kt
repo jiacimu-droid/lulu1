@@ -160,6 +160,19 @@ object SharedExperienceTimeline {
                 message.content.startsWith("[群聊通知]"))) return
         val group = conversation.groupChat
         if (group == null) {
+            if (message.sender == LuluChatMessage.Sender.System) {
+                recalledMessageIdFromReceipt(message.content)?.let { card ->
+                    val original = MigratedDomainStores.chat.recordedMessage(conversation.id, card)
+                    if (original?.sender == LuluChatMessage.Sender.Character &&
+                        WorkshopHtmlWorks.giftRef(original.content) != null) {
+                        // Serialize withdrawal with settlement. The chat write may have
+                        // happened between its last card read and the task CAS.
+                        mutate {
+                            CommitmentTaskStore.invalidateCompletionEvidence(card, conversation.id, conversation.characterId)
+                        }
+                    }
+                }
+            }
             recordChatMessage(
                 characterId = message.authorCharacterId ?: conversation.characterId,
                 conversationId = conversation.id,

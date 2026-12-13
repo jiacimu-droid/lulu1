@@ -265,6 +265,14 @@ object ToolRouter {
                     "本次看屏关联的日程不能执行，本次未截图。若只是想确认现在的情况，可在现有授权下单独看一帧（capture_screen，args={}）。" +
                         "若是履行旧约定，请先按原日程核对。"
                 else "这项日程已取消、未到期或所选工具与原计划不符")
+            // Only fresh effects may carry the exact grant captured before execution.
+            // The same wire format as a rendered gift, including multi-bubble sends.
+            val giftText = if (name == "send_private_message") args.optString("text") else ""
+            val giftAttempt = giftText.contains("[作品|") && giftText.split(com.jiacimu.lulu.SemanticBubbleSeparator)
+                .any { WorkshopHtmlWorks.giftRef(it) != null }
+            var workshopDuty = if (giftAttempt || (name == "self_workshop" &&
+                    args.optString("op") in setOf("work_create", "work_revise", "work_publish")))
+                WorkshopDelivery.select(characterId, args, proofView) else null
             val goalReceiptId = "tool-$characterId-$requestId"
             CharacterLifeStore.markExecuting(characterId, intentionId, goalReceiptId, name)
             val verifiedCause = CharacterActionEvidence.resolve(characterId, causeEvidenceId)
@@ -386,6 +394,9 @@ object ToolRouter {
                     } else if (name == "self_workshop") {
                         CharacterLifeStore.initialize(context)
                         val work = CharacterLifeStore.executeWorkshop(characterId, args)
+                        if (workshopDuty != null && args.opt("op") == "work_create") {
+                            workshopDuty = runCatching { WorkshopDelivery.created(workshopDuty, work) }.getOrNull()
+                        }
                         if (args.optString("op") in setOf("work_list", "work_read")) {
                             WorkshopHtmlWorks.addDeliveryFacts(work, WorkshopHtmlWorks.deliveredForRole(characterId))
                         }
@@ -593,6 +604,9 @@ object ToolRouter {
                 val privateBrowseObserved = name == "background_phone" && !userRequested &&
                     com.jiacimu.lulu.system.LuluBackgroundPhoneArgumentPolicy.verifiedPrivateBrowseLaunch(args, parsed)
                 if (privateBrowseObserved) execution.put("privateBrowseObserved", true)
+                // Attribution failure cannot undo a real card or turn it into a retry.
+                if (giftAttempt) execution.put("workshopCardAttempt", true)
+                if (workshopDuty != null) runCatching { WorkshopDelivery.stamp(workshopDuty, execution, parsed) }
                 var confirmedResult = parsed.toString()
                 val durableResult = if (name == "self_workshop" && args.optString("op") in setOf("memory_search","memory_read")) {
                     JSONObject(confirmedResult).apply {

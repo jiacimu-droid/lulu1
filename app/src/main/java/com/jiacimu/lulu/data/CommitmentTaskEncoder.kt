@@ -18,6 +18,7 @@ internal fun encodeCommitmentTasks(values: List<CommitmentTask>): String = JSONA
             put("nextCheckAt", task.nextCheckAt?.toString() ?: JSONObject.NULL)
             put("completionCondition", task.completionCondition)
             put("verificationMode", task.verificationMode)
+            task.workshopTarget?.let { put("workshopTarget", it.json()) }
             put("completionEvidenceIds", JSONArray(task.completionEvidenceIds))
             put("lastVerificationReason", task.lastVerificationReason)
             put("steps", JSONArray(task.steps))

@@ -6,7 +6,8 @@ import java.time.ZoneId
 
 /** The model owns meaning; this contract only defines typed changes and concrete execution evidence. */
 internal object CommitmentDecisionProtocol {
-    const val followUpPromiseGuide = "【口头约定与真实记录同轮对齐】自己在回复中明确答应日后交付具体结果，即使对方没要求你“记下来”、没有约定钟点，也用 commitmentChanges 记录；同一件事沿原 taskId，不再次 create。纯设想、礼貌、玩笑、暂时不承诺或拒绝时不建立责任。仅约定某个真实事件之后行动，不编造时刻：一次性交付用 promiseKind=promise、repeat=once、dueAt 为空、needsClarification=false，在 goal 写实际约定和触发条件，在 completionCondition 写真正交付的证据（只约定交付用 verificationMode=delivery；明确需要发送链接可用 link_delivery）。现行待办随本人正常感知继续；本人可用已有日程/复查协议另选下次检查。说过、挂心或登记都不等于交付。"
+    const val followUpPromiseGuide = "【口头约定与真实记录同轮对齐】自己在回复中明确答应日后交付具体结果，即使对方没要求你“记下来”、没有约定钟点，也用 commitmentChanges 记录；同一件事沿原 taskId，不再次 create。纯设想、礼貌、玩笑、暂时不承诺或拒绝时不建立责任。仅约定某个真实事件之后行动，不编造时刻：一次性交付用 promiseKind=promise、repeat=once、dueAt 为空、needsClarification=false，在 goal 写实际约定和触发条件，在 completionCondition 写真正交付的证据（只约定交付用 verificationMode=delivery；明确需要发送链接可用 link_delivery）。现行待办随本人正常感知继续；本人可用已有日程/复查协议另选下次检查。说过、挂心或登记都不等于交付。" +
+        """如果承诺的是把工坊作品送达私聊，verificationMode=delivery，创建或明确修订时附 workshopTarget：指定作品和版本 {"kind":"exact","id":"本人真实作品ID","version":2}（数值为约定版本）；新做一份 {"kind":"new"}；仅当明确任一成品都可时 {"kind":"any"}。范围不明用 {"kind":"unknown"}，不猜、不借旧回执。履行时把承诺的 commitmentTaskId 和 workshopRevision 放进 self_workshop 的 args；普通任务不填。送达不等于打开或喜欢。"""
     const val unsolicitedPrivatePromiseGuide = "没有新用户消息时，私聊正文若是你自愿承担的具体一次性站内交付，可以附自己的 create（selfAuthored=true、promiseKind=promise、repeat=once、deliveryAction=send_private_message、dueAt 为空、needsClarification=false，写明条件及完成证据、verificationMode=delivery 或 link_delivery）；只有原发言实际送达才登记。此字段不表示用户授权，不能建立来电、闹钟、外部操作或替用户创建安排。"
 
     const val standingDutyGuide = "【持续责任与单次执行】先由本人判断是重申已承担的持续责任、接受新托付，还是仅提及或只约定这一次。核对已有类型与任务ID；确认承担而对应长期记录缺失时，每项独立义务分别在 commitmentChanges 用 create、promiseKind=long_term_supervision、dueAt 为空、repeat=once、needsClarification=false，并写明目标和核实条件。这里 once 表示不设每日闹钟，不是做一次就结束。另有明确的一次定时行动才单独登记，不能用它替代长期责任或推成每日固定时间。本次不能使用某个渠道不等于整项取消，也不代表以后默认授权。"
@@ -58,6 +59,7 @@ internal object CommitmentDecisionProtocol {
         if (tasks.isEmpty()) appendLine("暂无现有约定；不能虚构旧任务id。")
         tasks.forEach { task ->
             appendLine("id=${task.id}; goal=${task.goal}; promiseKind=${task.promiseKind.ifBlank { "unknown" }}; dueAt=${task.dueAt}; timezone=${task.timezone}; action=${task.deliveryAction}; repeat=${task.repeat}; dailyBase=${task.dailyBaseDueAt}; dailyNextDueAt=${task.dailyNextDueAt}; status=${task.status}; revision=${task.revision}; condition=${task.completionCondition}; verificationMode=${task.verificationMode}; nextReview=${task.nextCheckAt}; lastReceipt=${task.readableLastResult().take(170)}")
+            task.workshopTarget?.hint()?.takeIf(String::isNotBlank)?.let { appendLine(it) }
             CommitmentClockFacts.render(task, now, zone).takeIf(String::isNotBlank)?.let { appendLine("任务时间进度：$it") }
         }
         if (tasks.isNotEmpty()) {

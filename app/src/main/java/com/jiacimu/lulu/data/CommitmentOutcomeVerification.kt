@@ -82,6 +82,9 @@ internal object CommitmentOutcomeVerification {
         var applied = false
         SharedExperienceTimeline.commitIfEvidenceUnchanged(task.characterId, events) {
             if (task.standingWake(resolveLegacy = true)) return@commitIfEvidenceUnchanged
+            // Recheck the exact card under the same timeline lock as edits and deletes.
+            if (task.workshopTarget?.bound == true && events.none { eligibleEvidence(task, it) })
+                return@commitIfEvidenceUnchanged
             // Older direct timeline rows have no session foreign key. For new
             // rows verify the sent original, not just its projected speaker.
             if (task.requiresWakeFeedback() && events.none { event ->
@@ -118,9 +121,14 @@ internal object CommitmentOutcomeVerification {
         if (witnesses.any { it.characterId != task.characterId ||
                 it.occurredAt.isBefore(proofFloor(task)) })
             return Result(false, "证据不属于当前角色或早于原约定")
-        val credible = witnesses.any { eligibleEvidence(task, it) }
-        if (!credible) return Result(false, "尚无对应类型的可靠证据：行动成功只证明行动已执行，不能替代目标结果；声明与推测也不能单独结案")
-        return Result(true, "已核对来源和时序，角色仍须对证据相关性负责", requested)
+        val credible = witnesses.firstOrNull { eligibleEvidence(task, it) }
+        if (credible == null) return Result(false, "尚无对应类型的可靠证据：行动成功只证明行动已执行，不能替代目标结果；声明与推测也不能单独结案")
+        // A later card recall/edit must reopen only this bound promise. Keep the
+        // original action receipt for audit; never derive acceptance from a title.
+        val carrier = if (task.verificationMode == "delivery" && task.workshopTarget?.bound == true)
+            workshopResult(credible)?.optJSONArray("deliveredMessageIds")?.optString(0) else null
+        return Result(true, "已核对来源和时序，角色仍须对证据相关性负责",
+            if (carrier.isNullOrBlank()) requested else listOf(credible.id, carrier))
     }
 
     /**
@@ -226,7 +234,9 @@ internal object CommitmentOutcomeVerification {
             byTask.forEach { (task, candidates) ->
                 val visible = candidates.map { it.id }.filter(lines::containsKey)
                 val ids = visible.joinToString("、").ifBlank { "本轮未展示" }
-                appendLine("taskId=${task.id}；模式=${task.verificationMode}；候选ID=$ids")
+                val target = task.workshopTarget?.hint().orEmpty()
+                appendLine("taskId=${task.id}；模式=${task.verificationMode}；候选ID=$ids" +
+                    if (target.isBlank()) "" else "；$target")
             }
             if (byTask.values.flatten().any { it.id !in lines })
                 appendLine("有较长或较旧原文未进入本轮，缺少证据时保留未知、另行核实。")
@@ -238,7 +248,7 @@ internal object CommitmentOutcomeVerification {
         task.immediateRetryAt ?: if (task.startNow) task.createdAt else task.createdAt.minusSeconds(3)
 
     private fun deliveredProof(task: CommitmentTask, event: SharedTimelineEvent): JSONObject? {
-        val result = executedResult(event) ?: return null
+        val result = executedResult(task, event) ?: return null
         if (task.dueAt == null && !task.startNow && task.promiseKind == "promise") {
             // The tool receipt for saying the promise may be a success.
             // It proves the promise was spoken, not that the future delivery
@@ -250,7 +260,7 @@ internal object CommitmentOutcomeVerification {
         return result
     }
 
-    private fun executedResult(e: SharedTimelineEvent): JSONObject? {
+    private fun executedResult(task: CommitmentTask, e: SharedTimelineEvent): JSONObject? {
         if (e.evidenceKind != EventEvidenceKind.ToolResult || e.source != "tool-router") return null
         val wrapper = runCatching { JSONObject(e.content) }.getOrNull() ?: return null
         if (wrapper.optString("status") in setOf("pending", "running", "failed", "waiting_user",
@@ -269,12 +279,13 @@ internal object CommitmentOutcomeVerification {
                 result.optString("conversationId").isBlank() ||
                 (0 until ids.length()).none { ids.optString(it).isNotBlank() }) return null
         }
-        return result
+        return result.takeIf { WorkshopDelivery.permitted(task, e, wrapper, result) }
     }
 
     private fun workshopResult(event: SharedTimelineEvent): JSONObject? = runCatching {
         val wrapper = JSONObject(event.content)
-        if (wrapper.optString("tool") == "self_workshop") JSONObject(wrapper.optString("result")) else null
+        if (wrapper.optString("tool") == "self_workshop" || wrapper.has("workshopWitness"))
+            JSONObject(wrapper.optString("result")) else null
     }.getOrNull()
 
     private fun isObservedOutcome(e: SharedTimelineEvent): Boolean {
