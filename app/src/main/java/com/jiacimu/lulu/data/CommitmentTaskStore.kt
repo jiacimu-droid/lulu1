@@ -588,6 +588,31 @@ object CommitmentTaskStore {
         val upcoming = task.dailyNextDueAt == at
         val current = task.dueAt == at && task.isCurrentResponsibility(now)
         if (!upcoming && !current) return null
+        // Resolve the exact child-plan interval before committing Skipped or revoking alarms.
+        // This interval is only for an explicit skip, never a deadline on the responsibility.
+        val zone = task.timezone?.let { runCatching { java.time.ZoneId.of(it) }.getOrNull() }
+            ?: java.time.ZoneId.systemDefault()
+        val (after, before) = try {
+            val day = at.atZone(zone).toLocalDate()
+            val following = task.dailyNextDueAt?.takeIf { it.isAfter(at) }
+            val end = task.copy(dueAt = at).resultWindowEnd()
+            if (end == null) {
+                // Midnight can still belong to yesterday's review. Respect a retimed
+                // next occurrence, but never sweep the gap after missed/skipped days.
+                val base = task.dailyBaseDueAt ?: task.dueAt ?: return null
+                val tomorrow = day.plusDays(1)
+                val next = following?.takeUnless { it.atZone(zone).toLocalDate().isAfter(tomorrow) }
+                    ?: tomorrow.atTime(base.atZone(zone).toLocalTime()).atZone(zone).toInstant()
+                at to next
+            } else {
+                val localStart = day.atStartOfDay(zone).toInstant()
+                val previousEnd = if (upcoming) task.resultWindowEnd() else null
+                val start = maxOf(localStart, previousEnd?.let { minOf(it, at) } ?: localStart)
+                start to minOf(end, following ?: end)
+            }
+        } catch (_: java.time.DateTimeException) {
+            return null // An unrepresentable legacy slot cannot safely identify a plan range.
+        }
         val result = update(id) { old ->
             val saved = old.copy(
                 dailyBaseDueAt = old.dailyBaseDueAt ?: old.dueAt,
@@ -607,14 +632,6 @@ object CommitmentTaskStore {
             com.jiacimu.lulu.system.LuluAudibleWakeRinger.stop(id)
         }
         appContext?.let { context ->
-            val zone = task.timezone?.let { runCatching { java.time.ZoneId.of(it) }.getOrNull() }
-                ?: java.time.ZoneId.systemDefault()
-            val occurrence = task.copy(dueAt = at)
-            val localStart = at.atZone(zone).toLocalDate().atStartOfDay(zone).toInstant()
-            val previousEnd = if (upcoming) task.resultWindowEnd() else null
-            val after = maxOf(localStart, previousEnd?.let { minOf(it, at) } ?: localStart)
-            val before = minOf(checkNotNull(occurrence.resultWindowEnd()),
-                task.dailyNextDueAt?.takeIf { !upcoming && it.isAfter(at) } ?: Instant.MAX)
             RoleDayScheduleStore.cancelPendingLinkedCommitmentPlans(context, characterId, id,
                 DAILY_SKIP_RECEIPT, now, from = after, until = before)
             ensureNextDailyOccurrence(context, id, now)

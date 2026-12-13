@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-13T02:29:25.879799+00:00",
-  "commit": "1c91cf80791f34acd28fcf3d0039afdb8b77e81f",
+  "generatedAt": "2026-12-13T03:35:21.574156+00:00",
+  "commit": "ad2143220307980b1f19a7f1fac8911ad56fedf1",
   "branch": "main",
-  "sourceFingerprint": "77cdd2c4c019748bd91e5b75371e8bb76dfb20e27885316a048fa53175e666d8",
+  "sourceFingerprint": "e9fafc9f5441f0f5f389a7b4d81316ed7c350ab16de9e3056acaa2e59ced18af",
   "summary": {
     "files": 1641,
-    "lines": 370706,
-    "symbols": 5743
+    "lines": 370916,
+    "symbols": 5746
   },
   "symbolIndex": {
     "digest": [
@@ -4499,7 +4499,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
-        "line": 827
+        "line": 844
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeProfileStore.kt",
@@ -6932,6 +6932,10 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SystemWidgetHistoryVisibilityTest.kt",
         "line": 19
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt",
+        "line": 851
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
@@ -10931,7 +10935,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
-        "line": 874
+        "line": 891
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceStore.kt",
@@ -13117,7 +13121,7 @@
     "removeBySourceEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
-        "line": 863
+        "line": 880
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
@@ -28492,6 +28496,18 @@
         "line": 31
       }
     ],
+    "alarm": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt",
+        "line": 910
+      }
+    ],
+    "skip": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt",
+        "line": 969
+      }
+    ],
     "CommitmentCallRetryPolicyTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentCallRetryPolicyTest.kt",
@@ -42034,8 +42050,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
-      "lines": 899,
-      "sha256": "7defeda3e89cef29d86a8769d912b93c08f37480129389920958103f2a9c91d6",
+      "lines": 916,
+      "sha256": "9d33fcf42d7c69ad5826eade2fc9c338027b6e9554472cecef13d6e0ec2aa5d9",
       "symbols": [
         {
           "name": "CommitmentTaskStore",
@@ -42075,15 +42091,15 @@
         },
         {
           "name": "remove",
-          "line": 827
+          "line": 844
         },
         {
           "name": "removeBySourceEvent",
-          "line": 863
+          "line": 880
         },
         {
           "name": "clearCharacter",
-          "line": 874
+          "line": 891
         }
       ]
     },
@@ -60784,8 +60800,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt",
-      "lines": 865,
-      "sha256": "97b41c9ebb4e06aa1fcc81dfb89a1dc1b9abb4651ecd2dfc6b9fc5615f45a687",
+      "lines": 1058,
+      "sha256": "d03132f49fce0bbb1ff0c1053210677b16f55975c1e5f2686b0f2efbe34b35f4",
       "symbols": [
         {
           "name": "CommitmentAlarmRecoveryTest",
@@ -60794,6 +60810,18 @@
         {
           "name": "confirm",
           "line": 595
+        },
+        {
+          "name": "row",
+          "line": 851
+        },
+        {
+          "name": "alarm",
+          "line": 910
+        },
+        {
+          "name": "skip",
+          "line": 969
         }
       ]
     },
