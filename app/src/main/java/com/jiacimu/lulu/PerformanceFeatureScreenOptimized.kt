@@ -77,10 +77,12 @@ fun OptimizedPerformanceFeatureScreen(onBack: () -> Unit) {
 private fun FastErrorTab(onClear: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
+    var startupHistory by remember(context) { mutableStateOf(emptyList<String>()) }
     var runtimeCrash by remember(context) { mutableStateOf<String?>(null) }
     var acknowledging by remember { mutableStateOf(false) }
     LaunchedEffect(context) {
         runtimeCrash = kotlinx.coroutines.withContext(Dispatchers.IO) { StartupFailureRecovery.pendingRuntime(context) }
+        startupHistory = kotlinx.coroutines.withContext(Dispatchers.IO) { StartupFailureRecovery.archived(context) }
     }
     fun acknowledge(trace: String) {
         if (acknowledging) return
@@ -110,6 +112,25 @@ private fun FastErrorTab(onClear: () -> Unit) {
                     if (copied) acknowledge(trace)
                     else android.widget.Toast.makeText(context, "复制失败，请重试", android.widget.Toast.LENGTH_SHORT).show()
                 }) { Text("复制崩溃日志") }
+            }
+        }
+    }
+    if (startupHistory.isNotEmpty()) {
+        var index by remember(startupHistory) { mutableIntStateOf(0) }
+        val trace = startupHistory[index]
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+            Text("历史启动诊断 ${index + 1}/${startupHistory.size} · ${trace.lineSequence().firstOrNull().orEmpty()}",
+                fontSize = 11.sp, color = FastPerformanceMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                if (startupHistory.size > 1) TextButton(onClick = { index = (index + 1) % startupHistory.size }) {
+                    Text("下一条")
+                }
+                TextButton(onClick = {
+                    runCatching {
+                        val clipboard = checkNotNull(context.getSystemService(android.content.ClipboardManager::class.java))
+                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Lulu previous startup", trace))
+                    }.onFailure { android.widget.Toast.makeText(context, "复制失败，请重试", android.widget.Toast.LENGTH_SHORT).show() }
+                }) { Text("仅复制这条诊断") }
             }
         }
     }
