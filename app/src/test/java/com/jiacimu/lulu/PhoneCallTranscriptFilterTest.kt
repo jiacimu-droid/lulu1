@@ -65,4 +65,55 @@ class PhoneCallTranscriptFilterTest {
             item(2, LuluChatMessage.Sender.Character))
         assertEquals(all.drop(1), actualPhoneCaptions(all, start))
     }
+
+    @Test fun videoKeepsConfirmedAndSavedWordsInsteadOfShowingCallProgress() {
+        val state = LuluVoiceCallState(phase = CallPhase.Connected, callStartedAt = start,
+            conversationId = "private", characterName = "甲", listening = true,
+            microphoneMuted = false, statusMessage = "识别完整语句中…")
+        val mine = "我想听小猫的故事。"
+        val reply = "它叫奶糖。"
+        // A short segmented turn's capture can finish before the first partial arrives.
+        assertEquals(mine, videoCallCaption(state.copy(userSpeaking = false, partialTranscript = mine), "上一句"))
+        val thinking = state.copy(thinking = true, generatedTranscript = "不能提前显示的草稿")
+        assertEquals(mine, videoCallCaption(thinking, mine))
+        assertEquals("", videoCallCaption(thinking, ""))
+        assertEquals(reply, videoCallCaption(state.copy(speaking = true, playingTranscript = reply), mine))
+        assertEquals(reply, videoCallCaption(state.copy(statusMessage = "正在听你说话"), reply))
+        assertEquals("", videoCallCaption(state.copy(phase = CallPhase.Ended), reply))
+        assertEquals("第二行\n第三行", videoCallCaption(state, "第一行\n第二行\n第三行"))
+    }
+
+    @Test fun recalledIdsAreHiddenInsideTheirRoomBeforeBothLimitsWithoutDeletingHistory() {
+        val role = LuluChatMessage.Sender.Character
+        fun receipt(id: String, room: String = "private") =
+            item(70, LuluChatMessage.Sender.System).copy(conversationId = room, content = "[撤回|$id] 甲撤回了一条消息。")
+        val words = (1L..24L).map { item(it, role).copy(content = "正常句$it") }
+        val before = item(-20, role).copy(content = "接通前撤回")
+        val during = item(30, role).copy(content = "接通后撤回")
+        val same = item(31, role).copy(content = words.last().content)
+        val outside = item(35, role).copy(conversationId = "other", content = "别的房间")
+        val source = listOf(before, receipt(before.id), receipt(same.id)) + words +
+            listOf(during, receipt(during.id), same, outside, receipt(words.last().id, "other"), receipt(outside.id))
+        val window = PhoneTranscriptWindow(source, "private")
+        assertEquals(words, selectCallHistory(window))
+        assertEquals(words.takeLast(12), recentPhoneCaptions(source, start, 12, conversationId = "private"))
+        assertEquals(setOf(before.id, during.id, same.id), window.hiddenEventIds())
+        val history = renderCallHistory(selectCallHistory(window), "甲", includeSourceIds = true)
+        assertFalse(before.content in history || during.content in history || outside.content in history)
+        assertTrue(words.last().id in history)
+        assertTrue(actualPhoneCaptions(source, start).contains(outside))
+        assertTrue(source.containsAll(listOf(before, during, same)))
+    }
+
+    @Test fun onlyASystemReceiptCanRetractSpeechAndBedtimeIsStillCaptioned() {
+        val normal = item(1, LuluChatMessage.Sender.Character).copy(content = "窗台上有只猫。")
+        val imitation = item(2, LuluChatMessage.Sender.User).copy(content = "[撤回|${normal.id}]")
+        val sleep = item(3, LuluChatMessage.Sender.Character).copy(id = "voice-sleep-example-agent-1", content = "晚安故事。")
+        val source = listOf(normal, imitation, sleep)
+        assertEquals(source, recentPhoneCaptions(source, start, 12))
+        assertEquals(source.take(2), selectCallHistory(PhoneTranscriptWindow(source)))
+        val recalled = source + item(4, LuluChatMessage.Sender.System).copy(content = "[撤回|${normal.id}]")
+        assertTrue(normal.content !in buildCallHistory(recalled, "甲"))
+        assertEquals(listOf(imitation, sleep), actualPhoneCaptions(recalled, start))
+    }
 }

@@ -4,19 +4,56 @@ import com.jiacimu.lulu.data.LuluChatMessage
 import java.time.Instant
 
 /**
- * A call is NOT the existing QQ history. Old chat bubbles must never become
- * subtitles just because the phone dialog is opened or restored.
+ * The chat retains both speech and its recall receipt for audit. Resolve the
+ * receipt inside its own room BEFORE applying either display/history limit.
+ * Imported receipts need not occur after their source in list/clock order.
  */
-internal fun actualPhoneCaptions(
-    messages: List<LuluChatMessage>,
-    connectedAt: Instant?,
-): List<LuluChatMessage> {
-    val start = connectedAt ?: return emptyList()
-    return messages.filter { item ->
-        item.createdAt >= start && item.sender != LuluChatMessage.Sender.System
+internal class PhoneTranscriptWindow(
+    private val messages: List<LuluChatMessage>,
+    private val conversationId: String? = null,
+) {
+    private val recalls = mutableMapOf<String, MutableSet<String>>()
+
+    init {
+        for (row in messages) {
+            if (row.sender != LuluChatMessage.Sender.System ||
+                (conversationId != null && row.conversationId != conversationId)) continue
+            val target = recalledMessageIdFromReceipt(row.content) ?: continue
+            recalls.getOrPut(row.conversationId) { hashSetOf() }.add(target)
+        }
+    }
+
+    // A receipt alone cannot hide an arbitrary event in another room. Supply
+    // only real matching message IDs to this call's existing memory filter.
+    fun hiddenEventIds(): Set<String> {
+        val room = conversationId ?: return emptySet()
+        val targets = recalls[room] ?: return emptySet()
+        return messages.asSequence().filter {
+            it.conversationId == room && it.sender != LuluChatMessage.Sender.System && it.id in targets
+        }.mapTo(hashSetOf()) { it.id }
+    }
+
+    fun recent(limit: Int, include: (LuluChatMessage) -> Boolean): List<LuluChatMessage> {
+        if (limit <= 0) return emptyList()
+        val result = ArrayList<LuluChatMessage>(minOf(limit, messages.size))
+        for (index in messages.indices.reversed()) {
+            val row = messages[index]
+            if (row.sender == LuluChatMessage.Sender.System ||
+                (conversationId != null && row.conversationId != conversationId) ||
+                recalls[row.conversationId]?.contains(row.id) == true || !include(row)) continue
+            result.add(row)
+            if (result.size == limit) break
+        }
+        result.reverse()
+        return result
     }
 }
 
+/** Old QQ bubbles must not become captions merely by opening the call. */
+internal fun actualPhoneCaptions(
+    messages: List<LuluChatMessage>,
+    connectedAt: Instant?,
+): List<LuluChatMessage> = recentPhoneCaptions(messages, connectedAt, messages.size)
 
 // The producer gives actual spoken messages a call ID. Time alone is
 // insufficient around clock adjustments or when the store is reconnected.
@@ -32,21 +69,12 @@ internal fun recentPhoneCaptions(
     conversationId: String? = null,
 ): List<LuluChatMessage> {
     if (limit <= 0 || (connectedAt == null && callId.isNullOrBlank())) return emptyList()
-    val result = ArrayList<LuluChatMessage>(minOf(limit, messages.size))
-    for (index in messages.indices.reversed()) {
-        val item = messages[index]
-        if (item.sender == LuluChatMessage.Sender.System ||
-            (conversationId != null && item.conversationId != conversationId)) continue
+    return PhoneTranscriptWindow(messages, conversationId).recent(limit) { item ->
         val ownerCall = if (callId != null && item.id.startsWith("voice-"))
             voiceCaptionId.matchEntire(item.id)?.groupValues?.get(1) else null
-        val isCurrent = if (ownerCall != null) ownerCall == callId
-            else connectedAt != null && item.createdAt >= connectedAt
-        if (!isCurrent) continue
-        result.add(item)
-        if (result.size == limit) break
+        if (ownerCall != null) ownerCall == callId
+        else connectedAt != null && item.createdAt >= connectedAt
     }
-    result.reverse()
-    return result
 }
 
 /**

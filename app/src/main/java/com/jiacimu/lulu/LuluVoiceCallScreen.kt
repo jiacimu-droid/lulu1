@@ -263,20 +263,7 @@ fun LuluVoiceCallScreen(
         .selectedPhoneArchiveId(currentCharacterId, state.sleepMode, library)
     val activeArchive = library.archives.firstOrNull { it.id == voiceArchiveId }
     val captionCallId = state.callExperienceId
-    val captionStartedAt = state.callStartedAt
-    val visibleCallMessages by key(captionCallId, activeConversationId, videoEnabled) {
-        produceState<List<LuluChatMessage>>(emptyList(), captionStartedAt, state.captionSourceRevision) {
-            if (videoEnabled || captionCallId.isBlank() || captionStartedAt == null) return@produceState
-            // Reacquire the authoritative flow after a saved line. A dialog
-            // opened before store restore must not stay subscribed to the
-            // empty holder that was replaced by that restore.
-            MigratedDomainStores.chat.messages(activeConversationId).collect { messages ->
-                value = withContext(Dispatchers.Default) {
-                    recentPhoneCaptions(messages, captionStartedAt, 12, captionCallId, activeConversationId)
-                }
-            }
-        }
-    }
+    val visibleCallMessages = rememberCallCaptions(state, activeConversationId)
     val callName = state.characterName.ifBlank { characterName }
     val captionRows = remember(visibleCallMessages, state.playingTranscript, state.partialTranscript, callName) {
         buildCallCaptionRows(visibleCallMessages, state.playingTranscript, state.partialTranscript, callName)
@@ -309,6 +296,7 @@ fun LuluVoiceCallScreen(
                     characterId = currentCharacterId,
                     characterName = state.characterName.ifBlank { characterName },
                     state = state,
+                    savedCaption = visibleCallMessages.lastOrNull { it.content.isNotBlank() }?.content.orEmpty(),
                     modelUrl = visualModelUrl,
                     creatorPreview = creatorPreviewFile,
                     coreReady = coreReady,
@@ -561,6 +549,27 @@ fun LuluVoiceCallScreen(
         )
     }
 
+}
+
+/** Voice and Live2D share one source throughout a mode switch. */
+@Composable
+internal fun rememberCallCaptions(state: LuluVoiceCallState, activeConversationId: String): List<LuluChatMessage> {
+    val captionCallId = state.callExperienceId
+    val captionStartedAt = state.callStartedAt
+    val visibleCallMessages by key(captionCallId, activeConversationId) {
+        produceState<List<LuluChatMessage>>(emptyList(), captionStartedAt, state.captionSourceRevision) {
+            if (activeConversationId.isBlank() || captionCallId.isBlank() || captionStartedAt == null) return@produceState
+            // Reacquire the authoritative flow after a saved line. A dialog
+            // opened before store restore must not stay subscribed to the
+            // empty holder that was replaced by that restore.
+            MigratedDomainStores.chat.messages(activeConversationId).collect { messages ->
+                value = withContext(Dispatchers.Default) {
+                    recentPhoneCaptions(messages, captionStartedAt, 12, captionCallId, activeConversationId)
+                }
+            }
+        }
+    }
+    return visibleCallMessages
 }
 
 private data class EditorialCaption(val id: String, val prefix: String?, val speaker: String, val text: String)

@@ -1899,9 +1899,10 @@ internal object LuluVoiceCallSession {
             }
             val activeLabel = activeArchive?.let { LuluAiServices.connectionStore.archiveLabel(it) }
                 ?: "接听已存的来电开场"
-            val recentCallMessages = selectCallHistory(
-                MigratedDomainStores.chat.messages(latest.conversationId).value,
+            val transcript = PhoneTranscriptWindow(
+                MigratedDomainStores.chat.messages(latest.conversationId).value, latest.conversationId,
             )
+            val recentCallMessages = selectCallHistory(transcript)
             val recentHistory = renderCallHistory(recentCallMessages, latest.characterName, includeSourceIds = !latest.sleepMode)
             // Phone and online chat share the SAME durable private timeline.
             // Freeze the exact older text bubbles visible to this call turn:
@@ -2143,6 +2144,7 @@ internal object LuluVoiceCallSession {
                 externalObservationRevision = externalToolResult?.revision,
                 userEvidenceIds = turnUserEvidenceIds,
                 phoneHistoryMessages = recentCallMessages,
+                phoneRecalledEventIds = transcript.hiddenEventIds(),
                 phoneCallId = latest.callExperienceId,
                 phoneSleepMode = latest.sleepMode,
                 phoneOpening = opening && scheduledWakeReason == null,
@@ -2475,6 +2477,9 @@ internal object LuluVoiceCallSession {
         // call but must not re-open capture or override the newly selected engine.
         val inputGeneration = ++sttInputGeneration
         providerInput?.stop()
+        // Retire only the previous input's hypothesis. onReady may arrive
+        // after the replacement's first words; never clear its text there.
+        mutableState.update { it.copy(partialTranscript = "", userSpeaking = false) }
         activeSttConfiguration = sttConfiguration(context)
         cloudCaptureTurnAllowed = false
         batchSpeechCapturedBeforeMute = false
@@ -2670,7 +2675,10 @@ internal object LuluVoiceCallSession {
                 if (dialing && answer != null) {
                     retireIncoming(answer, "收音／识别失败：$error")
                 } else {
-                    mutableState.update { it.copy(phase = if (dialing) CallPhase.Ready else it.phase, listening = false, userSpeaking = false, inputLevel = 0f,
+                    // ProviderCallInput checks the live socket; sameSession
+                    // also excludes a retired input generation or another call.
+                    mutableState.update { it.copy(phase = if (dialing) CallPhase.Ready else it.phase, listening = false,
+                        userSpeaking = false, partialTranscript = "", inputLevel = 0f,
                         errorMessage = "收音／识别失败：$error", statusMessage = "语音识别未完成，可重新收音") }
                     if (dialing) { providerInput?.stop(); providerInput = null; restoreCallAudio(); stopForegroundService() }
                 }
@@ -2959,17 +2967,16 @@ class LuluVoiceCallService : Service(), androidx.lifecycle.LifecycleOwner {
 }
 
 internal fun buildCallHistory(messages: List<LuluChatMessage>, characterName: String): String =
-    renderCallHistory(selectCallHistory(messages), characterName)
+    renderCallHistory(selectCallHistory(PhoneTranscriptWindow(messages)), characterName)
 
-private fun selectCallHistory(messages: List<LuluChatMessage>): List<LuluChatMessage> = messages
+internal fun selectCallHistory(transcript: PhoneTranscriptWindow): List<LuluChatMessage> =
     // Audible bedtime prose stays in the conversation transcript for the owner.
     // It is not the person's ordinary spoken life or an example to imitate
     // after waking. SleepNarrativeStore separately supplies same-call bedtime
     // story continuity only while bedtime mode is enabled.
-    .filter { it.sender != LuluChatMessage.Sender.System && !it.id.startsWith("voice-sleep-") }
-    .takeLast(24)
+    transcript.recent(24) { !it.id.startsWith("voice-sleep-") }
 
-private fun renderCallHistory(
+internal fun renderCallHistory(
     messages: List<LuluChatMessage>, characterName: String, includeSourceIds: Boolean = false,
 ): String =
     messages.joinToString("\n") { message ->
