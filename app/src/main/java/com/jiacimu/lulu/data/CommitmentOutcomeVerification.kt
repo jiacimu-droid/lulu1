@@ -7,9 +7,18 @@ import java.time.Instant
  * decision. Never populated from model JSON or retained as a second store. */
 class CommitmentProofView internal constructor(
     internal val tasks: List<CommitmentTask>,
-    internal val evidence: List<SharedTimelineEvent>,
-    internal val unavailable: Set<String> = emptySet(),
-)
+    evidence: List<SharedTimelineEvent>,
+    unavailable: Set<String> = emptySet(),
+    originalUserEvidence: List<SharedTimelineEvent> = emptyList(),
+) {
+    internal val unavailable = unavailable.toSet()
+    // Filter once per decision, before ranking or limiting any duty. Direct
+    // user evidence may be older than the recent window; keep it for the
+    // version check without duplicating it in the prompt.
+    internal val candidates = CommitmentOutcomeVerification.visibleEvidence(evidence, this.unavailable)
+    internal val evidence = if (originalUserEvidence.isEmpty()) candidates else
+        CommitmentOutcomeVerification.visibleEvidence(originalUserEvidence, this.unavailable) + candidates
+}
 
 internal fun CommitmentTask.requiresWakeFeedback(): Boolean =
     verificationMode != "delivery" && verificationMode != "link_delivery" && isWakeResponsibility()
@@ -29,6 +38,18 @@ internal object CommitmentOutcomeVerification {
         dueAt == null && repeat == "once" && !startNow && requiresWakeFeedback() &&
             (promiseKind == "long_term_supervision" || (resolveLegacy && hasLegacyStandingEntry()))
 
+    internal fun visibleEvidence(
+        events: List<SharedTimelineEvent>, unavailable: Set<String>,
+    ): List<SharedTimelineEvent> = SharedExperienceTimeline.withoutRecalledGroupSpeech(
+        if (unavailable.isEmpty()) events else events.filterNot { event ->
+            event.id in unavailable || (event.evidenceKind == EventEvidenceKind.ToolResult &&
+                event.source == "tool-router" && workshopResult(event)?.let { receipt ->
+                    val ids = receipt.optJSONArray("deliveredMessageIds")
+                    ids != null && (0 until ids.length()).any { ids.optString(it) in unavailable }
+                } == true)
+        }
+    )
+
     /** Shared writer for structured decisions, tools and legacy call feedback.
      * Compare the decision-time versions, then close under timeline -> task
      * lock order. An obsolete verdict must not cancel a newer alarm. */
@@ -44,8 +65,8 @@ internal object CommitmentOutcomeVerification {
             "本次反馈不能结清未定时的长期叫醒责任；请核对当次目标或轮次，确需结束整项时明确取消")
         val requested = ids.map(String::trim).filter(String::isNotBlank).distinct()
         if (requested.any { it in unavailable || view?.unavailable?.contains(it) == true }) return stale
-        val events = SharedExperienceTimeline.withoutRecalledGroupSpeech(
-            SharedExperienceTimeline.eventsByIds(task.characterId, requested))
+        val events = visibleEvidence(SharedExperienceTimeline.eventsByIds(task.characterId, requested),
+            unavailable + view?.unavailable.orEmpty())
         if (view != null && events.any { event ->
                 val seen = view.evidence.firstOrNull { it.id == event.id }
                 if (seen != null) seen != event else task.requiresWakeFeedback()
@@ -149,8 +170,12 @@ internal object CommitmentOutcomeVerification {
      * Avoid advertising generic recent dialogue/action receipts as valid proof.
      */
     internal fun candidateContext(task: CommitmentTask, recentEvents: List<SharedTimelineEvent>,
-        maxItems: Int = 5): String = buildString {
-        val possible = candidates(task, recentEvents)
+        maxItems: Int = 5): String =
+        candidateContext(task, CommitmentProofView(listOf(task), recentEvents), maxItems)
+
+    internal fun candidateContext(task: CommitmentTask, view: CommitmentProofView,
+        maxItems: Int): String = buildString {
+        val possible = candidates(task, view.candidates)
             .sortedByDescending(SharedTimelineEvent::occurredAt)
             .take(maxItems.coerceAtLeast(0)).toList()
         // The model owns the semantic verdict. A prefix can omit the final
@@ -173,9 +198,13 @@ internal object CommitmentOutcomeVerification {
         tasks: List<CommitmentTask>,
         recentEvents: List<SharedTimelineEvent>,
         maxCharacters: Int = 6_000,
+    ): String = sharedCandidateContext(tasks, CommitmentProofView(tasks, recentEvents), maxCharacters)
+
+    internal fun sharedCandidateContext(
+        tasks: List<CommitmentTask>, view: CommitmentProofView, maxCharacters: Int = 6_000,
     ): String {
         if (tasks.isEmpty()) return ""
-        val newestFirst = recentEvents.sortedByDescending(SharedTimelineEvent::occurredAt)
+        val newestFirst = view.candidates.sortedByDescending(SharedTimelineEvent::occurredAt)
         val byTask = tasks.associateWith { task ->
             candidates(task, newestFirst).take(5).toList()
         }
@@ -226,9 +255,27 @@ internal object CommitmentOutcomeVerification {
         val wrapper = runCatching { JSONObject(e.content) }.getOrNull() ?: return null
         if (wrapper.optString("status") in setOf("pending", "running", "failed", "waiting_user",
                 "waiting_permission", "requested", "denied", "unverified")) return null
-        return runCatching { JSONObject(wrapper.optString("result")) }.getOrNull()
-            ?.takeIf { it.optBoolean("success") }
+        val result = runCatching { JSONObject(wrapper.optString("result")) }.getOrNull()
+            ?.takeIf { it.optBoolean("success") } ?: return null
+        if (wrapper.optString("tool") == "self_workshop") {
+            // Draft saves, directory reads and publication without a new
+            // sent card can all succeed. Only ToolRouter's actual send
+            // receipt for this exact published version proves delivery.
+            val card = WorkshopHtmlWorks.giftRef(result.optString("chatCard")) ?: return null
+            val ids = result.optJSONArray("deliveredMessageIds") ?: return null
+            if (result.optString("deliveryStatus") != "delivered" ||
+                card.id != result.optString("id") || card.version != result.optInt("version") ||
+                card.version != result.optInt("publishedVersion") ||
+                result.optString("conversationId").isBlank() ||
+                (0 until ids.length()).none { ids.optString(it).isNotBlank() }) return null
+        }
+        return result
     }
+
+    private fun workshopResult(event: SharedTimelineEvent): JSONObject? = runCatching {
+        val wrapper = JSONObject(event.content)
+        if (wrapper.optString("tool") == "self_workshop") JSONObject(wrapper.optString("result")) else null
+    }.getOrNull()
 
     private fun isObservedOutcome(e: SharedTimelineEvent): Boolean {
         // A scheduled check supplies cues for a new choice, never a decisive

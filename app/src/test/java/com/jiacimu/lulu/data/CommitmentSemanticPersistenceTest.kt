@@ -2,6 +2,7 @@ package com.jiacimu.lulu.data
 
 import android.content.Context
 import com.jiacimu.lulu.LuluRepositories
+import com.jiacimu.lulu.retractCharacterMessage
 import com.jiacimu.lulu.ai.LuluAiServices
 import com.jiacimu.lulu.ai.ModelUsage
 import com.jiacimu.lulu.core.LexiconSection
@@ -229,6 +230,122 @@ class CommitmentSemanticPersistenceTest {
         }
         assertEquals(task.revision, checkNotNull(revised).revision)
         assertEquals(revised, CommitmentTaskStore.snapshot(role).single())
+    }
+
+    private fun projections(task: CommitmentTask, view: CommitmentProofView): List<String> = listOf(
+        CommitmentDecisionProtocol.context(listOf(task), Instant.now(), zone, proofView = view),
+        CommitmentOutcomeVerification.sharedCandidateContext(listOf(task), view),
+    )
+
+    @Test fun onlyTheActualWorkshopSendCanCompleteDeliveryNotDraftOrDirectoryReads() = runBlocking {
+        MigratedDomainStores.initialize(context)
+        UserInteractionPresenceStore.initialize(context)
+        CompanionPresenceStore.initialize(context)
+        CharacterInnerLifeStore.initialize(context)
+        CharacterLifeStore.initialize(context)
+        val room = MigratedDomainStores.chat.ensureConversation(role, "作品交付回归")
+        val promise = CommitmentTaskStore.save(CommitmentTask(
+            characterId = role, goal = "把作品卡片发给我", completionCondition = "卡片已送到私聊",
+            promiseKind = "promise", verificationMode = "delivery", createdAt = Instant.now().minusSeconds(90),
+            status = CommitmentTaskStatus.WaitingForFeedback))
+        fun current() = CommitmentTaskStore.snapshot(role).single { it.id == promise.id }
+        suspend fun work(id: String, args: JSONObject): SharedTimelineEvent {
+            val receipt = JSONObject(ToolRouter.execute(context, role, "self_workshop", args, requestId = id))
+            assertTrue(receipt.toString(), receipt.getBoolean("success"))
+            return SharedExperienceTimeline.eventsByIds(role, listOf(receipt.getString("evidenceId"))).single()
+        }
+        fun result(e: SharedTimelineEvent) = JSONObject(JSONObject(e.content).getString("result"))
+        val draft = work("draft", JSONObject().put("op", "work_create").put("title", "信")
+            .put("text", "一份测试作品。").put("publish", false))
+        val draftView = CommitmentProofView(listOf(promise), listOf(draft))
+        assertEquals("not_delivered", result(draft).getString("deliveryStatus"))
+        projections(promise, draftView).forEach { assertFalse(it.contains(draft.id)) }
+        assertFalse(CommitmentOutcomeVerification.settle(promise, listOf(draft.id),
+            "错误声称保存草稿就完成了交付", draftView).accepted)
+        assertTrue(current().status.isActive())
+        assertTrue(MigratedDomainStores.chat.messages(room.id).value.isEmpty())
+
+        val publish = JSONObject().put("op", "work_publish").put("id", result(draft).getString("id"))
+            .put("expectedVersion", result(draft).getInt("version"))
+        val sent = work("send", publish)
+        val repeated = work("repeat", publish)
+        val read = work("read", JSONObject().put("op", "work_read").put("id", publish.getString("id")))
+        val card = MigratedDomainStores.chat.messages(room.id).value.single()
+        assertEquals(card.id, result(sent).getJSONArray("deliveredMessageIds").getString(0))
+        val events = listOf(draft, sent, repeated, read)
+        val task = current()
+        for (invalid in listOf(result(sent).put("deliveryStatus", "not_delivered"),
+            result(sent).put("publishedVersion", result(sent).getInt("version") + 1),
+            result(sent).put("id", "another-work"), result(sent).put("deliveredMessageIds", JSONArray()))) {
+            val row = sent.copy(content = JSONObject(sent.content).put("result", invalid.toString()).toString())
+            assertFalse(CommitmentOutcomeVerification.eligibleEvidence(task, row))
+        }
+        for (blocked in listOf(setOf(card.id), setOf(sent.id))) {
+            val hidden = CommitmentProofView(listOf(task), events, blocked)
+            projections(task, hidden).forEach { assertFalse(it.contains(sent.id)) }
+        }
+        val visible = CommitmentProofView(listOf(task), events)
+        projections(task, visible).forEach { text ->
+            assertTrue(text.contains(sent.id))
+            for (excluded in listOf(draft, repeated, read)) assertFalse(text.contains(excluded.id))
+        }
+        for (e in listOf(draft, repeated, read)) assertFalse(CommitmentOutcomeVerification.eligibleEvidence(task, e))
+        for (other in listOf(task.copy(goal = "她喜欢这封信", verificationMode = "subjective_report"),
+            task.copy(goal = "她已经入睡", verificationMode = "outcome"))) {
+            assertFalse(CommitmentOutcomeVerification.evaluate(other, listOf(sent.id),
+                "误把投递成功当成实际效果", listOf(sent)).accepted)
+        }
+        assertTrue(CommitmentOutcomeVerification.settle(task, listOf(sent.id),
+            "本次真实私聊卡片已经入库送达", visible).accepted)
+        assertEquals(CommitmentTaskStatus.Completed, current().status)
+        assertEquals(listOf(sent.id), current().completionEvidenceIds)
+    }
+
+    @Test fun withdrawnProxySpeechNeverReentersDutyPromptsAndScopedHidingExpires() {
+        MigratedDomainStores.initialize(context)
+        val chat = MigratedDomainStores.chat
+        val peer = MigratedDomainStores.characters.create("群内同伴").characterId
+        val outsider = MigratedDomainStores.characters.create("群外角色").characterId
+        val group = chat.createGroupConversation("责任可见范围", listOf(role, peer))
+        val task = CommitmentTaskStore.save(CommitmentTask(
+            characterId = role, goal = "确认昨天的进展", verificationMode = "outcome",
+            status = CommitmentTaskStatus.WaitingForFeedback, createdAt = Instant.now().minusSeconds(100_000)))
+        fun post(text: String, proxy: Boolean) = chat.appendCharacterMessage(group.id, text,
+            authorCharacterId = peer, onBehalfByOwner = proxy)
+        val kept = post("榛果仍在", true)
+        val removed = post("薄荷要撤回", true)
+        val ordinary = post("普通发言也撤回", false)
+        val ids = listOf(kept, removed, ordinary).map { it.id + ":group:" + role }
+        val initial = SharedExperienceTimeline.eventsByIds(role, ids)
+        assertEquals(3, initial.size)
+        assertTrue(SharedExperienceTimeline.eventsByIds(outsider, ids).isEmpty())
+        val before = CommitmentProofView(listOf(task), initial)
+        projections(task, before).forEach { text ->
+            assertTrue(text.contains(kept.content))
+            assertTrue(text.contains(removed.content))
+        }
+        val scoped = CommitmentProofView(listOf(task), initial, setOf(ids[1]))
+        projections(task, scoped).forEach { text ->
+            assertTrue(text.contains(kept.content))
+            assertFalse(text.contains(removed.content))
+        }
+        assertFalse(CommitmentOutcomeVerification.settle(task, listOf(ids[1]),
+            "本轮不应使用已经隐藏的记录", scoped).accepted)
+        assertTrue(CommitmentOutcomeVerification.candidateContext(task, initial).contains(removed.content))
+        assertTrue(chat.retractCharacterMessage(ordinary.id, "群内同伴"))
+        assertTrue(chat.retractCharacterMessage(removed.id, "群内同伴"))
+        assertEquals(initial, SharedExperienceTimeline.eventsByIds(role, ids))
+        val after = CommitmentProofView(listOf(task), initial)
+        assertEquals(listOf(ids[0]), after.candidates.map { it.id })
+        val prompts = projections(task, after) + CommitmentDecisionProtocol.context(listOf(task), Instant.now(), zone)
+        prompts.forEach { text ->
+            assertTrue(text.contains(kept.content))
+            assertFalse(text.contains(removed.content) || text.contains(ordinary.content) ||
+                text.contains(ids[1]) || text.contains(ids[2]))
+        }
+        assertFalse(CommitmentOutcomeVerification.settle(task, listOf(ids[1]),
+            "决策之后已撤回，不得凭旧快照结案", before).accepted)
+        assertTrue(CommitmentTaskStore.active(role).any { it.id == task.id })
     }
 
     @Test fun phoneWakeVerifyToolHonorsScopeRevisionAndExplicitOccurrence() = runBlocking {

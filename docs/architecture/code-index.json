@@ -6823,7 +6823,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentOutcomeVerification.kt",
-        "line": 23
+        "line": 32
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
@@ -7411,7 +7411,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentSemanticPersistenceTest.kt",
-        "line": 274
+        "line": 391
       }
     ],
     "undo": [
@@ -11214,6 +11214,10 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterCausalTraceTest.kt",
         "line": 169
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentSemanticPersistenceTest.kt",
+        "line": 257
       }
     ],
     "feedbackTopic": [
@@ -11644,6 +11648,10 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterLifeVisibilityTest.kt",
         "line": 107
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentSemanticPersistenceTest.kt",
+        "line": 251
       }
     ],
     "matters": [
@@ -13001,13 +13009,13 @@
     "deliveredPrivatePromiseChanges": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt",
-        "line": 91
+        "line": 90
       }
     ],
     "drafts": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt",
-        "line": 110
+        "line": 109
       }
     ],
     "handled": [
@@ -23851,7 +23859,7 @@
     "staleReplyExpression": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-        "line": 1545
+        "line": 1544
       }
     ],
     "LaunchableApp": [
@@ -27084,6 +27092,10 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SystemWidgetHostVisibilityTest.kt",
         "line": 76
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentSemanticPersistenceTest.kt",
+        "line": 313
       }
     ],
     "SystemWidgetHistoryVisibilityTest": [
@@ -28473,7 +28485,7 @@
     "CommitmentSemanticPersistenceTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentSemanticPersistenceTest.kt",
-        "line": 30
+        "line": 31
       }
     ],
     "CommitmentTaskCallScopeTest": [
@@ -41946,8 +41958,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt",
-      "lines": 137,
-      "sha256": "47b7a59e3eaecf25a8ad5a4afe5c054cffd5d91573f824a1d871a3cddfdd5b7d",
+      "lines": 136,
+      "sha256": "ff773f2a5dadab8438cae3932798f3235fe7371a3dadb5bb319e7b5df03c9687",
       "symbols": [
         {
           "name": "context",
@@ -41955,11 +41967,11 @@
         },
         {
           "name": "deliveredPrivatePromiseChanges",
-          "line": 91
+          "line": 90
         },
         {
           "name": "drafts",
-          "line": 110
+          "line": 109
         }
       ]
     },
@@ -42006,8 +42018,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentOutcomeVerification.kt",
-      "lines": 243,
-      "sha256": "5be9604006ff5eba6d07a79427c7c59b756bd8fcf9f2bbf0ccdd5ddf5baec98c",
+      "lines": 290,
+      "sha256": "9fd2bf90d91c894d1c0ecca41e66392c6733d1eea4c9385b020e122c258f94be",
       "symbols": [
         {
           "name": "CommitmentProofView",
@@ -42015,7 +42027,7 @@
         },
         {
           "name": "Result",
-          "line": 23
+          "line": 32
         }
       ]
     },
@@ -46726,7 +46738,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
       "lines": 5290,
-      "sha256": "4fb61c709dfe61e526f39fe6b4021f86cfa1e99e8d31b24dafe1bc1bb5c54e8e",
+      "sha256": "0c9f43a1372ae1a44cf53f8a68babf2679ca5a2cacac69ed29271d78ca8eea55",
       "symbols": [
         {
           "name": "start",
@@ -54144,8 +54156,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-      "lines": 2413,
-      "sha256": "fbd7c855a023fe141e275d7c3acfb84810910cbd489081f6810fe1a5484616a9",
+      "lines": 2412,
+      "sha256": "15e40fa26816dfd737480039e5d7822b9b51bad64efce1f4b3e2409bab7e96ad",
       "symbols": [
         {
           "name": "LuluDeviceToolBridge",
@@ -54197,7 +54209,7 @@
         },
         {
           "name": "staleReplyExpression",
-          "line": 1545
+          "line": 1544
         }
       ]
     },
@@ -60772,16 +60784,28 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentSemanticPersistenceTest.kt",
-      "lines": 1035,
-      "sha256": "1908c389cac22c60abb5ab907f67a42a90f5a8a6729ac37fe3436edeb7a26cf4",
+      "lines": 1152,
+      "sha256": "c03a92930c87054e6b75cffa4d4c55b471f6a3e7c29e473c597c76b15eb942ce",
       "symbols": [
         {
           "name": "CommitmentSemanticPersistenceTest",
-          "line": 30
+          "line": 31
+        },
+        {
+          "name": "current",
+          "line": 251
+        },
+        {
+          "name": "result",
+          "line": 257
+        },
+        {
+          "name": "post",
+          "line": 313
         },
         {
           "name": "complete",
-          "line": 274
+          "line": 391
         }
       ]
     },

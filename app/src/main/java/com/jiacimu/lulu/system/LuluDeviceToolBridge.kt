@@ -613,11 +613,10 @@ object LuluDeviceToolBridge {
                 val duties = CommitmentTaskStore.active(characterId)
                 val candidates = if (duties.isEmpty()) emptyList() else
                     com.jiacimu.lulu.data.SharedExperienceTimeline.recentEvents(characterId, 160)
-                        .filterNot { it.id in plannerMemoryRequest.unavailableEventIds }
-                proofView = CommitmentProofView(duties, originalUserEvidence + candidates,
-                    plannerMemoryRequest.unavailableEventIds)
+                proofView = CommitmentProofView(duties, candidates,
+                    plannerMemoryRequest.unavailableEventIds, originalUserEvidence)
                 appendLine(com.jiacimu.lulu.data.CommitmentDecisionProtocol.context(
-                    duties, now, zone, includeClock = false, evidenceByRole = mapOf(characterId to candidates)))
+                    duties, now, zone, includeClock = false, proofView = proofView))
                 appendLine("【角色本轮可以选择的定时叫醒方式】真实来电start_call：" +
                     (if (MigratedDomainStores.characters.get(characterId).contactPolicy.proactiveCallsEnabled)
                         "已允许" else "此角色未开启主动来电"))
