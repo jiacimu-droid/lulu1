@@ -2192,6 +2192,7 @@ internal object OrderedCharacterActions {
         // phone tool. Other steps remain on the original ToolRouter boundary.
         onToolResult: (suspend (String, String, JSONObject, JSONObject, String) -> String?)? = null,
         handoffScreenToPerception: Boolean = false,
+        proofView: CommitmentProofView? = null,
     ): OrderedCharacterActionReport {
         if (steps == null) return OrderedCharacterActionReport(emptyList(), false)
         val notes = mutableListOf<String>()
@@ -2324,7 +2325,7 @@ internal object OrderedCharacterActions {
                     motiveId = normalized.optString("motiveId"), concernId = normalized.optString("concernId"),
                     experienceId = normalized.optString("experienceId"),
                     groupNoticeFollowUp = groupNoticeFollowUp,
-                    handoffScreenToPerception = handoffScreenToPerception,
+                    handoffScreenToPerception = handoffScreenToPerception, proofView = proofView,
                 ))
             }.getOrElse {
                 JSONObject().put("success", false).put("error", it.message.orEmpty())

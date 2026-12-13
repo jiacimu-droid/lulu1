@@ -66,6 +66,222 @@ class CommitmentSemanticPersistenceTest {
         MemoryTestEnvironment.release()
     }
 
+    private fun dueWake(secondsAgo: Long = 120, standing: Boolean = false): CommitmentTask {
+        val now = Instant.now()
+        return CommitmentTaskStore.save(CommitmentTask(
+            characterId = role, goal = "叫醒并确认起床", completionCondition = "用户明确确认自己已起床",
+            deliveryAction = "start_call", status = CommitmentTaskStatus.WaitingForFeedback,
+            createdAt = now.minusSeconds(secondsAgo + 120), attemptCount = 1,
+            dueAt = if (standing) null else now.minusSeconds(secondsAgo),
+            promiseKind = if (standing) "long_term_supervision" else "responsibility",
+        ))
+    }
+
+    private fun heardWake(): LuluChatMessage {
+        MigratedDomainStores.initialize(context)
+        val chat = MigratedDomainStores.chat
+        val room = chat.ensureConversation(role, "合成来电")
+        return chat.appendVoiceMessage(room.id, "voice-wake-test-user-1", "这一趟我已经起来了。", false)
+    }
+
+    private fun completeWake(task: CommitmentTask, heard: LuluChatMessage) = JSONArray().put(JSONObject()
+        .put("action", "complete").put("targetTaskId", task.id).put("dueAt", task.dueAt?.toString().orEmpty())
+        .put("completionEvidenceIds", JSONArray().put(heard.id))
+        .put("verificationReason", "用户已明确确认本次已经起床，不代表来电已播完"))
+
+    private suspend fun wakeTurn(
+        evidence: LuluChatMessage?, changes: JSONArray = JSONArray(), privateChat: Boolean = false,
+        onRequest: () -> Unit = {},
+    ) {
+        com.jiacimu.lulu.system.LuluDeviceToolBridge.initialize(context)
+        val server = MockWebServer()
+        server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+            override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest): MockResponse {
+                onRequest()
+                val content = JSONObject().put("action", "reply").put("text", "知道了。")
+                    .put("mediaUnderstanding", JSONObject().put("wake", "confirmed").put("reason", "对方在本轮确认已经起床"))
+                    .put("commitmentChanges", changes)
+                return MockResponse().setHeader("Content-Type", "application/json")
+                    .setBody(JSONObject().put("choices", JSONArray().put(JSONObject()
+                        .put("message", JSONObject().put("content", content.toString()))
+                        .put("finish_reason", "stop"))).toString())
+            }
+        }
+        server.start()
+        try {
+            val config = LuluAiServices.connectionStore.saveConfiguration(null, "test",
+                server.url("/").toString(), "test-only")
+            val archive = LuluAiServices.connectionStore.addArchive(config.id, "test")
+            com.jiacimu.lulu.system.LuluDeviceToolBridge.respond(role, "", evidence?.content ?: "来电开场", "test",
+                archiveId = archive.id, sceneContext = if (privateChat) "正在和用户进行文字聊天。" else "正在电话中",
+                phoneCallId = if (privateChat) "" else "wake-test",
+                phoneOpening = evidence == null, userEvidenceIds = listOfNotNull(evidence?.id)).getOrThrow()
+            assertEquals(1, server.requestCount)
+        } finally { server.shutdown() }
+    }
+
+    @Test(timeout = 60_000) fun phoneWakeDoesNotGuessAmongOverlappingDuties() = runBlocking {
+        val first = dueWake(150)
+        val second = dueWake()
+        val ongoing = dueWake(standing = true)
+        wakeTurn(heardWake())
+        assertEquals(listOf(first, second, ongoing), CommitmentTaskStore.snapshot(role))
+    }
+
+    @Test(timeout = 60_000) fun phoneWakeRecordsTheActualUserSourceAndReopensOnCorrection() = runBlocking {
+        val task = dueWake()
+        val heard = heardWake()
+        wakeTurn(heard, completeWake(task, heard))
+        val completed = CommitmentTaskStore.snapshot(role).single()
+        assertEquals(CommitmentTaskStatus.Completed, completed.status)
+        assertEquals(listOf(heard.id), completed.completionEvidenceIds)
+        MigratedDomainStores.chat.editMessage(heard.id, "刚刚那句识别错了。")
+        val waiting = CommitmentTaskStore.snapshot(role).single()
+        assertEquals(task.id, waiting.id)
+        assertEquals(CommitmentTaskStatus.WaitingForFeedback, waiting.status)
+        assertTrue(waiting.completionEvidenceIds.isEmpty())
+    }
+
+    @Test(timeout = 60_000) fun phoneWakeCannotApplyToACorrectedUtterance() = runBlocking {
+        val task = dueWake()
+        val heard = heardWake()
+        wakeTurn(heard, completeWake(task, heard)) { MigratedDomainStores.chat.editMessage(heard.id, "刚刚那句识别错了。") }
+        assertEquals(task, CommitmentTaskStore.snapshot(role).single())
+    }
+
+    @Test(timeout = 60_000) fun phoneWakeOrdinaryCallDoesNotClaimEvenOneUnboundDuty() = runBlocking {
+        val task = dueWake()
+        wakeTurn(heardWake())
+        assertEquals(task, CommitmentTaskStore.snapshot(role).single())
+    }
+
+    @Test(timeout = 60_000) fun phoneWakeExplicitChoiceDoesNotCompleteOtherDutiesOrLoseTheOriginalOnDelete() = runBlocking {
+        val older = dueWake(160)
+        val selected = dueWake()
+        val standing = dueWake(standing = true)
+        val heard = heardWake()
+        wakeTurn(heard, completeWake(selected, heard))
+        val rows = CommitmentTaskStore.snapshot(role)
+        assertEquals(older, rows.first())
+        assertEquals(standing, rows.last())
+        val done = rows.single { it.id == selected.id }
+        assertEquals(CommitmentTaskStatus.Completed, done.status)
+        assertEquals(listOf(heard.id), done.completionEvidenceIds)
+        assertEquals(selected.sourceEventIds, done.sourceEventIds)
+        assertTrue(MigratedDomainStores.chat.deleteMessage(heard.id))
+        val reopened = CommitmentTaskStore.snapshot(role).single { it.id == selected.id }
+        assertEquals(CommitmentTaskStatus.WaitingForFeedback, reopened.status)
+        assertEquals(selected.dueAt, reopened.dueAt)
+        assertNull(reopened.linkedAlarmId)
+    }
+
+    @Test(timeout = 60_000) fun phoneWakeExplicitSingleReportDoesNotRetireTheStandingDuty() = runBlocking {
+        MigratedDomainStores.initialize(context)
+        val room = MigratedDomainStores.chat.ensureConversation(role, "合成监督")
+        val request = MigratedDomainStores.chat.sendUserMessage(room.id, "今后请一直负责早上叫醒我。")
+        CommitmentDecisionRuntime.apply(context, role, "standing:$role", listOf(request.id),
+            JSONArray("""[{"action":"create","goal":"持续协助起床","promiseKind":"long_term_supervision",
+                "dueAt":"","repeat":"once","needsClarification":false,
+                "completionCondition":"每次核实起床情况后继续负责今后的叫醒"}]"""))
+        val standing = CommitmentTaskStore.active(role).single()
+        assertEquals("long_term_supervision", standing.promiseKind)
+        assertNull(standing.dueAt)
+        val heard = heardWake()
+        val selected = completeWake(standing, heard)
+        wakeTurn(heard, selected)
+        assertEquals(standing, CommitmentTaskStore.snapshot(role).single())
+        val report = SharedExperienceTimeline.eventsByIds(role, listOf(heard.id))
+        val args = selected.getJSONObject(0).put("taskId", standing.id)
+        suspend fun verify(task: CommitmentTask) = JSONObject(ToolRouter.execute(context, role,
+            "verify_commitment", args, proofView = CommitmentProofView(listOf(task), report)))
+        assertFalse(verify(standing).getBoolean("success"))
+        // The pre-kind storage format still has a typed promise entry.
+        val legacy = CommitmentTaskStore.save(standing.copy(promiseKind = ""))
+        assertFalse(verify(legacy).getBoolean("success"))
+        assertEquals(legacy, CommitmentTaskStore.snapshot(role).single())
+        val stop = MigratedDomainStores.chat.sendUserMessage(room.id, "以后不需要叫我起床了。")
+        CommitmentDecisionRuntime.apply(context, role, "stop:$role", listOf(stop.id),
+            JSONArray().put(JSONObject().put("action", "cancel").put("targetTaskId", standing.id)
+                .put("verificationReason", "用户已明确撤销整项叫醒约定")))
+        assertEquals(CommitmentTaskStatus.Cancelled, CommitmentTaskStore.snapshot(role).single().status)
+    }
+
+    @Test(timeout = 60_000) fun phoneWakePrivateMessageCanVerifyLateAndCannotProvePlayback() = runBlocking {
+        MigratedDomainStores.initialize(context)
+        val task = dueWake(2 * 86_400L)
+        val chat = MigratedDomainStores.chat
+        val room = chat.ensureConversation(role, "合成私聊")
+        val heard = chat.sendUserMessage(room.id, "现在已经起床了。")
+        wakeTurn(heard, completeWake(task, heard), privateChat = true)
+        val saved = CommitmentTaskStore.snapshot(role).single()
+        assertEquals(CommitmentTaskStatus.Completed, saved.status)
+        assertEquals(task.dueAt, saved.dueAt)
+        assertEquals(listOf(heard.id), saved.completionEvidenceIds)
+        assertEquals(task.wakeAttemptHistory, saved.wakeAttemptHistory)
+    }
+
+    @Test(timeout = 60_000) fun phoneWakeStaleProposalCannotCloseAnEditedTaskWithTheSameIdAndClock() = runBlocking {
+        val task = dueWake()
+        val heard = heardWake()
+        var revised: CommitmentTask? = null
+        wakeTurn(heard, completeWake(task, heard)) {
+            revised = CommitmentTaskStore.save(task.copy(completionCondition = "这次本人确认已经出门"))
+        }
+        assertEquals(task.revision, checkNotNull(revised).revision)
+        assertEquals(revised, CommitmentTaskStore.snapshot(role).single())
+    }
+
+    @Test fun phoneWakeVerifyToolHonorsScopeRevisionAndExplicitOccurrence() = runBlocking {
+        val task = dueWake()
+        val heard = heardWake()
+        val source = SharedExperienceTimeline.eventsByIds(role, listOf(heard.id))
+        val view = CommitmentProofView(listOf(task), source)
+        val args = completeWake(task, heard).getJSONObject(0).put("taskId", task.id)
+        suspend fun verify(input: JSONObject, snapshot: CommitmentProofView) = JSONObject(
+            ToolRouter.execute(context, role, "verify_commitment", input, proofView = snapshot))
+        val wrongDate = JSONObject(args.toString()).put("dueAt", task.dueAt!!.minusSeconds(86_400).toString())
+        assertFalse(verify(wrongDate, view).getBoolean("success"))
+        assertFalse(verify(args, CommitmentProofView(listOf(task), source, setOf(heard.id))).getBoolean("success"))
+        assertTrue(MigratedDomainStores.chat.editMessage(heard.id, "我已经起来了，在门口。"))
+        assertFalse(verify(args, view).getBoolean("success"))
+        assertEquals(task, CommitmentTaskStore.snapshot(role).single())
+        val fresh = SharedExperienceTimeline.eventsByIds(role, listOf(heard.id))
+        assertNotEquals(source.single().revision, fresh.single().revision)
+        val accepted = verify(args, CommitmentProofView(listOf(task), fresh))
+        assertTrue(accepted.toString(), accepted.getBoolean("success"))
+        assertEquals(listOf(heard.id), CommitmentTaskStore.snapshot(role).single().completionEvidenceIds)
+    }
+
+    @Test fun phoneWakeSameTaskNewOccurrenceDoesNotInheritDecisionOrMissingFeedback() = runBlocking {
+        val old = dueWake(86_410L)
+        val heard = heardWake()
+        val source = SharedExperienceTimeline.eventsByIds(role, listOf(heard.id))
+        val next = CommitmentTaskStore.save(old.copy(dueAt = Instant.now().minusSeconds(1)))
+        val proposal = CommitmentTaskDraft(action = "complete", goal = old.goal, targetTaskId = old.id,
+            verificationReason = "本人只核实了原版约定，不代表新轮次", completionEvidenceIds = listOf(heard.id))
+        suspend fun settle(view: CommitmentProofView) = applyCommitmentTaskDrafts(
+            role, "original", listOf(heard.id), listOf(proposal), view).single()
+        assertNull(settle(CommitmentProofView(listOf(old), source)).appliedTaskId)
+        assertNull(settle(CommitmentProofView(listOf(next), emptyList())).appliedTaskId)
+        assertEquals(next, CommitmentTaskStore.snapshot(role).single())
+    }
+
+    @Test fun phoneWakeCannotUseAnObservationOrAnotherOccurrence() = runBlocking {
+        val first = dueWake()
+        val cue = "not-an-utterance"
+        SharedExperienceTimeline.record(cue, role, "来电", "系统", "已响铃", source = "call",
+            evidenceKind = EventEvidenceKind.Observation, triggerExtraction = false)
+        fun complete(task: CommitmentTask, id: String) = CommitmentTaskDraft(
+            action = "complete", goal = task.goal, targetTaskId = task.id, dueAt = task.dueAt,
+            verificationReason = "本人判断用户已经明确表达起床", completionEvidenceIds = listOf(id))
+        suspend fun apply(draft: CommitmentTaskDraft) = applyCommitmentTaskDrafts(
+            role, "wake-test", emptyList(), listOf(draft)).single()
+        assertNull(apply(complete(first, cue)).appliedTaskId)
+        val heard = heardWake()
+        assertNull(apply(complete(first, heard.id).copy(dueAt = first.dueAt!!.minusSeconds(86_400))).appliedTaskId)
+        assertEquals(CommitmentTaskStatus.WaitingForFeedback, CommitmentTaskStore.snapshot(role).single().status)
+    }
+
     @Test fun roleOwnDeliveredFollowUpSurvivesWithoutAClockAndDoesNotDuplicate() = runBlocking {
         MigratedDomainStores.initialize(context)
         val conversation = MigratedDomainStores.chat.ensureConversation(role, "后续交付验收")

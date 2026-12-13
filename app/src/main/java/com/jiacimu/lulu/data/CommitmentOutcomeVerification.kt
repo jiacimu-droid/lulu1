@@ -1,6 +1,18 @@
 package com.jiacimu.lulu.data
 
 import org.json.JSONObject
+import java.time.Instant
+
+/** Transient references to the same immutable rows used to assemble ONE model
+ * decision. Never populated from model JSON or retained as a second store. */
+class CommitmentProofView internal constructor(
+    internal val tasks: List<CommitmentTask>,
+    internal val evidence: List<SharedTimelineEvent>,
+    internal val unavailable: Set<String> = emptySet(),
+)
+
+internal fun CommitmentTask.requiresWakeFeedback(): Boolean =
+    verificationMode != "delivery" && verificationMode != "link_delivery" && isWakeResponsibility()
 
 /**
  * Shared end-state gate for a role's commitments. The role supplies a reasoned
@@ -9,6 +21,66 @@ import org.json.JSONObject
  */
 internal object CommitmentOutcomeVerification {
     data class Result(val accepted: Boolean, val reason: String, val evidenceIds: List<String> = emptyList())
+
+    // standingDutyGuide: once means no fixed alarm here, not "finish after
+    // one morning". Look up a legacy typed entry only at the live boundaries,
+    // not per event in a candidate scan or inside the pure shadow projection.
+    private fun CommitmentTask.standingWake(resolveLegacy: Boolean = false): Boolean =
+        dueAt == null && repeat == "once" && !startNow && requiresWakeFeedback() &&
+            (promiseKind == "long_term_supervision" || (resolveLegacy && hasLegacyStandingEntry()))
+
+    /** Shared writer for structured decisions, tools and legacy call feedback.
+     * Compare the decision-time versions, then close under timeline -> task
+     * lock order. An obsolete verdict must not cancel a newer alarm. */
+    internal fun settle(
+        task: CommitmentTask, ids: List<String>, explanation: String,
+        view: CommitmentProofView?, dueAt: Instant? = null,
+        unavailable: Set<String> = emptySet(),
+    ): Result {
+        val stale = Result(false, "原约定、轮次或核验证据已变更，保留现有安排待重新核实")
+        if ((dueAt != null && dueAt != task.dueAt) ||
+            (view != null && task !in view.tasks)) return stale
+        if (task.standingWake(resolveLegacy = true)) return Result(false,
+            "本次反馈不能结清未定时的长期叫醒责任；请核对当次目标或轮次，确需结束整项时明确取消")
+        val requested = ids.map(String::trim).filter(String::isNotBlank).distinct()
+        if (requested.any { it in unavailable || view?.unavailable?.contains(it) == true }) return stale
+        val events = SharedExperienceTimeline.withoutRecalledGroupSpeech(
+            SharedExperienceTimeline.eventsByIds(task.characterId, requested))
+        if (view != null && events.any { event ->
+                val seen = view.evidence.firstOrNull { it.id == event.id }
+                if (seen != null) seen != event else task.requiresWakeFeedback()
+            }) return stale
+        val proof = evaluate(task, requested, explanation, events)
+        if (!proof.accepted) {
+            CommitmentTaskStore.updateIfUnchanged(task) {
+                it.copy(lastVerificationReason = proof.reason,
+                    lastActionResult = "尝试结案未通过证据核验：${proof.reason}；目标仍未完成")
+            }
+            return proof
+        }
+        var applied = false
+        SharedExperienceTimeline.commitIfEvidenceUnchanged(task.characterId, events) {
+            if (task.standingWake(resolveLegacy = true)) return@commitIfEvidenceUnchanged
+            // Older direct timeline rows have no session foreign key. For new
+            // rows verify the sent original, not just its projected speaker.
+            if (task.requiresWakeFeedback() && events.none { event ->
+                    eligibleEvidence(task, event) &&
+                        (if (event.sessionId.isBlank()) event.channel == "私聊"
+                         else TimelineStatementOwnership.involvesUser(event))
+                }) return@commitIfEvidenceUnchanged
+            applied = CommitmentTaskStore.updateIfUnchanged(task) {
+                it.copy(status = CommitmentTaskStatus.Completed, nextCheckAt = null,
+                    linkedAlarmId = null, followUpKind = "",
+                    completionEvidenceIds = proof.evidenceIds,
+                    lastVerificationReason = explanation.take(240),
+                    lastActionResult = "目标根据实际证据完成核验：${proof.evidenceIds.joinToString()}；${explanation.take(140)}")
+            } != null
+        }
+        if (!applied) return stale
+        task.linkedAlarmId?.let(com.jiacimu.lulu.system.LuluAlarmSystem::cancel)
+        com.jiacimu.lulu.system.LuluAudibleWakeRinger.stop(task.id)
+        return proof
+    }
 
     internal fun evaluate(
         task: CommitmentTask,
@@ -51,19 +123,24 @@ internal object CommitmentOutcomeVerification {
         // time-sensitive wake/bedtime goal succeeded within its original window.
         if ((task.isWakeResponsibility() || task.isBedtimeResponsibility()) &&
             task.resultWindowEnd()?.let { !e.occurredAt.isBefore(it) } == true) return false
+        // A connection, a ringtone, a spoken line or a generic observation
+        // is not a user's report. Actual delivery-only promises keep their gate.
+        if (task.requiresWakeFeedback()) return !task.standingWake() &&
+            e.evidenceKind == EventEvidenceKind.UserStatement &&
+            e.source == "message" && (e.taskId.isBlank() || e.taskId == task.id) &&
+            task.dueAt?.let { !e.occurredAt.isBefore(it) } != false
         return when (task.verificationMode) {
             "subjective_report" -> e.evidenceKind == EventEvidenceKind.UserStatement ||
                 isObservedOutcome(e)
             "delivery" -> deliveredProof(task, e) != null
             "link_delivery" -> deliveredProof(task, e)?.optBoolean("linkSent") == true
-            else -> isObservedOutcome(e) ||
-                // A current first-person wake report is a valid candidate for
-                // a wake goal, unlike a claim of having fallen asleep. The
-                // model still decides meaning and relevance to this exact task.
-                (task.isWakeResponsibility() && e.evidenceKind == EventEvidenceKind.UserStatement &&
-                    task.dueAt?.let { !e.occurredAt.isBefore(it) } != false)
+            else -> isObservedOutcome(e)
         }
     }
+
+    private fun candidates(task: CommitmentTask, events: List<SharedTimelineEvent>) =
+        if (task.standingWake(resolveLegacy = true)) emptySequence()
+        else events.asSequence().filter { eligibleEvidence(task, it) }
 
     /**
      * Same-role, chronological candidates grouped per actual commitment and its
@@ -73,8 +150,7 @@ internal object CommitmentOutcomeVerification {
      */
     internal fun candidateContext(task: CommitmentTask, recentEvents: List<SharedTimelineEvent>,
         maxItems: Int = 5): String = buildString {
-        val possible = recentEvents.asSequence()
-            .filter { eligibleEvidence(task, it) }
+        val possible = candidates(task, recentEvents)
             .sortedByDescending(SharedTimelineEvent::occurredAt)
             .take(maxItems.coerceAtLeast(0)).toList()
         // The model owns the semantic verdict. A prefix can omit the final
@@ -101,7 +177,7 @@ internal object CommitmentOutcomeVerification {
         if (tasks.isEmpty()) return ""
         val newestFirst = recentEvents.sortedByDescending(SharedTimelineEvent::occurredAt)
         val byTask = tasks.associateWith { task ->
-            newestFirst.asSequence().filter { eligibleEvidence(task, it) }.take(5).toList()
+            candidates(task, newestFirst).take(5).toList()
         }
         val lines = linkedMapOf<String, String>()
         var remaining = maxCharacters

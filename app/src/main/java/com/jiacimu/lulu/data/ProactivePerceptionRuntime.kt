@@ -1558,6 +1558,7 @@ object ProactivePerceptionRuntime {
                     .filter(String::isNotBlank).joinToString("\n"),
                 taskIntent = "只依据程序已记录的真实状态选择可执行动作；可对本轮权威事件产生反应，但不得生成新的事实",
             )
+        var proofView = CommitmentProofView(emptyList(), emptyList())
         suspend fun generateDecision(selectedTools: Set<String>?, expansionInstruction: String = "") = LuluAiServices.gateway.generate(
             characterId = characterId,
             turnTraceId = turnTraceId,
@@ -1608,6 +1609,7 @@ object ProactivePerceptionRuntime {
                 // Read current user facts and existing duties together before optional life plans.
                 appendLine(deviceReading.factsWithoutSamplingTime)
                 val openCommitments = CommitmentTaskStore.active(characterId)
+                proofView = CommitmentProofView(openCommitments, emptyList())
                 // Keep independent undated responsibilities in the SAME paid
                 // perception/expiry decision, even behind many earlier alarms.
                 val focusedCommitments = PersistentResponsibilityAttention.select(openCommitments, now)
@@ -1640,6 +1642,7 @@ object ProactivePerceptionRuntime {
                     appendLine("动作中断、个人日程完成或取消与责任目标结果是独立事实。若旧责任已有真实结果证据，沿原taskId提交complete或verify_commitment；即使本轮没有新私聊也可核验，不能只整理个人回看。保留原执行回执，不把迟到的实际达标冒充准时履约。")
                     appendLine("这些只是来源/类型初筛候选，不保证语义上满足目标。只有自己判断真实结果满足完成条件后，才能使用 tool=verify_commitment,args={taskId:原任务ID,completionEvidenceIds:[实际存在且相关的事件ID],verificationReason:证据如何真正支持目标}。若无合适证据不要空试验收，先调查、继续行动、等待或复查。")
                     val recentCommitmentEvidence = SharedExperienceTimeline.recentEvents(characterId, 160)
+                    proofView = CommitmentProofView(openCommitments, recentCommitmentEvidence)
                     appendLine(CommitmentOutcomeVerification.sharedCandidateContext(
                         focusedCommitments, recentCommitmentEvidence))
                     appendLine("若最新事实显示目标仍有现实需要，比较等待代价与当前可行行动；不能仅因无回复、猜测对方在忙或其他个人计划而搁置。可选择此刻行动、观察或有实际依据的复查。选择 tool=schedule_commitment_review,args={taskId:原任务ID,at:本人选定的未来带时区ISO时间,reason:还缺什么证据、为什么此刻等待而非行动、这段等待会不会挤压原目标} 时，依据真实行动/结果时效与届时可获得的新事实来选时间，别默认半小时或仅为了显得在关心而安排一次无变化的检查。复查只唤醒同一角色重新判断，不会自动重拨电话或替代真正达标。")
@@ -3411,7 +3414,7 @@ object ProactivePerceptionRuntime {
                 if (outcomeChanges.length() == 0) return
                 try {
                     val receipt = CommitmentDecisionRuntime.apply(
-                        appContext, characterId, executionDecisionId, emptyList(), outcomeChanges)
+                        appContext, characterId, executionDecisionId, emptyList(), outcomeChanges, proofView)
                     CompanionPresenceStore.recordPerceptionAttempt(
                         characterId, "后台原责任处理：${receipt.take(140)}", Instant.now())
                 } catch (cancelled: kotlinx.coroutines.CancellationException) {
@@ -3433,7 +3436,7 @@ object ProactivePerceptionRuntime {
             try {
                 val receipt = CommitmentDecisionRuntime.apply(
                     appContext, characterId, "${conversation.id}:${validSources.last()}:$characterId",
-                    validSources, changes,
+                    validSources, changes, proofView,
                 )
                 recordDeliveryTiming(
                     "承诺同轮处理", 0, "角色=${characterId.take(32)};变更=${changes.length()};" +
@@ -3476,7 +3479,7 @@ object ProactivePerceptionRuntime {
                 appContext, character, decision.copy(motiveId = resolvedMotiveId), availableGroups, now,
                 goalReviewMode = trigger.startsWith("持续目标定时复盘"),
                 hasFreshUserMessage = messageStimulus != null,
-                responseEvidenceIds = onlineUnread.messageIds,
+                responseEvidenceIds = onlineUnread.messageIds, proofView = proofView,
                 causeEvidenceId = causalEvidenceId,
                 replyConversationIds = onlineUnread.conversationIds,
                 userText = onlineUnread.text,
@@ -4018,6 +4021,7 @@ object ProactivePerceptionRuntime {
         goalReviewMode: Boolean = false,
         hasFreshUserMessage: Boolean = false,
         responseEvidenceIds: Set<String> = emptySet(),
+        proofView: CommitmentProofView,
         causeEvidenceId: String = "",
         replyConversationIds: Set<String> = emptySet(),
         userText: String = "",
@@ -4249,7 +4253,7 @@ object ProactivePerceptionRuntime {
                 motiveId = decision.motiveId, concernId = decision.concernId,
                 experienceId = decision.experienceId,
                 groupNoticeFollowUp = groupNoticeFollowUp,
-                handoffScreenToPerception = true,
+                handoffScreenToPerception = true, proofView = proofView,
             ))
             // Only standalone reads can hand off a network wait. Never detach
             // a send, a gesture, a scheduled operation, or ordered side steps.
@@ -4427,7 +4431,7 @@ object ProactivePerceptionRuntime {
                     turnTraceId = turnTraceId,
                     alreadyDeliveredPrivateText = alreadySentPrivateText,
                     groupNoticeFollowUp = groupNoticeFollowUp,
-                    handoffScreenToPerception = true,
+                    handoffScreenToPerception = true, proofView = proofView,
                     onToolResult = { _, stepId, stepArgs, stepReceipt, stepReason ->
                         continueOwnedPhoneTask(stepId, stepArgs, stepReceipt, stepReason,
                             stepId.substringAfterLast(':').toIntOrNull() ?: -2)
@@ -4446,7 +4450,7 @@ object ProactivePerceptionRuntime {
             turnTraceId = turnTraceId,
             alreadyDeliveredPrivateText = alreadySentPrivateText,
             groupNoticeFollowUp = groupNoticeFollowUp,
-            handoffScreenToPerception = true,
+            handoffScreenToPerception = true, proofView = proofView,
             onToolResult = { _, stepId, stepArgs, stepReceipt, stepReason ->
                 continueOwnedPhoneTask(stepId, stepArgs, stepReceipt, stepReason,
                     stepId.substringAfterLast(':').toIntOrNull() ?: -2)

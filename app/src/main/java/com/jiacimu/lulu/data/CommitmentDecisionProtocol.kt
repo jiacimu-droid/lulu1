@@ -50,6 +50,7 @@ internal object CommitmentDecisionProtocol {
 
     fun context(
         tasks: List<CommitmentTask>, now: Instant, zone: ZoneId, includeClock: Boolean = true,
+        evidenceByRole: Map<String, List<SharedTimelineEvent>>? = null,
     ): String = buildString {
         append("【约定的客观依据】")
         if (includeClock) append("当前当地时间=${now.atZone(zone)}；时区=${zone.id}")
@@ -63,7 +64,7 @@ internal object CommitmentDecisionProtocol {
             appendLine("【结案证据候选（仅来源、时间和类型初筛，不等于目标完成）】")
             // This extracted/reconciliation path must offer the same evidence
             // contract as the live role planner rather than a random last-N list.
-            val byRole = tasks.map(CommitmentTask::characterId).distinct()
+            val byRole = evidenceByRole ?: tasks.map(CommitmentTask::characterId).distinct()
                 .associateWith { role -> SharedExperienceTimeline.recentEvents(role, 160) }
             tasks.forEach { task ->
                 appendLine(CommitmentOutcomeVerification.candidateContext(

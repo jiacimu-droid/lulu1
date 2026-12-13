@@ -43,6 +43,45 @@ class CommitmentOutcomeVerificationTest {
         assertFalse(CommitmentOutcomeVerification.eligibleEvidence(task, report))
     }
 
+    @Test fun phoneWakeAnUndatedStandingDutyIsNotAnOccurrence() {
+        val standing = task.copy(goal = "长期负责叫醒", completionCondition = "持续核实起床情况",
+            promiseKind = "long_term_supervision", dueAt = null, repeat = "once")
+        val report = event("morning", EventEvidenceKind.UserStatement).copy(content = "今天我起床了")
+        fun accepted(t: CommitmentTask) = CommitmentOutcomeVerification.evaluate(t, listOf(report.id),
+            "用户已经明确核实今早的反馈", listOf(report)).accepted
+        assertFalse(accepted(standing))
+        assertFalse(CommitmentOutcomeVerification.candidateContext(standing, listOf(report)).contains("id=morning"))
+        val dated = standing.copy(dueAt = at.minusSeconds(60))
+        assertTrue(accepted(dated))
+        assertTrue(accepted(dated.copy(repeat = "daily")))
+        assertTrue(accepted(standing.copy(startNow = true)))
+        assertTrue(accepted(standing.copy(promiseKind = "responsibility")))
+        assertTrue(accepted(standing.copy(promiseKind = "")))
+        assertTrue(accepted(standing.copy(goal = "协助完成整套练习", completionCondition = "本人确认练习全部完成",
+            verificationMode = "subjective_report")))
+    }
+
+    @Test fun phoneWakeRingingOrDeliveryDoesNotProveAwakeButTheDeliveryItselfCanBeVerified() {
+        val wake = task.copy(goal = "电话叫醒", dueAt = at.minusSeconds(15),
+            deliveryAction = "start_call", completionCondition = "确认已起床")
+        val ring = event("ring", EventEvidenceKind.Observation, "call")
+        val receipt = event("tool", EventEvidenceKind.ToolResult, "tool-router").copy(
+            content = """{"status":"succeeded","tool":"start_call","result":"{\"success\":true}"}""")
+        val delivery = wake.copy(goal = "只发起一次来电", completionCondition = "拨打一次即可",
+            verificationMode = "delivery")
+        assertTrue(CommitmentOutcomeVerification.evaluate(delivery, listOf(receipt.id),
+            "已真实发起来电而不主张用户已醒", listOf(receipt)).accepted)
+        for (candidate in listOf(ring, receipt,
+                event("other", EventEvidenceKind.UserStatement).copy(taskId = "different"),
+                event("note", EventEvidenceKind.UserStatement, "persona-feedback"))) {
+            assertFalse(CommitmentOutcomeVerification.eligibleEvidence(wake, candidate))
+            assertFalse(CommitmentOutcomeVerification.eligibleEvidence(
+                wake.copy(verificationMode = "subjective_report"), candidate))
+            assertFalse(CommitmentOutcomeVerification.candidateContext(wake, listOf(candidate))
+                .contains("id=${candidate.id};"))
+        }
+    }
+
     @Test fun passiveDeviceCueCannotProveExternalOutcome() {
         val cue = event("device", EventEvidenceKind.Observation, "commitment-follow-up")
         assertFalse(CommitmentOutcomeVerification.evaluate(task, listOf("device"),

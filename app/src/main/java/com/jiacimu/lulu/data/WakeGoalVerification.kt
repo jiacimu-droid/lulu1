@@ -1,6 +1,6 @@
 package com.jiacimu.lulu.data
 
-import com.jiacimu.lulu.system.LuluAlarmSystem
+import com.jiacimu.lulu.LuluVoiceCallState
 import java.time.Instant
 
 /**
@@ -16,20 +16,35 @@ internal object WakeGoalVerification {
             (task.dueAt == null || !task.dueAt.isAfter(now)) &&
             (task.attemptCount > 0 || task.dueAt != null)
 
-    /** Invoked after the role's normal semantic decision confirms this NEW user turn. */
-    fun confirmFromModel(characterId: String, now: Instant = Instant.now()): Boolean {
-        val outstanding = CommitmentTaskStore.snapshot(characterId).filter {
-            eligibleToComplete(it, now)
-        }
-        outstanding.forEach { task ->
-            task.linkedAlarmId?.let(LuluAlarmSystem::cancel)
-            CommitmentTaskStore.update(task.id) { previous ->
-                previous.copy(status = CommitmentTaskStatus.Completed,
-                    nextCheckAt = null, linkedAlarmId = null, followUpKind = "",
-                    lastActionResult = "用户明确回复已经醒来，叫醒目标确认完成；后续提醒已取消")
-            }
-            CommitmentTaskStore.advanceCompletedDaily(task.id, now)
-        }
-        return outstanding.isNotEmpty()
+    /** Compatibility for the old unscoped wake=confirmed signal, not a second
+     * way to select tasks. Ordinary calls still have the explicit complete tool. */
+    fun confirmFromModel(
+        characterId: String, callId: String, call: LuluVoiceCallState,
+        turn: List<SharedTimelineEvent>, explanation: String, view: CommitmentProofView,
+    ): Boolean {
+        val answer = call.incomingAnswer ?: return false
+        if (!call.connected || !answer.owns(call) || call.characterId != characterId ||
+            call.callExperienceId != callId) return false
+        val connectedAt = call.callStartedAt ?: return false
+        val offered = answer.invitation.wakeAtOffer ?: return false
+        val task = view.tasks.singleOrNull { it.id == offered.id && it.characterId == characterId }
+            ?: return false
+        // A recurring task uses the same ID on different days. Call/audio
+        // receipts can legitimately change status and revision after offer.
+        if (task.dueAt != offered.dueAt || task.createdAt != offered.createdAt ||
+            task.goal != offered.goal || task.completionCondition != offered.completionCondition ||
+            task.deliveryAction != offered.deliveryAction || task.promiseKind != offered.promiseKind ||
+            task.verificationMode != offered.verificationMode || task.repeat != offered.repeat ||
+            task.status == CommitmentTaskStatus.NeedsClarification) return false
+        val report = turn.singleOrNull() ?: return false
+        if (report.channel != "电话" || report.sessionId != call.conversationId ||
+            !report.id.startsWith("voice-$callId-user-") ||
+            report.occurredAt.toEpochMilli() < connectedAt.toEpochMilli() ||
+            !eligibleToComplete(task, report.occurredAt)) return false
+        val result = CommitmentOutcomeVerification.settle(
+            task, listOf(report.id), explanation, view, offered.dueAt)
+        if (!result.accepted) return false
+        CommitmentTaskStore.advanceCompletedDaily(task.id)
+        return true
     }
 }

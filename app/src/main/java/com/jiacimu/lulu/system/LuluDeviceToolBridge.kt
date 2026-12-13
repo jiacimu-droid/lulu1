@@ -13,6 +13,7 @@ import android.os.BatteryManager
 import androidx.core.content.ContextCompat
 import com.jiacimu.lulu.ai.LuluAiServices
 import com.jiacimu.lulu.ai.ModelReply
+import com.jiacimu.lulu.data.CommitmentProofView
 import com.jiacimu.lulu.data.CommitmentTask
 import com.jiacimu.lulu.data.CommitmentTaskStore
 import com.jiacimu.lulu.data.CommitmentTaskStatus
@@ -553,6 +554,7 @@ object LuluDeviceToolBridge {
         if (phoneDecisionInvalidated()) return stalePhoneTurn()
         if (queuedReceiptAlreadyObserved()) return alreadyObservedPhoneTurn()
         val attention = decisionRoute?.attention
+        var proofView = CommitmentProofView(emptyList(), emptyList())
         suspend fun generatePlanner(selectedTools: Set<String>?, expansionInstruction: String): Result<ModelReply> {
         val companionActionContext = if (bedtimePromptActive || rewriting) "" else
             CompanionActionRuntime.actorDecisionContext(
@@ -608,8 +610,14 @@ object LuluDeviceToolBridge {
                 if (companionActionContext.isNotBlank()) appendLine(companionActionContext)
                 if (attention == null && !bedtimePromptActive && lifeAttention.isNotBlank())
                     appendLine(lifeAttention)
+                val duties = CommitmentTaskStore.active(characterId)
+                val candidates = if (duties.isEmpty()) emptyList() else
+                    com.jiacimu.lulu.data.SharedExperienceTimeline.recentEvents(characterId, 160)
+                        .filterNot { it.id in plannerMemoryRequest.unavailableEventIds }
+                proofView = CommitmentProofView(duties, originalUserEvidence + candidates,
+                    plannerMemoryRequest.unavailableEventIds)
                 appendLine(com.jiacimu.lulu.data.CommitmentDecisionProtocol.context(
-                    CommitmentTaskStore.active(characterId), now, zone, includeClock = false))
+                    duties, now, zone, includeClock = false, evidenceByRole = mapOf(characterId to candidates)))
                 appendLine("【角色本轮可以选择的定时叫醒方式】真实来电start_call：" +
                     (if (MigratedDomainStores.characters.get(characterId).contactPolicy.proactiveCallsEnabled)
                         "已允许" else "此角色未开启主动来电"))
@@ -942,9 +950,18 @@ object LuluDeviceToolBridge {
                 if (musicChoice == "stop")
                     com.jiacimu.lulu.data.WakeMusicCoordinator.cancelPending(appContext, characterId)
             }
-            if (com.jiacimu.lulu.data.CallMediaSemanticBoundary.confirmedAwake(
-                    understanding, userText.isNotBlank())) {
-                val actuallyCompleted = com.jiacimu.lulu.data.WakeGoalVerification.confirmFromModel(characterId)
+            // Explicit duty decisions are authoritative, including a refused
+            // or stale one. Never try the compatibility channel as a fallback.
+            val hasExplicitDecision = (plan.commitmentChanges?.length() ?: 0) > 0 ||
+                plan.tool == "verify_commitment" || plan.sideActions?.let { steps ->
+                    (0 until steps.length()).any { steps.optJSONObject(it)?.optString("tool") == "verify_commitment" }
+                } == true
+            if (!phoneOpening && !hasExplicitDecision &&
+                com.jiacimu.lulu.data.CallMediaSemanticBoundary.confirmedAwake(
+                    understanding, originalUserEvidence.isNotEmpty())) {
+                val actuallyCompleted = com.jiacimu.lulu.data.WakeGoalVerification.confirmFromModel(
+                    characterId, phoneCallId, com.jiacimu.lulu.LuluVoiceCallSession.state.value,
+                    originalUserEvidence, understanding?.optString("reason").orEmpty(), proofView)
                 if (actuallyCompleted) {
                     com.jiacimu.lulu.data.DeferredCallMediaAction.onWakeConfirmed(
                         appContext, characterId, phoneCallId)
@@ -986,7 +1003,7 @@ object LuluDeviceToolBridge {
                 com.jiacimu.lulu.data.CommitmentDecisionRuntime.apply(
                     appContext, characterId,
                     "$commitmentSessionId:${commitmentEvidenceIds.lastOrNull() ?: now.toEpochMilli()}:$characterId",
-                    commitmentEvidenceIds, commitmentChanges,
+                    commitmentEvidenceIds, commitmentChanges, proofView,
                 )
             }.getOrElse { "约定保存/更新未成功：${it.message.orEmpty().take(180)}；不能声称已改好。" }
         } else ""
@@ -1305,7 +1322,7 @@ object LuluDeviceToolBridge {
                         concernId = effect.optString("concernId"),
                         experienceId = effect.optString("experienceId"),
                         curiosity = effect.optJSONObject("curiosity"),
-                        unavailableEventIds = plannerMemoryRequest.unavailableEventIds))
+                        proofView = proofView, unavailableEventIds = plannerMemoryRequest.unavailableEventIds))
                 }
                 val cancellation = attempt.exceptionOrNull() as? CancellationException
                 if (cancellation != null) {
@@ -1660,7 +1677,7 @@ object LuluDeviceToolBridge {
             causeEvidenceId = groundingEvidenceId, reason = plan.reason, curiosity = plan.curiosity,
             motiveId = plan.motiveId, concernId = plan.concernId,
             experienceId = plan.experienceId,
-            unavailableEventIds = plannerMemoryRequest.unavailableEventIds)
+            proofView = proofView, unavailableEventIds = plannerMemoryRequest.unavailableEventIds)
         val actual = runCatching { JSONObject(toolResult) }.getOrNull()
         val actionReceipt = "tool-$characterId-$requestId"
         val recoveredHistoricalReceipt = actual?.optBoolean("replayedHistoricalReceipt") == true

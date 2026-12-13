@@ -24,6 +24,20 @@ data class ProactiveIncomingCall(
 ) {
     init { require(mediaMode == "voice" || mediaMode == "video") }
     fun active(now: Instant = Instant.now()): Boolean = expiresAt.isAfter(now)
+
+    // Process-local witness only. Do not change the invitation wire format or
+    // infer an old invitation's occurrence from the current row on restore.
+    internal var wakeAtOffer: CommitmentTask? = null
+        private set
+
+    internal fun captureWakeAtOffer() {
+        val id = commitmentTaskId ?: return
+        wakeAtOffer = CommitmentTaskStore.tasks.value.firstOrNull {
+            it.id == id && it.characterId == characterId && it.dueAt != null &&
+                it.deliveryAction == "start_call" && it.requiresWakeFeedback() &&
+                it.promiseKind != "long_term_supervision" && WakeGoalVerification.eligibleToComplete(it, createdAt)
+        }
+    }
 }
 
 /** Durable hand-off between background autonomous actions, notifications and the chat/call UI. */
@@ -86,6 +100,7 @@ object ProactiveIncomingCallStore {
             commitmentTaskId = commitmentTaskId,
             mediaMode = mediaMode,
         )
+        call.captureWakeAtOffer()
         check(prefs?.edit()?.putString(KEY_PENDING, encode(call))?.commit() == true) { "来电状态未能保存" }
         mutablePending.value = call
         com.jiacimu.lulu.LuluCallRingtone.startIncoming(context, call.invitationId, lifetime.toMillis())

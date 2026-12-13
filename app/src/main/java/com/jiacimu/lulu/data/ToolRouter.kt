@@ -84,6 +84,7 @@ object ToolRouter {
         // to recursively wake every group member again.
         groupNoticeFollowUp: Boolean = false,
         handoffScreenToPerception: Boolean = false,
+        proofView: CommitmentProofView? = null,
         unavailableEventIds: Set<String> = emptySet()): String = requests.withLock("$characterId:$requestId") {
         val locationPermit = LocationReadPermit.capture(context, characterId, name)
         CharacterCuriosityRuntime.initialize(context)
@@ -527,43 +528,27 @@ object ToolRouter {
                                 }
                             }.orEmpty()
                             val why = args.optString("verificationReason")
-                            val proof = CommitmentOutcomeVerification.evaluate(
-                                task, ids, why,
-                                SharedExperienceTimeline.eventsByIds(characterId, ids),
-                            )
+                            val at = args.optString("dueAt").trim()
+                            val due = at.takeIf { it.isNotEmpty() }?.let { runCatching { Instant.parse(it) }.getOrNull() }
+                            val proof = if (at.isNotEmpty() && due == null)
+                                CommitmentOutcomeVerification.Result(false, "无法核对原轮次的时间")
+                            else CommitmentOutcomeVerification.settle(task, ids, why, proofView, due, unavailableEventIds)
                             if (!proof.accepted) {
-                                CommitmentTaskStore.update(task.id) { old ->
-                                    if (!old.status.isActive()) old else old.copy(
-                                        lastVerificationReason = proof.reason,
-                                        lastActionResult = "验收尚未通过：${proof.reason}；保留原目标及后续安排",
-                                    )
-                                }
                                 JSONObject().put("success", false)
                                     .put("status", "unverified")
                                     .put("taskId", task.id)
                                     .put("summary", "尚未达到可核实的结案条件：${proof.reason}；任务保持未完成，可继续求证或复查")
                                     .toString()
                             } else {
-                                task.linkedAlarmId?.let(com.jiacimu.lulu.system.LuluAlarmSystem::cancel)
-                                val verified = CommitmentTaskStore.update(task.id) { old ->
-                                    if (!old.status.isActive()) old else old.copy(
-                                        status = CommitmentTaskStatus.Completed,
-                                        completionEvidenceIds = proof.evidenceIds,
-                                        lastVerificationReason = why.take(240),
-                                        lastActionResult = "依据真实证据核验目标已完成：${why.take(160)}",
-                                        linkedAlarmId = null, nextCheckAt = null, followUpKind = "",
-                                    )
-                                }
-                                if (verified?.status == CommitmentTaskStatus.Completed && verified.repeat == "daily") {
+                                if (task.repeat == "daily") {
                                     // Tonight's confirmed outcome should restore tomorrow's daily clock.
                                     CommitmentTaskStore.advanceDailyAfterAttempt(
-                                        context, verified.id, verified.executionToken)
+                                        context, task.id, task.executionToken)
                                 }
-                                JSONObject().put("success", verified?.status == CommitmentTaskStatus.Completed)
+                                JSONObject().put("success", true)
                                     .put("taskId", task.id)
                                     .put("evidenceIds", org.json.JSONArray(proof.evidenceIds))
-                                    .put("summary", if (verified?.status == CommitmentTaskStatus.Completed)
-                                        "核验通过，目标已结案" else "任务状态已变化，未能结案")
+                                    .put("summary", "核验通过，目标已结案")
                                     .toString()
                             }
                         }

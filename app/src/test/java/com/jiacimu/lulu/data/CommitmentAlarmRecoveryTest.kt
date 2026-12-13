@@ -562,9 +562,25 @@ class CommitmentAlarmRecoveryTest {
     }
 
     @Test fun audibleWakeReceiptIsSeparateFromAnswerAndActualWaking() {
-        val task = saveTask(Instant.now().minusSeconds(2))
+        com.jiacimu.lulu.LuluRepositories.initialize(context)
+        SharedExperienceTimeline.initialize(context)
+        context.getSharedPreferences("lulu_advanced_settings", Context.MODE_PRIVATE)
+            .edit().putBoolean("voice_call_ringtone_enabled", false).commit()
+        val actor = MigratedDomainStores.characters.create("合成来电", "平静")
+        val task = saveTask(Instant.now().minusSeconds(2), actor.characterId)
         CommitmentTaskStore.update(task.id) { it.copy(status = CommitmentTaskStatus.WaitingForFeedback) }
-        CommitmentCallFeedback.onResponse(task.id, true)
+        val chat = MigratedDomainStores.chat
+        val room = chat.ensureConversation(task.characterId, "合成来电")
+        val invitation = ProactiveIncomingCallStore.offer(context, task.characterId, room.id, "合成测试",
+            commitmentTaskId = task.id)
+        val answer = com.jiacimu.lulu.IncomingAnswer(invitation, "session-1", 0)
+        val dialing = com.jiacimu.lulu.LuluVoiceCallState(
+            conversationId = room.id, characterId = task.characterId, phase = com.jiacimu.lulu.CallPhase.Dialing,
+            incomingReason = invitation.reason, incomingCommitmentTaskId = task.id,
+            incomingAnswer = answer, callExperienceId = answer.experienceId)
+        val state = kotlinx.coroutines.flow.MutableStateFlow(dialing)
+        assertTrue(com.jiacimu.lulu.IncomingCallAnswerPolicy.connect(
+            answer, state, dialing, permitted = { true }, elapsed = { 20L }))
         assertEquals(CommitmentTaskStatus.WaitingForFeedback, current(task).status)
         assertTrue(current(task).lastActionResult.contains("连接"))
         CommitmentCallFeedback.onVoiceStarted(task.id, "session-1")
@@ -573,7 +589,18 @@ class CommitmentAlarmRecoveryTest {
         assertTrue(current(task).lastActionResult.contains("完整"))
         assertEquals(CommitmentTaskStatus.WaitingForFeedback, current(task).status)
         // The character model has confirmed a genuine current-turn wake acknowledgement.
-        assertTrue(WakeGoalVerification.confirmFromModel(task.characterId))
+        val heard = chat.appendVoiceMessage(room.id, "voice-session-1-user-1", "我已经起床了。", false)
+        val source = SharedExperienceTimeline.eventsByIds(task.characterId, listOf(heard.id))
+        val view = CommitmentProofView(CommitmentTaskStore.active(task.characterId), source)
+        fun confirm(call: com.jiacimu.lulu.LuluVoiceCallState, turn: List<SharedTimelineEvent>) =
+            WakeGoalVerification.confirmFromModel(task.characterId, answer.experienceId, call,
+                turn, "对方本轮确认自己已经起床", view)
+        assertFalse(confirm(dialing, source))
+        assertFalse(confirm(state.value, emptyList()))
+        assertFalse(confirm(state.value.copy(callExperienceId = "another"), source))
+        assertTrue(confirm(state.value, source))
+        assertEquals(listOf(heard.id), current(task).completionEvidenceIds)
+        assertFalse(confirm(state.value, source))
         assertEquals(CommitmentTaskStatus.Completed, current(task).status)
         CommitmentCallFeedback.onVoiceFailed(task.id, "session-1", "late callback")
         assertEquals(CommitmentTaskStatus.Completed, current(task).status)
