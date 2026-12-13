@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lulu local ACP bridge v3.5.2, experimental. Python stdlib only.
+"""Lulu local ACP bridge v3.5.3, experimental. Python stdlib only.
 
 Use only with an authentication arrangement that permits model-provider integration.
 Official ACP UI support does not authorize repurposing consumer entitlements as an
@@ -52,7 +52,7 @@ DISCONNECT_POLL_SECONDS = 0.25
 DEFAULT_PROMPT_CHUNK_BYTES = 64 * 1024
 # Leave room for agy's rendering around the observed ~192,000-byte user turn.
 DEFAULT_AGY_TURN_BYTES = 190_000
-VERSION = "3.5.2"
+VERSION = "3.5.3"
 THINKING_OPTIONS = {"thought_level", "thinking_level", "thinkingLevel", "thoughtLevel",
                     "reasoning_effort", "effort", "thinking"}
 PROMPT_TOO_LARGE = "local_acp_prompt_too_large"
@@ -290,6 +290,63 @@ def valid_preparation_receipt(receipt, token):
         return True
     return re.fullmatch(r"```(?i:text|plaintext)?[ \t]*\r?\n" + re.escape(token)
                         + r"\r?\n```", receipt) is not None
+
+
+ACK_FIELDS = ("ack_shape", "ack_stream", "ack_chunks", "ack_order")
+
+
+class PreparationStream:
+    """Keep explicit ACP agent-message boundaries, never content or IDs in diagnostics."""
+
+    def __init__(self):
+        self.last_id = None
+        self.unnamed = False
+        self.first_end = self.last_start = None
+
+    def observe(self, message_id, text_index):
+        # ACP v1: IDs are optional, but a changed ID starts a new message.
+        # An omitted ID must neither invent a boundary nor erase the previous ID.
+        if not isinstance(message_id, str) or not message_id:
+            self.unnamed = True
+            return
+        if self.last_id is not None and self.last_id != message_id:
+            if self.first_end is None:
+                self.first_end = text_index
+            self.last_start = text_index
+        self.last_id = message_id
+
+    @property
+    def multiple(self):
+        return self.first_end is not None
+
+    def diagnostics(self, chunks, token):
+        answer = "".join(chunks).strip()
+        if not answer:
+            shape = "empty"
+        elif valid_preparation_receipt(answer, token):
+            shape = "exact" if answer == token else "wrapped"
+        elif token in answer:
+            shape = "repeated" if answer.count(token) > 1 else "embedded"
+        elif re.search(r"LULU_READY_[0-9a-f]{16}", answer, re.I):
+            shape = "wrong"
+        elif "LULU_READY_" in answer:
+            shape = "partial"
+        else:
+            shape = "absent"
+        if self.last_id is None:
+            stream = "legacy" if self.unnamed else "none"
+        elif self.multiple:
+            stream = "multiple_mixed" if self.unnamed else "multiple"
+        else:
+            stream = "mixed" if self.unnamed else "single"
+        fields = dict(ack_shape=shape, ack_stream=stream, ack_chunks=len(chunks))
+        if self.multiple:
+            first = valid_preparation_receipt("".join(chunks[:self.first_end]), token)
+            last = valid_preparation_receipt("".join(chunks[self.last_start:]), token)
+            fields["ack_order"] = "both" if first and last else "first" if first else "last" if last else "neither"
+            if not first and not last and shape in ("exact", "wrapped"):
+                fields["ack_shape"] = "spliced"
+        return fields
 
 
 def coalesce_text_blocks(blocks):
@@ -614,6 +671,7 @@ class ACP:
         self.inbox = queue.Queue(maxsize=256)
         self.deadline = time.monotonic() + TIMEOUT
         self.seq = 0
+        self._prep_stream = None
         self.caps = None
         self.session = None
         self.session_count = 0
@@ -739,6 +797,8 @@ class ACP:
                 if kind in ("tool_call", "tool_call_update", "subagent_update"):
                     raise Failure(502, "Unexpected agent tool action; stopped")
                 if kind == "agent_message_chunk":
+                    if stage == "session/prompt:prepare" and self._prep_stream is not None:
+                        self._prep_stream.observe(upd.get("messageId"), len(self.chunks))
                     content = upd.get("content", {})
                     if content.get("type") == "text" and isinstance(content.get("text"), str):
                         self.chunks.append(content["text"])
@@ -968,14 +1028,21 @@ class ACP:
         self.timing["configure_ms"] = round((time.monotonic() - configure_started) * 1000)
         if preparation:
             prep_blocks, ack = preparation
-            receipt, reason, prep_usage = self.prompt(prep_blocks, "session/prompt:prepare", reuse)
-            if reason != "stop" or not valid_preparation_receipt(receipt, ack):
+            trace = self._prep_stream = PreparationStream()
+            try:
+                receipt, reason, prep_usage = self.prompt(prep_blocks, "session/prompt:prepare", reuse)
+            finally:
+                self._prep_stream = None
+                self.timing.update(trace.diagnostics(self.chunks, ack))
+            # Never splice separate ACP messages into an apparently exact ACK.
+            if reason != "stop" or trace.multiple or not valid_preparation_receipt(receipt, ack):
                 if reason != "stop":
                     self.timing["preparation_receipt"] = "incomplete"
                     detail = "First context turn ended at the output limit"
                 else:
                     self.timing["preparation_receipt"] = "mismatch"
-                    detail = "First context turn returned text, but not the expected acknowledgement"
+                    detail = ("First context turn contained multiple agent messages" if trace.multiple else
+                              "First context turn returned text, but not the expected acknowledgement")
                 raise Failure(502, detail + ". Reply turn skipped.",
                               "local_acp_preparation_unacknowledged")
             self.timing.update(preparation_ms=self.timing["prompt_ms"],
@@ -1184,7 +1251,7 @@ class Server(ThreadingHTTPServer):
                                  "preparation_written_bytes", "preparation_prompt_tokens",
                                  "preparation_cached_tokens", "fast_preparation", "fast_preload_disabled",
                                  "closed_pipe", "any_prompt_bytes_sent",
-                                 "preparation_stop_reason", "preparation_receipt"):
+                                 "preparation_stop_reason", "preparation_receipt", *ACK_FIELDS):
                         if stats.get(name) is not None:
                             e.diagnostics[name] = stats[name]
                 if e.code not in (CONFIRMED_TRUNCATION, SUSPECTED_TRUNCATION) or a.prompt_started is None:
@@ -1237,7 +1304,8 @@ class Server(ThreadingHTTPServer):
                     f"disconnect_drained={bool(stats.get('disconnect_drained'))}"
                     + (f"; preparation_stop_reason={stats.get('preparation_stop_reason', '-')}; "
                        f"preparation_receipt={stats.get('preparation_receipt', '-')}"
-                       if status != "ok" and "preparation_stop_reason" in stats else ""),
+                       if status != "ok" and "preparation_stop_reason" in stats else "")
+                    + "".join(f"; {key}={stats[key]}" for key in ACK_FIELDS if key in stats),
                     flush=True,
                 )
                 a.last_used = time.monotonic()
@@ -1577,6 +1645,28 @@ def self_test():
     assert valid_preparation_receipt(f"```text\n{nonce}\n```", nonce)
     assert not valid_preparation_receipt(f"Copied: {nonce}", nonce)
     assert not valid_preparation_receipt(f"```text\n{nonce.upper()}\n```", nonce)
+
+    # Explicit ID boundaries are authoritative. Legacy and omitted IDs stay compatible.
+    test_token = "LULU_READY_0123456789abcdef"
+    for ids, chunks, shape, stream, order in (
+        (("one", "one"), (test_token[:11], test_token[11:]), "exact", "single", None),
+        ((None, None), (test_token[:11], test_token[11:]), "exact", "legacy", None),
+        (("one", None), (test_token[:11], test_token[11:]), "exact", "mixed", None),
+        (("one", None, "two"), (test_token[:11], "01", test_token[13:]), "spliced", "multiple_mixed", "neither"),
+        (("one", "two"), ("info", test_token), "embedded", "multiple", "last"),
+        (("one", "two"), (test_token, "info"), "embedded", "multiple", "first"),
+        (("one", "two"), (test_token, test_token), "repeated", "multiple", "both"),
+        (("one",), ("LULU_READY_a123456789abcdef",), "wrong", "single", None),
+        (("one",), ("LULU_READY_012",), "partial", "single", None),
+        (("one",), ("other",), "absent", "single", None),
+    ):
+        trace = PreparationStream()
+        for index, message_id in enumerate(ids):
+            trace.observe(message_id, index)
+        stats = trace.diagnostics(chunks, test_token)
+        assert stats["ack_shape"] == shape and stats["ack_stream"] == stream
+        assert stats["ack_chunks"] == len(chunks) and stats.get("ack_order") == order
+        assert trace.multiple == (order is not None) and "LULU_READY_" not in json.dumps(stats)
 
     class PreparationProbe(ACP):
         def __init__(self, terminal, reply):
