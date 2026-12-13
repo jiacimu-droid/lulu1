@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lulu local ACP bridge v3.5, experimental. Python stdlib only.
+"""Lulu local ACP bridge v3.5.1, experimental. Python stdlib only.
 
 Use only with an authentication arrangement that permits model-provider integration.
 Official ACP UI support does not authorize repurposing consumer entitlements as an
@@ -52,7 +52,7 @@ DISCONNECT_POLL_SECONDS = 0.25
 DEFAULT_PROMPT_CHUNK_BYTES = 64 * 1024
 # Leave room for agy's rendering around the observed ~192,000-byte user turn.
 DEFAULT_AGY_TURN_BYTES = 190_000
-VERSION = "3.5"
+VERSION = "3.5.1"
 THINKING_OPTIONS = {"thought_level", "thinking_level", "thinkingLevel", "thoughtLevel",
                     "reasoning_effort", "effort", "thinking"}
 PROMPT_TOO_LARGE = "local_acp_prompt_too_large"
@@ -896,6 +896,13 @@ class ACP:
             self.timing["prompt_tokens"] = usage.get("prompt_tokens")
             self.timing["cached_tokens"] = usage.get("prompt_tokens_details", {}).get("cached_tokens")
         reason = result.get("stopReason")
+        preparing = stage == "session/prompt:prepare"
+        if preparing:
+            # Never copy upstream strings, receipt text, or its expected token.
+            self.timing["preparation_stop_reason"] = (
+                reason if reason in ("end_turn", "max_tokens", "max_turn_requests", "refusal", "cancelled")
+                else "missing" if reason is None else "unrecognized"
+            )
         truncation = classify_input_truncation(reason, result.get("code"))
         if truncation:
             raise truncation
@@ -903,6 +910,8 @@ class ACP:
             raise classify_acp_error(result) or Failure(502, "ACP stopped without a completed reply")
         answer = "".join(self.chunks)
         if not answer.strip():
+            if preparing:
+                self.timing["preparation_receipt"] = "empty"
             raise Failure(502, "ACP returned no answer")
         check_reply_truncation(answer, self.timing)
         return answer, "length" if reason == "max_tokens" else "stop", usage
@@ -941,7 +950,13 @@ class ACP:
             prep_blocks, ack = preparation
             receipt, reason, prep_usage = self.prompt(prep_blocks, "session/prompt:prepare", reuse)
             if reason != "stop" or not valid_preparation_receipt(receipt, ack):
-                raise Failure(502, "Agy did not acknowledge the first context turn. Reply turn skipped.",
+                if reason != "stop":
+                    self.timing["preparation_receipt"] = "incomplete"
+                    detail = "First context turn ended at the output limit"
+                else:
+                    self.timing["preparation_receipt"] = "mismatch"
+                    detail = "First context turn returned text, but not the expected acknowledgement"
+                raise Failure(502, detail + ". Reply turn skipped.",
                               "local_acp_preparation_unacknowledged")
             self.timing.update(preparation_ms=self.timing["prompt_ms"],
                                preparation_written_bytes=self.timing["written_bytes"],
@@ -1148,7 +1163,8 @@ class Server(ThreadingHTTPServer):
                     for name in ("marker_bytes", "prompt_tokens", "cached_tokens",
                                  "preparation_written_bytes", "preparation_prompt_tokens",
                                  "preparation_cached_tokens", "fast_preparation", "fast_preload_disabled",
-                                 "closed_pipe", "any_prompt_bytes_sent"):
+                                 "closed_pipe", "any_prompt_bytes_sent",
+                                 "preparation_stop_reason", "preparation_receipt"):
                         if stats.get(name) is not None:
                             e.diagnostics[name] = stats[name]
                 if e.code not in (CONFIRMED_TRUNCATION, SUSPECTED_TRUNCATION) or a.prompt_started is None:
@@ -1198,7 +1214,10 @@ class Server(ThreadingHTTPServer):
 
                     f"closed_pipe={stats.get('closed_pipe', '-')}; "
                     f"any_prompt_bytes_sent={stats.get('any_prompt_bytes_sent', '-')}; "
-                    f"disconnect_drained={bool(stats.get('disconnect_drained'))}",
+                    f"disconnect_drained={bool(stats.get('disconnect_drained'))}"
+                    + (f"; preparation_stop_reason={stats.get('preparation_stop_reason', '-')}; "
+                       f"preparation_receipt={stats.get('preparation_receipt', '-')}"
+                       if status != "ok" and "preparation_stop_reason" in stats else ""),
                     flush=True,
                 )
                 a.last_used = time.monotonic()
@@ -1538,6 +1557,50 @@ def self_test():
     assert valid_preparation_receipt(f"```text\n{nonce}\n```", nonce)
     assert not valid_preparation_receipt(f"Copied: {nonce}", nonce)
     assert not valid_preparation_receipt(f"```text\n{nonce.upper()}\n```", nonce)
+
+    class PreparationProbe(ACP):
+        def __init__(self, terminal, reply):
+            self.terminal, self.reply = terminal, reply
+            self.calls = []
+            self.timing = {}
+            self.chunks = []
+
+        def open_session(self, cwd, deadline=None):
+            self.session = "test"
+            return {}, {}
+
+        def configure(self, session, model, effort, **kwargs):
+            return session
+
+        def call(self, method, params, stage=None):
+            self.calls.append(stage)
+            self.chunks.append(self.reply)
+            return {"stopReason": self.terminal}
+
+        def close(self):
+            pass
+
+    secret = "private-content-must-not-reach-logs"
+    for terminal, content, stop, receipt_state in (
+        ("max_tokens", secret, "max_tokens", "incomplete"),
+        ("end_turn", secret, "end_turn", "mismatch"),
+        ("end_turn", "", "end_turn", "empty"),
+        (secret, "", "unrecognized", None),
+    ):
+        with Server("unused-test-cli", ".", "unused-test-token", 0, agy_turn_bytes=1900) as bridge:
+            probe = PreparationProbe(terminal, content)
+            bridge.agent = probe
+            bridge._ready_agent = lambda **kwargs: probe
+            try:
+                bridge.invoke([{"type": "text", "text": "汉" * 980}])
+                raise AssertionError("unconfirmed preparation must not dispatch the reply")
+            except Failure as e:
+                assert e.status == 502
+                assert e.diagnostics["preparation_stop_reason"] == stop
+                assert e.diagnostics.get("preparation_receipt") == receipt_state
+                assert secret not in json.dumps(e.response())
+                assert "LULU_READY_" not in json.dumps(e.response())
+                assert probe.calls == ["session/prompt:prepare"]
     assert "cached=0 (0.0%)" in usage_text({"prompt_tokens": 10, "prompt_tokens_details": {"cached_tokens": 0}})
     assert "cached=not reported" in usage_text({"prompt_tokens": 10})
     source = "汉🙂" * 100 + "\n" + "字" * 480
