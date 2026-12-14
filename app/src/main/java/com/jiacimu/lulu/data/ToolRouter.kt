@@ -85,7 +85,8 @@ object ToolRouter {
         groupNoticeFollowUp: Boolean = false,
         handoffScreenToPerception: Boolean = false,
         proofView: CommitmentProofView? = null,
-        unavailableEventIds: Set<String> = emptySet()): String = requests.withLock("$characterId:$requestId") {
+        unavailableEventIds: Set<String> = emptySet(),
+        screenDemand: ScreenDemand? = null): String = requests.withLock("$characterId:$requestId") {
         val locationPermit = LocationReadPermit.capture(context, characterId, name)
         CharacterCuriosityRuntime.initialize(context)
         CharacterInnerLifeStore.initialize(context)
@@ -230,12 +231,16 @@ object ToolRouter {
             // never gain execution permission through an old request ID.
             val activeCap = cap ?: return@withLock rejected("未知能力：$name")
             if (activeCap.retired) return@withLock rejected("能力已停用：$name；历史记录保留，但不能再安排或执行")
-            if (!CapabilityRegistry.allows(context, characterId, activeCap, userRequested)) {
+            val claim = screenDemand?.takeIf { it.matches(characterId, name, args) }
+            val requested = userRequested || claim != null
+            // The exception is for a single picture, never a phone-control grant.
+            val routeRequested = if (name == "phone_ui") userRequested else requested
+            if (!CapabilityRegistry.allows(context, characterId, activeCap, routeRequested)) {
                 // Do not collapse a durable role grant, a disabled autonomy switch,
                 // and a single failed screenshot into an invented "expired permission".
                 val reason = when (name) {
                     "capture_screen", "read_screen" ->
-                        LuluScreenAwareness.authorizationBlockReason(context, characterId, userRequested)
+                        LuluScreenAwareness.authorizationBlockReason(context, characterId, requested)
                     "look_camera" -> com.jiacimu.lulu.LuluCameraLook.blockReason(context, characterId)
                     else -> null
                 }
@@ -265,6 +270,14 @@ object ToolRouter {
                     "本次看屏关联的日程不能执行，本次未截图。若只是想确认现在的情况，可在现有授权下单独看一帧（capture_screen，args={}）。" +
                         "若是履行旧约定，请先按原日程核对。"
                 else "这项日程已取消、未到期或所选工具与原计划不符")
+            if (name == "phone_ui" && args.optString("action").trim().equals("inspect", true)) {
+                // Check before reading any controls, not just before the later pixel capture.
+                LuluScreenAwareness.authorizationBlockReason(context, characterId, requested)?.let {
+                    return@withLock rejected(it, "waiting_user")
+                }
+            }
+            if (claim != null && !claim.consume(context))
+                return@withLock rejected("本轮看屏请求已使用、已变更或授权失效，未重新查看", "waiting_user")
             // Only fresh effects may carry the exact grant captured before execution.
             // The same wire format as a rendered gift, including multi-bubble sends.
             val giftText = if (name == "send_private_message") args.optString("text") else ""
@@ -453,7 +466,8 @@ object ToolRouter {
                         // One real-pixel screen observation for BOTH tool names:
                         // old read_screen requests must not return accessibility
                         // text alone or claim to have visually seen a page.
-                        LuluScreenAwareness.capture(context, userRequested, characterId, requestId,
+                        LuluScreenAwareness.capture(context, requested, characterId, requestId,
+                            screenDemand = claim,
                             saveToAlbum = args.optBoolean("saveToAlbum", false),
                             handoffToRole = args.optBoolean("_handoffToRole", false),
                             sendToChat = args.optBoolean("sendToChat", false),
@@ -469,8 +483,8 @@ object ToolRouter {
                         if (!ui.optBoolean("success")) ui.toString()
                         else {
                             val visual = JSONObject(LuluScreenAwareness.capture(
-                                context, userRequested, characterId, requestId,
-                                handoffToRole = args.optBoolean("_handoffToRole", false)))
+                                context, requested, characterId, requestId,
+                                screenDemand = claim, handoffToRole = args.optBoolean("_handoffToRole", false)))
                             visual.put("mode", "foreground_accessibility")
                             if (visual.optBoolean("success"))
                                 visual.put("controls", ui.optJSONArray("controls") ?: org.json.JSONArray())
@@ -586,7 +600,7 @@ object ToolRouter {
                     } else if (activeCap.domain == "phone") {
                         LuluDeviceToolBridge.executeRegistered(context, characterId, name, args, requestId, locationPermit)
                     } else CompanionActionRuntime.execute(context, characterId, name, args,
-                        selfInitiatedLifeTurn = autonomousLifeTurn && !userRequested,
+                        selfInitiatedLifeTurn = autonomousLifeTurn && !requested,
                         requestPeerReview = !groupNoticeFollowUp && verifiedCause?.source != "resident-social-decision",
                         unavailableEventIds = unavailableEventIds).asJson()
                 }.getOrElse { failure(it.message.orEmpty()) }
@@ -875,6 +889,8 @@ object ToolRouter {
     internal fun requestFingerprint(name: String, args: JSONObject): String =
         "$name:${canonical(JSONObject(args.toString()).apply {
             remove("_turnTraceId")
+            // A transient semantic reference is not the effect. Keep receipt replay idempotent.
+            if (name == "capture_screen" || name == "read_screen" || name == "phone_ui") remove("screenRequest")
             if (name == "self_workshop" && optString("op") in setOf("work_create","work_revise") && has("html")) {
                 val digest = java.security.MessageDigest.getInstance("SHA-256")
                     .digest(optString("html").toByteArray(Charsets.UTF_8))

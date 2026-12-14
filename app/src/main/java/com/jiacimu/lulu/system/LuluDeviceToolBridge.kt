@@ -276,6 +276,10 @@ object LuluDeviceToolBridge {
         // Use actual role-owned deliveries in this exact conversation. User quotes,
         // other group members and unrelated private scenes cannot become our style cues.
         val currentSessionId = originalUserEvidence.lastOrNull()?.sessionId.orEmpty()
+        val screenDemand = if (rewriting || callSilence || phoneOpening || userText.isBlank() ||
+            sceneContext.contains("群聊《")) null else com.jiacimu.lulu.data.ScreenDemand.begin(
+            appContext, characterId, currentSessionId, userEvidenceIds - recalledEventIds, phoneCallId,
+        )
         val recentCharacterReplies = if (currentSessionId.isBlank()) emptyList() else
             com.jiacimu.lulu.data.ConversationTurnEconomy.recentOwnReplies(
                 com.jiacimu.lulu.data.SharedExperienceTimeline.recentEvents(characterId, 80)
@@ -568,6 +572,7 @@ object LuluDeviceToolBridge {
             )
         val phonePlanner = sceneContext.contains("电话")
         val currentTurnFacts = buildString {
+            screenDemand?.let { appendLine(it.guide) }
             appendLine("【本轮实际互动原话】")
             if (turnContext.isNotBlank()) {
                 appendLine("系统提供的本轮交互元信息（不是用户说的话，不得归因给用户）：")
@@ -1321,7 +1326,7 @@ object LuluDeviceToolBridge {
                                         effectArgs,
                                         requestId = "$phoneSideRequestBase-$i",
                                         userRequested = com.jiacimu.lulu.data.CharacterInitiativeRuntime
-                                            .isExplicitUserToolRequest(userText, tool),
+                                            .isExplicitUserToolRequest(userText, tool, effectArgs.optString("action")),
                                         intentionId = plan.intentionId,
                                         learningApplication = effect.optJSONObject("learningApplication"),
                                         causeEvidenceId = groundingEvidenceId,
@@ -1330,7 +1335,7 @@ object LuluDeviceToolBridge {
                                         concernId = effect.optString("concernId"),
                                         experienceId = effect.optString("experienceId"),
                                         curiosity = effect.optJSONObject("curiosity"),
-                                        proofView = proofView, unavailableEventIds = plannerMemoryRequest.unavailableEventIds))
+                                        screenDemand = screenDemand, proofView = proofView, unavailableEventIds = plannerMemoryRequest.unavailableEventIds))
                                 }
                                 val cancellation = attempt.exceptionOrNull() as? CancellationException
                                 if (cancellation != null) {
@@ -1464,7 +1469,7 @@ object LuluDeviceToolBridge {
                                 requestId = chatSilentRequestId,
                                 intentionId = plan.intentionId, userText = userText,
                                 userEvidenceIds = userEvidenceIds.toSet(),
-                                turnTraceId = turnTraceId,
+                                screenDemand = screenDemand, turnTraceId = turnTraceId,
                             )
                             if (chatSilentHasSteps) {
                                 com.jiacimu.lulu.data.CharacterInnerLifeStore.completeDecision(
@@ -1653,7 +1658,7 @@ object LuluDeviceToolBridge {
                     // Tool execution and receipt expression remain the same role and same turn.
                     suspend fun executeToolReply(plan: ToolPlan): Result<ModelReply> {
                         val explicitUserToolRequest = com.jiacimu.lulu.data.CharacterInitiativeRuntime
-                            .isExplicitUserToolRequest(userText, plan.tool)
+                            .isExplicitUserToolRequest(userText, plan.tool, plan.args.optString("action"))
                         val requestId = currentChatToolRequestId(userEvidenceIds, turnTraceId)
                         val toolDecisionId = "chat-tool:$requestId:${plan.tool}:" +
                             plan.args.toString().hashCode().toUInt().toString(16)
@@ -1692,7 +1697,7 @@ object LuluDeviceToolBridge {
                             causeEvidenceId = groundingEvidenceId, reason = plan.reason, curiosity = plan.curiosity,
                             motiveId = plan.motiveId, concernId = plan.concernId,
                             experienceId = plan.experienceId,
-                            proofView = proofView, unavailableEventIds = plannerMemoryRequest.unavailableEventIds)
+                            screenDemand = screenDemand, proofView = proofView, unavailableEventIds = plannerMemoryRequest.unavailableEventIds)
                         val actual = runCatching { JSONObject(toolResult) }.getOrNull()
                         val actionReceipt = "tool-$characterId-$requestId"
                         val recoveredHistoricalReceipt = actual?.optBoolean("replayedHistoricalReceipt") == true

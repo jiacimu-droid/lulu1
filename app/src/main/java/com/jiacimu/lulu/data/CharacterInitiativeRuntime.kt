@@ -162,7 +162,10 @@ internal object CharacterInitiativeRuntime {
      * App/world actions have their own policies and never need this shortcut. Phone/cloud actions
      * only receive the shortcut when the user's current utterance itself asks for that operation.
      */
-    fun isExplicitUserToolRequest(userText: String, toolName: String): Boolean {
+    fun isExplicitUserToolRequest(userText: String, toolName: String, action: String = ""): Boolean {
+        // The existing screen exception requires a current ScreenDemand, never a substring.
+        if (toolName == "capture_screen" || toolName == "read_screen" ||
+            (toolName == "phone_ui" && (action.isBlank() || action.trim().equals("inspect", true)))) return false
         val capability = CapabilityRegistry.find(toolName)?.takeUnless { it.retired } ?: return false
         if (capability.domain == "app" || capability.domain == "world") return false
         val text = userText.replace("\n", " ").trim().lowercase()
@@ -184,8 +187,6 @@ internal object CharacterInitiativeRuntime {
             "sing_song", "play_saved_song" -> Regex("唱歌|唱一首|唱首|放.*歌|听你唱|再唱").containsMatchIn(text)
             "stop_song" -> Regex("停.*歌|别唱了|停止播放|关掉音乐").containsMatchIn(text)
             "ring_in_call_wake" -> Regex("铃声|响铃|闹铃|叫醒|喊醒").containsMatchIn(text)
-            "read_screen" -> Regex("屏幕|屏幕上|看.*页面|读.*页面|看看.*显示").containsMatchIn(text)
-            "capture_screen" -> Regex("看.*屏幕|看.*画面|截图|你看看|看看我.*(玩|做|看)").containsMatchIn(text)
             "summon_lulu", "bring_lulu_front" -> Regex("叫我回来|叫我回去|让我回来|提醒我回来|唤起露露|切回|拉回|回到露露").containsMatchIn(text)
             "click_text" -> Regex("点|点击|按.*按钮|帮我选").containsMatchIn(text)
             "screen_action", "screen_sequence", "phone_ui" -> Regex("返回|主页|桌面|最近任务|通知栏|快捷设置|点|点击|滑动|操作.*(屏幕|手机)|打开.*(app|应用|软件|微信|小红书|抖音|淘宝|拼多多|b站|bilibili|音乐)|帮我操作").containsMatchIn(text)
@@ -197,8 +198,8 @@ internal object CharacterInitiativeRuntime {
 
         if (toolName in setOf(
                 "get_battery", "get_location", "search_nearby", "walking_route", "get_current_app",
-                "read_recent_notifications", "list_alarms", "list_media_sessions", "read_screen",
-                "capture_screen", "control_volume", "control_music", "stop_song",
+                "read_recent_notifications", "list_alarms", "list_media_sessions",
+                "control_volume", "control_music", "stop_song",
             )) return true
 
         return Regex(
