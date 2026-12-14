@@ -2199,6 +2199,7 @@ internal object OrderedCharacterActions {
         onToolResult: (suspend (String, String, JSONObject, JSONObject, String) -> String?)? = null,
         handoffScreenToPerception: Boolean = false,
         proofView: CommitmentProofView? = null,
+        screenDemand: ScreenDemand? = null,
     ): OrderedCharacterActionReport {
         if (steps == null) return OrderedCharacterActionReport(emptyList(), false)
         val notes = mutableListOf<String>()
@@ -2322,7 +2323,7 @@ internal object OrderedCharacterActions {
                 JSONObject(ToolRouter.execute(context, characterId, name, args,
                     requestId = stepRequestId,
                     intentionId = intentionId, goalReviewMode = goalReviewMode,
-                    userRequested = CharacterInitiativeRuntime.isExplicitUserToolRequest(userText, name),
+                    userRequested = CharacterInitiativeRuntime.isExplicitUserToolRequest(userText, name, args.optString("action")),
                     autonomousLifeTurn = autonomousLifeTurn,
                     learningApplication = normalized.optJSONObject("learningApplication"),
                     causeEvidenceId = userEvidenceIds.lastOrNull().orEmpty()
@@ -2332,6 +2333,7 @@ internal object OrderedCharacterActions {
                     experienceId = normalized.optString("experienceId"),
                     groupNoticeFollowUp = groupNoticeFollowUp,
                     handoffScreenToPerception = handoffScreenToPerception, proofView = proofView,
+                    screenDemand = screenDemand,
                 ))
             }.getOrElse {
                 JSONObject().put("success", false).put("error", it.message.orEmpty())

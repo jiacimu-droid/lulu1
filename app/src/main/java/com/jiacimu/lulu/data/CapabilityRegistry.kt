@@ -368,7 +368,7 @@ object CapabilityRegistry {
             if (permittedAutonomous) {
                 appendLine("现在已获准自主查看主屏：无论主人有没有发消息或要求查看、是否正在学习监督，你都可以自己决定何时调用 action=tool,tool=capture_screen,args={} 取得当前单帧。主人明确要求查看时应直接尝试，**无须逐次申请**，也没有固定五分钟冷却。read_screen也会取得新截图，只有模型真正接到画面或视觉服务返回识图结果才算看见。")
             } else if (permittedOnDemand) {
-                appendLine("主人明确请求时，直接用 action=tool,tool=capture_screen,args={} 查看；角色自主观察授权=false，不能偷偷改成自动监看。")
+                appendLine("仅本轮主人明确要求现在看主屏，才可在模板 action=tool,tool=capture_screen,args={} 的 args 中按本轮代号补入 screenRequest；无代号或空参数均不按请求执行。")
             } else {
                 appendLine("当前屏幕视觉未获有效授权：先由主人在角色手机屏幕授权或『权限与能力→角色屏幕视觉』开启；无障碍系统权限也必须真实连接。不要要求MediaProjection。")
             }

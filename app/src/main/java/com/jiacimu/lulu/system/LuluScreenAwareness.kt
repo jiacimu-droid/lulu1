@@ -342,7 +342,8 @@ object LuluScreenAwareness {
         characterId: String = "", requestId: String = "", approved: Boolean = false,
         sessionId: String = "", saveToAlbum: Boolean = false,
         handoffToRole: Boolean = false, sendToChat: Boolean = false,
-        chatCaption: String = "", handoffToPerception: Boolean = false): String {
+        chatCaption: String = "", handoffToPerception: Boolean = false,
+        screenDemand: com.jiacimu.lulu.data.ScreenDemand? = null): String {
         authorizationBlockReason(context, characterId, userRequested)?.let { reason ->
             return rejected(context, reason)
         }
@@ -374,7 +375,11 @@ object LuluScreenAwareness {
         // Do not pop up another notice over the very screen we are capturing.
         if (sessionId.isBlank()) viewingNotice(context, "正在查看屏幕", "识别中")
         try {
-            val bitmap = try { LuluAccessibilityService.captureBitmap() }
+            val bitmap = try {
+                LuluAccessibilityService.captureBitmap(canCapture = screenDemand?.let { claim ->
+                    { claim.current() && onDemandAllowed(context, characterId) }
+                })
+            }
                 catch (error: Exception) {
                     return rejected(context, "Android 截图失败：" +
                         error.message.orEmpty().take(90), "failed")
@@ -389,7 +394,7 @@ object LuluScreenAwareness {
                     fresh.packageName.isNotBlank() && first.packageName != fresh.packageName
                 val exclusionsUnverifiable = excluded(context).isNotEmpty() &&
                     (first.packageName.isBlank() || fresh.packageName.isBlank())
-                if (!onDemandAllowed(context, characterId) ||
+                if (screenDemand?.current() == false || !onDemandAllowed(context, characterId) ||
                     (!userRequested && !autonomousAllowed(context, characterId)) ||
                     switchedKnownApps || exclusionsUnverifiable ||
                     captureWindowReason(context, verifiedPackage) != null ||

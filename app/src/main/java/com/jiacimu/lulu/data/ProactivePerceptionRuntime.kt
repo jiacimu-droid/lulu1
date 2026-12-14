@@ -1294,6 +1294,10 @@ object ProactivePerceptionRuntime {
         val privateRows = mutableListOf<LuluChatMessage>()
         val onlineUnread = CompanionOnlineStore.unreadChatSnapshot(characterId, privateInputs = privateRows)
         privateRows.mapTo(privateUnreadIds) { it.id }
+        // Only the original private inbound rows. History, quoted snippets,
+        // groups and a pending observation are not fresh owner instructions.
+        val screenDemand = ScreenDemand.begin(appContext, characterId,
+            privateRows.map { it.conversationId }.distinct().singleOrNull().orEmpty(), privateUnreadIds)
         val groupSourceWatermarks = availableGroups.mapNotNull { room ->
             val ids = MigratedDomainStores.chat.messages(room.id).value.filter {
                 it.id in onlineUnread.messageIds && it.sender == LuluChatMessage.Sender.User
@@ -1614,6 +1618,7 @@ object ProactivePerceptionRuntime {
                 "本轮实际观察证据ID=$awakeObservationId；仅证明本轮读取时间与获准设备状态，可作为私人兴趣或目标的起因，不是材料已读、目标完成或技能掌握。",
             ).filter(String::isNotBlank).joinToString("\n"),
             facts = buildString {
+                screenDemand?.let { appendLine(it.guide) }
                 independentReads.context(characterId).takeIf(String::isNotBlank)?.let(::appendLine)
                 decisionMotiveRoute?.motiveContext(selectedTools,
                     CapabilityRegistry.decisionCapabilities(appContext, characterId, toolUserText.isNotBlank())
@@ -3518,6 +3523,7 @@ object ProactivePerceptionRuntime {
                 goalReviewMode = trigger.startsWith("持续目标定时复盘"),
                 hasFreshUserMessage = messageStimulus != null,
                 responseEvidenceIds = onlineUnread.messageIds, proofView = proofView,
+                screenDemand = screenDemand.takeIf { messageStimulus != null },
                 causeEvidenceId = causalEvidenceId,
                 replyConversationIds = onlineUnread.conversationIds,
                 userText = onlineUnread.text,
@@ -4075,6 +4081,7 @@ object ProactivePerceptionRuntime {
         hasFreshUserMessage: Boolean = false,
         responseEvidenceIds: Set<String> = emptySet(),
         proofView: CommitmentProofView,
+        screenDemand: ScreenDemand?,
         causeEvidenceId: String = "",
         replyConversationIds: Set<String> = emptySet(),
         userText: String = "",
@@ -4300,7 +4307,7 @@ object ProactivePerceptionRuntime {
                 appContext, character.characterId, tool, args,
                 requestId = requestId, intentionId = decision.intentionId,
                 goalReviewMode = goalReviewMode,
-                userRequested = CharacterInitiativeRuntime.isExplicitUserToolRequest(userText, tool),
+                userRequested = CharacterInitiativeRuntime.isExplicitUserToolRequest(userText, tool, args.optString("action")),
                 autonomousLifeTurn = !hasFreshUserMessage,
                 learningApplication = decision.learningApplication,
                 causeEvidenceId = responseEvidenceIds.lastOrNull().orEmpty().ifBlank { causeEvidenceId },
@@ -4308,7 +4315,7 @@ object ProactivePerceptionRuntime {
                 motiveId = decision.motiveId, concernId = decision.concernId,
                 experienceId = decision.experienceId,
                 groupNoticeFollowUp = groupNoticeFollowUp,
-                handoffScreenToPerception = true, proofView = proofView,
+                handoffScreenToPerception = true, proofView = proofView, screenDemand = screenDemand,
             ))
             // Only standalone reads can hand off a network wait. Never detach
             // a send, a gesture, a scheduled operation, or ordered side steps.
@@ -4486,7 +4493,7 @@ object ProactivePerceptionRuntime {
                     turnTraceId = turnTraceId,
                     alreadyDeliveredPrivateText = alreadySentPrivateText,
                     groupNoticeFollowUp = groupNoticeFollowUp,
-                    handoffScreenToPerception = true, proofView = proofView,
+                    handoffScreenToPerception = true, proofView = proofView, screenDemand = screenDemand,
                     onToolResult = { _, stepId, stepArgs, stepReceipt, stepReason ->
                         continueOwnedPhoneTask(stepId, stepArgs, stepReceipt, stepReason,
                             stepId.substringAfterLast(':').toIntOrNull() ?: -2)
@@ -4505,7 +4512,7 @@ object ProactivePerceptionRuntime {
             turnTraceId = turnTraceId,
             alreadyDeliveredPrivateText = alreadySentPrivateText,
             groupNoticeFollowUp = groupNoticeFollowUp,
-            handoffScreenToPerception = true, proofView = proofView,
+            handoffScreenToPerception = true, proofView = proofView, screenDemand = screenDemand,
             onToolResult = { _, stepId, stepArgs, stepReceipt, stepReason ->
                 continueOwnedPhoneTask(stepId, stepArgs, stepReceipt, stepReason,
                     stepId.substringAfterLast(':').toIntOrNull() ?: -2)
