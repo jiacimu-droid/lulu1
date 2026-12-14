@@ -20,7 +20,7 @@ import {bindPlayerHair} from './player-hair.mjs';
 import {bindPlayerOutfit,bindPlayerAccessories} from './player-outfit.mjs';
 import {bindMoonBrooch} from './moon-brooch.mjs';
 import {batchStreetMeshes} from './street-batches.mjs';
-import {bindOldStreetDetail,oldStreetBarrier} from './old-street-detail.mjs';
+import {bindOldStreetDetail,fitWestLampWall,oldStreetBarrier} from './old-street-detail.mjs';
 import {createLiveContact,streetAsphaltPads} from './live-contact.mjs';
 import {MALL,MALL_ATELIER,mallRoomAt,inMall,atelierChaseEye,atelierEyeClear} from './mall.mjs';
 import {buildSwatch} from './tea-swatch-scene.mjs';
@@ -673,6 +673,8 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
         rec.root.updateWorldMatrix(true,true);
         rec.postcards=new Map(POSTCARDS.map(p=>[p.id,postcardFrame(THREE,rec,p.id)]));
       }
+      // Donor houses already copied the original geometry. Fix only the playable wall.
+      fitWestLampWall(THREE,rec.id,rec.url,rec.root,keys);
       batchStreetMeshes(THREE,rec.id,rec.url,gltf);
       wetRoad.bind(rec.id,rec.url,rec.root);
       const fixed=lockPackScenery(rec.id,rec.url,gltf);
