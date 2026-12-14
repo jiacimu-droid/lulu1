@@ -2,9 +2,13 @@ package com.jiacimu.lulu
 
 import android.app.Application
 import android.app.Notification
+import android.app.NotificationManager
+import android.content.ComponentName
 import android.content.Context
 import android.os.Process
 import android.service.notification.StatusBarNotification
+import android.view.accessibility.AccessibilityNodeInfo
+import com.jiacimu.lulu.system.collectLedgerText
 import com.jiacimu.lulu.system.LuluNotificationListenerService
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -17,6 +21,10 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowAccessibilityNodeInfo
+import org.robolectric.shadows.ShadowNotificationListenerService
+import org.robolectric.shadows.ShadowNotificationManager
 
 /** Synthetic Android callbacks, actual listener -> parser -> FIFO -> persisted ledger. */
 @RunWith(RobolectricTestRunner::class)
@@ -37,7 +45,7 @@ class AutoLedgerNotificationTest {
     @Suppress("DEPRECATION")
     private fun post(title: String, text: String, big: String = "", lines: List<String> = emptyList(),
                      pkg: String = alipay, id: Int = 1, posted: Long = at, event: Long = posted,
-                     summary: Boolean = false) {
+                     summary: Boolean = false, activeOnly: Boolean = false) {
         val n = Notification().apply {
             this.`when` = event
             if (summary) flags = flags or Notification.FLAG_GROUP_SUMMARY
@@ -46,7 +54,9 @@ class AutoLedgerNotificationTest {
             extras.putCharSequence(Notification.EXTRA_BIG_TEXT, big)
             if (lines.isNotEmpty()) extras.putCharSequenceArray(Notification.EXTRA_TEXT_LINES, lines.toTypedArray())
         }
-        service.onNotificationPosted(StatusBarNotification(pkg, pkg, id, null, 12345, 0, 0, n, Process.myUserHandle(), posted))
+        val item = StatusBarNotification(pkg, pkg, id, null, 12345, 0, 0, n, Process.myUserHandle(), posted)
+        if (activeOnly) Shadow.extract<ShadowNotificationListenerService>(service).addActiveNotification(item)
+        else service.onNotificationPosted(item)
     }
 
     private fun drain(): List<LedgerEntry> {
@@ -368,5 +378,148 @@ class AutoLedgerNotificationTest {
         post("支付宝", "退款到账0.01元", id = 3)
         assertEquals(listOf(LedgerKind.Expense to 1L, LedgerKind.Income to 1L),
             drain().map { it.kind to it.cents })
+    }
+
+    @Test fun walletStatementBindsItsOwnAmountAcrossNotificationViews() {
+        val statement = "你有一笔27.40元的支出，点击领2.5元话费券。"
+        post("交易提醒", statement)
+        post("支付宝交易提醒", "一条新通知", big = statement, id = 2)
+        post("交易提醒", "2 条新消息", lines = listOf("付款成功￥8.20", statement), id = 3)
+        post("交易提醒", "你有一笔27.40元的支出", big = "点击领取9元优惠券", id = 4)
+        assertEquals(List(4) { LedgerKind.Expense to 2740L }, drain().map { it.kind to it.cents })
+        val stored = context.getSharedPreferences("personal_ledger_v1", Context.MODE_PRIVATE).all.toString()
+        assertFalse(stored.contains("你有一笔") || stored.contains("话费券") || stored.contains("点击领取"))
+    }
+
+    @Test fun statementMustBeFinalUnambiguousAndFromATrustedService() {
+        val statement = "您有一笔37.60元的支出"
+        post("交易提醒", "点击领2.5元话费券")
+        post("支付宝好友", statement, id = 2)
+        post("交易提醒", statement, pkg = "other.app", id = 3)
+        post("交易提醒", "预计明天$statement", id = 4)
+        post("交易提醒", "$statement，交易取消", id = 5)
+        post("交易提醒", "$statement，另有9.90元", id = 6)
+        post("交易提醒", "$statement，退款到账37.60元", id = 7)
+        post("交易提醒", "$statement，待确认", id = 8)
+        post("交易提醒", "$statement，余额充值", id = 9)
+        post("交易提醒", "$statement，您有一笔37.60元的收入", id = 10)
+        post("交易提醒", statement, id = 11, summary = true)
+        post("交易提醒", statement, id = 12, big = "您有一笔38.60元的支出")
+        assertTrue(AutoLedger.lastStatus.value.contains("各栏凭证不一致"))
+        post("交易提醒", "$statement，另有9.90元", id = 13)
+        assertTrue(AutoLedger.lastStatus.value.contains("唯一交易金额"))
+        assertFalse(AutoLedger.lastStatus.value.contains("37.60"))
+        assertTrue(drain().isEmpty())
+    }
+
+    @Test fun lateStatementScreenAndBankFormOneReceiptButNotTheNextPurchase() {
+        for (screenFirst in listOf(false, true)) {
+            reset()
+            fun screen() = AutoLedger.screen(context, alipay, "支付成功\n￥27.40\n点击领2元话费券\n银行卡(1234)", at)
+            if (screenFirst) assertEquals(AutoLedger.ScreenRead.Receipt, screen())
+            post("交易提醒", "你有一条新通知")
+            val body = "你有一笔27.40元的支出，点击领2元话费券。"
+            post("交易提醒", body, posted = at + 200, event = at)
+            post("交易提醒", body, big = "你有一笔27.40元的支出，商户：示例商店", posted = at + 400, event = at)
+            if (!screenFirst) assertEquals(AutoLedger.ScreenRead.Receipt, screen())
+            post("银行通知", "尾号1234卡支付宝快捷支付支出27.40元，余额88.00元", pkg = "com.icbc", posted = at + 800)
+            post("交易提醒", body, posted = at + 1_300)
+            assertEquals(listOf(2740L, 2740L), drain().map { it.cents })
+        }
+    }
+
+    @Test fun ownedVisibleReceiptNodesOnlyAndNoEditableAmount() {
+        fun node(label: String) = AccessibilityNodeInfo().apply {
+            packageName = alipay
+            isVisibleToUser = true
+            text = label
+        }
+        val root = node("支付成功")
+        val tree = Shadow.extract<ShadowAccessibilityNodeInfo>(root)
+        tree.addChild(node("￥89.00").apply { isEditable = true })
+        tree.addChild(node("￥78.00").apply { isPassword = true })
+        tree.addChild(node("￥67.00").apply { packageName = "other.app" })
+        tree.addChild(node("￥56.00").apply { isVisibleToUser = false })
+        assertEquals("支付成功", root.collectLedgerText(alipay))
+        assertEquals(AutoLedger.ScreenRead.Incomplete, AutoLedger.screen(context, alipay, root.collectLedgerText(alipay), at))
+        tree.addChild(node("付款金额"))
+        tree.addChild(node("￥27.40"))
+        tree.addChild(node("点击领1元优惠券"))
+        assertEquals(AutoLedger.ScreenRead.Receipt, AutoLedger.screen(context, alipay, root.collectLedgerText(alipay), at + 750))
+        post("交易提醒", "你有一笔27.40元的支出", posted = at + 1_000)
+        assertEquals(listOf(2740L), drain().map { it.cents })
+    }
+
+    @Test fun reconnectReplaysOnlyRecentActiveReceiptsInCurrentOptInWithoutGeneralFeed() {
+        val now = System.currentTimeMillis()
+        book.setAutoEnabled(false)
+        book.setAutoEnabled(true, now - 30_000)
+        val before = LuluNotificationListenerService.notifications.value
+        fun active(id: Int, price: String, time: Long, event: Long = time,
+                   pkg: String = alipay, summary: Boolean = false) =
+            post("交易提醒", "你有一笔${price}元的支出", id = id, posted = time, event = event,
+                pkg = pkg, summary = summary, activeOnly = true)
+        active(1, "7.00", now - 60_000) // before opt-in
+        active(2, "6.00", now - 28_000, event = 0L)
+        active(3, "5.00", now - 26_000, event = now - 180_000)
+        active(4, "4.00", now - 24_000, pkg = "other.app")
+        active(5, "3.00", now - 22_000, summary = true)
+        active(6, "2.00", now - 20_000)
+        active(7, "1.00", now - 18_000)
+        service.onListenerConnected()
+        fun awaitReceipt(cents: Long) = runBlocking { withTimeout(5000) {
+            LedgerStore.revision.first { book.load().entries.any { it.cents == cents } }
+        } }
+        awaitReceipt(100L)
+        service.onListenerDisconnected()
+        active(8, "8.00", now - 16_000)
+        service.onListenerConnected()
+        awaitReceipt(800L)
+        assertEquals(before, LuluNotificationListenerService.notifications.value)
+        post("交易提醒", "你有一笔2.00元的支出", id = 6, posted = now - 20_000)
+        assertEquals(listOf(200L, 100L, 800L), drain().map { it.cents })
+    }
+
+    @Test fun noHistoryForLegacyInstallsOrReceiptsQueuedBeforeOptOut() {
+        val prefs = context.getSharedPreferences("personal_ledger_v1", Context.MODE_PRIVATE)
+        prefs.edit().remove("auto_enabled_since").commit()
+        assertNull(book.recoveryStart(at))
+        assertEquals(at, book.recoveryStart(at + 1))
+        book.setAutoEnabled(false)
+        assertNull(book.recoveryStart(at + 2))
+        book.setAutoEnabled(true, at + 3)
+        assertFalse(book.recordAuto(AutoLedgerReceipt("支付宝", LedgerKind.Expense, 700L),
+            "notification", "n:demo", at + 1, recoveryStart = at))
+        assertTrue(book.load().entries.isEmpty())
+    }
+
+    @Test fun disconnectRebindsOnceWhileEnabledAndAuthorizedOnly() {
+        val manager = context.getSystemService(NotificationManager::class.java)!!
+        val shadow = Shadow.extract<ShadowNotificationManager>(manager)
+        val component = ComponentName(context, LuluNotificationListenerService::class.java)
+        val before = ShadowNotificationListenerService.getRebindRequestCount()
+        shadow.setNotificationListenerAccessGranted(component, false)
+        service.onListenerDisconnected()
+        shadow.setNotificationListenerAccessGranted(component, true)
+        book.setAutoEnabled(false)
+        service.onListenerDisconnected()
+        assertEquals(before, ShadowNotificationListenerService.getRebindRequestCount())
+        book.setAutoEnabled(true)
+        repeat(3) { service.onListenerDisconnected() }
+        assertEquals(before + 1, ShadowNotificationListenerService.getRebindRequestCount())
+    }
+
+    @Test fun reconnectionHasStrictTimeAndCountBounds() {
+        val now = System.currentTimeMillis()
+        book.setAutoEnabled(false)
+        book.setAutoEnabled(true, now - 600_000)
+        post("交易提醒", "你有一笔33元的支出", id = 90, posted = now - 130_000, activeOnly = true)
+        for (i in 1..14) post("交易提醒", "你有一笔${i}元的支出", id = i,
+            posted = now - 15_000 + 1000 * i, activeOnly = true)
+        service.onListenerConnected()
+        runBlocking { withTimeout(5000) {
+            LedgerStore.revision.first { book.load().entries.any { it.cents == 1400L } }
+        } }
+        assertEquals((3..14).map { it * 100L }, drain().map { it.cents })
     }
 }
