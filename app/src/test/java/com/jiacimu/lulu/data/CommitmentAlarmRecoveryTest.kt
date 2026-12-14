@@ -781,6 +781,118 @@ class CommitmentAlarmRecoveryTest {
         assertEquals(task.dailyBaseDueAt, next.dailyBaseDueAt)
         assertTrue(LuluAlarmSystem.list().any { it.id == next.linkedAlarmId && it.commitmentTaskId == task.id })
         assertNull(next.executionToken)
+        assertEquals(listOf("real-outcome"), next.dailyAttempts.single().completionEvidenceIds)
+        detach(CommitmentTaskStore, "prefs")
+        CommitmentTaskStore.initialize(context)
+        val alarms = LuluAlarmSystem.list()
+        CommitmentTaskStore.invalidateCompletionEvidence("real-outcome")
+        assertOnlyHistoryCorrected(next)
+        assertEquals(alarms, LuluAlarmSystem.list())
+    }
+
+    private fun assertOnlyHistoryCorrected(before: CommitmentTask) {
+        val after = current(before)
+        assertEquals(before.copy(dailyAttempts = after.dailyAttempts), after)
+        val history = after.dailyAttempts.single()
+        assertEquals(before.dailyAttempts.single().copy(status = "WaitingForFeedback",
+            result = history.result, completionEvidenceIds = emptyList()), history)
+        assertTrue(history.result.contains("待重新核实"))
+        val view = com.jiacimu.lulu.PresenceGoalPresentation.read(JSONObject(), null,
+            Instant.now(), tasks = listOf(after))
+        val row = view.responsibilityHistory.single { it.id == after.id + ":" + history.dueAt }
+        assertEquals("历史轮次 · 未确认完成", row.status)
+        assertTrue(history.result in row.lines)
+    }
+
+    @Test fun restartingOrPromotingTheAlreadyRegisteredAlarmArchivesProofOnceWithoutCarryingTheVerdict() {
+        val now = Instant.now()
+        for (registered in listOf(false, true)) {
+            val role = "role-$registered"
+            val task = CommitmentTaskStore.save(CommitmentTask(characterId = role, goal = "每日复盘",
+                repeat = "daily", dueAt = now.minusSeconds(3600), timezone = "UTC",
+                status = CommitmentTaskStatus.Completed, completionEvidenceIds = listOf("proof-$role"),
+                lastVerificationReason = "旧核实内容", lastActionResult = "旧核实内容"))
+            if (registered) {
+                val alarm = LuluAlarmSystem.create(role, "合成", now.plusSeconds(600),
+                    task.goal, commitmentTaskId = task.id).getOrThrow()
+                CommitmentTaskStore.update(task.id) { it.copy(dailyNextAlarmId = alarm.id,
+                    dailyNextDueAt = alarm.triggerAt) }
+                CommitmentTaskStore.ensureNextDailyOccurrence(context, task.id, now)
+                assertEquals(alarm.id, current(task).linkedAlarmId)
+            } else {
+                CommitmentTaskStore.reconcileAfterRestart(now)
+            }
+            val next = current(task)
+            assertEquals(CommitmentTaskStatus.Scheduled, next.status)
+            assertEquals(task.completionEvidenceIds, next.dailyAttempts.single().completionEvidenceIds)
+            assertEquals("", next.lastVerificationReason)
+            assertFalse(next.lastActionResult.contains("旧核实内容"))
+            assertTrue(next.completionEvidenceIds.isEmpty())
+            val clocks = LuluAlarmSystem.list()
+            CommitmentTaskStore.invalidateCompletionEvidence("proof-$role")
+            assertOnlyHistoryCorrected(next)
+            assertFalse(current(task).dailyAttempts.single().result.contains("旧核实内容"))
+            assertEquals(clocks, LuluAlarmSystem.list())
+        }
+    }
+
+    @Test fun editingOrDeletingAnActualStatementAfterRollCorrectsOnlyTheSettledDayAcrossReload() {
+        com.jiacimu.lulu.LuluRepositories.initialize(context)
+        SharedExperienceTimeline.initialize(context)
+        val role = MigratedDomainStores.characters.create("本地模拟", "仅测试").characterId
+        val tick = Instant.now().plusSeconds(86400)
+        for (edit in listOf(false, true)) {
+            val id = "proof-$edit"
+            val task = CommitmentTaskStore.save(CommitmentTask(characterId = role, goal = "每日复盘",
+                repeat = "daily", dueAt = tick.minusSeconds(86400), dailyNextAlarmId = "next-$id",
+                createdAt = tick.minusSeconds(86500), dailyNextDueAt = tick, sourceEventIds = listOf("accepted-$id"),
+                verificationMode = "subjective_report", status = CommitmentTaskStatus.WaitingForFeedback))
+            fun post(text: String) = SharedExperienceTimeline.record(id, role, "电话", "本人",
+                text, tick.minusSeconds(86400), triggerExtraction = false, source = "message",
+                evidenceKind = EventEvidenceKind.UserStatement)
+            post("本轮复盘真的做完了")
+            val settled = CommitmentOutcomeVerification.settle(task, listOf(id), "本人已确认本轮复盘做完了", null)
+            assertTrue(settled.reason, settled.accepted)
+            val live = requireNotNull(CommitmentTaskStore.claimAlarmExecution("next-$id", tick, tick))
+            assertEquals(listOf(id), live.dailyAttempts.single().completionEvidenceIds)
+            detach(CommitmentTaskStore, "prefs")
+            CommitmentTaskStore.initialize(context)
+            if (edit) post("还没有做完") else SharedExperienceTimeline.deleteEvent(id)
+            assertOnlyHistoryCorrected(live)
+            val corrected = current(task)
+            assertFalse(corrected.dailyAttempts.single().result.contains(id))
+            CommitmentTaskStore.invalidateCompletionEvidence(id)
+            detach(CommitmentTaskStore, "prefs")
+            CommitmentTaskStore.initialize(context)
+            assertEquals(corrected, current(task))
+            assertNull(CommitmentTaskStore.claimAlarmExecution("next-$id", tick, tick))
+            CommitmentTaskStore.finishAlarmExecution(live.id, live.executionToken)
+        }
+    }
+
+    @Test fun oldFreeTextSkippedRowsAndOtherWitnessesAreNotReverseParsedOrReopened() {
+        val now = Instant.now()
+        val legacy = DailyCommitmentAttempt(now.minusSeconds(345600), "Completed", "核验：shared", 2)
+        val skipped = legacy.copy(dueAt = now.minusSeconds(259200), status = DAILY_SKIP_STATUS)
+        val other = legacy.copy(dueAt = now.minusSeconds(172800), completionEvidenceIds = listOf("other"))
+        val exact = legacy.copy(dueAt = now.minusSeconds(86400), reviewReceivedAt = now.minusSeconds(81000),
+            completionEvidenceIds = listOf("joint", "shared"))
+        val task = CommitmentTask(characterId = "role", goal = "每日复盘", repeat = "daily", dueAt = now,
+            status = CommitmentTaskStatus.Completed, completionEvidenceIds = listOf("new"),
+            dailyAttempts = listOf(legacy, skipped, other, exact))
+        val raw = encodeCommitmentTasks(listOf(task))
+        assertFalse(JSONArray(raw).getJSONObject(0).getJSONArray("dailyAttempts")
+            .getJSONObject(0).has("completionEvidenceIds"))
+        val before = CommitmentTaskStore.save(decodeCommitmentTasks(raw).single())
+        CommitmentTaskStore.invalidateCompletionEvidence("shared")
+        val after = current(task)
+        val changed = after.dailyAttempts.last()
+        assertEquals("WaitingForFeedback", changed.status)
+        assertEquals(exact.reviewReceivedAt, changed.reviewReceivedAt)
+        assertEquals(before.copy(dailyAttempts = listOf(legacy, skipped, other, changed)), after)
+        CommitmentTaskStore.invalidateCompletionEvidence("new")
+        assertEquals(CommitmentTaskStatus.WaitingForFeedback, current(task).status)
+        assertEquals(after.dailyAttempts, current(task).dailyAttempts)
     }
 
     @Test fun skippingTonightSurvivesReloadRejectsOldAlarmAndKeepsTomorrow() {

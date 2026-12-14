@@ -48,7 +48,12 @@ internal fun decodeCommitmentTasks(raw: String?): List<CommitmentTask> {
                                 DailyCommitmentAttempt(due, row.optString("status"),
                                     row.optString("result"), row.optInt("attemptCount"),
                                     row.nullString("reviewAlarmId"),
-                                    row.nullInstant("reviewAt"), row.nullInstant("reviewReceivedAt"))
+                                    row.nullInstant("reviewAt"), row.nullInstant("reviewReceivedAt"),
+                                    completionEvidenceIds = row.optJSONArray("completionEvidenceIds")?.let { ids ->
+                                        (0 until ids.length()).mapNotNull { (ids.opt(it) as? String)?.takeIf(String::isNotBlank) }
+                                    }.orEmpty(),
+                                    workshopRoom = row.opt("workshopRoom") as? String,
+                                    workshopRole = row.opt("workshopRole") as? String)
                             }
                         },
                         currentStep = item.optInt("currentStep", 0),

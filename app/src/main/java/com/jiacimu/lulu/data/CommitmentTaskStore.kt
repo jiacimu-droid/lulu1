@@ -393,9 +393,12 @@ object CommitmentTaskStore {
                     dueAt = next, nextCheckAt = next, linkedAlarmId = alarm.id,
                     dailyAttempts = old.dailyAttemptHistory(),
                     executionToken = null, attemptCount = 0,
+                    completionEvidenceIds = emptyList(), lastVerificationReason = "",
                     wakeAttemptHistory = emptyList(),
                     lastActionResult = "已恢复下一次每日安排；上一轮时间=${task.dueAt?.atZone(zone)}；" +
-                        "上一轮状态=${task.status}；上一轮真实回执=${task.lastActionResult.take(160)}；" +
+                        (if (old.status == CommitmentTaskStatus.Completed && old.completionEvidenceIds.isNotEmpty())
+                            "上一轮核验记录已归档；"
+                        else "上一轮状态=${task.status}；上一轮真实回执=${task.lastActionResult.take(160)}；") +
                         "本次没有补拨旧电话，也不能据此认定主人已经睡着") }
             }.onFailure { error ->
                 update(task.id) { old -> old.copy(status = CommitmentTaskStatus.Blocked,
@@ -493,13 +496,10 @@ object CommitmentTaskStore {
             current.linkedAlarmId != null && current.dueAt != null &&
             current.nextCheckAt?.let { it.isAfter(receivedAt) &&
                 it.isBefore(current.dueAt.plusSeconds(24 * 60 * 60L)) } == true
-        val past = if (isNewDaily && current.dueAt != null &&
-            current.dailyAttempts.none { it.dueAt == current.dueAt && it.status == DAILY_SKIP_STATUS })
-            DailyCommitmentAttempt(current.dueAt, current.status.name,
-                current.readableLastResult(), current.attemptCount,
-                if (keepReview) current.linkedAlarmId else null,
-                if (keepReview) current.nextCheckAt else null)
-            else null
+        val past = if (isNewDaily) current.dailyAttempt(
+            if (keepReview) current.linkedAlarmId else null,
+            if (keepReview) current.nextCheckAt else null,
+        ) else null
         if (isNewDaily && !keepReview) current.linkedAlarmId?.let(LuluAlarmSystem::cancel)
         val claimed = current.copy(
             status = CommitmentTaskStatus.Running,
@@ -870,17 +870,42 @@ object CommitmentTaskStore {
     /** A deleted/revised witness cannot keep an outcome falsely marked verified. */
     @Synchronized
     internal fun invalidateCompletionEvidence(eventId: String, recalledWorkRoom: String? = null, role: String? = null) {
-        mutableTasks.value.filter { it.status == CommitmentTaskStatus.Completed &&
-            (recalledWorkRoom == null || (it.characterId == role && it.workshopTarget?.bound == true &&
-                it.workshopTarget.room == recalledWorkRoom)) &&
-            eventId in it.completionEvidenceIds }.forEach { task ->
-            update(task.id) { old -> old.copy(
-                status = CommitmentTaskStatus.WaitingForFeedback,
-                completionEvidenceIds = emptyList(),
-                lastVerificationReason = "原核验证据已被撤回或修改，需要重新判断",
-                lastActionResult = "原核验证据已失效，重新进入待核实；不自动重拨或重启旧闹钟",
-            ) }
+        if (eventId.isBlank()) return
+        fun DailyCommitmentAttempt.affected() = status == CommitmentTaskStatus.Completed.name &&
+            eventId in completionEvidenceIds && (recalledWorkRoom == null ||
+            (workshopRoom == recalledWorkRoom && workshopRole != null && workshopRole == role))
+
+        val historyOnly = java.util.IdentityHashMap<CommitmentTask, List<DailyCommitmentAttempt>>()
+        mutableTasks.value.forEach { task ->
+            if (recalledWorkRoom != null && task.characterId != role) return@forEach
+            val live = task.status == CommitmentTaskStatus.Completed && eventId in task.completionEvidenceIds &&
+                (recalledWorkRoom == null || (task.workshopTarget?.bound == true &&
+                    task.workshopTarget.room == recalledWorkRoom))
+            // A verdict can depend jointly on several citations, as for the current
+            // round. Do not independently re-judge it from the remaining citations.
+            val history = if (task.dailyAttempts.none { it.affected() }) task.dailyAttempts
+                else task.dailyAttempts.map { past ->
+                    if (!past.affected()) past else past.copy(
+                        status = CommitmentTaskStatus.WaitingForFeedback.name,
+                        result = "本轮核验证据已被撤回或修改，结果待重新核实",
+                        completionEvidenceIds = emptyList(), workshopRoom = null, workshopRole = null,
+                    )
+                }
+            if (live) {
+                update(task.id) { old -> old.copy(
+                    status = CommitmentTaskStatus.WaitingForFeedback,
+                    completionEvidenceIds = emptyList(),
+                    lastVerificationReason = "原核验证据已被撤回或修改，需要重新判断",
+                    lastActionResult = "原核验证据已失效，重新进入待核实；不自动重拨或重启旧闹钟",
+                    dailyAttempts = history,
+                ) }
+            } else if (history !== task.dailyAttempts) historyOnly[task] = history
         }
+        // A historical correction is not a new revision of the current action.
+        // Preserve its token, alarms, review, plans and even its updated time.
+        if (historyOnly.isNotEmpty()) persist(mutableTasks.value.map { task ->
+            historyOnly[task]?.let { task.copy(dailyAttempts = it) } ?: task
+        })
     }
 
     @Synchronized
