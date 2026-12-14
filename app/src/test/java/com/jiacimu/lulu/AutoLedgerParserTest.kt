@@ -157,4 +157,35 @@ class AutoLedgerParserTest {
         assertFalse(AutoLedgerMergePolicy.compatible(listOf(screen.copy(payment = "零钱")), sms))
         assertFalse(AutoLedgerMergePolicy.compatible(listOf(screen), notice.copy(merchant = "另一家商户")))
     }
+
+    @Test fun ownAmountReportsCrossWalletAndMustNotTurnAdsIntoMoney() {
+        for ((pkg, service) in listOf(alipay to "交易提醒", wechat to "微信支付", "com.sankuai.meituan" to "美团支付")) {
+            val expense = AutoLedgerParser.parse(pkg, service, "您有一笔支出：1,200.50元，点此领取2元代金券", true)
+            assertEquals(pkg, LedgerKind.Expense, expense?.kind)
+            assertEquals(pkg, 120050L, expense?.cents)
+            val income = AutoLedgerParser.parse(pkg, service, "你有一笔 3.20 元的收入。可用余额：888元", true)
+            assertEquals(pkg, LedgerKind.Income, income?.kind)
+            assertEquals(pkg, 320L, income?.cents)
+            assertNull(AutoLedgerParser.parse(pkg, service, "你有一笔5元的支出待确认，点击领6元优惠券", true))
+            assertNull(AutoLedgerParser.parse(pkg, service, "点击领取8元优惠券", true))
+            assertNull(AutoLedgerParser.parse(pkg, service, "你有一笔0.00元的支出，点击领5元代金券", true))
+            assertNull(AutoLedgerParser.parse(pkg, service, "你有一笔5.00元的支出，其他金额6元", true))
+            assertNull(AutoLedgerParser.parse(pkg, "", "你有一笔5.00元的支出\n发送", false))
+        }
+        assertNull(AutoLedgerParser.parse(alipay, "支付宝", "收款成功，您有一笔6元的支出", true))
+        assertNull(AutoLedgerParser.parse(alipay, "交易提醒", "你有一笔3.00元的支出，" + "填".repeat(3000) + "支付失败", true))
+    }
+
+    @Test fun secondaryAmountsAndUnsettledStatementsCannotBecomePaymentEvidence() {
+        for ((pkg, title) in listOf(alipay to "交易提醒", wechat to "微信支付", "com.sankuai.meituan" to "美团支付")) {
+            listOf("你有一笔6元的收入，待入账", "你有一笔6元的支出，预约扣款",
+                "支付成功，您的账户余额为100元", "支付成功即可享用8元话费券",
+                "你有一笔8元的支出，支付密码", "你有一笔8元的支出，预授权").forEach {
+                assertNull(it, AutoLedgerParser.parse(pkg, title, it, true))
+            }
+        }
+        assertNull(BankLedgerParser.parse("com.icbc", "账户通知", "支付成功后可领取5元话费券"))
+        assertNull(BankLedgerParser.parse("com.icbc", "交易提醒", "消费人民币6元，预授权"))
+        assertEquals(600L, BankLedgerParser.parse("com.icbc", "交易提醒", "消费人民币6元，点击领2元话费券")?.cents)
+    }
 }

@@ -100,7 +100,25 @@ internal class LedgerStore(context: Context) {
         merged
     }
     fun autoEnabled(): Boolean = prefs.getBoolean("auto_enabled", false)
-    fun setAutoEnabled(enabled: Boolean) { prefs.edit().putBoolean("auto_enabled", enabled).apply() }
+    fun setAutoEnabled(enabled: Boolean, now: Long = System.currentTimeMillis()) {
+        val edit = prefs.edit().putBoolean("auto_enabled", enabled)
+        if (!enabled) edit.remove("auto_enabled_since")
+        else if (!autoEnabled() || !prefs.contains("auto_enabled_since")) edit.putLong("auto_enabled_since", now)
+        edit.apply()
+    }
+
+    // Never infer an activation date for an existing installation. The first
+    // connection starts its recovery window; it cannot import older notices.
+    fun recoveryStart(now: Long): Long? {
+        if (!autoEnabled()) return null
+        val start = prefs.getLong("auto_enabled_since", 0L)
+        if (start in 1L..now) return start
+        prefs.edit().putLong("auto_enabled_since", now).apply()
+        return null
+    }
+
+    fun activeSince(start: Long) = autoEnabled() && prefs.getLong("auto_enabled_since", 0L) == start
+
     private fun readEvidence(row: JSONObject) = LedgerReceiptEvidence(row.optString("source"), row.optString("app"),
         row.optString("kind"), row.optLong("cents"), row.optLong("at"), row.optString("walletHint"),
         if (row.optBoolean("orderTitle")) "" else row.optString("merchant"),
@@ -232,8 +250,8 @@ internal class LedgerStore(context: Context) {
     }
 
     fun recordAuto(receipt: AutoLedgerReceipt, source: String, key: String, at: Long,
-                   noticeId: String = ""): Boolean = synchronized(lock) {
-        if (!autoEnabled()) return@synchronized false
+                   noticeId: String = "", recoveryStart: Long? = null): Boolean = synchronized(lock) {
+        if (!autoEnabled() || (recoveryStart != null && !activeSince(recoveryStart))) return@synchronized false
         val data = read()
         val old = JSONArray(prefs.getString("auto_receipts", "[]") ?: "[]")
         val records = (0 until old.length()).map { old.getJSONObject(it) }.toMutableList()

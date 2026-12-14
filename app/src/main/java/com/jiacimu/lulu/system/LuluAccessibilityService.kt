@@ -87,7 +87,7 @@ class LuluAccessibilityService : AccessibilityService() {
         } ?: ownerRoot(target.pkg) ?: return false
         val window = LuluLedgerSampleBudget.Target(target.pkg, verified.windowId)
         if (ledgerSampleTarget?.pkg == window.pkg) ledgerSampleTarget = window
-        val text = verified.collectVisibleText(maxNodes = 220, maxChars = 3_000)
+        val text = verified.collectLedgerText(target.pkg)
         val uptime = SystemClock.uptimeMillis()
         val now = System.currentTimeMillis()
         val duplicate = ledgerContentBudget.recentDuplicate(window, text, uptime)
@@ -3117,11 +3117,16 @@ data class AccessibilitySnapshot(
 
 enum class LuluScreenAction { Back, Home, Recents, Notifications, QuickSettings }
 
+/** Keep editable amounts, passwords and embedded foreign subtrees out of
+ * payment evidence. Other accessibility consumers keep their own semantics. */
+internal fun AccessibilityNodeInfo.collectLedgerText(ownerPackage: String) =
+    collectVisibleText(maxNodes = 220, maxChars = 3_000, ledgerOwner = ownerPackage)
+
 /** Hard cap both node visits AND emitted text. Some WebViews and feed
  * pages expose thousands of unlabelled nodes: a limit on the number of unique
  * text lines alone does not bound main-thread scanning or allocations. */
 private fun AccessibilityNodeInfo?.collectVisibleText(
-    maxNodes: Int = 420, maxChars: Int = 6_000,
+    maxNodes: Int = 420, maxChars: Int = 6_000, ledgerOwner: String? = null,
 ): String {
     val root = this ?: return ""
     val lines = LinkedHashSet<String>()
@@ -3140,6 +3145,7 @@ private fun AccessibilityNodeInfo?.collectVisibleText(
         if (node == null || depth > 24 || visited++ >= maxNodes ||
             characters >= maxChars) return
         if (!node.isVisibleToUser) return
+        if (ledgerOwner != null && (node.isEditable || node.isPassword || node.packageName?.toString() != ledgerOwner)) return
         add(node.text)
         add(node.contentDescription)
         for (index in 0 until node.childCount) {
