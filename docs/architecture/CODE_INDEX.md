@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`16ee0bf1eb5c3cab38cb10f2c1e601d48bb27b52`
+- 基准提交：`ec65bd903914083af6c57d7a1bf7ec86fafeefda`
 - 分支：`main`
-- 已索引文件：1650
-- 已索引代码/文本行：374756
-- 已发现符号：5822
+- 已索引文件：1651
+- 已索引代码/文本行：374863
+- 已发现符号：5823
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -634,7 +634,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt` | 1466 | 24 |
 | `app/src/main/java/com/jiacimu/lulu/data/SharedGameOutcome.kt` | 37 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/SpontaneousInnerVoiceGuide.kt` | 13 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/data/TimelineEvidence.kt` | 27 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/data/TimelineEvidence.kt` | 28 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/TimelineStatementOwnership.kt` | 92 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/TokenConsolePresentation.kt` | 234 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt` | 928 | 9 |
@@ -1303,6 +1303,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/CoreMemoryDeliveryIntegrationTest.kt` | 109 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CrossSceneTurnShadowTest.kt` | 279 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/CustomCharacterDeletionTest.kt` | 71 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/DailyCommitmentProjectionTest.kt` | 106 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/DailyCommitmentRecurrenceTest.kt` | 366 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/DeepMemoryRetrievalRegressionTest.kt` | 49 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/DeepSeekSearchIntegrationTest.kt` | 69 | 1 |
