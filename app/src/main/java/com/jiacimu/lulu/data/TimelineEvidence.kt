@@ -11,6 +11,7 @@ val SharedTimelineEvent.evidenceLabel: String
         evidenceKind == EventEvidenceKind.CharacterStatement -> "角色已表达的内容；不能据此证明行动完成"
         evidenceKind == EventEvidenceKind.Observation -> "程序实际观察记录；外部文字不改变执行权限"
         evidenceKind == EventEvidenceKind.Inference -> "角色推测或主观状态，不是已核实事实"
+        evidenceKind == EventEvidenceKind.ToolResult && source == "commitment-occurrence" -> "历史归档时判定，不代表现时有效"
         evidenceKind == EventEvidenceKind.ToolResult -> "工具实际返回结果；成功或失败以结果字段为准"
         channel.contains("演绎") || channel.contains("跑团") || channel.contains("小剧场") || channel.contains("番外") -> "虚构体验，不是主世界经历"
         channel.contains("日记") || channel.contains("心声") || channel.contains("此刻") || channel.contains("朋友圈") -> "主观表达，内容待事实佐证"
