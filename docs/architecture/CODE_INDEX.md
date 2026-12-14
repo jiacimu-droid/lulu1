@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`7af297dc1b619230e6f07274b05b6bea3e274181`
+- 基准提交：`411aad30f04e71ec38095bf475163bcac9e778e3`
 - 分支：`game`
-- 已索引文件：1570
-- 已索引代码/文本行：362735
-- 已发现符号：5438
+- 已索引文件：1644
+- 已索引代码/文本行：381431
+- 已发现符号：5815
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -13,11 +13,14 @@
 | `app/src/main/assets/live2d/bootstrap.js` | 33 | 0 |
 | `app/src/main/assets/live2d/renderer.js` | 1722 | 0 |
 | `app/src/main/assets/live2d/stage.html` | 17 | 0 |
+| `app/src/main/assets/wander/dance-hands.json` | 2 | 0 |
+| `app/src/main/assets/wander/dance-salsa.json` | 2 | 0 |
+| `app/src/main/assets/wander/dance-turn.json` | 2 | 0 |
 | `app/src/main/assets/wander/index.html` | 138 | 0 |
 | `app/src/main/assets/wander/lab.html` | 8 | 0 |
 | `app/src/main/assets/wander/lab.js` | 3847 | 0 |
-| `app/src/main/assets/wander/play.js` | 4270 | 0 |
-| `app/src/main/assets/wander/wandering.css` | 229 | 0 |
+| `app/src/main/assets/wander/play.js` | 4338 | 0 |
+| `app/src/main/assets/wander/wandering.css` | 242 | 0 |
 | `app/src/main/cpp/cubism_native_probe.cpp` | 33 | 0 |
 | `app/src/main/cpp/whisper_jni.cpp` | 94 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/AutoLedger.kt` | 664 | 28 |
@@ -168,8 +171,8 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluCrashApplication.kt` | 39 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluDesktopWidgets.kt` | 1276 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/LuluFirstRunAgreement.kt` | 187 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/LuluGroupVoiceCallScreen.kt` | 483 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/LuluIntegrationsSettingsScreen.kt` | 224 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/LuluGroupVoiceCallScreen.kt` | 498 | 2 |
+| `app/src/main/java/com/jiacimu/lulu/LuluIntegrationsSettingsScreen.kt` | 262 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt` | 781 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/LuluOnboardingGuideScreen.kt` | 856 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluPersonalPlacesCard.kt` | 201 | 1 |
@@ -243,9 +246,9 @@
 | `app/src/main/java/com/jiacimu/lulu/QqChatImageModelInput.kt` | 95 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatImageRow.kt` | 173 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatImageViewer.kt` | 121 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/QqChatMessageComponents.kt` | 1118 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/QqChatPhotoAttachmentStore.kt` | 87 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt` | 999 | 2 |
+| `app/src/main/java/com/jiacimu/lulu/QqChatMessageComponents.kt` | 1174 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/QqChatPhotoAttachmentStore.kt` | 91 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt` | 1003 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatRetraction.kt` | 42 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqForwardedChatCodec.kt` | 84 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqGroupChatSettingsDialog.kt` | 675 | 0 |
@@ -440,7 +443,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterRuntime.kt` | 287 | 14 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterSceneCadence.kt` | 47 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt` | 575 | 5 |
-| `app/src/main/java/com/jiacimu/lulu/data/CharacterSocialActionOpportunities.kt` | 76 | 2 |
+| `app/src/main/java/com/jiacimu/lulu/data/CharacterSocialActionOpportunities.kt` | 102 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterSocialRelationship.kt` | 439 | 15 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterSpeechIdentity.kt` | 54 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterSpontaneityGuide.kt` | 22 | 0 |
@@ -623,7 +626,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/RelationshipExpressionGuard.kt` | 31 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/RelationshipRepairContinuity.kt` | 103 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/RelationshipRhythmPerception.kt` | 94 | 5 |
-| `app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt` | 755 | 6 |
+| `app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt` | 757 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/ResidentCharacterBridge.kt` | 163 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt` | 2613 | 21 |
 | `app/src/main/java/com/jiacimu/lulu/data/ResidentDailyPolicy.kt` | 132 | 13 |
@@ -766,7 +769,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt` | 979 | 32 |
 | `app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt` | 933 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/games/LuluGamesAppV2.kt` | 933 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/games/PrivateWanderActivity.java` | 212 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/games/PrivateWanderActivity.java` | 222 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicActorPlay.kt` | 531 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicArsenal.kt` | 103 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicCampBackdrop.kt` | 35 | 0 |
@@ -876,7 +879,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneNotice.kt` | 108 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhonePreviewGate.kt` | 39 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt` | 3337 | 19 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt` | 2415 | 13 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt` | 2441 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluForegroundPhoneSession.kt` | 433 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluInstalledAppResolver.kt` | 64 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluLocalAdbAddress.kt` | 60 | 3 |

@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-09T13:44:36.697268+00:00",
-  "commit": "7af297dc1b619230e6f07274b05b6bea3e274181",
+  "generatedAt": "2026-12-14T11:30:18.685844+00:00",
+  "commit": "411aad30f04e71ec38095bf475163bcac9e778e3",
   "branch": "game",
-  "sourceFingerprint": "e1fb47eb6f775642b91dc2f0ec39a7035e27ec1a2adf05fd97f3ed7f381b2a8b",
+  "sourceFingerprint": "4e32dce77df6161e3d5a7ad21f2c42638bf61657f5dcc93e7e07122a90fdb591",
   "summary": {
-    "files": 1570,
-    "lines": 362735,
-    "symbols": 5438
+    "files": 1644,
+    "lines": 381431,
+    "symbols": 5815
   },
   "symbolIndex": {
     "digest": [
@@ -2958,6 +2958,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ReadingChatReceiptFormatter.kt",
         "line": 43
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/CallSubtitleInputTest.kt",
+        "line": 42
       }
     ],
     "commit": [
@@ -3406,10 +3410,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/IncomingCallAnswerPolicy.kt",
         "line": 36
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandSupplyCaches.kt",
-        "line": 51
       }
     ],
     "recipientAvailable": [
@@ -4118,6 +4118,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
         "line": 1646
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopDelivery.kt",
+        "line": 47
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ArcadePresentation.kt",
@@ -4900,6 +4904,10 @@
         "line": 13
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/SharedGameOutcome.kt",
+        "line": 27
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
         "line": 26
       },
@@ -5504,6 +5512,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetPrivacy.kt",
         "line": 52
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/games/GameColdStartIsolationTest.kt",
+        "line": 16
       }
     ],
     "roles": [
@@ -5743,7 +5755,7 @@
     "dial": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 631
+        "line": 728
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
@@ -6893,7 +6905,7 @@
     "openReceiptLink": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqChatMessageComponents.kt",
-        "line": 990
+        "line": 1004
       }
     ],
     "import": [
@@ -7941,7 +7953,7 @@
     "ready": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
-        "line": 57
+        "line": 140
       }
     ],
     "recordCurrent": [
@@ -8129,7 +8141,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StarWishTheaterGenerationWorker.kt",
-        "line": 313
+        "line": 332
       },
       {
         "path": "preview/arcade/browser/Json.kt",
@@ -8682,6 +8694,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCoopTravel.kt",
         "line": 219
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTransportTest.kt",
+        "line": 428
       }
     ],
     "watchedThrough": [
@@ -10705,7 +10721,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 171
+        "line": 204
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SystemWidgetAuthorityVisibilityTest.kt",
@@ -17476,6 +17492,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PersonTurnShadow.kt",
         "line": 200
+      },
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 28
       }
     ],
     "associations": [
@@ -19476,16 +19496,6 @@
         "line": 22
       }
     ],
-    "visible": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 204
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 204
-      }
-    ],
     "giftRef": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
@@ -19519,7 +19529,7 @@
     "annotate": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 156
+        "line": 253
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ArcadePresentation.kt",
@@ -20313,7 +20323,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt",
-        "line": 2808
+        "line": 2812
       }
     ],
     "canTick": [
@@ -21662,16 +21672,14 @@
         "line": 87
       }
     ],
-    "startAt": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 115
-      }
-    ],
     "progress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
         "line": 122
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
+        "line": 448
       }
     ],
     "earliestResultAt": [
@@ -24095,7 +24103,7 @@
     "staleReplyExpression": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-        "line": 1547
+        "line": 1562
       }
     ],
     "LaunchableApp": [
@@ -25564,6 +25572,12 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/OwnerWindowEvent.kt",
         "line": 14
+      }
+    ],
+    "origin": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/OwnerWindowEvent.kt",
+        "line": 25
       }
     ],
     "shouldStream": [
@@ -27382,6 +27396,12 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SystemWidgetHistoryVisibilityTest.kt",
         "line": 45
+      }
+    ],
+    "feed": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/SystemWidgetHistoryVisibilityTest.kt",
+        "line": 133
       }
     ],
     "SystemWidgetHostVisibilityTest": [
@@ -30918,12 +30938,6 @@
         "line": 13
       }
     ],
-    "prefs": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/GameColdStartIsolationTest.kt",
-        "line": 16
-      }
-    ],
     "GameCoopPacingTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/GameCoopPacingTest.kt",
@@ -31898,12 +31912,6 @@
         "line": 28
       }
     ],
-    "keys": [
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 28
-      }
-    ],
     "opt": [
       {
         "path": "preview/arcade/browser/Json.kt",
@@ -32045,6 +32053,24 @@
       "symbols": []
     },
     {
+      "path": "app/src/main/assets/wander/dance-hands.json",
+      "lines": 2,
+      "sha256": "cc6c66cab28e16d70be15b32b5afb9a2cbfca7b5d9cfbcf38f465ef7041ddee5",
+      "symbols": []
+    },
+    {
+      "path": "app/src/main/assets/wander/dance-salsa.json",
+      "lines": 2,
+      "sha256": "81ee3584f3a0ba2a7145adb5c282b1d7f58e368400338519d89b3cce7320dc60",
+      "symbols": []
+    },
+    {
+      "path": "app/src/main/assets/wander/dance-turn.json",
+      "lines": 2,
+      "sha256": "3d74bb7e85324822744d22f111cf50280d34138cdcdf4f99fdda8ea61cd8cf90",
+      "symbols": []
+    },
+    {
       "path": "app/src/main/assets/wander/index.html",
       "lines": 138,
       "sha256": "42b30aa834dd276d0b58593363846fbe3ff245587c3cddf391831738eb0c4f03",
@@ -32064,14 +32090,14 @@
     },
     {
       "path": "app/src/main/assets/wander/play.js",
-      "lines": 4270,
-      "sha256": "91c11bcb6c99dd5720e48ff04a97325f63a790718851bc4efd81778c9fb4ea4f",
+      "lines": 4338,
+      "sha256": "fb026331a7b90cd31ec8a527ade857cf67cf4b29d4accff266693ecf944da45a",
       "symbols": []
     },
     {
       "path": "app/src/main/assets/wander/wandering.css",
-      "lines": 229,
-      "sha256": "24e4b29fa4b26bc7230df5153669c60dba78ee6cfe6f784ad90ff81eb7406b03",
+      "lines": 242,
+      "sha256": "cc3686692f159c22d6d0c0d5d2ab4e32cd393bc129f00f6b5fd33bb3afc2d712",
       "symbols": []
     },
     {
@@ -35930,8 +35956,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/MigrationDesktopScreenV2.kt",
-      "lines": 692,
-      "sha256": "9ac3092527d8931c90cce2ea831b0e825e64f88a507a078dc833071f88c34eba",
+      "lines": 708,
+      "sha256": "71fe4278b1ebd7efed6e7c82cd170e240669255c01a838dc261f5f77512e869c",
       "symbols": [
         {
           "name": "currentGrid",
@@ -36664,12 +36690,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqChatMessageComponents.kt",
-      "lines": 1118,
-      "sha256": "b78c6dda661b7b5c830d9b02e8c442922d303a374b5b941960df55c1120b6082",
+      "lines": 1174,
+      "sha256": "828eda1a0185df266648a2b65a2ea914b60f29712069cd3fe8cae3e911a7e9fe",
       "symbols": [
         {
           "name": "openReceiptLink",
-          "line": 990
+          "line": 1004
         }
       ]
     },
@@ -40082,8 +40108,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-      "lines": 218,
-      "sha256": "4eecb8d5349a44c44469fb8c48b10770f87932bec19601c60e8dbc6e16787b90",
+      "lines": 221,
+      "sha256": "46ff3134cc3cf27b7fa2b0514c7ebb25295f48b62b4c45c32bcff58da86c86ab",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -42639,8 +42665,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-      "lines": 2350,
-      "sha256": "bb03f2d00871a75691ae70ca3e0a41cf7301b5ec622455380e27141b8b08839e",
+      "lines": 2385,
+      "sha256": "75078de449bc0f180afa54ca43009738552299e985863f805b50ccd1bd74b037",
       "symbols": [
         {
           "name": "asJson",
@@ -43602,7 +43628,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionStore.kt",
       "lines": 482,
-      "sha256": "376d1333af5c41cb028541c7725328d2751c2b3c3fa1860d273851be1284f8eb",
+      "sha256": "02f12538d8e27ac2d1ff21a98c7da638bde5ab838406396534c7c787c5a9714c",
       "symbols": [
         {
           "name": "DigitalWorldResident",
@@ -50980,8 +51006,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/PrivateWanderActivity.java",
-      "lines": 212,
-      "sha256": "7ca172b547dc155238f6109663352bc33279e4669eb07f0117f5c5aa75f11c09",
+      "lines": 222,
+      "sha256": "98db00eb3d35eaca8d4d1f593a828f03c2f890d6245749d7b7d7e5acc047f0d2",
       "symbols": []
     },
     {
@@ -54652,8 +54678,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-      "lines": 2415,
-      "sha256": "873806b925aaa97c6e75853829144c391311f5c475ea9d0345cff175239521af",
+      "lines": 2441,
+      "sha256": "22a531364341965de042210026734f51234824b497d961b9ce9b554fe2e0f60f",
       "symbols": [
         {
           "name": "LuluDeviceToolBridge",
@@ -54705,7 +54731,7 @@
         },
         {
           "name": "staleReplyExpression",
-          "line": 1547
+          "line": 1562
         }
       ]
     },

@@ -27,7 +27,8 @@ public final class PrivateWanderActivity extends Activity {
     private static final String ORIGIN = "https://appassets.androidplatform.net";
     private static final String START = ORIGIN + "/assets/wander/index.html";
     private static final Set<String> APP_FILES = new HashSet<>(Arrays.asList(
-        "index.html", "play.js", "wandering.css", "jar.svg", "potion.svg"));
+        "index.html", "play.js", "wandering.css", "jar.svg", "potion.svg",
+        "dance-salsa.json", "dance-turn.json", "dance-hands.json"));
     private static final ExecutorService PACK_IO = Executors.newSingleThreadExecutor();
     private WanderPackStore local, bundled;
     private WebView web;
@@ -204,7 +205,16 @@ public final class PrivateWanderActivity extends Activity {
         web.loadUrl(START);
     }
 
-    @Override protected void onPause(){ if(rolePort!=null)rolePort.setForeground(false); if(web!=null)web.onPause(); super.onPause(); }
+    @Override protected void onPause(){
+        if(rolePort!=null)rolePort.setForeground(false);
+        if(web!=null){
+            // Multi-window pause need not hide the document. Target this WebView only.
+            try{web.evaluateJavascript("window.dispatchEvent(new Event('wander-pause'))",null);}
+            catch(RuntimeException ignored){ /* WebView is already shutting down. */ }
+            web.onPause();
+        }
+        super.onPause();
+    }
     @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();if(rolePort!=null)rolePort.setForeground(true);}
     @Override public void onBackPressed(){requestExit();}
     @Override protected void onDestroy(){closeRolePort();destroyWeb();super.onDestroy();}

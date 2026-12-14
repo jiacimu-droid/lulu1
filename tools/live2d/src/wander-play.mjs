@@ -1,3 +1,4 @@
+import {dances} from '../../wander/solo-dance.mjs';
 import {createRainAudio} from '../../wander/street-rain-audio.mjs';
 import {mountStreetCamera} from '../../wander/street-camera.mjs';
 import {acceptedCloseKiss} from '../../wander/close-kiss.mjs';
@@ -1766,7 +1767,7 @@ if(config)try{
  function rainScope(weather=runtime.weatherStatus(),status=runtime.status()){
   return {active:!document.hidden&&viewState==='ready'&&status.ready&&status.loaded.length>0&&
    !status.recovering&&weather.mode==='drizzle',
-   inside:weather.inside,quiet:rainAudio.busy()&&(status.recordSound?.busy||runtime.homeVinylStatus().busy||
+   inside:weather.inside,quiet:rainAudio.busy()&&(status.soloMusic||status.recordSound?.busy||runtime.homeVinylStatus().busy||
     document.querySelector('.sceneConversation[open]')!==null||listen.getAttribute('aria-pressed')==='true')};
  }
  function paintRain(scope){
@@ -2459,7 +2460,7 @@ if(config)try{
  };
  syncSpeech();
  for(const b of controls){
-  if(b.dataset.role)b.onclick=()=>{cancelCloseKissOffer();duetUI?.cancel();runtime.stopGreeting();cancelHands(true);stopDrive();if(b.dataset.role==='companion'){recordUI?.clearInvite();lostUI?.cancelInvite();if(roamTurn||meetupUI?.active())invalidateCompanion();}actor=b.dataset.role;$('.drive-label').textContent=actor==='player'?'自由移动':'控制同伴';for(const other of controls.filter(x=>x.dataset.role))other.setAttribute('aria-pressed',String(other===b));};
+  if(b.dataset.role)b.onclick=()=>{cancelCloseKissOffer();duetUI?.cancel();runtime.stopSoloDance();runtime.stopGreeting();cancelHands(true);stopDrive();if(b.dataset.role==='companion'){recordUI?.clearInvite();lostUI?.cancelInvite();if(roamTurn||meetupUI?.active())invalidateCompanion();}actor=b.dataset.role;$('.drive-label').textContent=actor==='player'?'自由移动':'控制同伴';for(const other of controls.filter(x=>x.dataset.role))other.setAttribute('aria-pressed',String(other===b));};
   if(b.dataset.node)b.onclick=()=>{duetUI?.cancel();stopMetroGlance();metroIntent=false;stopIntent=false;mailIntent=false;cancelHands(true);stopDrive();if(actor==='companion'){invalidateCompanion();}if(runtime.command(actor,{type:'move',node:b.dataset.node==='n12'&&actor==='companion'?'s12':b.dataset.node}))showRoutes(false);};
  }
  function startHandWalk(leader){
@@ -2540,6 +2541,22 @@ if(config)try{
  for(const [id,label] of comicChoices){
   const b=document.createElement('button');b.type='button';b.dataset.motion=id;b.textContent=label;comicPad.append(b);
  }
+ // Only the selected player gets this local action; do not route it through gameChat.
+ const danceMenu=document.createElement('button');
+ danceMenu.type='button';danceMenu.dataset.motion='danceMenu';danceMenu.textContent='跳舞';expressionTray.prepend(danceMenu);
+ const dancePad=document.createElement('div');dancePad.id='motionDancePad';dancePad.hidden=true;motion.append(dancePad);
+ const danceHeading=document.createElement('span');danceHeading.textContent='独舞 · 移动即停止';dancePad.append(danceHeading);
+ const danceButton=(id,label)=>{
+  const b=document.createElement('button');b.type='button';b.dataset.motion=id;b.textContent=label;dancePad.append(b);return b;
+ };
+ for(const dance of dances)danceButton('solo-'+dance.id,dance.title);
+ const danceMusicKey='wander-solo-dance-music-v1';
+ let music=true;
+ try{music=localStorage.getItem(danceMusicKey)!=='off';}catch{}
+ const musicButton=danceButton('danceMusic',music?'配乐：开':'配乐：关');
+ musicButton.setAttribute('aria-pressed',String(music));
+ const danceStop=danceButton('danceStop','结束舞步');
+ const source=document.createElement('span');source.textContent='动捕 · CMU Graphics Lab';dancePad.append(source);
  const gestures=[...motion.querySelectorAll('[data-motion]')];
  let wheelPointer=null,wheelTimer=null,held=false,choice=null;
  function highlight(option){
@@ -2547,7 +2564,7 @@ if(config)try{
   gestures.forEach(button=>button.toggleAttribute('data-preview',button===option));
  }
  function hideMotionChoices(){
-  highlight(null);motion.hidden=true;comicPad.hidden=true;expressionTray.hidden=false;
+  highlight(null);motion.hidden=true;comicPad.hidden=true;dancePad.hidden=true;expressionTray.hidden=false;
   wheel.setAttribute('aria-expanded','false');
  }
  function showMotionChoices(){
@@ -2559,6 +2576,10 @@ if(config)try{
   for(const b of expressionOptions)b.hidden=!supported||!runtime.canGesture(actor,b.dataset.motion);
   for(const option of comicPad.querySelectorAll('button'))option.hidden=!runtime.canGesture(actor,option.dataset.motion);
   kissInviteOption.hidden=!runtime.canGesture(actor,'closeKiss');
+  const solo=runtime.status();
+  danceMenu.hidden=actor!=='player'||!solo.soloRig;
+  danceStop.hidden=!solo.soloDance;
+  danceHeading.textContent=solo.soloDance?'独舞中 · 移动即停止':'独舞 · 移动即停止';
   comicToggle.hidden=!comicPad.querySelector('button:not([hidden])');
   motion.hidden=false;wheel.setAttribute('aria-expanded','true');
  }
@@ -2567,7 +2588,29 @@ if(config)try{
   wheel.setAttribute('aria-pressed',String(running));wheel.setAttribute('aria-label','移动方式：'+wheel.textContent);
   for(const role of ['player','companion'])runtime.command(role,{type});
  }
+ async function playDance(id){
+  if(actor!=='player'||awaiting||document.hidden||document.querySelector('dialog[open]'))return;
+  const result=await runtime.startSoloDance(id,music);
+  if(result==='blocked')roleNotice('先停稳，找块平坦的空地，和墙、同伴拉开一点距离。');
+  else if(result==='unavailable')roleNotice('当前角色或版本不支持这段舞步。');
+  else if(result==='silent')roleNotice('配乐暂时无法播放，先跳一段无声的。');
+ }
  function takeMotion(type){
+  if(type==='danceMenu'){
+   if(actor!=='player')return;
+   highlight(null);expressionTray.hidden=true;dancePad.hidden=false;dancePad.querySelector('button')?.focus();return;
+  }
+  if(type==='danceMusic'){
+   music=!music;
+   try{localStorage.setItem(danceMusicKey,music?'on':'off');}catch{}
+   musicButton.textContent=music?'配乐：开':'配乐：关';
+   musicButton.setAttribute('aria-pressed',String(music));
+   if(!music)runtime.muteSoloDance();
+   else if(runtime.status().soloDance)danceHeading.textContent='下一段开始配乐';
+   return;
+  }
+  if(type==='danceStop'){hideMotionChoices();runtime.stopSoloDance();return;}
+  if(type.startsWith('solo-')){hideMotionChoices();void playDance(type.slice(5));return;}
   if(type==='closeKiss'){hideMotionChoices();void inviteCloseKiss();return;}
   if(type==='comicMenu'){
    if(actor!=='player')return;
@@ -2600,7 +2643,7 @@ if(config)try{
   if(!held){clearTimeout(wheelTimer);showMotionChoices();held=true;}
   let closest=null,gap=49;
   for(const option of gestures){
-   if(option.hidden||option.closest('[hidden]'))continue;
+   if(option.hidden||option.closest('[hidden]')||!dancePad.hidden&&!dancePad.contains(option))continue;
    const {x,y,width,height}=option.getBoundingClientRect();
    const near=Math.hypot(e.clientX-x-width/2,e.clientY-y-height/2);
    if(near<gap){closest=option;gap=near;}
@@ -2637,6 +2680,7 @@ if(config)try{
  addEventListener('keydown',e=>{if(compass[e.key]&&!e.repeat&&!document.querySelector('dialog[open]')&&!runtime.status().vendingFocus&&!book.open&&!vending.open&&!envelope.open&&!consent.open&&!tasting.menu.open&&!placement.open&&!residentUI?.dialog.open&&!conversations?.isOpen&&!activityBoard.dialog.open&&!e.target?.matches?.('select,input,textarea,[contenteditable]')){e.preventDefault();keys.set(e.key,compass[e.key]);applyDrive();}});
  addEventListener('keyup',e=>{if(keys.delete(e.key))applyDrive();});
  addEventListener('blur',stopDrive);
+ for(const event of ['wander-pause','blur','pagehide'])addEventListener(event,runtime.stopSoloDance);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelCloseKissOffer();duetUI?.cancel();portraitEpoch++;stopGuidance();recordUI?.pause();mealUI?.cancel();meetupUI?.cancel();streetUI?.pause();houseUI?.pause();tofuUI?.pause();parcelUI?.pause();orienteerUI?.pause();runtime.followCourseCompanion(false);focusPickup(false);if(tasting.menu.open)tasting.menu.close();if(placement.open)placement.close();if(residentUI?.dialog.open)residentUI.dialog.close();conversations?.close();if(roamTurn||stationPending||teaPending||arrival?.tea||seatOffer||seatTravel||seatLine||cupInvite||cupPlay||eastPending||arrival?.east||arcadeGame||arcadeWait||southUI?.isOpen())invalidateCompanion();stopMetroGlance();cancelHands(true);voice.clear();stopDrive();points.clear();point=null;pinch=null;cabinetTap=null;deskPropTap=null;residentTap=null;metroSignTap=null;
   // Android can kill a background WebView before pagehide; save only the
   // safe standing checkpoint after the existing interruption has stopped motion.
@@ -2699,6 +2743,9 @@ if(config)try{
   const dialogOpen=document.querySelector('dialog[open]');
   if(kissOffer&&(dialogOpen||select.value!==kissOffer.role||snap.player.moving||snap.companion.moving||
     snap.player.target||snap.companion.target||kissOffer.position!==kissPosition()))cancelCloseKissOffer();
+  if(status.soloDance&&(dialogOpen||actor!=='player'||kissOffer))runtime.stopSoloDance();
+  hudDatum('soloDance',status.soloPlaying?status.soloDance:status.soloDance?'loading':'idle');
+  hudDatum('soloMusic',String(status.soloMusic));
   const gestureCovered=status.greeting&&dialogOpen;
   if(status.comicMiss>seenComicMiss){
    seenComicMiss=status.comicMiss;
