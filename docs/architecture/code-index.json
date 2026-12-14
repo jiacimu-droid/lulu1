@@ -29018,6 +29018,12 @@
         "line": 11
       }
     ],
+    "DailyCommitmentProjectionTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/DailyCommitmentProjectionTest.kt",
+        "line": 23
+      }
+    ],
     "DailyCommitmentRecurrenceTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DailyCommitmentRecurrenceTest.kt",
@@ -48393,8 +48399,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/TimelineEvidence.kt",
-      "lines": 27,
-      "sha256": "9b9711b9577645abd9fc4540c219d048af5e9e53c3ef7bb4df7de7ae1275c718",
+      "lines": 28,
+      "sha256": "8cff5ed5d4c9eee6721f2e5a1c4d4ce4afe55578f33674944b6090db76326040",
       "symbols": [
         {
           "name": "EventEvidenceKind",
@@ -61702,6 +61708,17 @@
         {
           "name": "CustomCharacterDeletionTest",
           "line": 11
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/DailyCommitmentProjectionTest.kt",
+      "lines": 106,
+      "sha256": "b198205e168d80dc82ae9f4430395fdddd99487ac1a8d094b03a674f45f52617",
+      "symbols": [
+        {
+          "name": "DailyCommitmentProjectionTest",
+          "line": 23
         }
       ]
     },

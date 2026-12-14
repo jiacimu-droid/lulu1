@@ -640,7 +640,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt` | 1466 | 24 |
 | `app/src/main/java/com/jiacimu/lulu/data/SharedGameOutcome.kt` | 37 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/SpontaneousInnerVoiceGuide.kt` | 13 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/data/TimelineEvidence.kt` | 27 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/data/TimelineEvidence.kt` | 28 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/TimelineStatementOwnership.kt` | 92 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/TokenConsolePresentation.kt` | 234 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt` | 928 | 9 |
@@ -1299,6 +1299,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/CoreMemoryDeliveryIntegrationTest.kt` | 109 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CrossSceneTurnShadowTest.kt` | 279 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/CustomCharacterDeletionTest.kt` | 71 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/DailyCommitmentProjectionTest.kt` | 106 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/DailyCommitmentRecurrenceTest.kt` | 366 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/DeepMemoryRetrievalRegressionTest.kt` | 49 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/DeepSeekSearchIntegrationTest.kt` | 69 | 1 |
