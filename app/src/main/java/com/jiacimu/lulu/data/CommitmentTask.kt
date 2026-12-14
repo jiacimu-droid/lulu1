@@ -17,6 +17,10 @@ data class DailyCommitmentAttempt(
     val reviewAlarmId: String? = null,
     val reviewAt: Instant? = null,
     val reviewReceivedAt: Instant? = null,
+    /** Only IDs from this occurrence's accepted verdict, never its creation sources. */
+    val completionEvidenceIds: List<String> = emptyList(),
+    val workshopRoom: String? = null,
+    val workshopRole: String? = null,
 )
 
 data class CommitmentTask(
@@ -171,11 +175,22 @@ internal fun CommitmentTask.needsUnverifiedDailyRecovery(now: Instant): Boolean 
 internal const val DAILY_SKIP_STATUS = "Skipped"
 internal const val DAILY_SKIP_RECEIPT = "主人取消本次；停止当次未执行的提醒和复查，不代表已履行；每日约定保留"
 
+/** Capture the old scope before the next occurrence rotates its workshop target. */
+internal fun CommitmentTask.dailyAttempt(
+    reviewAlarmId: String? = null,
+    reviewAt: Instant? = null,
+): DailyCommitmentAttempt? {
+    val at = dueAt ?: return null
+    if (dailyAttempts.any { it.dueAt == at && it.status == DAILY_SKIP_STATUS }) return null
+    val ids = if (status == CommitmentTaskStatus.Completed) completionEvidenceIds else emptyList()
+    val room = workshopTarget?.takeIf { it.bound && ids.isNotEmpty() }?.room
+    return DailyCommitmentAttempt(at, status.name, readableLastResult(), attemptCount, reviewAlarmId, reviewAt,
+        completionEvidenceIds = ids, workshopRoom = room, workshopRole = room?.let { characterId })
+}
+
 internal fun CommitmentTask.dailyAttemptHistory(): List<DailyCommitmentAttempt> {
-    val at = dueAt ?: return dailyAttempts
-    if (dailyAttempts.any { it.dueAt == at && it.status == DAILY_SKIP_STATUS }) return dailyAttempts
-    return (dailyAttempts + DailyCommitmentAttempt(at, status.name,
-        readableLastResult(), attemptCount)).sortedBy { it.dueAt }
+    val past = dailyAttempt() ?: return dailyAttempts
+    return (dailyAttempts + past).sortedBy { it.dueAt }
 }
 
 internal fun CommitmentTask.nextUnskippedDailyDue(now: Instant, zone: ZoneId): Instant {

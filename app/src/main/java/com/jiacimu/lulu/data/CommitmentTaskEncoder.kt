@@ -35,7 +35,14 @@ internal fun encodeCommitmentTasks(values: List<CommitmentTask>): String = JSONA
                     .put("attemptCount", old.attemptCount)
                     .put("reviewAlarmId", old.reviewAlarmId ?: JSONObject.NULL)
                     .put("reviewAt", old.reviewAt?.toString() ?: JSONObject.NULL)
-                    .put("reviewReceivedAt", old.reviewReceivedAt?.toString() ?: JSONObject.NULL))
+                    .put("reviewReceivedAt", old.reviewReceivedAt?.toString() ?: JSONObject.NULL)
+                    .apply {
+                        if (old.completionEvidenceIds.isNotEmpty()) {
+                            put("completionEvidenceIds", JSONArray(old.completionEvidenceIds))
+                            put("workshopRoom", old.workshopRoom)
+                            put("workshopRole", old.workshopRole)
+                        }
+                    })
                 }
             })
             put("currentStep", task.currentStep)

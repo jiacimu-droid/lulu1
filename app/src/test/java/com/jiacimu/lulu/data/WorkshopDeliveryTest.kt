@@ -207,6 +207,34 @@ class WorkshopDeliveryTest {
         assertEquals(room, again.workshopTarget.room)
     }
 
+    @Test fun recallingYesterdaysDeliveryUsesItsOwnRoomAndLeavesTodaysExecutionAndAuditAlone() = runBlocking {
+        val base = duty(JSONObject().put("kind", "new"), "每天各送一份")
+        val tick = Instant.now()
+        val daily = CommitmentTaskStore.save(base.copy(repeat = "daily", dueAt = tick.minusSeconds(86400),
+            dailyNextAlarmId = "next-work", dailyNextDueAt = tick))
+        val proof = work(creation("第一份", true), daily)
+        assertTrue(settle(daily, proof))
+        val live = requireNotNull(CommitmentTaskStore.claimAlarmExecution("next-work", tick, tick))
+        try {
+            val archived = live.dailyAttempts.single()
+            assertEquals(listOf(proof.id, card(proof)), archived.completionEvidenceIds)
+            assertEquals(room, archived.workshopRoom)
+            assertEquals(role, archived.workshopRole)
+            assertEquals(live, decodeCommitmentTasks(encodeCommitmentTasks(listOf(live))).single())
+            CommitmentTaskStore.invalidateCompletionEvidence(card(proof), room, "another-role")
+            CommitmentTaskStore.invalidateCompletionEvidence(card(proof), "another-room", role)
+            assertEquals(live, now(live))
+            assertTrue(chat.retractCharacterMessage(card(proof), "灯塔"))
+            val after = now(live)
+            assertEquals(live.copy(dailyAttempts = after.dailyAttempts), after)
+            assertEquals("WaitingForFeedback", after.dailyAttempts.single().status)
+            assertTrue(after.dailyAttempts.single().completionEvidenceIds.isEmpty())
+            assertEquals(proof, event(proof.id))
+        } finally {
+            CommitmentTaskStore.finishAlarmExecution(live.id, "next-work")
+        }
+    }
+
     @Test fun priorProofViewAndPriorOccurrenceCannotSupplyANewTarget() = runBlocking {
         val base = duty(JSONObject().put("kind", "new"), "每天都做份新作品")
         val tick = Instant.now()
