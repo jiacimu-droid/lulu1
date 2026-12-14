@@ -71,6 +71,7 @@ function chunkDistance2(bounds,point){
 // The host owns the renderer, lighting, requestAnimationFrame and resize lifecycle.
 import {RECORD,inRecordShop,recordOutsideBoom} from './record-shop.mjs';
 import {lockPackScenery,staticChunkBounds,createSceneryCuller} from './static-scenery.mjs';
+import {stationBrickImages,fitBrickSurfaces} from './brick-surfaces.mjs';
 import {embeddedMapImageKeys,createMapImagePool} from './shared-map-images.mjs';
 import {isStreetscapeSource} from './authored-streetscape.mjs';
 import {atPhotoDisplay,PHOTO_DISPLAY} from './home-wall-photo.mjs';
@@ -649,15 +650,17 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
     rec.status="loading";active++;
     Promise.resolve().then(()=>loader.loadAsync(rec.url)).then(async gltf=>{
       const images=ownMapImages(gltf);
-      const keys=!closed&&records.get(rec.id)===rec&&classicMap(rec.id,rec.url)?
-        await embeddedMapImageKeys(gltf.scene,gltf.parser,images).catch(()=>null):null;
+      const classic=classicMap(rec.id,rec.url);
+      const targets=classic?images:stationBrickImages(rec.id,rec.url,gltf.scene,images);
+      const keys=!closed&&records.get(rec.id)===rec&&targets?
+        await embeddedMapImageKeys(gltf.scene,gltf.parser,targets).catch(()=>null):null;
       if(closed||records.get(rec.id)!==rec){disposeTree(gltf.scene);closeMapImages(images);return;}
       if(!rec.wanted&&time-rec.lastWanted>=unloadDelay){
         // A decode cannot be canceled safely. Do not install a late chunk
         // now behind the camera; it can be requested again when needed.
         records.delete(rec.id);disposeTree(gltf.scene);closeMapImages(images);return;
       }
-      mapImagePool.own(images,keys);
+      if(classic)mapImagePool.own(images,keys);
       rec.root=gltf.scene;rec.status="loaded";scene.add(rec.root);
       if(rec.id===EAST_BENCH.chunk&&rec.url===EAST_BENCH.url&&manifest.layout.eastBenchSeats)
         rec.eastBenchReal=placeEastBench(THREE,rec.root);
@@ -673,8 +676,9 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
         rec.root.updateWorldMatrix(true,true);
         rec.postcards=new Map(POSTCARDS.map(p=>[p.id,postcardFrame(THREE,rec,p.id)]));
       }
-      // Donor houses already copied the original geometry. Fix only the playable wall.
+      // Donor houses already copied the original geometry. Fix only surveyed surfaces.
       fitWestLampWall(THREE,rec.id,rec.url,rec.root,keys);
+      fitBrickSurfaces(THREE,rec.id,rec.url,rec.root,keys);
       batchStreetMeshes(THREE,rec.id,rec.url,gltf);
       wetRoad.bind(rec.id,rec.url,rec.root);
       const fixed=lockPackScenery(rec.id,rec.url,gltf);

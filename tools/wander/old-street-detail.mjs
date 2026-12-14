@@ -80,7 +80,7 @@ export function bindOldStreetDetail(T,id,url,root){
 // In the original centre tile, the wall facing the west lamp samples the
 // extruded margins of a packed atlas. Reuse the existing image digest, not
 // just a filename: unknown packs and uncatalogued decodes remain untouched.
-const brickAtlas='image/jpeg:22f0673661427a1cb6264eb78375afa83ca8776a0425c8a6577777193170e55e';
+export const brickAtlas='image/jpeg:22f0673661427a1cb6264eb78375afa83ca8776a0425c8a6577777193170e55e';
 const wallCorners=[821,812,824, 939,936,937, 599,570,670]; // bottom to eave
 const wallPanels=[
  [560,7,4,5,5,8,7], [564,6,3,4,4,7,6],
