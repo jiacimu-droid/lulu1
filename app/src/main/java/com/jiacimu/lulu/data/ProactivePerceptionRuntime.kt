@@ -4176,6 +4176,11 @@ object ProactivePerceptionRuntime {
                 ?.let { args.put("mediaMode", it) }
         }
         if (decision.action != Action.TOOL) {
+            if (tool == "send_private_message") {
+                // Friendly action=message can be the normalized form of a
+                // direct gift. Relay selectors only; ToolRouter checks the grant.
+                copyPrivateDeliverySelectors(decision.toolArgs, args)
+            }
             decision.toolArgs.optString("planId").takeIf(String::isNotBlank)?.let { args.put("planId", it) }
         }
         // Program-owned, frozen input evidence; never accept IDs authored by the
@@ -4395,7 +4400,7 @@ object ProactivePerceptionRuntime {
         // exact primary request delivered. Used below to block a model-side
         // mirror of the SAME speech, never a new side message or later turn.
         val primaryDeliveredPrivateText = if (tool == "send_private_message" &&
-            primaryDeliveredIds.isNotEmpty()) {
+            primaryDeliveredIds.isNotEmpty() && !args.ownsPrivateDelivery(args.optString("text"))) {
             val deliveredIds = primaryDeliveredIds.toSet()
             resultJson.optString("conversationId").takeIf(String::isNotBlank)
                 ?.let { destination ->
@@ -4966,7 +4971,12 @@ object ProactivePerceptionRuntime {
      * Other tools and independent no-unread social actions keep their own route. */
     private fun Decision.withSinglePrivateInboundReply(): Decision {
         val primaryPrivateTool = action == Action.TOOL && tool == "send_private_message"
+        // The primary text belongs to its own audience. A private step beside
+        // a group post, moment or other effect must stay in the ordered lane.
+        if (!primaryPrivateTool && action != Action.MESSAGE && action != Action.KAOMOJI &&
+            action != Action.SILENT) return this
         val direct = if (primaryPrivateTool) toolArgs.optString("text").trim() else text
+        if (toolArgs.ownsPrivateDelivery(direct)) return this
         val authored = if (primaryPrivateTool && text.isNotBlank() &&
             !com.jiacimu.lulu.data.samePrivateReplyContent(direct, text)) {
             listOf(direct, text).filter(String::isNotBlank)
@@ -5173,6 +5183,8 @@ object ProactivePerceptionRuntime {
                 // Direct autonomous actions can attach planId at the top level or
                 // inside args; both must reach the same verifiable executor receipt.
                 json.optString("planId").takeIf(String::isNotBlank)?.let { put("planId", it) }
+                if (json.optString("action") in setOf("message", "send_private_message"))
+                    copyPrivateDeliverySelectors(json, this)
             },
             targetScore = if (json.has("targetScore")) json.optInt("targetScore") else null,
             intention = json.optJSONObject("intention"),

@@ -48,6 +48,9 @@ class WorkshopDeliveryTest {
 
     @After fun stop() {
         CommitmentTaskStore.clearCharacter(role)
+        // Release this SDK singleton's binding to the old Robolectric Application.
+        CommitmentTaskStore::class.java.getDeclaredField("prefs").apply { isAccessible = true }
+            .set(CommitmentTaskStore, null)
         MemoryTestEnvironment.release()
     }
 
@@ -276,6 +279,44 @@ class WorkshopDeliveryTest {
         assertEquals(CommitmentTaskStatus.Completed, now(t).status)
         assertTrue(chat.retractCharacterMessage(card(proof), "灯塔"))
         assertTrue(now(t).status.isActive())
+    }
+
+    private suspend fun deliverCardDuringPrivateTurn(primary: Boolean, stale: Boolean = false) {
+        initializeBackgroundRuntime(app)
+        DigitalLifeProfileStore.registerNewLife(role, "灯塔", "数字生命", Instant.now())
+        val old = work(creation("试着把这段话做成卡片。", true))
+        val payload = result(old)
+        val promise = duty(ref(payload.getString("id"), 1), "请再发一次原先那张卡")
+        assertTrue(chat.retractCharacterMessage(card(old), "灯塔"))
+        val target = promise.workshopTarget!!
+        val args = JSONObject().put("text", payload.getString("chatCard"))
+            .put("commitmentTaskId", promise.id)
+            .put("workshopRevision", if (stale) UUID.randomUUID().toString() else target.revision)
+        val cardStep = JSONObject().put("action", "tool").put("tool", "send_private_message").put("args", args)
+        val speech = JSONObject().put("action", "message").put("text", "请收好。")
+        val decision = if (primary) cardStep.put("steps", JSONArray().put(speech))
+            else speech.put("steps", JSONArray().put(cardStep))
+        runPrivateAudienceTurn(app, role, room, decision.put("reason", "重新交付指定作品"))
+        val deliveries = SharedExperienceTimeline.all(role).filter { it.channel == "实际工具执行" &&
+            JSONObject(it.content).optString("tool") == "send_private_message" }
+        assertEquals(2, deliveries.size)
+        val gift = if (primary) deliveries.first() else deliveries.last()
+        assertEquals(payload.getString("chatCard"), chat.recordedMessage(room, card(gift))!!.content)
+        assertNotEquals(card(old), card(gift))
+        assertEquals(!stale, eligible(promise, gift))
+        assertFalse(eligible(promise, if (primary) deliveries.last() else deliveries.first()))
+    }
+
+    @Test(timeout = 60_000) fun mainPrivateGiftAndPlainStepKeepTheirOwnReceipts() = runBlocking {
+        deliverCardDuringPrivateTurn(primary = true)
+    }
+
+    @Test(timeout = 60_000) fun privateGiftStepKeepsItsOriginalReceipt() = runBlocking {
+        deliverCardDuringPrivateTurn(primary = false)
+    }
+
+    @Test(timeout = 60_000) fun staleVersionNeverBecomesAnImplicitCurrentVersion() = runBlocking {
+        deliverCardDuringPrivateTurn(primary = true, stale = true)
     }
 
     @Test fun privateCardNeedsBothAuthenticReceiptAndTheCurrentGrant() = runBlocking {
