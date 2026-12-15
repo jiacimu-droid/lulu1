@@ -344,10 +344,7 @@ fun LuluReadingScreen(
         }
     }
     if (showCompanion && selected != null) {
-        val currentRevision = remember(selected.id, selected.content) { readingRevision(selected) }
-        val bookRecords = reflections.filter {
-            it.bookId == selected.id && it.characterId == characterId && it.revision == currentRevision
-        }
+        val bookRecords = readingReflectionsForEdition(reflections, selected, characterId)
         AlertDialog(onDismissRequest = { showCompanion = false },
             title = { Text("和角色一起读") },
             text = {

@@ -11,7 +11,14 @@ internal data class BackgroundReadingBook(
     val source: String,
     val seriesId: String = "",
     val chapterNumber: Int = 0,
-)
+) {
+    // A shelf pass can recheck the same chapter many times, but this immutable
+    // book snapshot hashes its full text at most once.
+    internal val contentRevision: String by lazy {
+        MessageDigest.getInstance("SHA-256").digest(content.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+    }
+}
 
 internal data class BackgroundReadingSlice(
     val book: BackgroundReadingBook,
@@ -125,12 +132,13 @@ internal object ReadingBackgroundBridge {
 
     fun commitSlice(context: Context, characterId: String, slice: BackgroundReadingSlice): Boolean {
         val prefs = context.applicationContext.getSharedPreferences(PROGRESS_PREFS, Context.MODE_PRIVATE)
-        val key = progressKey(characterId, slice.book)
-        if (prefs.getInt(key, 0) != slice.startOffset) return false
+        val key = progressKey(characterId, slice.book.id, readingRevision(slice.book))
+        val saved = prefs.getInt(key, -1)
+        if (progress(context, characterId, slice.book) != slice.startOffset) return false
         if (prefs.edit().putInt(key, slice.endOffset).commit()) return true
         // SharedPreferences may have updated the process-local map before disk failure.
-        if (prefs.getInt(key, 0) == slice.endOffset)
-            prefs.edit().putInt(key, slice.startOffset).commit()
+        if (prefs.getInt(key, -1) == slice.endOffset)
+            prefs.edit().apply { if (saved < 0) remove(key) else putInt(key, saved) }.commit()
         return false
     }
 
@@ -142,22 +150,37 @@ internal object ReadingBackgroundBridge {
     }
 
     internal fun rewindDeletedRead(context: Context, record: ReadingReflectionRecord) {
-        val book = runCatching { books(context).firstOrNull {
-            it.id == record.bookId && readingRevision(it) == record.revision
-        } }.getOrNull() ?: return
+        if (record.revision.isBlank() || record.sourceText.isEmpty() ||
+            record.startOffset < 0 || record.endOffset <= record.startOffset) return
         val prefs = context.applicationContext.getSharedPreferences(PROGRESS_PREFS, Context.MODE_PRIVATE)
-        val key = progressKey(record.characterId, book)
-        if (prefs.getInt(key, 0) >= record.endOffset)
+        // An archived edition can be withdrawn even while a newer edition is on the shelf.
+        val key = progressKey(record.characterId, record.bookId, record.revision)
+        val saved = prefs.getInt(key, -1)
+        val cursor = if (saved >= 0) saved else {
+            val book = runCatching { books(context).firstOrNull {
+                record.provesReadingEdition(it)
+            } }.getOrNull() ?: return
+            progress(context, record.characterId, book)
+        }
+        if (cursor >= record.endOffset)
             check(prefs.edit().putInt(key, record.startOffset).commit()) { "撤回阅读进度失败" }
     }
 
     private fun progress(context: Context, characterId: String, book: BackgroundReadingBook): Int {
-        val value = context.applicationContext.getSharedPreferences(PROGRESS_PREFS, Context.MODE_PRIVATE)
-            .getInt(progressKey(characterId, book), 0)
-        return value.coerceIn(0, book.content.length)
+        val prefs = context.applicationContext.getSharedPreferences(PROGRESS_PREFS, Context.MODE_PRIVATE)
+        val revision = readingRevision(book)
+        val value = prefs.getInt(progressKey(characterId, book.id, revision), -1)
+        if (value >= 0) return value.coerceIn(0, book.content.length)
+        // The old key proves only a common prefix and length, not the edition.
+        val legacy = prefs.getInt(legacyProgressKey(characterId, book), 0)
+        return if (legacy > 0) ReadingReflectionStore.provenLegacyCursor(characterId, book, revision,
+            legacy.coerceAtMost(book.content.length)) else 0
     }
 
-    private fun progressKey(characterId: String, book: BackgroundReadingBook): String {
+    private fun progressKey(characterId: String, bookId: String, revision: String): String =
+        "cursor:$characterId:$bookId:v2:$revision"
+
+    private fun legacyProgressKey(characterId: String, book: BackgroundReadingBook): String {
         val digest = MessageDigest.getInstance("SHA-256")
             .digest("${book.id}\u0000${book.content.length}\u0000${book.content.take(128)}".toByteArray())
             .take(8)
