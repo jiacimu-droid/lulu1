@@ -9391,7 +9391,7 @@
     "roleContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/LuluMusicSensoryRuntime.kt",
-        "line": 265
+        "line": 291
       }
     ],
     "ModelConversationMessage": [
@@ -29956,6 +29956,18 @@
         "line": 17
       }
     ],
+    "MusicReshareTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/MusicReshareTest.kt",
+        "line": 31
+      }
+    ],
+    "Clips": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/MusicReshareTest.kt",
+        "line": 32
+      }
+    ],
     "NarrativeMemoryRecallIntegrationTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/NarrativeMemoryRecallIntegrationTest.kt",
@@ -38993,8 +39005,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/LuluMusicSensoryRuntime.kt",
-      "lines": 284,
-      "sha256": "b2c0d2352920ac65b64bcb09efc869790dd972845d40f9525311a8c7635a3ecf",
+      "lines": 333,
+      "sha256": "f61b1d075a64c1262ae727abf40df11d6d35bfd8e56bae07cc05475b7aa2effb",
       "symbols": [
         {
           "name": "LuluMusicSensoryRuntime",
@@ -39002,7 +39014,7 @@
         },
         {
           "name": "roleContext",
-          "line": 265
+          "line": 291
         }
       ]
     },
@@ -63240,6 +63252,21 @@
         {
           "name": "MomentsOwnerUnreadIntegrationTest",
           "line": 17
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/MusicReshareTest.kt",
+      "lines": 153,
+      "sha256": "0d124b732a30079c98c97b9bb6f2bb62a57901dc87ffdae4cdeecd705737e675",
+      "symbols": [
+        {
+          "name": "MusicReshareTest",
+          "line": 31
+        },
+        {
+          "name": "Clips",
+          "line": 32
         }
       ]
     },

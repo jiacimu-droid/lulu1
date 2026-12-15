@@ -12,6 +12,7 @@ import androidx.work.WorkerParameters
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONTokener
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -256,6 +257,27 @@ object RoleDayScheduleStore {
             CapabilityRegistry.canChoose(registered)
     }
 
+    /** A saved decision can be serialized again with different object key order.
+     * Compare only structured values: no argument removal, sorting arrays or rewriting old rows. */
+    internal fun sameActivityArgs(left: String, right: String): Boolean {
+        if (left == right) return true
+        fun parse(raw: String): JSONObject {
+            val tokens = JSONTokener(raw)
+            val value = tokens.nextValue() as JSONObject
+            require(tokens.nextClean() == '\u0000')
+            return value
+        }
+        fun same(a: Any?, b: Any?): Boolean = when (a) {
+            is JSONObject -> b is JSONObject && a.length() == b.length() &&
+                a.keys().asSequence().all { key -> b.has(key) && same(a.opt(key), b.opt(key)) }
+            is JSONArray -> b is JSONArray && a.length() == b.length() &&
+                (0 until a.length()).all { same(a.opt(it), b.opt(it)) }
+            else -> a == b
+        }
+        // Empty legacy values or unreadable arguments must not alias a different choice.
+        return runCatching { same(parse(left), parse(right)) }.getOrDefault(false)
+    }
+
     /** A repeated model action must not create another alarm for the same slot.
      * Different topics, times or activities remain independent choices. */
     internal fun duplicateOwnPlan(existing: RoleDayPlan, proposed: RoleDayPlan): Boolean {
@@ -264,7 +286,6 @@ object RoleDayScheduleStore {
             CapabilityRegistry.scheduledActionName(existing.activityAction) !=
                 CapabilityRegistry.scheduledActionName(proposed.activityAction) ||
             existing.repeat != proposed.repeat ||
-            existing.activityArgs != proposed.activityArgs ||
             existing.motiveId != proposed.motiveId ||
             existing.concernId != proposed.concernId ||
             existing.quickConcernCheck != proposed.quickConcernCheck ||
@@ -273,7 +294,8 @@ object RoleDayScheduleStore {
             existing.targetCharacterId != proposed.targetCharacterId ||
             existing.targetResidentId != proposed.targetResidentId ||
             existing.locationCode != proposed.locationCode ||
-            kotlin.math.abs(java.time.Duration.between(existing.dueAt, proposed.dueAt).seconds) > 60L
+            kotlin.math.abs(java.time.Duration.between(existing.dueAt, proposed.dueAt).seconds) > 60L ||
+            !sameActivityArgs(existing.activityArgs, proposed.activityArgs)
         ) return false
         val sameGoal = proposed.motiveId.isNotBlank() || proposed.concernId.isNotBlank() ||
             runCatching { JSONObject(proposed.activityArgs).optString("goalId") }.getOrDefault("").isNotBlank()
