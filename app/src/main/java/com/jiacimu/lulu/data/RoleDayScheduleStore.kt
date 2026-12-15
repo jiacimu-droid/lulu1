@@ -1018,30 +1018,69 @@ object RoleDayScheduleStore {
     /** Do not perform an action for a revoked wish, wrong target or old appointment. */
     fun canBegin(context: Context, characterId: String, planId: String, action: String,
         args: JSONObject, now: Instant = Instant.now(),
-        expectedDueAt: Instant? = null): Boolean {
-        val plan = plans(context, characterId, now).firstOrNull { it.id == planId } ?: return false
-        if (expectedDueAt != null && plan.dueAt != expectedDueAt) return false
+        expectedDueAt: Instant? = null): Boolean =
+        planForExecution(context, characterId, planId, action, args, now, expectedDueAt) != null
+
+    /** Keep the very slot that passed preflight. Re-reading by ID after a slow action
+     * could implicitly transfer an old result to a later appointment. */
+    internal fun planForExecution(context: Context, characterId: String, planId: String, action: String,
+        args: JSONObject, now: Instant = Instant.now(),
+        expectedDueAt: Instant? = null, previousExecution: JSONObject? = null): RoleDayPlan? {
+        val plan = plans(context, characterId, now).firstOrNull { it.id == planId } ?: return null
+        if (expectedDueAt != null && plan.dueAt != expectedDueAt) return null
+        if (previousExecution != null && !plan.matchesExecution(previousExecution)) return null
         if (!canComplete(plan, characterId, action, "pending-action", now, args) ||
-            !matchesEncounterVenue(plan, action, args, now = now)) return false
+            !matchesEncounterVenue(plan, action, args, now = now)) return null
         if (plan.commitmentTaskId.isNotBlank() && CommitmentTaskStore.active(characterId).none {
                 it.id == plan.commitmentTaskId &&
                     it.needsUndatedActionReview()
-            }) return false
-        return plan.motiveId.isBlank() || CharacterMotiveProgress.resolveMotiveId(
+            }) return null
+        return plan.takeIf { it.motiveId.isBlank() || CharacterMotiveProgress.resolveMotiveId(
             CharacterInnerLifeStore.snapshot(characterId).optJSONArray("motives"),
-            plan.motiveId, "", "") == plan.motiveId
+            it.motiveId, "", "") == it.motiveId }
     }
+
+    /** The executor owns this receipt metadata. Never take it from model-authored arguments. */
+    internal fun stampOccurrence(execution: JSONObject, plan: RoleDayPlan) {
+        execution.put("planOccurrence", JSONObject().put("dueAt", plan.dueAt.toString())
+            .put("rescheduleCount", plan.rescheduleCount))
+    }
+
+    private fun RoleDayPlan.matchesExecution(execution: JSONObject): Boolean {
+        if (execution.optString("planId") != id ||
+            (execution.has("characterId") && execution.optString("characterId") != characterId)) return false
+        val expected = execution.optString("expectedPlanDueAt")
+        if (expected.isNotEmpty() && expected != dueAt.toString()) return false
+        if (execution.has("planOccurrence")) {
+            val slot = execution.optJSONObject("planOccurrence") ?: return false
+            return slot.optString("dueAt") == dueAt.toString() &&
+                slot.opt("rescheduleCount") == rescheduleCount
+        }
+        // Old rows have no edit counter. An unmodified, single appointment is
+        // unambiguous; a daily one needs its explicit original slot. Keep the
+        // history of unbound edits (including A -> B -> A), not a new completion.
+        if (rescheduleCount != 0 || (repeat != "once" && expected.isEmpty())) return false
+        if (!execution.has("startedAt")) return true
+        val started = runCatching { Instant.parse(execution.getString("startedAt")) }.getOrNull()
+        return started != null && !started.isBefore(dueAt)
+    }
+
+    fun completeFromReceipt(context: Context, characterId: String, planId: String,
+        action: String, evidenceId: String, summary: String, now: Instant = Instant.now(),
+        args: JSONObject? = null): Boolean =
+        completeFromReceipt(context, characterId, planId, action, evidenceId, summary, now, args, null)
 
     /** Status projection only; the execution evidence remains in the canonical raw timeline. */
     @Synchronized
-    fun completeFromReceipt(context: Context, characterId: String, planId: String,
-        action: String, evidenceId: String, summary: String, now: Instant = Instant.now(),
-        args: JSONObject? = null): Boolean {
+    internal fun completeFromReceipt(context: Context, characterId: String, planId: String,
+        action: String, evidenceId: String, summary: String, now: Instant,
+        args: JSONObject?, execution: JSONObject?): Boolean {
         // canComplete is the single authoritative action/owner/time/target gate.
         // Do not silently discard verified receipts from newly schedulable tools.
         if (planId.isBlank() || evidenceId.isBlank()) return false
         val previous = all(context)
         val plan = previous.firstOrNull { it.id == planId &&
+            (execution == null || it.matchesExecution(execution)) &&
             canComplete(it, characterId, action, evidenceId, now, args) &&
                 matchesEncounterVenue(it, action, args, evidenceId, now) &&
                 (it.commitmentTaskId.isBlank() || CommitmentTaskStore.active(characterId).any { task ->

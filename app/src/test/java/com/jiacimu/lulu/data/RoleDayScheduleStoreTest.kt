@@ -12,6 +12,13 @@ import java.time.Instant
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
 class RoleDayScheduleStoreTest {
+    // Config.NONE omits AndroidX Startup; this class must also work as the first suite.
+    @org.junit.Before fun initializeWorkManager() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        if (runCatching { androidx.work.WorkManager.getInstance(app) }.isFailure)
+            androidx.work.WorkManager.initialize(app, androidx.work.Configuration.Builder().build())
+    }
+
     private val due = Instant.parse("2026-10-20T09:00:00Z")
     private val after = due.plusSeconds(30)
     private val plan = RoleDayPlan(

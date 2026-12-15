@@ -799,11 +799,11 @@ class LuluApprovedScreenWorker(context: Context, params: WorkerParameters) :
                     Context.MODE_PRIVATE).getString("$role:$requestId", "{}"))
             }.getOrNull()
             val planId = original?.optString("planId").orEmpty()
-            if (planId.isNotBlank()) runCatching {
+            if (original != null && planId.isNotBlank()) runCatching {
                 com.jiacimu.lulu.data.RoleDayScheduleStore.completeFromReceipt(
                     applicationContext, role, planId, "capture_screen",
                     "screen-observation-$role-$requestId",
-                    response.optString("summary"), Instant.now())
+                    response.optString("summary"), Instant.now(), args = null, execution = original)
             }.onFailure { android.util.Log.w("LuluScreen", "Scheduled screen receipt not settled", it) }
             runCatching {
                 ProactivePerceptionRuntime.runDueCycle(applicationContext,

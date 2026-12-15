@@ -262,14 +262,15 @@ object ToolRouter {
             val scheduledPlanId = if (screenObservation && expectedPlanDueAt == null)
                 RoleDayScheduleStore.screenObservationPlanId(context, characterId, requestedPlanId, args)
             else requestedPlanId
-            if (scheduledPlanId.isNotBlank() &&
-                name !in setOf("reschedule_personal_activity", "cancel_personal_activity") &&
-                !RoleDayScheduleStore.canBegin(context, characterId, scheduledPlanId, name, args,
-                    expectedDueAt = expectedPlanDueAt))
-                return@withLock rejected(if (screenObservation)
-                    "本次看屏关联的日程不能执行，本次未截图。若只是想确认现在的情况，可在现有授权下单独看一帧（capture_screen，args={}）。" +
-                        "若是履行旧约定，请先按原日程核对。"
-                else "这项日程已取消、未到期或所选工具与原计划不符")
+            val scheduledPlan = if (scheduledPlanId.isNotBlank() &&
+                name !in setOf("reschedule_personal_activity", "cancel_personal_activity")) {
+                RoleDayScheduleStore.planForExecution(context, characterId, scheduledPlanId, name, args,
+                    expectedDueAt = expectedPlanDueAt, previousExecution = old)
+                    ?: return@withLock rejected(if (screenObservation)
+                        "本次看屏关联的日程不能执行，本次未截图。若只是想确认现在的情况，可在现有授权下单独看一帧（capture_screen，args={}）。" +
+                            "若是履行旧约定，请先按原日程核对。"
+                    else "这项日程已取消、未到期或所选工具与原计划不符")
+            } else null
             if (name == "phone_ui" && args.optString("action").trim().equals("inspect", true)) {
                 // Check before reading any controls, not just before the later pixel capture.
                 LuluScreenAwareness.authorizationBlockReason(context, characterId, requested)?.let {
@@ -310,6 +311,7 @@ object ToolRouter {
                 .put("curiosity", curiosity?.let { JSONObject(it.toString()).apply {
                     if (optString("sourceEvidenceId").isBlank()) put("sourceEvidenceId", causeEvidenceId)
                 } })
+            if (scheduledPlan != null) RoleDayScheduleStore.stampOccurrence(execution, scheduledPlan)
             if (locationPermit != null) execution.put(LocationReadPermit.VERSION, locationPermit.version)
             CharacterInnerLifeStore.beginActivityExpectation(characterId, goalReceiptId, name,
                 args.optJSONObject("expectation"))
@@ -603,7 +605,8 @@ object ToolRouter {
                         LuluScreenAwareness.summon(context, characterId)
                     } else if (activeCap.domain == "phone") {
                         LuluDeviceToolBridge.executeRegistered(context, characterId, name, args, requestId, locationPermit)
-                    } else CompanionActionRuntime.execute(context, characterId, name, args,
+                    } else CompanionActionRuntime.executeBound(context, characterId, name, args,
+                        planExecution = if (scheduledPlan != null) execution else null,
                         selfInitiatedLifeTurn = autonomousLifeTurn && !requested,
                         requestPeerReview = !groupNoticeFollowUp && verifiedCause?.source != "resident-social-decision",
                         unavailableEventIds = unavailableEventIds).asJson()
@@ -810,7 +813,7 @@ object ToolRouter {
         if (receipt.success && planId.isNotBlank()) project("Personal schedule") {
             val args = JSONObject(execution.optString("fingerprint").substringAfter(':'))
             RoleDayScheduleStore.completeFromReceipt(context, characterId, planId, receipt.tool,
-                result.optString("evidenceId").ifBlank { receiptId }, receipt.summary, finishedAt, args)
+                result.optString("evidenceId").ifBlank { receiptId }, receipt.summary, finishedAt, args, execution)
         }
         project("Development follow-through") { CharacterDevelopmentRuntime.request(characterId) }
     }
