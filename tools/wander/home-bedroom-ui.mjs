@@ -1,6 +1,7 @@
 import {hudValue} from './hud-value.mjs';
-import {BEDROOM as B,HOME_LOUNGE,BEDROOM_KEY,atBedroom,inBedroom,inHomeLounge,readBedroom,changeBedroom} from './home-bedroom.mjs';
+import {BEDROOM as B,HOME_LOUNGE,BEDROOM_KEY,atBedroom,inBedroom,inHomeLounge,readBedroom,changeBedroom,saveBedCover} from './home-bedroom.mjs';
 import {HOME,inHome} from './home-room.mjs';
+import {OWN_COVERS,ownCover} from './bed-cover.mjs';
 import {decorSpot,saveDecor} from './bedroom-decor.mjs';
 import {WINDOW,saveCurtain,windowReady} from './bedroom-window.mjs';
 
@@ -36,15 +37,25 @@ export function mountBedroom(doc,{runtime,walk,notice,flowers,storage=localStora
   #bedroomOptionsPanel strong{font-size:11px;font-weight:600;color:#e7c69c;letter-spacing:.08em}
   .primary #bedroomOptionsPanel button{background:#f5e5ce;color:#30251d;text-align:left;
    border-color:transparent;min-height:40px;font-size:13px}
+  #bedroomCoverStyle{width:100%;min-height:40px;border-radius:8px;padding:5px 8px;
+   background:#f5e5ce;color:#30251d;border:1px solid #a98c66;font:inherit}
   .primary #bedroomOptions[aria-expanded=true]{background:#ede6f4;color:#342740}
  `;
  rack.append(options,panel,style);where.append(rack);
+ const coverStyle=doc.createElement('select'),coverConfirm=make('bedroomCoverConfirm','留下这个床罩'),
+   coverCancel=make('bedroomCoverCancel','退出预览'),coverHelp=doc.createElement('small');
+ coverStyle.id='bedroomCoverStyle';coverStyle.setAttribute('aria-label','自己的床罩');
+ for(const [id,cover] of Object.entries(OWN_COVERS)){
+  const option=doc.createElement('option');option.value=id;option.textContent=cover.name;coverStyle.append(option);
+ }
+ group('自己的床罩',coverStyle,coverHelp,coverConfirm,coverCancel);
  group('同伴',other);
  group('床头柜',cabinet,ornament,bouquet);
  let optionsOpen=false;
  function setOptions(open){
   if(optionsOpen===open)return;
   optionsOpen=open;
+  if(!open)runtime.cancelBedCover?.();
   hudValue(panel,'hidden',!open);options.setAttribute('aria-expanded',String(open));
  }
  options.onclick=()=>{
@@ -85,6 +96,26 @@ export function mountBedroom(doc,{runtime,walk,notice,flowers,storage=localStora
  let frame=null,record=readBedroom(null),pending=0,denied=0,goal=null,marker=null,queued=null,presentedFlower=null;
  try{record=readBedroom(storage.getItem(BEDROOM_KEY));}catch{}
  runtime.setBedroom(record);
+ const coverHere=(f)=>optionsOpen&&!!f?.visible&&!doc.hidden&&
+  atBedroom(f.view?.player,B.points.player,.52)&&!f.status.decoration&&!f.status.curtain&&!f.status.restBusy.player;
+ coverStyle.onchange=()=>{
+  if(!coverHere(frame)||!runtime.previewBedCover?.(coverStyle.value)){
+   coverStyle.value=runtime.bedCoverState?.()?.to??ownCover(record);
+   notice('站稳在自己的床边，再试这块布。');
+  }
+ };
+ coverCancel.onclick=()=>{if(optionsOpen){runtime.cancelBedCover?.();coverStyle.value=ownCover(record);}};
+ coverConfirm.onclick=()=>{
+  if(!coverHere(frame)||coverConfirm.disabled)return;
+  const choice=runtime.acknowledgeBedCover?.();
+  if(!choice)return;
+  try{
+   const next=saveBedCover(storage,choice,runtime.snapshot(),!doc.hidden);
+   if(!next){runtime.cancelBedCover?.();return;}
+   record=next;runtime.setBedroom(record);
+   notice(choice.to==='original'?'换回原来的床罩了。':'换好了。下次回来还是这个床罩。');
+  }catch{runtime.cancelBedCover?.();notice('这次没存住，床罩换回原样。');}
+ };
  function diary(){memory.hidden=record.rested!==3;memory.textContent='河畔的家：我们在这里各自的床上休息过。';}
  diary();
  function toggle(role){
@@ -169,6 +200,14 @@ export function mountBedroom(doc,{runtime,walk,notice,flowers,storage=localStora
   const showOptions=active&&inside&&!s.bouquetPreview;
   hudValue(rack,'hidden',!showOptions);hudValue(options,'hidden',!showOptions);
   if(!showOptions)setOptions(false);
+   if(!coverHere(f))runtime.cancelBedCover?.();
+   const cloth=runtime.bedCoverState?.(),canCover=!!runtime.previewBedCover&&coverHere(f);
+   hudValue(coverStyle,'disabled',!canCover);
+   hudValue(coverStyle,'value',cloth?.to??ownCover(record));
+   hudValue(coverHelp,'textContent',canCover?(cloth?'这是预览，不会自动保存。':'可试雾汀百货工作室同款布料。'):'站到自己的床边就能试布。');
+   hudValue(coverConfirm,'hidden',!cloth);
+   hudValue(coverConfirm,'disabled',!canCover||cloth?.drawn!==true);
+   hudValue(coverCancel,'hidden',!cloth);
   hudValue(rest,'hidden',hudValue(other,'hidden',hudValue(back,'hidden',!active||!inside)));
   hudValue(cabinet,'hidden',hudValue(ornament,'hidden',hudValue(shade,'hidden',!active||!inside)));
   hudValue(bouquet,'hidden',!active||!inside||!s.bouquetReady||!record.ornament||!['carried','bedroom'].includes(flowers?.place()));

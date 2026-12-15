@@ -10,7 +10,10 @@ import {LOUNGE_LIGHTS,LOUNGE_ROCKER,isLoungeLightMode} from './lounge-light.mjs'
 import {buildLoungeBook} from './lounge-book-scene.mjs';
 import {BOOK_POINT} from './lounge-book.mjs';
 
-export function buildBedroom(T){
+import {OWN_COVERS,validOwnCover} from './bed-cover.mjs';
+import {clothColors,clothRoughness,workroomTexture} from './workroom-textile.mjs';
+
+export function buildBedroom(T,onCoverDraw=()=>{},createCoverCanvas){
  const group=new T.Group(),roof=new T.Group(),cabinet=new T.Group(),yourBed=new T.Group(),mateBed=new T.Group();
  yourBed.name='PlayerBed';mateBed.name='CompanionBed';group.add(yourBed,mateBed);
  group.name='RiverBedroom';roof.name='BedroomRoof';cabinet.name='MoveableBedsideCabinet';group.add(roof,cabinet);
@@ -157,6 +160,38 @@ export function buildBedroom(T){
    b.computeBoundingSphere();instances.push(b);parent.add(b);
   }
  }
+ const coverBatch=yourBed.children.find(o=>o.isInstancedMesh&&o.material===indigo);
+ const woven=new Map();
+ let coverStyle='original',coverTicket=null,coverCamera=null;
+ if(coverBatch)coverBatch.onAfterRender=(_renderer,_scene,lens)=>{
+  if(coverTicket!==null&&coverCamera===lens&&group.visible)onCoverDraw(coverTicket,coverStyle);
+ };
+ function setCover(style,ticket=null){
+  if(!validOwnCover(style)||!coverBatch)return false;
+  if(style!==coverStyle){
+   const kind=OWN_COVERS[style].weave;
+   let map=null;
+   if(kind!==undefined){
+    map=woven.get(style);
+    if(!map){
+     map=workroomTexture(T,kind,createCoverCanvas);
+     if(!map)return false;
+     woven.set(style,map);
+    }
+   }
+   if(Boolean(indigo.map)!==Boolean(map))indigo.needsUpdate=true;
+   indigo.map=map;indigo.color.setHex(kind===undefined?0x507587:clothColors[kind]);
+   indigo.roughness=kind===undefined?.96:clothRoughness(kind);
+   coverStyle=style;
+  }
+  coverTicket=ticket;coverCamera=null;return true;
+ }
+ function coverLens(camera,ticket,style){
+  if(!group.visible||ticket===null||coverTicket!==ticket||coverStyle!==style)return false;
+  // Original duvet and seams; the lens stands in the existing central aisle.
+  camera.position.set(-36.62,1.65,10.47);camera.lookAt(-37.17,.48,8.94);
+  coverCamera=camera;return true;
+ }
  const ceilingPanel=addCeiling(T,group,mats,B,2.42);
  const contact=addBedroomContact(T,group,B);
  // One small radius, non-shadow-casting bounce for character faces and dark
@@ -210,7 +245,7 @@ export function buildBedroom(T){
   if(!group.visible||!Number.isFinite(lastOpening)||lastOpening<0)return null;
   return {point:[WINDOW.east-.30,1.50,WINDOW.middle],
    curtain:lastOpening<.04?'closed':lastOpening>=.96?'open':'partial'};
- },surfaces:{floor:[...paints,...lounge.surfaces.floor],wall:[white,...lounge.surfaces.wall]},set,setGift,frame(player,ornament=false,run=null,opening=0,tone={},wet=false,dt=0){
+ },surfaces:{floor:[...paints,...lounge.surfaces.floor],wall:[white,...lounge.surfaces.wall]},set,setGift,setCover,coverLens,frame(player,ornament=false,run=null,opening=0,tone={},wet=false,dt=0){
   const p=drawerPose(ornament,run);
   drawer.position.x=-p.pull;vase.position.set(p.x,p.y,p.z);vaseMouth.visible=ornament&&!run;
   group.visible=player.x>-57&&player.x<-27&&player.z>-1&&player.z<29;
@@ -233,7 +268,7 @@ export function buildBedroom(T){
  },windowLens(camera,view,side){
   const shot=bedroomWindowShot(view,side);if(!shot)return false;
   camera.position.set(...shot.eye);camera.lookAt(...shot.aim);return true;
- },dispose(){group.removeFromParent();lounge.dispose();windowRain?.dispose();ceilingPanel.dispose();for(const p of panels)p.geo.dispose();gifts.forEach(g=>g.dispose());glow.dispose();beam.dispose();roomBounce.dispose();contact.dispose();instances.forEach(b=>b.dispose());box.dispose();soft.dispose();pot.dispose();mats.forEach(m=>m.dispose());}};
+ },dispose(){group.removeFromParent();lounge.dispose();windowRain?.dispose();ceilingPanel.dispose();for(const p of panels)p.geo.dispose();gifts.forEach(g=>g.dispose());glow.dispose();beam.dispose();roomBounce.dispose();contact.dispose();instances.forEach(b=>b.dispose());woven.forEach(t=>t.dispose());box.dispose();soft.dispose();pot.dispose();mats.forEach(m=>m.dispose());}};
 }
 
 // Original modular scenery sharing the cabin's scale and materials. The

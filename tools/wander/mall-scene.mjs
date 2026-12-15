@@ -1,4 +1,5 @@
 import {counterSample} from './mall-sample.mjs';
+import {clothColors,clothRoughness,workroomTexture} from './workroom-textile.mjs';
 import {MALL,MALL_ATELIER,MALL_NAME,inMall,inMallAtelier,mallShelter} from './mall.mjs';
 
 import {ATELIER_SWATCHES,atAtelierTable} from './neighborhood-economy.mjs';
@@ -143,22 +144,12 @@ export function buildMall(T,room,origin){
  // Same sample meshes as before, with different weaves so the label
  // describes something visible, not just a different solid color.
  function clothMaterial(color,kind){
-  const canvas=document.createElement('canvas');canvas.width=canvas.height=96;
-  const ctx=canvas.getContext('2d');
-  if(!ctx)return material(color);
-  ctx.fillStyle='#ededed';ctx.fillRect(0,0,96,96);
-  ctx.fillStyle=kind===2?'#f9f9f9':'#d4d4d4';
-  for(let y=0;y<96;y+=kind===0?4:3){
-   if(kind===2){ctx.fillRect(0,y,96,1);continue;}
-   for(let x=0;x<96;x+=kind===3?8:6){
-    const u=(x+(kind===1?y:kind===3&&y%2?4:0))%96;
-    ctx.fillRect(u,y,Math.min(kind===3?4:3,96-u),1);
-   }
-  }
-  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;textures.push(map);
-  return material(color,{map,roughness:kind===2?.38:.93});
+  const map=workroomTexture(T,kind);
+  if(!map)return material(color);
+  textures.push(map);
+  return material(color,{map,roughness:clothRoughness(kind)});
  }
- const clothMaterials=[0xede1cc,0x708372,0x89718f,0xb47c83].map(clothMaterial);
+ const clothMaterials=clothColors.map(clothMaterial);
  const samplePieces=[],sampleLabels=[],sampleTargets=new Map();
  const clothRay=new T.Raycaster(),clothPointer=new T.Vector2();
  let pickedSamples=[],foldedSamples=[],phase=null;

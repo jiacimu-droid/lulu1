@@ -3,8 +3,9 @@ import test from 'node:test';
 import * as T from '../live2d/node_modules/three/build/three.module.js';
 import {createWalkSurface,createWanderWorld} from './world-core.mjs';
 import {HOME,homeLayout} from './home-room.mjs';
-import {BEDROOM as B,bedroomLayout,cabinFurnitureBlocks,changeBedroom,createBedroomRest,readBedroom} from './home-bedroom.mjs';
+import {BEDROOM as B,bedroomLayout,cabinFurnitureBlocks,changeBedroom,createBedroomRest,readBedroom,saveBedCover} from './home-bedroom.mjs';
 import {buildBedroom} from './home-bedroom-scene.mjs';
+import {createBedCoverPreview,ownCover} from './bed-cover.mjs';
 import {fitBedroomAvatar,poseBedroomRest} from './home-bed-pose.mjs';
 
 function floorplan(){
@@ -112,3 +113,72 @@ test('companion can rejoin the authored route around a corner after taking the j
  assert.equal(world.snapshot().companion.node,B.points.pulloutNorth.id);
  assert.deepEqual(world.snapshot().player,player);
 });
+
+test('own canvas cover preview requires its current drawn choice and never changes the old bedroom fields',()=>{
+ const v={player:stand(B.points.player),companion:stand(B.points.companion)};
+ const previous={version:1,cabinet:'north',rested:3,curtain:true,ornament:true};
+ let raw=JSON.stringify(previous),writes=0,fail=false;
+ const storage={getItem:()=>raw,setItem(_k,b){if(fail)throw Error('not written');raw=b;writes++;}};
+ const s=createBedCoverPreview();
+ assert.equal(ownCover(readBedroom(raw)),'original');
+ assert.equal(s.choose('original','constructor'),false);
+ assert(s.choose('original','linen'));
+ const late=s.pending;
+ assert.equal(saveBedCover(storage,late,v,true),null);
+ assert.equal(writes,0);
+ assert(s.choose('original','moss'));
+ assert.equal(s.draw(late.id,late.to),false);
+ assert.equal(s.draw(s.pending.id,'linen'),false);
+ assert(s.draw(s.pending.id,'moss'));
+ const current=s.pending;
+ assert.equal(saveBedCover(storage,current,{...v,player:stand(B.points.companion)},true),null);
+ assert.equal(saveBedCover(storage,current,{...v,player:{...v.player,moving:true}},true),null);
+ assert.equal(saveBedCover(storage,current,v,false),null);
+ fail=true;assert.throws(()=>saveBedCover(storage,current,v,true),/not written/);
+ assert.equal(raw,JSON.stringify(previous));fail=false;
+ const next=saveBedCover(storage,current,v,true);
+ assert.deepEqual(next,{...previous,cover:{version:1,style:'moss'}});
+ assert.deepEqual(readBedroom(raw),next);assert.equal(writes,1);
+ assert.equal(saveBedCover(storage,current,v,true),null);
+ s.cancel();assert.equal(s.pending,null);
+ assert(s.choose('moss','original'));assert(s.draw(s.pending.id,'original'));
+ assert.deepEqual(saveBedCover(storage,s.pending,v,true),previous);assert.equal(writes,2);
+ raw=JSON.stringify({...previous,cover:{version:2,style:'none'}});
+ assert.deepEqual(readBedroom(raw),previous);
+ assert(s.choose('original','linen'));assert(s.draw(s.pending.id,'linen'));
+ assert.equal(saveBedCover(storage,s.pending,v,true),null);
+ assert.equal(writes,2);
+});
+
+test('actual original player cover batch paints only its own material and witnesses the exact active preview lens',()=>{
+ let builds=0,marks=[];
+ const art=buildBedroom(T,(id,style)=>marks.push([id,style]),()=>({getContext:()=>({fillRect(){}})}));
+ try{
+   const own=art.group.getObjectByName('PlayerBed'),mate=art.group.getObjectByName('CompanionBed');
+   const cover=own.children.find(o=>o.isInstancedMesh&&o.material.color.getHex()===0x507587);
+   const companion=mate.children.find(o=>o.isInstancedMesh&&o.material.color.getHex()===0x889e86);
+   assert(cover&&companion);
+   assert.equal(cover.material.map,null);assert.equal(companion.material.map,null);
+   const positions=cover.instanceMatrix.array.slice(),originalCam=new T.PerspectiveCamera(),other=new T.PerspectiveCamera();
+   art.frame(stand(B.points.player));
+   assert(art.setCover('linen',10));const linen=cover.material.map;assert.equal(linen.image.width,96);
+   linen.addEventListener('dispose',()=>{builds++;});
+   cover.onAfterRender(null,null,originalCam);assert.deepEqual(marks,[]);
+   assert(art.coverLens(originalCam,10,'linen'));
+   cover.onAfterRender(null,null,other);assert.deepEqual(marks,[]);
+   cover.onAfterRender(null,null,originalCam);assert.deepEqual(marks,[[10,'linen']]);
+   assert(art.setCover('moss',11));const moss=cover.material.map;assert.notEqual(moss,linen);
+   moss.addEventListener('dispose',()=>{builds++;});
+   coversStable(art,cover,originalCam,positions);
+   assert.equal(companion.material.map,null);assert.equal(companion.material.color.getHex(),0x889e86);
+   assert(art.setCover('original'));assert.equal(cover.material.map,null);
+   assert.equal(cover.material.color.getHex(),0x507587);
+   cover.onAfterRender(null,null,originalCam);assert.deepEqual(marks,[[10,'linen']]);
+   assert(art.setCover('linen'));assert.equal(cover.material.map,linen);
+ }finally{art.dispose();}
+ assert.equal(builds,2);
+});
+function coversStable(art,cover,cam,positions){
+ assert.equal(art.coverLens(cam,10,'linen'),false);
+ assert.deepEqual(cover.instanceMatrix.array,positions);
+}

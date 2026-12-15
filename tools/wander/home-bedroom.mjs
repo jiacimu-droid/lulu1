@@ -1,4 +1,5 @@
 import {HOME} from './home-room.mjs';
+import {ownCover,validOwnCover} from './bed-cover.mjs';
 import {createWalkSurface} from './world-core.mjs';
 
 const node=(id,x,z)=>Object.freeze({id:'bedroom_'+id,x,y:HOME.floor,z});
@@ -62,10 +63,32 @@ export function readBedroom(raw){
  if(typeof raw==='string'&&raw.length<160){try{
   const v=JSON.parse(raw);
   if(v?.version===1&&validSlot(v.cabinet)&&Number.isInteger(v.rested)&&v.rested>=0&&v.rested<=3)
-   return {version:1,cabinet:v.cabinet,rested:v.rested,...(v.ornament===true?{ornament:true}:{}),...(v.curtain===true?{curtain:true}:{})};
+   return {version:1,cabinet:v.cabinet,rested:v.rested,...(v.ornament===true?{ornament:true}:{}),...(v.curtain===true?{curtain:true}:{}),
+    ...(ownCover(v)!=='original'?{cover:{version:1,style:ownCover(v)}}:{})};
  }catch{}}
  return defaults;
 }
+// The only durable write is an explicit acceptance of a still-visible,
+ // rendered choice at the player's own stand. An old or unknown save wins.
+export function saveBedCover(storage,receipt,view,active){
+ if(!active||receipt?.version!==1||receipt.drawn!==true||!Number.isInteger(receipt.id)||receipt.id<1||
+    !validOwnCover(receipt.from)||!validOwnCover(receipt.to)||receipt.from===receipt.to||
+    !atBedroom(view?.player,BEDROOM.points.player,.52))return null;
+ const raw=storage.getItem(BEDROOM_KEY),record=readBedroom(raw);
+ if(raw!=null){
+  let saved;try{saved=JSON.parse(raw);}catch{return null;}
+  if(saved?.version!==1||saved.cabinet!==record.cabinet||saved.rested!==record.rested||
+     ['ornament','curtain'].some(key=>Object.hasOwn(saved,key)&&saved[key]!==true)||
+     Object.hasOwn(saved,'cover')&&ownCover(saved)==='original')return null;
+ }
+ if(ownCover(record)!==receipt.from)return null;
+ const next={...record};
+ if(receipt.to==='original')delete next.cover;
+ else next.cover={version:1,style:receipt.to};
+ storage.setItem(BEDROOM_KEY,JSON.stringify(next));
+ return next;
+}
+
 export function changeBedroom(storage,{view,atRest=0,slot=null}){
  const record=readBedroom(storage.getItem(BEDROOM_KEY));
  let next=null;
