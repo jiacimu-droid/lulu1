@@ -98,7 +98,7 @@ internal object SelfWorkshop {
 
     internal fun workDeliveryContext(role: String, root: JSONObject): String =
         WorkshopHtmlWorks.context(root, WorkshopHtmlWorks.deliveredForRole(role)).takeIf(String::isNotBlank)?.let {
-            "【本人作品实际私聊送达状态（以当前卡片记录为准，旧记忆和发布状态不能证明发送；已送达不代表已打开）】\n$it"
+            "【本人作品实际私聊送达状态（以当前卡片记录为准，旧记忆和发布状态不能证明发送；打开未知不代表未打开；用户明确说看过是本人反馈，不代表已读完或喜欢）】\n$it"
         }.orEmpty()
 
     internal fun context(role: String, root: JSONObject): String {

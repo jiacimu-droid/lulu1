@@ -21,8 +21,10 @@ import java.time.Instant
 import java.util.UUID
 
 /** Local HTTP model stub, real perception decision, dispatch and stores. */
-internal suspend fun runPrivateAudienceTurn(app: Context, role: String, room: String, choice: JSONObject) {
-    MigratedDomainStores.chat.sendUserMessage(room, "现在有什么新鲜事？")
+internal suspend fun runPrivateAudienceTurn(app: Context, role: String, room: String, choice: JSONObject,
+    ownerText: String = "现在有什么新鲜事？",
+): String {
+    MigratedDomainStores.chat.sendUserMessage(room, ownerText)
     OnlineChatBatchStore.cancel(app, role)
     val batch = OnlineChatBatchStore.onUserBubble(app, role,
         atMillis = System.currentTimeMillis() - OnlineChatBatchStore.QUIET_MILLIS - 1_000L)
@@ -44,6 +46,7 @@ internal suspend fun runPrivateAudienceTurn(app: Context, role: String, room: St
         ProactivePerceptionRuntime.runDueCycle(app, "私聊新消息", role, force = true,
             onlineRevision = batch.revision, requiresUnread = true)
         assertEquals(1, server.requestCount)
+        return requireNotNull(server.takeRequest(5, java.util.concurrent.TimeUnit.SECONDS)).body.readUtf8()
     } finally {
         OnlineChatBatchStore.cancel(app, role)
         server.shutdown()
@@ -69,6 +72,33 @@ class PrivateReplyAudienceTest {
         val actor = MigratedDomainStores.characters.create("合成角色-${UUID.randomUUID()}")
         DigitalLifeProfileStore.registerNewLife(actor.characterId, actor.displayName, "数字生命", Instant.now())
         return actor.characterId
+    }
+
+    @Test(timeout = 60_000) fun workshopUnknownAndFirsthandFeedbackReachTheSamePrivateRequest() = runBlocking {
+        val explanation = "打开未知不代表未打开；用户明确说看过是本人反馈，不代表已读完或喜欢"
+        for ((hasWork, ownerText) in listOf(true to "我已经看过这份作品了。",
+            true to "我还没看这份作品。", false to "我们聊点别的吧。")) {
+            val actor = role()
+            val room = chat.ensureConversation(actor, "合成工坊反馈")
+            if (hasWork) {
+                val result = JSONObject(ToolRouter.execute(app, actor, "self_workshop", JSONObject()
+                    .put("op", "work_create").put("title", "合成作品").put("text", "合成正文")
+                    .put("publish", true), requestId = "workshop-feedback-fixture-$actor"))
+                assertTrue(result.toString(), result.optBoolean("success"))
+                assertTrue(chat.recordedMessages(room.id).any { it.content == result.getString("chatCard") })
+            }
+            fun workState() = CharacterLifeStore.state(actor).optJSONArray("workshopHtmlWorks")?.toString()
+            val before = workState()
+            val withoutWorkshop = CompanionActionRuntime.sharedDecisionCapabilities(app, actor, selected = emptySet())
+            val request = runPrivateAudienceTurn(app, actor, room.id, JSONObject()
+                .put("action", "message").put("text", "收到当前反馈。"), ownerText)
+            assertTrue(request.contains(ownerText))
+            assertEquals(hasWork, request.contains(explanation))
+            assertEquals(hasWork, withoutWorkshop.contains(explanation))
+            assertFalse(withoutWorkshop.contains("work_resend"))
+            assertEquals(hasWork, request.contains("已送达私聊（是否打开未知）"))
+            assertEquals(before, workState())
+        }
     }
 
     private suspend fun route(action: String) {
