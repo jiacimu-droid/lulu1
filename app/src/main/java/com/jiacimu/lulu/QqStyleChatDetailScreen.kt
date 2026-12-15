@@ -1208,19 +1208,35 @@ fun QqStyleChatDetailScreen(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         if (isReanswerableRoleBubble(message))
                             QqMessageAction(Icons.Outlined.Refresh, "重新回复") { regenerateLatestReply(message) }
-                        QqMessageAction(
-                            Icons.Outlined.VolumeUp,
-                            if (message.id.startsWith("voice-") && ChatAutoVoicePlayback.hasCached(message.id))
-                                "重听通话原声" else "朗读"
-                        ) {
-                            val replayed = ChatAutoVoicePlayback.replayCached(message.id)
-                            selectedMessage = null
-                            if (!replayed) scope.launch {
-                                snackbar.showSnackbar(
-                                    if (message.id.startsWith("voice-"))
-                                        "这段旧通话没有保存原声音频，无法还原当时的语气；之后的新直连通话会自动保留原声"
-                                    else "这条消息暂时无法朗读，请检查角色语音设置"
-                                )
+                        if (RoleSongChatCard.messageFileName(message) != null) {
+                            val target = RoleSongChatPlayback.target(message, characterId.takeIf { groupChat == null })
+                            val available = rememberRoleSongAudio(target).value
+                            QqMessageAction(Icons.Outlined.VolumeUp, when (available) {
+                                true -> "重听原创歌曲"
+                                false -> RoleSongChatPlayback.Unavailable
+                                null -> "检查本机音频…"
+                            }, enabled = available == true) {
+                                selectedMessage = null
+                                if (target != null) scope.launch {
+                                    if (!RoleSongChatPlayback.play(context, target))
+                                        snackbar.showSnackbar(RoleSongChatPlayback.Unavailable)
+                                }
+                            }
+                        } else {
+                            QqMessageAction(
+                                Icons.Outlined.VolumeUp,
+                                if (message.id.startsWith("voice-") && ChatAutoVoicePlayback.hasCached(message.id))
+                                    "重听通话原声" else "朗读"
+                            ) {
+                                val replayed = ChatAutoVoicePlayback.replayCached(message.id)
+                                selectedMessage = null
+                                if (!replayed) scope.launch {
+                                    snackbar.showSnackbar(
+                                        if (message.id.startsWith("voice-"))
+                                            "这段旧通话没有保存原声音频，无法还原当时的语气；之后的新直连通话会自动保留原声"
+                                        else "这条消息暂时无法朗读，请检查角色语音设置"
+                                    )
+                                }
                             }
                         }
                     }
@@ -1390,12 +1406,14 @@ private fun QqMessageAction(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
     danger: Boolean = false,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    TextButton(onClick = onClick) {
+    TextButton(onClick = onClick, enabled = enabled) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Icon(icon, null, tint = if (danger) MaterialTheme.colorScheme.error else QqInk)
-            Text(label, color = if (danger) MaterialTheme.colorScheme.error else QqInk, fontSize = 12.sp)
+            val tint = if (!enabled) QqMuted else if (danger) MaterialTheme.colorScheme.error else QqInk
+            Icon(icon, null, tint = tint)
+            Text(label, color = tint, fontSize = 12.sp)
         }
     }
 }
