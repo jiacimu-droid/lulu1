@@ -281,6 +281,34 @@ object CompanionPresenceStore {
             .maxByOrNull { it.updatedAt }
 
     /**
+     * Freeze only a new, explicitly reported mood accepted by this phone reply write.
+     * Keep the read/write on the presence lock, and never mark the general/current state.
+     * The session will bind the returned copy only after this reply is actually delivered.
+     */
+    @Synchronized
+    internal fun capturePhoneReplyMood(
+        characterId: String,
+        reportedMood: String,
+        save: () -> CompanionPresenceState?,
+    ): CompanionPresenceState? {
+        val previous = current(characterId)
+        val lastReported = latestReportedMood(characterId)?.mood.orEmpty()
+        val snapshot = save() ?: return null
+        val accepted = current(characterId)
+        val freshMood = CompanionPresenceMood.forTurn(
+            explicit = reportedMood,
+            proposedFeeling = "",
+            acceptedFeeling = "",
+            previousFeeling = "",
+            lastReported = lastReported,
+        )
+        val verified = freshMood.isNotBlank() && accepted != null && accepted !== previous &&
+            snapshot.characterId == characterId && accepted.updatedAt == snapshot.updatedAt &&
+            freshMood == accepted.mood && freshMood == snapshot.mood
+        return snapshot.copy(messageMoodVerified = verified)
+    }
+
+    /**
      * Associate an ACTUALLY delivered chat bubble with the already-persisted
      * psychological snapshot. A newly delivered bubble may have identical
      * timestamps to another, so approximate time lookup alone is insufficient.

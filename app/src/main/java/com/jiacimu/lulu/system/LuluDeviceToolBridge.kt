@@ -1613,7 +1613,7 @@ object LuluDeviceToolBridge {
                         }
                         if (!bedtimePromptActive && !rewriting &&
                             (if (ordinaryPhone) verifiedSpeech == naturalText else safeText == naturalText)) {
-                            if (ordinaryPhone) savePresence(
+                            if (ordinaryPhone) saveReplyPresence(
                                 characterId, plan, "电话感知",
                                 preserveQuietThought = true, heartVoiceFingerprint = privateDelta.fingerprint,
                                 momentChanged = privateDelta.meaningful, provenanceId = phonePerceptionEvidenceId,
@@ -1942,7 +1942,7 @@ object LuluDeviceToolBridge {
                                     com.jiacimu.lulu.data.CharacterExperienceLearning.reviewMethods(
                                         appContext, characterId, methods, methodsOffered)
                                 }.onFailure { android.util.Log.w("CharacterLearning", "Tool method review was not saved", it) }
-                                val moment = savePresence(
+                                val moment = saveReplyPresence(
                                     characterId, finalPlan, if (ordinaryPhone) "通话工具感知" else "聊天·工具",
                                     preserveQuietThought = ordinaryPhone,
                                     heartVoiceFingerprint = toolResultPrivateDelta?.fingerprint.orEmpty(),
@@ -2376,6 +2376,25 @@ object LuluDeviceToolBridge {
                 experienceId = json.optString("experienceId").trim().take(180),
             )
         }.getOrNull()
+    }
+
+    /** Only the two reply delivery exits use this; observation/silence snapshots are unchanged. */
+    private fun saveReplyPresence(
+        characterId: String,
+        plan: ToolPlan,
+        source: String,
+        preserveQuietThought: Boolean,
+        heartVoiceFingerprint: String,
+        momentChanged: Boolean,
+        provenanceId: String,
+    ): CompanionPresenceState? {
+        val save = {
+            savePresence(characterId, plan, source, preserveQuietThought,
+                heartVoiceFingerprint, momentChanged, provenanceId)
+        }
+        return if (preserveQuietThought)
+            CompanionPresenceStore.capturePhoneReplyMood(characterId, plan.mood, save)
+        else save()
     }
 
     private fun savePresence(
