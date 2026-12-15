@@ -1,7 +1,7 @@
 import {counterSample} from './mall-sample.mjs';
 import {broochMesh} from './moon-brooch.mjs';
 import {clothColors,clothRoughness,workroomTexture} from './workroom-textile.mjs';
-import {MALL,MALL_ATELIER,MALL_NAME,inMall,inMallAtelier,mallShelter} from './mall.mjs';
+import {MALL,MALL_ATELIER,MALL_NAME,MALL_DRESSING_Z,inMall,inMallAtelier,mallShelter} from './mall.mjs';
 
 import {ATELIER_SWATCHES,atAtelierTable} from './neighborhood-economy.mjs';
 
@@ -78,7 +78,7 @@ export function buildMall(T,room,origin){
  box(ink,-53.14,3.7,23,.30,1.24,4.05);
  box(brass,-52.65,3.26,23,1.70,.09,4.60);
  sign(MALL_NAME,-52.96,3.74,23,3.52,.89,Math.PI/2);
- for(const z of [17.2,20.1,26,30.8]){
+ for(const z of MALL_DRESSING_Z){
   box(rose,-53.7,2.2,z,.025,2.46,1.34);
   box(linen,-53.63,2.30,z,.027,1.68,1.02);
  }

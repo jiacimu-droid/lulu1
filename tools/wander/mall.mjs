@@ -19,6 +19,18 @@ export const MALL={
   {id:'home',name:'家居',x:-71.2,z:23},
  ],
 };
+export const MALL_DRESSING_Z=Object.freeze([17.2,20.1,26,30.8]);
+// Opaque interior display panels backed by the eastern glazing. The chase
+// camera can be between these and the exterior wall despite the room inset.
+const dressingBoom=roomBoom(MALL_DRESSING_Z.flatMap(z=>[
+ [-53.7125, .97, z-.67, -53.6875,3.43,z+.67],
+ [-53.6435,1.46,z-.51, -53.6165,3.14,z+.51],
+]),.22);
+export function mallDressingSight(p,head,x,y,z){
+ if(p.x>=-53.72||x<=-53.73)return 1;
+ return dressingBoom(p.x,head,p.z,x,y,z);
+}
+
 export const MALL_ATELIER=Object.freeze({
  west:-80,east:MALL.west,south:26,north:32,wall:.22,floor:.05,ceiling:3.04,
  doorSouth:27.8,doorNorth:30,

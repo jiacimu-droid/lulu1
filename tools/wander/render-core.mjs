@@ -25,7 +25,7 @@ import {hideBlankJunctionDecals,hideBlankTofuForegroundDecal} from './street-roa
 import {bindTeaShell,teaBacking} from './tea-chase-skin.mjs';
 import {bindOldStreetDetail,fitWestLampWall,oldStreetBarrier} from './old-street-detail.mjs';
 import {createLiveContact,streetAsphaltPads} from './live-contact.mjs';
-import {MALL,MALL_ATELIER,mallRoomAt,inMall,atelierChaseEye,atelierEyeClear} from './mall.mjs';
+import {MALL,MALL_ATELIER,mallRoomAt,inMall,atelierChaseEye,atelierEyeClear,mallDressingSight} from './mall.mjs';
 import {buildSwatch} from './tea-swatch-scene.mjs';
 import {swatchView,knownSwatch} from './tea-swatch.mjs';
 import {shopMealId} from './corner-shop.mjs';
@@ -1287,6 +1287,12 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
       tx=Math.max(department.west+inset,Math.min(department.east-inset,tx));
       tz=Math.max(department.south+inset,Math.min(department.north-inset,tz));
       if(mallRoomAt({...camera.position,y:p.y})!==department)blend=1;
+      const head=p.y+h,q=camera.position;
+      const visible=mallDressingSight(p,head,tx,ty,tz);
+      if(visible<1){
+        tx=p.x+(tx-p.x)*visible;ty=head+(ty-head)*visible;tz=p.z+(tz-p.z)*visible;blend=1;
+      }else if(blend<1&&mallDressingSight(p,head,q.x+(tx-q.x)*blend,
+        q.y+(ty-q.y)*blend,q.z+(tz-q.z)*blend)<1)blend=1;
     }else if(hut){
       const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
       // The living room's real timber corner posts project farther in than
