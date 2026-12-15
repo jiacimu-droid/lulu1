@@ -3139,7 +3139,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt",
-        "line": 977
+        "line": 1048
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CharacterClockAuthority.kt",
@@ -5321,13 +5321,13 @@
     "saveGroupCall": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluGroupVoiceCallScreen.kt",
-        "line": 138
+        "line": 140
       }
     ],
     "closeCall": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluGroupVoiceCallScreen.kt",
-        "line": 155
+        "line": 157
       }
     ],
     "LuluMigrationRootAppV2": [
@@ -6954,10 +6954,46 @@
         "line": 78
       }
     ],
+    "end": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt",
+        "line": 681
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
+        "line": 66
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
+        "line": 104
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicMapCamera.kt",
+        "line": 71
+      }
+    ],
+    "acceptSpeech": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt",
+        "line": 682
+      }
+    ],
+    "includesSource": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt",
+        "line": 697
+      }
+    ],
+    "forMember": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt",
+        "line": 698
+      }
+    ],
     "isAvailable": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt",
-        "line": 712
+        "line": 770
       }
     ],
     "inform": [
@@ -6993,7 +7029,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
-        "line": 123
+        "line": 125
       }
     ],
     "tick": [
@@ -8314,20 +8350,6 @@
         "line": 10
       }
     ],
-    "end": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
-        "line": 66
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 104
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicMapCamera.kt",
-        "line": 71
-      }
-    ],
     "userText": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
@@ -8838,6 +8860,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
         "line": 65
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
+        "line": 66
       }
     ],
     "prepared": [
@@ -13107,7 +13133,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
-        "line": 104
+        "line": 106
       }
     ],
     "shouldPoll": [
@@ -26520,6 +26546,12 @@
         "line": 10
       }
     ],
+    "GroupCallPendingScreenTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/GroupCallPendingScreenTest.kt",
+        "line": 26
+      }
+    ],
     "GroupChatTurnPlannerTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/GroupChatTurnPlannerTest.kt",
@@ -35262,16 +35294,16 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluGroupVoiceCallScreen.kt",
-      "lines": 498,
-      "sha256": "198b6b7a22921655bdbb8893ea41cb45c2be07680fbd3d581f67d4cf8fbfabf1",
+      "lines": 501,
+      "sha256": "4618a1bed7bd94f2427e34e970a926362faae570a60227e19db50700bf0b1353",
       "symbols": [
         {
           "name": "saveGroupCall",
-          "line": 138
+          "line": 140
         },
         {
           "name": "closeCall",
-          "line": 155
+          "line": 157
         }
       ]
     },
@@ -36814,16 +36846,32 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt",
-      "lines": 1003,
-      "sha256": "ff3dd2f967ae5da11268f1568349fad7b6ad81e438682a3923c48a667ba9330f",
+      "lines": 1074,
+      "sha256": "c9296f0134b7b820b4991b509731b9b7e25931ba8c025439f81edc7b8b46cc7d",
       "symbols": [
         {
+          "name": "end",
+          "line": 681
+        },
+        {
+          "name": "acceptSpeech",
+          "line": 682
+        },
+        {
+          "name": "includesSource",
+          "line": 697
+        },
+        {
+          "name": "forMember",
+          "line": 698
+        },
+        {
           "name": "isAvailable",
-          "line": 712
+          "line": 770
         },
         {
           "name": "render",
-          "line": 977
+          "line": 1048
         }
       ]
     },
@@ -54772,8 +54820,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-      "lines": 2456,
-      "sha256": "94e5acc3e40e88c9676e8f94b2e81cb58431e6aa7d6f6ac55716c281139728af",
+      "lines": 2460,
+      "sha256": "e061ca0a8b9b5cc4f33dafd6aaa39f4ffba56374b455201c4742f8dbd9225ae5",
       "symbols": [
         {
           "name": "LuluDeviceToolBridge",
@@ -56405,28 +56453,32 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
-      "lines": 136,
-      "sha256": "977364e6e84337acd3cad3467ac91d46d938067b90013c48b074b4e6d36e7946",
+      "lines": 138,
+      "sha256": "2266f79d1872c11675d577c015534a0d8b57fa387e9345e26f646905ae45f65f",
       "symbols": [
         {
           "name": "bind",
           "line": 65
         },
         {
+          "name": "bind",
+          "line": 66
+        },
+        {
           "name": "Gate",
-          "line": 93
+          "line": 95
         },
         {
           "name": "beforeWrite",
-          "line": 102
-        },
-        {
-          "name": "terminal",
           "line": 104
         },
         {
+          "name": "terminal",
+          "line": 106
+        },
+        {
           "name": "begin",
-          "line": 123
+          "line": 125
         }
       ]
     },
@@ -57943,6 +57995,17 @@
         {
           "name": "GameInviteMessageParserTest",
           "line": 10
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/GroupCallPendingScreenTest.kt",
+      "lines": 138,
+      "sha256": "c67eb1cb25fc505471cdcb2e8fbe4ab1e0a93b1a2bd0d1cdeb358a8aacbb824e",
+      "symbols": [
+        {
+          "name": "GroupCallPendingScreenTest",
+          "line": 26
         }
       ]
     },

@@ -2,6 +2,7 @@ package com.jiacimu.lulu.data
 
 import android.app.DownloadManager
 import android.content.Context
+import android.content.SharedPreferences
 import android.os.Environment
 import androidx.work.*
 import kotlinx.coroutines.CancellationException
@@ -47,6 +48,26 @@ internal object CloudTaskPolling {
 }
 
 private class CloudTaskHttpError(val code: Int, message: String) : IllegalStateException(message)
+
+/** A sink commits this stamp WITH its own local effect. Keep it until the cloud outbox
+ * has durably acknowledged every sink, including when a newer experience has come in. */
+internal class CloudReceiptStamp(val key: String) {
+    private val stores = mutableSetOf<SharedPreferences>()
+
+    fun alreadyRecorded(store: SharedPreferences): Boolean {
+        stores += store
+        if (!store.contains(key)) return false
+        // SharedPreferences publishes a failed commit to memory too. A retry must
+        // flush the current state before trusting that stamp. Presence is the ACK;
+        // alternate its value so even a no-op editor cannot report a false success.
+        check(store.edit().putBoolean(key, !store.getBoolean(key, false)).commit())
+        return true
+    }
+
+    fun release() {
+        stores.forEach { it.edit().remove(key).apply() }
+    }
+}
 
 /** A persisted outbox survives process death even when submission has not reached the server. */
 object CloudTaskBridge {
@@ -112,12 +133,74 @@ object CloudTaskBridge {
     }
 
     @Synchronized
-    private fun update(job: JSONObject) {
-        save(tasks().map { if (it.optString("requestId") == job.optString("requestId") && it.optString("characterId") == job.optString("characterId")) job else it })
+    private fun update(job: JSONObject, receiptAt: Long? = null) {
+        val jobs = tasks().map {
+            if (it.optString("requestId") == job.optString("requestId") &&
+                it.optString("characterId") == job.optString("characterId")) job else it
+        }
+        save(jobs, if (receiptAt != null) receiptKey(job) to receiptAt else null)
     }
 
-    private fun save(jobs: List<JSONObject>) {
-        check(prefs?.edit()?.putString("outbox", JSONArray(jobs).toString())?.commit() == true) { "云端任务保存失败" }
+    private fun save(jobs: List<JSONObject>, pending: Pair<String, Long>? = null) {
+        val edit = checkNotNull(prefs).edit().putString("outbox", JSONArray(jobs).toString())
+        // Local metadata never enters a server request, public job or evidence JSON.
+        if (pending != null) edit.putLong(pending.first, pending.second)
+        check(edit.commit()) { "云端任务保存失败" }
+    }
+
+    private fun receiptKey(job: JSONObject) = "cloudReceipt:" + JSONArray(listOf(
+        job.optString("characterId"), job.optString("requestId"), job.optString("id")
+    )).toString()
+
+    private fun pending(job: JSONObject): Boolean =
+        job.optString("status") == "succeeded" && (prefs?.getLong(receiptKey(job), 0L) ?: 0L) > 0L
+
+    /** A replay is strictly local. No missing marker is inferred from historical status,
+     * and no existing timeline event, correction or withdrawal is ever overwritten. */
+    private fun deliverPending(job: JSONObject, fresh: Boolean = false) {
+        val p = checkNotNull(prefs)
+        val key = receiptKey(job)
+        val at = p.getLong(key, 0L)
+        if (at <= 0L) return
+        // A preceding write may have published the outbox only to process memory.
+        // Require a fresh synchronous disk barrier before replaying any effects.
+        val barrier = "cloudReceiptSync"
+        if (!fresh) check(p.edit().putBoolean(barrier, !p.getBoolean(barrier, false)).commit())
+        val role = job.getString("characterId")
+        val requestId = job.getString("requestId")
+        val receipt = SharedTimelineEvent("cloud-$requestId-$role", role, "云端任务", "任务服务",
+            job.toString(), Instant.ofEpochMilli(at), source = "cloud-service",
+            evidenceKind = EventEvidenceKind.ToolResult, taskId = requestId)
+        val stamp = CloudReceiptStamp(key)
+        if (publishIfCurrent(receipt, stamp)) {
+            ImportantEventBridge.wakeCloudResult(checkNotNull(context), receipt, stamp)
+        }
+        if (!p.edit().remove(key).remove(barrier).commit()) {
+            // A false commit may already have removed the in-memory marker. Restore
+            // it before returning retry, and leave all sink stamps intact.
+            p.edit().putLong(key, at).apply()
+            error("云端任务本地回执确认失败")
+        }
+        stamp.release()
+    }
+
+    private fun publishIfCurrent(receipt: SharedTimelineEvent, stamp: CloudReceiptStamp): Boolean {
+        val role = receipt.characterId
+        if (MigratedDomainStores.characters.isDeleted(role) ||
+            !DigitalLifeProfileStore.allowsTimestamp(role, receipt.occurredAt)) return false
+        check(SharedExperienceTimeline.isInitialized())
+        if (!SharedExperienceTimeline.hasRecordedOrWithdrawnEvent(receipt.id)) {
+            // These two downstream queues are handed off independently below. The
+            // ordinary automatic extraction hook would run them twice on success.
+            SharedExperienceTimeline.record(receipt.id, role, receipt.channel, receipt.speaker,
+                receipt.content, receipt.occurredAt, triggerExtraction = false, source = receipt.source,
+                evidenceKind = receipt.evidenceKind, taskId = receipt.taskId, expectedRevision = 0L)
+        }
+        check(SharedExperienceTimeline.hasRecordedOrWithdrawnEvent(receipt.id)) { "云端任务本地回执保存失败" }
+        return SharedExperienceTimeline.commitIfEvidenceUnchanged(role, listOf(receipt)) {
+            MemoryExtractionJobStore.enqueueCloudReceipt(role, receipt.id, stamp)
+            CharacterDevelopmentRuntime.requestCloudReceipt(role, stamp)
+        }
     }
 
     suspend fun request(path: String, body: JSONObject? = null): JSONObject =
@@ -155,18 +238,41 @@ object CloudTaskBridge {
         if (job.toString() != was) update(job)
     }
 
-    suspend fun refresh(): Boolean = withContext(Dispatchers.IO) {
+    suspend fun refresh(): Boolean = refreshOutbox(localOnly = false)
+
+    internal suspend fun refreshOutbox(localOnly: Boolean): Boolean = withContext(Dispatchers.IO) {
         refreshMutex.withLock {
             val config = currentConfiguration()
-            if (!config.usable) return@withLock false
-            for (job in tasks().filter(CloudTaskPolling::shouldPoll)) {
-                if (currentConfiguration().generation != config.generation) break
+            for (job in tasks()) {
                 try {
+                    if (pending(job)) {
+                        deliverPending(job)
+                        continue
+                    }
+                    if (localOnly || !config.usable || !CloudTaskPolling.shouldPoll(job) ||
+                        currentConfiguration().generation != config.generation) continue
                     val id = job.optString("id")
                     val result = if (id.isBlank()) requestWith(config, "/v1/tasks", job)
                         else requestWith(config, "/v1/tasks/$id", null)
-                    result.keys().forEach { key -> job.put(key, result.get(key)) }
+                    val succeeded = result.optString("status") == "succeeded"
+                    if (succeeded) {
+                        check(listOf("characterId", "requestId", "kind").all {
+                            !result.has(it) || result.optString(it) == job.optString(it)
+                        } && (id.isBlank() || !result.has("id") || result.optString("id") == id)) {
+                            "云端任务回执归属不符"
+                        }
+                    }
+                    result.keys().forEach { key ->
+                        if (!succeeded || key != "createdAt" && key != "payload") {
+                            job.put(key, result.get(key))
+                        }
+                    }
                     job.remove("connectionError")
+                    if (succeeded) {
+                        update(job, System.currentTimeMillis())
+                        deliverPending(job, fresh = true)
+                        continue
+                    }
                     update(job)
                     if (CloudTaskPolling.terminal(job)) {
                         val characterId = job.getString("characterId")
@@ -179,11 +285,19 @@ object CloudTaskBridge {
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
-                    persistFailure(job, config, error)
+                    // A local handoff failure cannot change a real result into a network
+                    // failure or put it back on the POST/GET path.
+                    if (job.optString("status") != "succeeded") persistFailure(job, config, error)
                 }
             }
             // Parked tasks remain in the outbox but alone never cause Result.retry().
-            isConfigured() && tasks().any(CloudTaskPolling::shouldPoll)
+            val remaining = tasks()
+            val pending = remaining.any(::pending)
+            if (localOnly) return@withLock pending
+            // A local worker can be finishing its last check. Queue a successor
+            // for a newly interrupted handoff, never a repeat network submission.
+            if (pending) scheduleReceipts(checkNotNull(context), ExistingWorkPolicy.APPEND_OR_REPLACE)
+            isConfigured() && remaining.any(CloudTaskPolling::shouldPoll)
         }
     }
 
@@ -201,9 +315,19 @@ object CloudTaskBridge {
         return (app.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
     }
 
+    private fun scheduleReceipts(app: Context, policy: ExistingWorkPolicy) {
+        val request = OneTimeWorkRequestBuilder<CloudTaskWorker>()
+            .setInputData(Data.Builder().putBoolean("localOnly", true).build())
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS).build()
+        WorkManager.getInstance(app).enqueueUniqueWork("lulu-cloud-receipts", policy, request)
+    }
+
     private fun schedule(policy: ExistingWorkPolicy = ExistingWorkPolicy.KEEP) {
         val app = context ?: return
-        if (!isConfigured() || tasks().none(CloudTaskPolling::shouldPoll)) return
+        val jobs = tasks()
+        // A local retry must never absorb a KEEP poll or hold a network successor hostage.
+        if (jobs.any(::pending)) scheduleReceipts(app, ExistingWorkPolicy.KEEP)
+        if (!isConfigured() || jobs.none(CloudTaskPolling::shouldPoll)) return
         val work = OneTimeWorkRequestBuilder<CloudTaskWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS).build()
@@ -215,6 +339,6 @@ class CloudTaskWorker(context: Context, parameters: WorkerParameters): Coroutine
     override suspend fun doWork(): Result {
         initializeBackgroundRuntime(applicationContext)
         CloudTaskBridge.initialize(applicationContext)
-        return if (CloudTaskBridge.refresh()) Result.retry() else Result.success()
+        return if (CloudTaskBridge.refreshOutbox(inputData.getBoolean("localOnly", false))) Result.retry() else Result.success()
     }
 }
