@@ -210,8 +210,33 @@ internal object WorkshopHtmlWorks {
         rows(root).filterNot { it.optBoolean("retired") }.mapNotNull { item ->
             val version = if (publishedOnly) item.optJSONObject("published") else item.optJSONObject("draft")
             version?.let { JSONObject(it.toString()).put("id", item.optString("id"))
-                .put("published", item.optJSONObject("published")?.optInt("version") ?: 0) }
+                .put("published", item.optJSONObject("published")?.optInt("version") ?: 0)
+                .put("publishedAt", item.optJSONObject("published")?.optString("updatedAt").orEmpty()) }
         }.sortedByDescending { it.optString("updatedAt") }
+
+    /** Snapshot the viewer's selection, not a mutable work or the next recomposition. */
+    internal class Removal(val roleId: String, val publishedOnly: Boolean, shown: JSONObject) {
+        val id = shown.optString("id")
+        val version = shown.optInt("version")
+        private val shownAt = shown.optString("updatedAt")
+        private val publishedVersion = shown.optInt("published")
+        private val publishedAt = shown.optString("publishedAt")
+
+        internal fun checkedArgs(role: String, root: JSONObject): JSONObject {
+            val work = rows(root).singleOrNull { it.optString("id") == id && !it.optBoolean("retired") }
+            val published = work?.optJSONObject("published")
+            // Withdrawing the gift must not depend on an unrelated newer draft.
+            // Archiving, however, removes both the draft and its published copy.
+            val displayed = if (publishedOnly) published else work?.optJSONObject("draft")
+            require(role == roleId && id.isNotBlank() && version > 0 &&
+                displayed?.optInt("version") == version && displayed.optString("updatedAt") == shownAt &&
+                (published?.optInt("version") ?: 0) == publishedVersion &&
+                published?.optString("updatedAt").orEmpty() == publishedAt) {
+                "作品或发布状态已变化，请重新查看后再操作"
+            }
+            return JSONObject().put("op", if (publishedOnly) "work_unpublish" else "work_retire").put("id", id)
+        }
+    }
 
     internal data class GiftRef(val id: String, val version: Int)
     fun giftRef(content: String): GiftRef? {

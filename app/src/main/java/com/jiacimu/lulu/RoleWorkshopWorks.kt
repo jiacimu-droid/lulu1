@@ -40,7 +40,6 @@ import com.jiacimu.lulu.data.parentConversationId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 import java.io.ByteArrayInputStream
 
 /** Preview inline interactions with network, local resources and navigation disabled. */
@@ -167,7 +166,8 @@ internal fun RoleWorkshopWorks(roleId: String, publishedOnly: Boolean, modifier:
     }
     var openId by rememberSaveable(roleId, publishedOnly) { mutableStateOf("") }
     var reviewOpen by rememberSaveable(roleId, publishedOnly) { mutableStateOf(false) }
-    var removeId by rememberSaveable(roleId, publishedOnly) { mutableStateOf("") }
+    // Never restore a destructive confirmation from an ID after leaving this viewer.
+    var pendingRemoval by remember(roleId, publishedOnly) { mutableStateOf<WorkshopHtmlWorks.Removal?>(null) }
     var error by remember(roleId) { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -185,7 +185,6 @@ internal fun RoleWorkshopWorks(roleId: String, publishedOnly: Boolean, modifier:
         }
     }
     val focused = works.firstOrNull { it.optString("id") == openId }
-    val removing = works.firstOrNull { it.optString("id") == removeId }
     BackHandler(enabled = focused != null) { openId = "" }
     if (reviewOpen && !publishedOnly) {
         RoleWorkshopReview(roleId, onBack = { reviewOpen = false }, modifier = modifier)
@@ -238,26 +237,27 @@ internal fun RoleWorkshopWorks(roleId: String, publishedOnly: Boolean, modifier:
                     .onSuccess { document -> pendingExport = document; export.launch("作品-${focused.optString("id").take(8)}.html") }
                     .onFailure { error = it.message ?: "作品不可导出" }
             },
-            onArchive = { removeId = focused.optString("id") },
+            onArchive = { pendingRemoval = WorkshopHtmlWorks.Removal(roleId, publishedOnly, focused) },
             archiveLabel = if (publishedOnly) "撤下赠送版本" else "归档作品",
         )
     }
+    val removing = pendingRemoval
     if (removing != null) AlertDialog(
-        onDismissRequest = { removeId = "" },
-        title = { Text(if (publishedOnly) "撤下此作品？" else "归档此作品？") },
+        onDismissRequest = { pendingRemoval = null },
+        title = { Text(if (removing.publishedOnly) "撤下作品 v${removing.version}？" else "归档作品 v${removing.version}？") },
         text = { Text("不会重写过去的送达记录；归档会同时撤下赠送版本。") },
         confirmButton = { TextButton(onClick = {
-            val id = removeId
-            removeId = ""
+            if (pendingRemoval !== removing) return@TextButton
+            pendingRemoval = null
             scope.launch {
                 val result = withContext(Dispatchers.IO) { runCatching {
-                    CharacterLifeStore.executeWorkshop(roleId, JSONObject()
-                        .put("op", if (publishedOnly) "work_unpublish" else "work_retire").put("id", id))
+                    CharacterLifeStore.confirmWorkshopRemoval(roleId, removing)
                 } }
-                if (result.isSuccess) openId = "" else error = result.exceptionOrNull()?.message ?: "操作失败"
+                if (result.isFailure) error = result.exceptionOrNull()?.message ?: "操作失败"
+                else if (openId == removing.id) openId = ""
             }
         }) { Text("确认") } },
-        dismissButton = { TextButton(onClick = { removeId = "" }) { Text("取消") } },
+        dismissButton = { TextButton(onClick = { pendingRemoval = null }) { Text("取消") } },
     )
     if (exportDone) AlertDialog(onDismissRequest = { exportDone = false },
         title = { Text("HTML 已保存") }, text = { Text("已写入你刚才选定的文件。") },
