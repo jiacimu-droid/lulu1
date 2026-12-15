@@ -395,7 +395,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt` | 221 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterDeliberationContext.kt` | 140 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRecall.kt` | 76 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt` | 605 | 15 |
+| `app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt` | 619 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentStore.kt` | 523 | 20 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterEvaluationLedger.kt` | 180 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterEverydaySocialContext.kt` | 521 | 6 |
@@ -459,7 +459,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/ChatTimingTrace.kt` | 43 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/ChatTurnConsistencyAutomation.kt` | 79 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/ChatUnreadStore.kt` | 124 | 6 |
-| `app/src/main/java/com/jiacimu/lulu/data/CloudTaskBridge.kt` | 221 | 13 |
+| `app/src/main/java/com/jiacimu/lulu/data/CloudTaskBridge.kt` | 345 | 15 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentAlarmTiming.kt` | 21 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentCallFeedback.kt` | 88 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentCallRetryPolicy.kt` | 67 | 6 |
@@ -531,7 +531,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/HomeLocationSentinel.kt` | 73 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/ImageSearchProvider.kt` | 269 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/ImmediateCommitmentDecision.kt` | 91 | 7 |
-| `app/src/main/java/com/jiacimu/lulu/data/ImportantEventBridge.kt` | 45 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/data/ImportantEventBridge.kt` | 90 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/InMemoryRepositories.kt` | 678 | 14 |
 | `app/src/main/java/com/jiacimu/lulu/data/InteractionSignalBridge.kt` | 323 | 17 |
 | `app/src/main/java/com/jiacimu/lulu/data/KeyedWorkMutex.kt` | 77 | 0 |
@@ -567,7 +567,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingIndex.kt` | 176 | 11 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingLifecycle.kt` | 284 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryEvidenceSelection.kt` | 110 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt` | 177 | 11 |
+| `app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt` | 199 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionTurnView.kt` | 102 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryInspectionStore.kt` | 112 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryModelRuntime.kt` | 63 | 10 |
@@ -1286,6 +1286,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/ChatRowStorageTest.kt` | 86 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/ChatTimingTraceTest.kt` | 50 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CloudTaskPollingTest.kt` | 52 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/CloudTaskReceiptTest.kt` | 288 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt` | 1360 | 7 |
 | `app/src/test/java/com/jiacimu/lulu/data/CommitmentCallRetryPolicyTest.kt` | 144 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CommitmentDecisionProtocolTest.kt` | 202 | 1 |

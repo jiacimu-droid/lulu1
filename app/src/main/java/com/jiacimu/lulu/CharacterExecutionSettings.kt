@@ -72,6 +72,8 @@ internal fun CharacterExecutionSettings(characterId: String) {
                     Switch(checked = allowed, onCheckedChange = { next ->
                         val saved = if (key in setOf("location", "strict_mode", RoleDeviceGrants.HEALTH))
                             RoleDeviceGrants.set(context, characterId, key, next)
+                            else if (key == "screen")
+                                com.jiacimu.lulu.system.ScreenDisclosureHistory.commit(prefs, "$characterId:$key", next)
                             else if (key == "media")
                                 com.jiacimu.lulu.data.PhoneMediaGrant.set(context, characterId, next)
                             else prefs.edit().putBoolean("$characterId:$key", next).commit()

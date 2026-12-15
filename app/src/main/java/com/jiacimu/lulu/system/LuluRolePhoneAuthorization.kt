@@ -12,14 +12,15 @@ import android.content.Context
 internal object LuluRolePhoneAuthorization {
     private const val PREFS = "lulu_execution_policy"
 
+    fun policy(context: Context) =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
     fun isGranted(context: Context, characterId: String): Boolean =
         characterId.isNotBlank() && !characterId.startsWith("resident:") &&
-            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getBoolean("$characterId:screen", false)
+            policy(context).getBoolean("$characterId:screen", false)
 
     fun setGranted(context: Context, characterId: String, enabled: Boolean): Boolean {
         if (characterId.isBlank() || characterId.startsWith("resident:")) return false
-        return context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putBoolean("$characterId:screen", enabled).commit()
+        return ScreenDisclosureHistory.commit(policy(context), "$characterId:screen", enabled)
     }
 }

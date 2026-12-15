@@ -595,7 +595,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 271
+        "line": 20
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
+        "line": 279
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGameOpenMic.kt",
@@ -870,6 +874,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WatchRoomSession.kt",
         "line": 162
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CloudTaskBridge.kt",
+        "line": 66
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallSoundEngine.kt",
@@ -1623,7 +1631,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 259
+        "line": 267
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentStore.kt",
@@ -1663,7 +1671,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CloudTaskBridge.kt",
-        "line": 67
+        "line": 88
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentLexiconSync.kt",
@@ -6339,7 +6347,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 127
+        "line": 135
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMomentSnapshot.kt",
@@ -6905,7 +6913,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CloudTaskBridge.kt",
-        "line": 101
+        "line": 122
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseSurvivalApp.kt",
@@ -7417,7 +7425,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 81
+        "line": 89
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTask.kt",
@@ -7705,11 +7713,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
-        "line": 96
+        "line": 114
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
-        "line": 100
+        "line": 118
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCollectionGoals.kt",
@@ -8887,11 +8895,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
-        "line": 83
+        "line": 101
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
-        "line": 102
+        "line": 120
       }
     ],
     "react": [
@@ -9393,7 +9401,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 28
+        "line": 36
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterRelationshipPreferences.kt",
@@ -9823,7 +9831,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CloudTaskBridge.kt",
-        "line": 73
+        "line": 94
       }
     ],
     "StickerLabels": [
@@ -11007,19 +11015,19 @@
     "personaBrief": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 48
+        "line": 56
       }
     ],
     "shouldConsolidate": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 58
+        "line": 66
       }
     ],
     "evidenceText": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 103
+        "line": 111
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
@@ -11029,43 +11037,43 @@
     "subjectiveEvidenceText": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 119
+        "line": 127
       }
     ],
     "memoryIndexForAssociation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 158
+        "line": 166
       }
     ],
     "currentSlots": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 181
+        "line": 189
       }
     ],
     "CharacterDevelopmentRuntime": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 234
+        "line": 242
       }
     ],
     "lastStatus": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 241
+        "line": 249
       }
     ],
     "resumePending": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 253
+        "line": 261
       }
     ],
     "ids": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 521
+        "line": 535
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
@@ -11255,7 +11263,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
-        "line": 123
+        "line": 141
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryInspectionStore.kt",
@@ -13129,7 +13137,7 @@
     "terminal": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CloudTaskBridge.kt",
-        "line": 25
+        "line": 26
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
@@ -13139,31 +13147,37 @@
     "shouldPoll": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CloudTaskBridge.kt",
-        "line": 27
+        "line": 28
       }
     ],
     "parkOnHttpError": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CloudTaskBridge.kt",
-        "line": 29
+        "line": 30
       }
     ],
     "resumeAfterAuthorization": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CloudTaskBridge.kt",
-        "line": 40
+        "line": 41
+      }
+    ],
+    "alreadyRecorded": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CloudTaskBridge.kt",
+        "line": 56
       }
     ],
     "CloudTaskBridge": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CloudTaskBridge.kt",
-        "line": 52
+        "line": 73
       }
     ],
     "isConfigured": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CloudTaskBridge.kt",
-        "line": 75
+        "line": 96
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WebSearchProvider.kt",
@@ -13173,7 +13187,7 @@
     "configure": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CloudTaskBridge.kt",
-        "line": 78
+        "line": 99
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
@@ -13183,13 +13197,13 @@
     "tasks": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CloudTaskBridge.kt",
-        "line": 95
+        "line": 116
       }
     ],
     "download": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CloudTaskBridge.kt",
-        "line": 189
+        "line": 303
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ImageSearchProvider.kt",
@@ -13199,7 +13213,7 @@
     "CloudTaskWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CloudTaskBridge.kt",
-        "line": 213
+        "line": 337
       }
     ],
     "expired": [
@@ -13389,7 +13403,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
-        "line": 112
+        "line": 130
       }
     ],
     "CommitmentTurnAutomation": [
@@ -16512,10 +16526,16 @@
         "line": 9
       }
     ],
+    "enqueueCloudReceipt": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
+        "line": 51
+      }
+    ],
     "defer": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
-        "line": 72
+        "line": 90
       }
     ],
     "Batch": [
@@ -28832,6 +28852,12 @@
         "line": 15
       }
     ],
+    "CloudTaskReceiptTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CloudTaskReceiptTest.kt",
+        "line": 30
+      }
+    ],
     "CommitmentAlarmRecoveryTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt",
@@ -40307,68 +40333,72 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-      "lines": 605,
-      "sha256": "6642dde458ec961e297bf5ebafccd663a43339407eadfa2a89fad4702dfa2fbd",
+      "lines": 619,
+      "sha256": "bdcb39ad7336cb007f441450528fdfe5cc5c12d6218f4af808caf59d1b280c0d",
       "symbols": [
         {
+          "name": "request",
+          "line": 20
+        },
+        {
           "name": "snapshot",
-          "line": 28
+          "line": 36
         },
         {
           "name": "personaBrief",
-          "line": 48
+          "line": 56
         },
         {
           "name": "shouldConsolidate",
-          "line": 58
+          "line": 66
         },
         {
           "name": "select",
-          "line": 81
+          "line": 89
         },
         {
           "name": "evidenceText",
-          "line": 103
+          "line": 111
         },
         {
           "name": "subjectiveEvidenceText",
-          "line": 119
-        },
-        {
-          "name": "add",
           "line": 127
         },
         {
+          "name": "add",
+          "line": 135
+        },
+        {
           "name": "memoryIndexForAssociation",
-          "line": 158
+          "line": 166
         },
         {
           "name": "currentSlots",
-          "line": 181
+          "line": 189
         },
         {
           "name": "CharacterDevelopmentRuntime",
-          "line": 234
+          "line": 242
         },
         {
           "name": "lastStatus",
-          "line": 241
+          "line": 249
         },
         {
           "name": "resumePending",
-          "line": 253
+          "line": 261
         },
         {
           "name": "initialize",
-          "line": 259
+          "line": 267
         },
         {
           "name": "request",
-          "line": 271
+          "line": 279
         },
         {
           "name": "ids",
-          "line": 521
+          "line": 535
         }
       ]
     },
@@ -42409,60 +42439,68 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CloudTaskBridge.kt",
-      "lines": 221,
-      "sha256": "f2779049171f015f5e252c04e377d635691dda4f254c949ed7d53f3a02fd554b",
+      "lines": 345,
+      "sha256": "d40b770973e452e280c72d6d8749ffe1cdc087576f910b9e0427abe7efe2841a",
       "symbols": [
         {
           "name": "terminal",
-          "line": 25
+          "line": 26
         },
         {
           "name": "shouldPoll",
-          "line": 27
+          "line": 28
         },
         {
           "name": "parkOnHttpError",
-          "line": 29
+          "line": 30
         },
         {
           "name": "resumeAfterAuthorization",
-          "line": 40
+          "line": 41
+        },
+        {
+          "name": "alreadyRecorded",
+          "line": 56
+        },
+        {
+          "name": "release",
+          "line": 66
         },
         {
           "name": "CloudTaskBridge",
-          "line": 52
-        },
-        {
-          "name": "initialize",
-          "line": 67
-        },
-        {
-          "name": "configuration",
           "line": 73
         },
         {
+          "name": "initialize",
+          "line": 88
+        },
+        {
+          "name": "configuration",
+          "line": 94
+        },
+        {
           "name": "isConfigured",
-          "line": 75
+          "line": 96
         },
         {
           "name": "configure",
-          "line": 78
+          "line": 99
         },
         {
           "name": "tasks",
-          "line": 95
+          "line": 116
         },
         {
           "name": "submit",
-          "line": 101
+          "line": 122
         },
         {
           "name": "download",
-          "line": 189
+          "line": 303
         },
         {
           "name": "CloudTaskWorker",
-          "line": 213
+          "line": 337
         }
       ]
     },
@@ -44597,8 +44635,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ImportantEventBridge.kt",
-      "lines": 45,
-      "sha256": "14ffa756486661db348ed268d4145efe003e7f73e43948b8479702bbf6b7952d",
+      "lines": 90,
+      "sha256": "66a98fa7e924ae933c635e632e8f96b6883848224a6da44126e9af2821d01479",
       "symbols": [
         {
           "name": "ImportantEventBridge",
@@ -45866,8 +45904,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
-      "lines": 177,
-      "sha256": "2e9ac7ac54132ec13adc32be26c0d65793cb95f74a8eb03f5313b2a10e51edf7",
+      "lines": 199,
+      "sha256": "5e64126ee7cbb3e17a247f1a2bc4e57c38c5588c3b1d1f695318f4f6a5fa83f6",
       "symbols": [
         {
           "name": "MemoryExtractionJob",
@@ -45886,32 +45924,36 @@
           "line": 47
         },
         {
+          "name": "enqueueCloudReceipt",
+          "line": 51
+        },
+        {
           "name": "defer",
-          "line": 72
+          "line": 90
         },
         {
           "name": "failed",
-          "line": 83
+          "line": 101
         },
         {
           "name": "complete",
-          "line": 96
+          "line": 114
         },
         {
           "name": "complete",
-          "line": 100
+          "line": 118
         },
         {
           "name": "failed",
-          "line": 102
+          "line": 120
         },
         {
           "name": "removeBySourceEvent",
-          "line": 112
+          "line": 130
         },
         {
           "name": "clearCharacter",
-          "line": 123
+          "line": 141
         }
       ]
     },
@@ -61516,6 +61558,17 @@
         {
           "name": "CloudTaskPollingTest",
           "line": 15
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/CloudTaskReceiptTest.kt",
+      "lines": 288,
+      "sha256": "8c50e9f859ddcb250b5b25b35e9e630b5c37022fa7aed7300b10950302ed8078",
+      "symbols": [
+        {
+          "name": "CloudTaskReceiptTest",
+          "line": 30
         }
       ]
     },

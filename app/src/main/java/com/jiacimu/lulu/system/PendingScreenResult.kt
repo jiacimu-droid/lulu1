@@ -40,13 +40,10 @@ internal class PendingScreenResult private constructor(
     private val source: SharedTimelineEvent?,
     private val callId: String,
 ) {
-    private val hadRole = LuluRolePhoneAuthorization.isGranted(context, role)
-    private val hadGlobal = LuluScreenAwareness.consented(context)
+    private val continuous = ScreenDisclosureHistory.observe(context, role, requested, tool == "phone_ui")
     private val receipt = "tool-$role-$requestId"
 
     private fun allowed(pkg: String): Boolean {
-        val roleGrant = hadRole && LuluRolePhoneAuthorization.isGranted(context, role)
-        if (!roleGrant && (tool == "phone_ui" || !hadGlobal || !LuluScreenAwareness.consented(context))) return false
         if (LuluScreenAwareness.authorizationBlockReason(context, role, requested) != null ||
             LuluScreenAwareness.captureWindowReason(context, pkg) != null ||
             context.getSystemService(KeyguardManager::class.java)?.isDeviceLocked == true) return false
@@ -88,7 +85,7 @@ internal class PendingScreenResult private constructor(
                     SharedExperienceTimeline.eventsByIds(role, ids).let { live ->
                         live.any { it == snapshot } && (source == null || source in live &&
                             source.id !in recalledMessageIds(MigratedDomainStores.chat.messages(source.sessionId).value))
-                    }
+                    } && continuous()
             }.getOrDefault(false)
         }
     }
