@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T10:06:54.571773+00:00",
-  "commit": "7f5d3128f639571c710bc7184fb482e4ba3c5105",
+  "generatedAt": "2026-12-15T10:19:57.430086+00:00",
+  "commit": "1a1a0d6faef1598733576da7db9074c310bdc134",
   "branch": "main",
-  "sourceFingerprint": "7a63fab5a6ad6c6821f1720884690caecb789c7e4cbc2eee8b1a0b2916de01b2",
+  "sourceFingerprint": "80622d483f407c74b06daea958f810b3e38de66940850c20fb8ce5cb099f1934",
   "summary": {
-    "files": 1666,
-    "lines": 379724,
-    "symbols": 5894
+    "files": 1667,
+    "lines": 380039,
+    "symbols": 5897
   },
   "symbolIndex": {
     "digest": [
@@ -1871,7 +1871,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingReflectionStore.kt",
-        "line": 39
+        "line": 41
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt",
@@ -4635,7 +4635,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1973
+        "line": 1972
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
@@ -8269,7 +8269,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingReflectionStore.kt",
-        "line": 90
+        "line": 92
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StarWishPlotPlanning.kt",
@@ -11319,7 +11319,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingReflectionStore.kt",
-        "line": 92
+        "line": 94
       }
     ],
     "invalidateEvidenceForAll": [
@@ -11375,7 +11375,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingBackgroundBridge.kt",
-        "line": 136
+        "line": 144
       }
     ],
     "CharacterEvaluationLedger": [
@@ -13539,65 +13539,65 @@
     "world": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1795
+        "line": 1794
       }
     ],
     "requestsPrivateReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1853
+        "line": 1852
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1854
+        "line": 1853
       }
     ],
     "recordedReceiptId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1879
+        "line": 1878
       }
     ],
     "completedEvidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1892
+        "line": 1891
       }
     ],
     "needsImmediatePerception": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1916
+        "line": 1915
       }
     ],
     "isStableWebReadReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1934
+        "line": 1933
       }
     ],
     "isStableImageLookupReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1941
+        "line": 1940
       }
     ],
     "firstUnacknowledged": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1956
+        "line": 1955
       }
     ],
     "awaitsPrimaryConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1966
+        "line": 1965
       }
     ],
     "requiresCompletion": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 2041
+        "line": 2040
       }
     ],
     "CompanionOnlineReason": [
@@ -17719,7 +17719,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingReflectionStore.kt",
-        "line": 216
+        "line": 235
       }
     ],
     "keys": [
@@ -23147,7 +23147,7 @@
     "books": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingBackgroundBridge.kt",
-        "line": 28
+        "line": 35
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingStarterLibrary.kt",
@@ -23157,37 +23157,37 @@
     "userBooks": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingBackgroundBridge.kt",
-        "line": 33
+        "line": 40
       }
     ],
     "availableBooks": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingBackgroundBridge.kt",
-        "line": 71
+        "line": 78
       }
     ],
     "theaterBooks": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingBackgroundBridge.kt",
-        "line": 88
+        "line": 95
       }
     ],
     "progressLabel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingBackgroundBridge.kt",
-        "line": 90
+        "line": 97
       }
     ],
     "nextSlice": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingBackgroundBridge.kt",
-        "line": 101
+        "line": 108
       }
     ],
     "commitSlice": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingBackgroundBridge.kt",
-        "line": 125
+        "line": 132
       }
     ],
     "ReadingMoment": [
@@ -23217,31 +23217,37 @@
     "ReadingReflectionRecord": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingReflectionStore.kt",
-        "line": 17
+        "line": 19
       }
     ],
     "ReadingReflectionStore": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingReflectionStore.kt",
-        "line": 28
+        "line": 30
       }
     ],
     "validateBook": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingReflectionStore.kt",
-        "line": 208
+        "line": 227
       }
     ],
     "stillMine": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingReflectionStore.kt",
-        "line": 214
+        "line": 233
       }
     ],
     "migrateLegacyHistory": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingReflectionStore.kt",
-        "line": 310
+        "line": 329
+      }
+    ],
+    "confirmsEdition": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingReflectionStore.kt",
+        "line": 390
       }
     ],
     "importBook": [
@@ -30636,6 +30642,18 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ReadingChatReceiptFormatterTest.kt",
         "line": 5
+      }
+    ],
+    "ReadingEditionProvenanceTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/ReadingEditionProvenanceTest.kt",
+        "line": 35
+      }
+    ],
+    "Texts": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/ReadingEditionProvenanceTest.kt",
+        "line": 143
       }
     ],
     "ReadingLocksTest": [
@@ -43041,8 +43059,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-      "lines": 2421,
-      "sha256": "c0f16b91e1f3f0b03404efc8a6b86dd462ab8165912faffb8949262c4ff61b51",
+      "lines": 2420,
+      "sha256": "eeeab21c5d71ac93db78aab9f44c19a5c81e7ec211877df92ed5d33a8905bbb0",
       "symbols": [
         {
           "name": "asJson",
@@ -43062,51 +43080,51 @@
         },
         {
           "name": "world",
-          "line": 1795
+          "line": 1794
+        },
+        {
+          "name": "requestsPrivateReply",
+          "line": 1852
         },
         {
           "name": "requestsPrivateReply",
           "line": 1853
         },
         {
-          "name": "requestsPrivateReply",
-          "line": 1854
-        },
-        {
           "name": "recordedReceiptId",
-          "line": 1879
+          "line": 1878
         },
         {
           "name": "completedEvidence",
-          "line": 1892
+          "line": 1891
         },
         {
           "name": "needsImmediatePerception",
-          "line": 1916
+          "line": 1915
         },
         {
           "name": "isStableWebReadReceipt",
-          "line": 1934
+          "line": 1933
         },
         {
           "name": "isStableImageLookupReceipt",
-          "line": 1941
+          "line": 1940
         },
         {
           "name": "firstUnacknowledged",
-          "line": 1956
+          "line": 1955
         },
         {
           "name": "awaitsPrimaryConversation",
-          "line": 1966
+          "line": 1965
         },
         {
           "name": "from",
-          "line": 1973
+          "line": 1972
         },
         {
           "name": "requiresCompletion",
-          "line": 2041
+          "line": 2040
         }
       ]
     },
@@ -53538,8 +53556,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/study/LuluReadingScreen.kt",
-      "lines": 401,
-      "sha256": "cf5b84ce77cc91e100a2b1f569e7d7f050ae19bb527e181b86f730b47feae6dc",
+      "lines": 398,
+      "sha256": "c5ba43916aff1af0aaaf6568b1fd4b615c70f82f29098cec7ba1d390f7d6987d",
       "symbols": [
         {
           "name": "LuluReadingScreen",
@@ -53872,40 +53890,40 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingBackgroundBridge.kt",
-      "lines": 196,
-      "sha256": "1b80baf25c8ba6b5fd07115c550a365b0298c99f182dd602abf64d99ada16ee6",
+      "lines": 219,
+      "sha256": "68420c51e07b14a6e4fc4aa75fd8c0eba2d1ada216f1e4e4103de7013c244afd",
       "symbols": [
         {
           "name": "books",
-          "line": 28
+          "line": 35
         },
         {
           "name": "userBooks",
-          "line": 33
+          "line": 40
         },
         {
           "name": "availableBooks",
-          "line": 71
+          "line": 78
         },
         {
           "name": "theaterBooks",
-          "line": 88
+          "line": 95
         },
         {
           "name": "progressLabel",
-          "line": 90
+          "line": 97
         },
         {
           "name": "nextSlice",
-          "line": 101
+          "line": 108
         },
         {
           "name": "commitSlice",
-          "line": 125
+          "line": 132
         },
         {
           "name": "clearCharacter",
-          "line": 136
+          "line": 144
         }
       ]
     },
@@ -53965,44 +53983,48 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingReflectionStore.kt",
-      "lines": 352,
-      "sha256": "d6c44769992c5c94b75322bde8d0541c2c786b5189dfe6ad09d0d544519845d7",
+      "lines": 403,
+      "sha256": "f5a14b5497a6730e9ac98c5b0ba25419f13b83bb3356f01f68f061c326a8d644",
       "symbols": [
         {
           "name": "ReadingReflectionRecord",
-          "line": 17
+          "line": 19
         },
         {
           "name": "ReadingReflectionStore",
-          "line": 28
+          "line": 30
         },
         {
           "name": "initialize",
-          "line": 39
+          "line": 41
         },
         {
           "name": "get",
-          "line": 90
-        },
-        {
-          "name": "invalidateEvidence",
           "line": 92
         },
         {
+          "name": "invalidateEvidence",
+          "line": 94
+        },
+        {
           "name": "validateBook",
-          "line": 208
+          "line": 227
         },
         {
           "name": "stillMine",
-          "line": 214
+          "line": 233
         },
         {
           "name": "original",
-          "line": 216
+          "line": 235
         },
         {
           "name": "migrateLegacyHistory",
-          "line": 310
+          "line": 329
+        },
+        {
+          "name": "confirmsEdition",
+          "line": 390
         }
       ]
     },
@@ -64231,6 +64253,21 @@
         {
           "name": "ReadingChatReceiptFormatterTest",
           "line": 5
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/ReadingEditionProvenanceTest.kt",
+      "lines": 245,
+      "sha256": "7b40bc9ff988eb5acca3dcf92a0f71b76fe092ab5970fa5c8b90293794c5739b",
+      "symbols": [
+        {
+          "name": "ReadingEditionProvenanceTest",
+          "line": 35
+        },
+        {
+          "name": "Texts",
+          "line": 143
         }
       ]
     },
