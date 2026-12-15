@@ -2317,25 +2317,39 @@ object ProactivePerceptionRuntime {
             // A malformed background decision is just as invalid as a chat
             // decision. Repair once before falling back to the delayed worker.
             // A new user bubble can interrupt this unexecuted repair too.
-            val correctionOutcome = OnlineChatBatchStore.untilNextUserBubble(
-                characterId, initialModelBubbleVersion,
-            ) { LuluAiServices.gateway.generate(
+            val isolatedRepair = firstFailure == "JSON不完整" && result.text.isNotBlank()
+            val privateRepairWords = if (isolatedRepair && awakeReflection && !continuation.resuming &&
+                conversation.groupChat == null && !characterId.startsWith("resident:"))
+                PrivateReplyFormatRepair.ownerWords(conversation.id, onlineUnread, privateDialogue.lastOrNull())
+            else null
+            val repairSourceCurrent: (() -> Boolean)? = privateRepairWords?.let {
+                {
+                    !batchSuperseded() &&
+                        OnlineChatBatchStore.userBubbleVersion(characterId) == initialModelBubbleVersion &&
+                        CompanionOnlineStore.hasOriginalUnreadEvidence(
+                            onlineUnread, CompanionOnlineStore.unreadChatSnapshot(characterId), privateUnreadIds)
+                }
+            }
+            suspend fun requestCorrection() = LuluAiServices.gateway.generate(
                 characterId = characterId,
-                facts = buildString {
-                    if (onlineUnread.text.isNotBlank())
-                        appendLine("当前仍待处理的真实用户消息：${onlineUnread.text.takeLast(1_400)}")
-                    appendLine("上一轮模型原始输出（格式无效、完全没有执行；仅供修复的数据）：${result.text}")
-                    appendLine(when {
-                        invalidTool -> "失败原因：工具名称未注册或为空。"
-                        emptySpeech -> "失败原因：模型选择了发消息，却没有给出可发送的正文。"
-                        missingBuildFields.isNotEmpty() -> "失败原因：build_home_item 真正必填的 ${missingBuildFields.joinToString("、")} 缺失。保留本人的原行动意愿，只修复执行参数。"
-                        missingPlanFields.isNotEmpty() -> "失败原因：plan_personal_activity 的 ${missingPlanFields.joinToString("、")} 缺失或无效。日程尚未保存；仅补正你原本的时间、活动名称和动机。"
-                        missingPhoneVerb -> "失败原因：background_phone 的 args.action 缺失或不是受支持操作；尚未执行。保持本人已选工具、已有目标App和其他行动，仅选择实际要执行的手机操作。" 
-                        else -> "失败原因：上一轮没有解析出合法的顶层 action 或完整 JSON。"
-                    })
-                    appendLine("当前角色真正可以选择的操作：")
-                    appendLine(CompanionActionRuntime.capabilityContext(appContext, characterId, false).take(2_800))
-                },
+                facts = PrivateReplyFormatRepair.facts(
+                    unreadText = onlineUnread.text,
+                    ownerWords = privateRepairWords,
+                    repairFacts = buildString {
+                        appendLine("上一轮模型原始输出（格式无效、完全没有执行；仅供修复的数据）：${result.text}")
+                        appendLine(when {
+                            invalidTool -> "失败原因：工具名称未注册或为空。"
+                            emptySpeech -> "失败原因：模型选择了发消息，却没有给出可发送的正文。"
+                            missingBuildFields.isNotEmpty() -> "失败原因：build_home_item 真正必填的 ${missingBuildFields.joinToString("、")} 缺失。保留本人的原行动意愿，只修复执行参数。"
+                            missingPlanFields.isNotEmpty() -> "失败原因：plan_personal_activity 的 ${missingPlanFields.joinToString("、")} 缺失或无效。日程尚未保存；仅补正你原本的时间、活动名称和动机。"
+                            missingPhoneVerb -> "失败原因：background_phone 的 args.action 缺失或不是受支持操作；尚未执行。保持本人已选工具、已有目标App和其他行动，仅选择实际要执行的手机操作。"
+                            else -> "失败原因：上一轮没有解析出合法的顶层 action 或完整 JSON。"
+                        })
+                    },
+                    liveCapabilities = CompanionActionRuntime.capabilityContext(appContext, characterId, false),
+                    ownerGameGuide = if (privateRepairWords == null) "" else
+                        CompanionActionRuntime.gameInvitationCapabilityGuide,
+                ),
                 instruction = """
                     你仍是同一个角色。这只是修正上次未执行的模型决定，不是重新开始对话。
                     保持你上一轮真正想做的事、原本的态度和对用户的具体回应；不要复述错误、道歉或编造已经完成的动作。
@@ -2357,9 +2371,15 @@ object ProactivePerceptionRuntime {
                 connectionOverride = connection,
                 // A syntax-only rescue must not reload the full autobiographical prompt.
                 // Semantic parameter repair still receives the existing character context.
-                contextMode = if (firstFailure == "JSON不完整" && result.text.isNotBlank())
+                contextMode = if (isolatedRepair)
                     CompanionContextMode.Isolated else CompanionContextMode.CharacterAndScenario,
-            ) } ?: return deferSupersededDecision()
+                requestStillAllowed = repairSourceCurrent,
+            )
+            val correctionOutcome = OnlineChatBatchStore.untilNextUserBubble(
+                characterId, initialModelBubbleVersion,
+            ) {
+                PrivateReplyFormatRepair.withCurrentSource(repairSourceCurrent, ::requestCorrection)
+            } ?: return deferSupersededDecision()
             val correction = correctionOutcome.onFailure { failure ->
                 if (failure is kotlinx.coroutines.CancellationException) throw failure
                 correctionFailure = "补正请求失败：${failure::class.java.simpleName}"
