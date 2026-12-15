@@ -128,7 +128,8 @@ internal object CommitmentOutcomeVerification {
         val carrier = if (task.verificationMode == "delivery" && task.workshopTarget?.bound == true)
             workshopResult(credible)?.optJSONArray("deliveredMessageIds")?.optString(0) else null
         return Result(true, "已核对来源和时序，角色仍须对证据相关性负责",
-            if (carrier.isNullOrBlank()) requested else listOf(credible.id, carrier))
+            if (carrier.isNullOrBlank()) witnesses.filterNot(::isStudyWatchLifecycle).map { it.id }
+            else listOf(credible.id, carrier))
     }
 
     /**
@@ -137,6 +138,9 @@ internal object CommitmentOutcomeVerification {
      * Otherwise the prompt can offer event IDs that the executor will reject.
      */
     internal fun eligibleEvidence(task: CommitmentTask, e: SharedTimelineEvent): Boolean {
+        // @LOCKED-LOGIC [L-05] A focus/consent receipt records the device
+        // session lifecycle, not the outcome of the underlying commitment.
+        if (isStudyWatchLifecycle(e)) return false
         // The occurrence owns its LOCAL calendar day, not just the alarm
         // minute. Finishing early on the same day may be genuine; yesterday's
         // observation cannot fulfill today's recurring goal.
@@ -287,6 +291,11 @@ internal object CommitmentOutcomeVerification {
         if (wrapper.optString("tool") == "self_workshop" || wrapper.has("workshopWitness"))
             JSONObject(wrapper.optString("result")) else null
     }.getOrNull()
+
+    // Includes historical observations of stops and the authorization receipt
+    // stamped UserStatement. Actual screen observations use "study-watch".
+    private fun isStudyWatchLifecycle(event: SharedTimelineEvent): Boolean =
+        event.source == "study-watch-consent"
 
     private fun isObservedOutcome(e: SharedTimelineEvent): Boolean {
         // A scheduled check supplies cues for a new choice, never a decisive
