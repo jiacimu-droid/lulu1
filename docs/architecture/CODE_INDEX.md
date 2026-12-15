@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`7fa424fc7bf7b71eb0268a4303f799d603c50a53`
+- 基准提交：`084f9103ac6b07f5d1f64a6be9880d18f722edec`
 - 分支：`main`
 - 已索引文件：1665
-- 已索引代码/文本行：379416
-- 已发现符号：5891
+- 已索引代码/文本行：379474
+- 已发现符号：5893
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -869,7 +869,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/CommitmentAlarmService.kt` | 113 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/system/Live2DPhoneMotionRepair.kt` | 78 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityEventBudget.kt` | 102 | 14 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt` | 3171 | 89 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt` | 3184 | 89 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt` | 324 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt` | 521 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockAttempt.kt` | 52 | 5 |
@@ -1641,7 +1641,7 @@
 | `app/src/test/java/com/jiacimu/lulu/system/LuluVisualTargetFrameTest.kt` | 29 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluWirelessDebuggingHostTest.kt` | 35 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/OwnerDisplayCompatibilityTest.kt` | 80 | 4 |
-| `app/src/test/java/com/jiacimu/lulu/system/OwnerDisplayServiceTest.kt` | 106 | 3 |
+| `app/src/test/java/com/jiacimu/lulu/system/OwnerDisplayServiceTest.kt` | 151 | 5 |
 | `app/src/test/java/com/jiacimu/lulu/system/PhonePromptProjectionTest.kt` | 81 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/system/PhoneSleepPromptModeTest.kt` | 20 | 1 |
 | `app/src/test/java/com/wangzan101/mika/cap/phone/shell/LuluDisplayFrameBufferTest.kt` | 65 | 1 |
