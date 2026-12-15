@@ -271,9 +271,17 @@ internal fun RoleWorkshopWorks(roleId: String, publishedOnly: Boolean, modifier:
 @Composable
 internal fun WorkshopGiftCard(roleId: String, ref: WorkshopHtmlWorks.GiftRef, modifier: Modifier = Modifier,
     onLongClick: () -> Unit = {}) {
-    val states by CharacterLifeStore.states.collectAsState()
-    val work = remember(roleId, ref, states) { WorkshopHtmlWorks.published(CharacterLifeStore.state(roleId), ref) }
-    var opened by remember(roleId, ref) { mutableStateOf(false) }
+    androidx.compose.runtime.DisposableEffect(roleId) {
+        CharacterLifeStore.subscribeGiftView(roleId)
+        onDispose { CharacterLifeStore.unsubscribeGiftView(roleId) }
+    }
+    val publications by CharacterLifeStore.giftViews.collectAsState()
+    val view = publications[roleId]
+    val token = view?.instances?.get(ref)
+    val work = remember(roleId, ref, view?.raw, token) {
+        view?.takeIf { token != null }?.let { runCatching { WorkshopHtmlWorks.published(org.json.JSONObject(it.raw), ref) }.getOrNull() }
+    }
+    var opened by remember(roleId, ref) { mutableStateOf<Any?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var pendingExport by remember(roleId, ref) { mutableStateOf("") }
@@ -294,7 +302,7 @@ internal fun WorkshopGiftCard(roleId: String, ref: WorkshopHtmlWorks.GiftRef, mo
     val accent = Color(0xFF85715A)
     Surface(
         modifier = modifier.widthIn(max = 272.dp).combinedClickable(
-            onClick = { if (work != null) opened = true }, onLongClick = onLongClick),
+            onClick = { if (token != null && CharacterLifeStore.giftViews.value[roleId]?.instances?.get(ref) === token) opened = token }, onLongClick = onLongClick),
         shape = RoundedCornerShape(18.dp), color = paper,
         border = BorderStroke(1.dp, Color(0xFFE5D9C8)),
     ) {
@@ -318,11 +326,11 @@ internal fun WorkshopGiftCard(roleId: String, ref: WorkshopHtmlWorks.GiftRef, mo
             }
         }
     }
-    if (opened && work != null) {
+    if (work != null && token != null && opened === token) {
         FullScreenWorkshopViewer(
             html = work.optString("html"),
             title = work.optString("title"),
-            onDismiss = { opened = false },
+            onDismiss = { opened = null },
             onExport = {
                 runCatching { WorkshopHtmlWorks.exportDocument(work.optString("html")) }
                     .onSuccess { document -> pendingExport = document; export.launch("作品-${ref.id.take(8)}.html") }

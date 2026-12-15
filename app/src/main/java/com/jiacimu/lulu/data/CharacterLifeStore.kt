@@ -33,6 +33,27 @@ object CharacterLifeStore {
     private var appContext: Context? = null
     private val mutable = MutableStateFlow<Map<String, String>>(emptyMap())
     val states = mutable.asStateFlow()
+    private val giftSubscribers = mutableMapOf<String, Int>()
+    private val mutableGiftViews = MutableStateFlow<Map<String, WorkshopHtmlWorks.GiftViewSnapshot>>(emptyMap())
+    internal val giftViews = mutableGiftViews.asStateFlow()
+
+    @Synchronized internal fun subscribeGiftView(role: String) {
+        val count = giftSubscribers[role] ?: 0
+        giftSubscribers[role] = count + 1
+        if (count == 0) {
+            val raw = mutable.value[role] ?: "{}"
+            mutableGiftViews.value = mutableGiftViews.value + (role to WorkshopHtmlWorks.giftViewSnapshot(raw, state(role)))
+        }
+    }
+
+    @Synchronized internal fun unsubscribeGiftView(role: String) {
+        val count = giftSubscribers[role] ?: return
+        if (count > 1) giftSubscribers[role] = count - 1
+        else {
+            giftSubscribers.remove(role)
+            mutableGiftViews.value = mutableGiftViews.value - role
+        }
+    }
 
     @Synchronized fun initialize(context: Context) {
         val application = context.applicationContext
@@ -47,6 +68,10 @@ object CharacterLifeStore {
             mutable.value = currentPreferences.all.mapNotNull { (key, value) ->
                 (value as? String)?.let { key to it }
             }.toMap()
+            // No role is parsed on cold start without a registered GiftCard.
+            mutableGiftViews.value = giftSubscribers.keys.associateWith { role ->
+                WorkshopHtmlWorks.giftViewSnapshot(mutable.value[role] ?: "{}", state(role))
+            }
         }
         appContext = application
         // Profile and relationships are owned by each local install.
@@ -169,7 +194,15 @@ object CharacterLifeStore {
         require(prefs != null && characterId.isNotBlank()) { "角色工坊尚未初始化" }
         val root = state(characterId)
         val (result, changed) = SelfWorkshop.execute(characterId, root, args(root))
-        if (changed) save(characterId, root)
+        if (changed) {
+            save(characterId, root)
+            if (characterId in giftSubscribers) {
+                val raw = mutable.value.getValue(characterId)
+                val old = mutableGiftViews.value
+                mutableGiftViews.value = old + (characterId to
+                    WorkshopHtmlWorks.giftViewSnapshot(raw, root, old[characterId]))
+            }
+        }
         return result
     }
 

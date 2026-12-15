@@ -1414,7 +1414,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/PrimaryTurnLifeHandoffTest.kt` | 90 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/PrivateChatExpressionContextTest.kt` | 138 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/PrivateChatModelFailurePolicyTest.kt` | 40 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/PrivateReplyAudienceTest.kt` | 201 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/data/PrivateReplyAudienceTest.kt` | 231 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/PrivateReplyFormatRepairTest.kt` | 246 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ProactiveIncomingCallHistoryTest.kt` | 94 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ProactiveMessageGateTest.kt` | 317 | 25 |
