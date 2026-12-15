@@ -3167,7 +3167,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt",
-        "line": 1081
+        "line": 1091
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CharacterClockAuthority.kt",
@@ -3260,6 +3260,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StarWishTheaterStoryExport.kt",
         "line": 9
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/GroupCallPendingScreenTest.kt",
+        "line": 228
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicyTest.kt",
@@ -7038,10 +7042,16 @@
         "line": 731
       }
     ],
+    "workingHistory": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt",
+        "line": 770
+      }
+    ],
     "isAvailable": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt",
-        "line": 803
+        "line": 813
       }
     ],
     "inform": [
@@ -12252,6 +12262,10 @@
         "line": 43
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryWorkingSet.kt",
+        "line": 12
+      },
+      {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterUnfinishedActionContextTest.kt",
         "line": 429
       }
@@ -12675,31 +12689,31 @@
     "personaConstraintSnapshot": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterRuntime.kt",
-        "line": 116
+        "line": 120
       }
     ],
     "personalityRuntimeContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterRuntime.kt",
-        "line": 126
+        "line": 130
       }
     ],
     "learningContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterRuntime.kt",
-        "line": 241
+        "line": 245
       }
     ],
     "leanExpressionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterRuntime.kt",
-        "line": 252
+        "line": 256
       }
     ],
     "developmentContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterRuntime.kt",
-        "line": 276
+        "line": 280
       }
     ],
     "phoneSilenceReviewMillis": [
@@ -16968,16 +16982,32 @@
         "line": 58
       }
     ],
+    "groupScreenView": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryWorkingSet.kt",
+        "line": 10
+      }
+    ],
+    "view": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryWorkingSet.kt",
+        "line": 19
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CareLessonShadowTest.kt",
+        "line": 94
+      }
+    ],
     "rankedEvidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryWorkingSet.kt",
-        "line": 15
+        "line": 68
       }
     ],
     "assemble": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryWorkingSet.kt",
-        "line": 19
+        "line": 72
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PromptRuleAssemblyPolicy.kt",
@@ -16987,7 +17017,7 @@
     "evidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryWorkingSet.kt",
-        "line": 85
+        "line": 138
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/AutoLedgerNotificationTest.kt",
@@ -26694,6 +26724,22 @@
         "line": 27
       }
     ],
+    "memoryOf": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/GroupCallPendingScreenTest.kt",
+        "line": 242
+      }
+    ],
+    "recalled": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/GroupCallPendingScreenTest.kt",
+        "line": 271
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
+        "line": 278
+      }
+    ],
     "GroupChatTurnPlannerTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/GroupChatTurnPlannerTest.kt",
@@ -28106,12 +28152,6 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CareLessonShadowTest.kt",
         "line": 25
-      }
-    ],
-    "view": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/CareLessonShadowTest.kt",
-        "line": 94
       }
     ],
     "CharacterAccountabilityContextTest": [
@@ -31004,12 +31044,6 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
         "line": 236
-      }
-    ],
-    "recalled": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
-        "line": 278
       }
     ],
     "TimelinePrefixDeletionTest": [
@@ -37098,8 +37132,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt",
-      "lines": 1107,
-      "sha256": "538dd923530de8ed903be76923d180c840f919545269da15202e43d778f7a85f",
+      "lines": 1117,
+      "sha256": "83dba18f8282b3e9f1da106a712ee82106f7e930a5ac336f62f4f7e4a8ef9e49",
       "symbols": [
         {
           "name": "end",
@@ -37118,12 +37152,16 @@
           "line": 731
         },
         {
+          "name": "workingHistory",
+          "line": 770
+        },
+        {
           "name": "isAvailable",
-          "line": 803
+          "line": 813
         },
         {
           "name": "render",
-          "line": 1081
+          "line": 1091
         }
       ]
     },
@@ -42049,8 +42087,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterRuntime.kt",
-      "lines": 287,
-      "sha256": "1487a2b673956d7a938f64a5e9ab62a0e2966c1af185d8460ef5876cf9f4dc88",
+      "lines": 291,
+      "sha256": "fd6121c4aa25e4769a1c5f469518f98c499c4bfd41011d6a58393de2a6764c05",
       "symbols": [
         {
           "name": "CharacterDefinitionSnapshot",
@@ -42090,23 +42128,23 @@
         },
         {
           "name": "personaConstraintSnapshot",
-          "line": 116
+          "line": 120
         },
         {
           "name": "personalityRuntimeContext",
-          "line": 126
+          "line": 130
         },
         {
           "name": "learningContext",
-          "line": 241
+          "line": 245
         },
         {
           "name": "leanExpressionContext",
-          "line": 252
+          "line": 256
         },
         {
           "name": "developmentContext",
-          "line": 276
+          "line": 280
         }
       ]
     },
@@ -46651,20 +46689,32 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryWorkingSet.kt",
-      "lines": 230,
-      "sha256": "a94b23dc4cfc0e2bf2ee403f057227a818139e02ea0c8a9c7573c69fdf36000e",
+      "lines": 283,
+      "sha256": "d718117c72d2bcc4c93dbe08fa860af7167554ea6ee67fe0d4c8d80bff5fb46a",
       "symbols": [
         {
-          "name": "rankedEvidence",
-          "line": 15
+          "name": "groupScreenView",
+          "line": 10
         },
         {
-          "name": "assemble",
+          "name": "candidate",
+          "line": 12
+        },
+        {
+          "name": "view",
           "line": 19
         },
         {
+          "name": "rankedEvidence",
+          "line": 68
+        },
+        {
+          "name": "assemble",
+          "line": 72
+        },
+        {
           "name": "evidence",
-          "line": 85
+          "line": 138
         }
       ]
     },
@@ -58366,12 +58416,24 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/GroupCallPendingScreenTest.kt",
-      "lines": 188,
-      "sha256": "f7e5af3254d1bfe83a9b2501ff5c598445d2eed2b3df29535dcf866ef576e88a",
+      "lines": 296,
+      "sha256": "3603d9a9dd1ad2a0a5ac2b2cdf27561dd0dd21b1b599879401f5217d914c5cfa",
       "symbols": [
         {
           "name": "GroupCallPendingScreenTest",
           "line": 27
+        },
+        {
+          "name": "render",
+          "line": 228
+        },
+        {
+          "name": "memoryOf",
+          "line": 242
+        },
+        {
+          "name": "recalled",
+          "line": 271
         }
       ]
     },

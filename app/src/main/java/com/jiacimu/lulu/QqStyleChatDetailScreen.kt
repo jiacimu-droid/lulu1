@@ -624,6 +624,7 @@ fun QqStyleChatDetailScreen(
         selectedMessage = null
         ChatReplyTaskManager.launch(conversationId) {
             setTypingCharacter(roleId)
+            var draft: LuluDeviceToolBridge.ReconsideredChatReply? = null
             LuluDeviceToolBridge.respond(
                 characterId = roleId,
                 history = history,
@@ -635,6 +636,7 @@ fun QqStyleChatDetailScreen(
                 archiveId = com.jiacimu.lulu.ai.ScopedModelSelections
                     .selectedCharacterChatArchiveId(roleId, library),
                 reconsiderationEvidenceId = observationId,
+                onReconsiderationDraft = { draft = it },
                 // The model sees only the original user turn, never the
                 // earlier reply or the fact that this button was pressed.
                 sceneContext = if (groupChat == null) "正在和用户进行文字聊天。"
@@ -646,25 +648,16 @@ fun QqStyleChatDetailScreen(
                     listOf(anchor, "$anchor:group:$roleId")
                 }.orEmpty(),
             ).onSuccess { reply ->
-                // This response came from the structured character-expression
-                // route, not a legacy unstructured paragraph. Re-splitting it
-                // by punctuation would overwrite the role's chosen chat rhythm.
-                val bubbles = modelAuthoredReplyBubbles(reply.text)
-                if (bubbles.isEmpty()) {
-                    reportError("这次没有生成替代消息，原消息已保留")
+                val bubbles = reanswerDeliveryPlan(reply, draft)
+                if (bubbles.isNullOrEmpty()) {
+                    reportError("这次没有可确认的替代消息，原消息已保留")
                     return@onSuccess
                 }
-                val replacement = MigratedDomainStores.chat.replaceCharacterReply(
+                val replacement = MigratedDomainStores.chat.replaceCharacterReplyBubbles(
                     conversationId, turn.generatedMessageIds, bubbles,
                 )
-                if (replacement == null) reportError("聊天已经继续或原消息已变更，原记录已保留")
-                else {
-                    // This is a replacement first answer, not a new social
-                    // event. The timeline is updated by replaceCharacterReply.
-                    replacement.filter { decodeQqChatImage(it.content) == null }.forEach {
-                        ChatAutoVoicePlayback.enqueue(roleId, it.id, it.content, conversationId)
-                    }
-                }
+                if (replacement == null) reportError("原消息不能替换或聊天已变更，原记录已保留")
+                // Replacing history never enqueues audio. A new voice bubble can be played by tapping it.
             }.onFailure { reportError(it.message ?: "重新回复失败，原消息已保留") }
         }
     }
@@ -1213,7 +1206,8 @@ fun QqStyleChatDetailScreen(
                 }
                 if (message.sender == LuluChatMessage.Sender.Character && decodeQqChatImage(message.content) == null) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        QqMessageAction(Icons.Outlined.Refresh, "重新回复") { regenerateLatestReply(message) }
+                        if (isReanswerableRoleBubble(message))
+                            QqMessageAction(Icons.Outlined.Refresh, "重新回复") { regenerateLatestReply(message) }
                         QqMessageAction(
                             Icons.Outlined.VolumeUp,
                             if (message.id.startsWith("voice-") && ChatAutoVoicePlayback.hasCached(message.id))
