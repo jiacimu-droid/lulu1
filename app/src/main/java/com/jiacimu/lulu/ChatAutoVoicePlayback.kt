@@ -282,10 +282,11 @@ object ChatAutoVoicePlayback {
         if (visibleConversationId == conversationId) setVisibleConversation(null)
     }
 
-    /** A delivered artwork card is visual metadata, not a sentence to synthesize. */
+    /** Structured cards identify saved media, not sentences to synthesize. */
     internal fun automaticSpeechText(text: String): String? {
         val clean = stripCharacterReplyDirective(text).trim()
-        if (clean.isBlank() || (clean.startsWith('[') && WorkshopHtmlWorks.giftRef(clean) != null)) return null
+        if (clean.isBlank() || (clean.startsWith('[') &&
+            (WorkshopHtmlWorks.giftRef(clean) != null || RoleSongChatCard.fileName(clean) != null))) return null
         return clean
     }
 
@@ -350,7 +351,8 @@ object ChatAutoVoicePlayback {
         val characterId = target.first
         val message = target.second
         val speech = stripCharacterReplyDirective(message.content).trim()
-        if (speech.isBlank()) return false
+        // Song cards have an exact local-media action; never create speech from the opaque reference.
+        if (speech.isBlank() || RoleSongChatCard.fileName(speech) != null) return false
         val audioText = if (message.voiceNote) voiceNoteAudioText(appContext ?: return false,
             speech, message.voiceSpeechText) else speech
         val request = Request(

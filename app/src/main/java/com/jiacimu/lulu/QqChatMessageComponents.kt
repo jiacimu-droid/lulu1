@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -105,10 +106,8 @@ internal fun QqMessageRow(
         if (!mine && walletPeerId != null && (message.authorCharacterId == null || message.authorCharacterId == walletPeerId))
             com.jiacimu.lulu.data.WorkshopHtmlWorks.giftRef(message.content) else null
     }
-    val songFile = remember(message.content, message.sender, message.authorCharacterId, walletPeerId, message.onBehalfByOwner) {
-        if (message.sender == LuluChatMessage.Sender.Character && !message.onBehalfByOwner &&
-            walletPeerId != null && message.authorCharacterId == walletPeerId)
-            RoleSongChatCard.fileName(message.content) else null
+    val songFile = remember(message.content, message.sender, message.onBehalfByOwner) {
+        RoleSongChatCard.messageFileName(message)
     }
     val walletCard = remember(message.id, message.content, walletPeerId) {
         walletPeerId?.let { peer -> com.jiacimu.lulu.data.WorldEconomyChatReceipt.resolve(context, message.content,
@@ -263,9 +262,9 @@ internal fun QqMessageRow(
                         WorkshopGiftCard(walletPeerId, giftRef, bubbleModifier, onLongClick)
                     }
                 }
-                if (songFile != null && walletPeerId != null) {
+                if (songFile != null) {
                     MessageLineWithTime(mine, showTime, timeText) { bubbleModifier ->
-                        RoleSongPlayCard(walletPeerId, songFile, message, bubbleModifier, onLongClick)
+                        RoleSongPlayCard(RoleSongChatPlayback.target(message, walletPeerId), bubbleModifier, onLongClick)
                     }
                 }
                 if (walletCard != null) {
@@ -1130,31 +1129,37 @@ internal fun QqSystemReceiptRow(message: LuluChatMessage) {
 
 }
 
+/** One cheap probe per mounted card or open menu. The tap always checks again. */
+@Composable
+internal fun rememberRoleSongAudio(target: RoleSongChatPlayback.Target?): MutableState<Boolean?> {
+    val context = LocalContext.current.applicationContext
+    val available = remember(context, target) { mutableStateOf<Boolean?>(if (target == null) false else null) }
+    LaunchedEffect(context, target) {
+        if (target != null) available.value = RoleSongChatPlayback.available(context, target)
+    }
+    return available
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun RoleSongPlayCard(characterId: String, fileName: String, message: LuluChatMessage, modifier: Modifier, onLongClick: () -> Unit) {
+private fun RoleSongPlayCard(target: RoleSongChatPlayback.Target?, modifier: Modifier, onLongClick: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var preparing by remember(characterId, fileName) { mutableStateOf(false) }
+    val available = rememberRoleSongAudio(target)
+    var preparing by remember(target) { mutableStateOf(false) }
     Surface(
         modifier = modifier.combinedClickable(enabled = !preparing, onLongClick = onLongClick, onClick = {
-            preparing = true
-            scope.launch {
-                try {
-                    if (MigratedDomainStores.chat.messages(message.conversationId).value.none {
-                        it.id == message.id && it.status == LuluChatMessage.Status.Sent &&
-                            it.authorCharacterId == characterId && !it.onBehalfByOwner &&
-                            RoleSongChatCard.fileName(it.content) == fileName
-                    }) return@launch
-                    val played = withContext(Dispatchers.IO) {
-                        runCatching {
-                            ElevenLabsMusic.savedSong(context, characterId, fileName)?.let(ElevenLabsMusic::play) == true
-                        }.getOrDefault(false)
+            if (target != null && available.value == true) {
+                preparing = true
+                scope.launch {
+                    try {
+                        val played = RoleSongChatPlayback.play(context, target)
+                        available.value = played
+                        if (!played) android.widget.Toast.makeText(context, RoleSongChatPlayback.Unavailable,
+                            android.widget.Toast.LENGTH_SHORT).show()
+                    } finally {
+                        preparing = false
                     }
-                    if (!played) android.widget.Toast.makeText(context, "本机没有可播放的这首歌曲",
-                        android.widget.Toast.LENGTH_SHORT).show()
-                } finally {
-                    preparing = false
                 }
             }
         }),
@@ -1163,10 +1168,17 @@ private fun RoleSongPlayCard(characterId: String, fileName: String, message: Lul
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(Icons.Outlined.PlayArrow, contentDescription = "播放原创歌曲")
+            val ready = available.value == true
+            Icon(Icons.Outlined.PlayArrow, contentDescription = if (ready) "播放原创歌曲" else null,
+                tint = if (ready) MaterialTheme.colorScheme.onSurfaceVariant else QqMuted)
             Column {
                 Text("原创歌曲", style = MaterialTheme.typography.titleSmall)
-                Text(if (preparing) "准备播放…" else "点击播放 · 可重听", style = MaterialTheme.typography.bodySmall)
+                Text(when {
+                    preparing -> "准备播放…"
+                    ready -> "点击播放 · 可重听"
+                    available.value == null -> "检查本机音频…"
+                    else -> RoleSongChatPlayback.Unavailable
+                }, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
