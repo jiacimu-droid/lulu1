@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`26f31441c89a99ef3989bc775c7379e7a20c6f38`
+- 基准提交：`5792ed25adc00f217fffe7981c20951c460aacd2`
 - 分支：`main`
 - 已索引文件：1660
-- 已索引代码/文本行：378217
-- 已发现符号：5873
+- 已索引代码/文本行：378328
+- 已发现符号：5876
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -869,7 +869,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/Live2DPhoneMotionRepair.kt` | 78 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityEventBudget.kt` | 102 | 14 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt` | 3171 | 89 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt` | 319 | 9 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt` | 324 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt` | 521 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockAttempt.kt` | 52 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt` | 303 | 3 |
@@ -1354,7 +1354,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/LuluCloudBackupTest.kt` | 216 | 8 |
 | `app/src/test/java/com/jiacimu/lulu/data/LuluCssRuntimeTest.kt` | 224 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/LuluDataBackupTest.kt` | 283 | 9 |
-| `app/src/test/java/com/jiacimu/lulu/data/LuluRestoreBoundaryTest.kt` | 213 | 8 |
+| `app/src/test/java/com/jiacimu/lulu/data/LuluRestoreBoundaryTest.kt` | 319 | 11 |
 | `app/src/test/java/com/jiacimu/lulu/data/LuluRestoredPreferenceTest.kt` | 199 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MeetingCausalEvidenceTest.kt` | 154 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MeetingLocationRenderingTest.kt` | 31 | 1 |
