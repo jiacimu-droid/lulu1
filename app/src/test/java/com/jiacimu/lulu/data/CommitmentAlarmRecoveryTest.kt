@@ -543,6 +543,42 @@ class CommitmentAlarmRecoveryTest {
         assertEquals("alarm", restored.executionToken)
     }
 
+    @Test(timeout = 30_000) fun interruptedRestoreDefersTheExactAlarmUntilItsOriginalGenerationIsSafe() = runBlocking {
+        detach(MigratedDomainStores.characters, "prefs")
+        detach(MigratedDomainStores.chat, "prefs")
+        MigratedDomainStores.initialize(context)
+        val role = MigratedDomainStores.characters.create("恢复测试角色")
+        MigratedDomainStores.characters.update(role.copy(contactPolicy = role.contactPolicy.copy(proactiveCallsEnabled = true)))
+        val task = saveTask(Instant.now().minusSeconds(1), role.characterId)
+        writeAlarm(task)
+        val alarm = LuluAlarmSystem.find(context, "alarm")!!
+        val restore = BlockedRestore(context)
+        restore.interrupt()
+        val worker = com.jiacimu.lulu.system.CommitmentAlarmWorker(context, restore.parameters())
+        assertEquals(androidx.work.ListenableWorker.Result.retry(), worker.doWork())
+        assertEquals(task, current(task))
+        assertEquals(alarm.triggerAt, LuluAlarmSystem.find(context, "alarm")!!.triggerAt)
+        assertNull(ProactiveIncomingCallStore.pending.value)
+        restore.recover()
+        val execution = async(Dispatchers.Default) {
+            com.jiacimu.lulu.system.CommitmentAlarmWorker(context, restore.parameters()).doWork()
+        }
+        withTimeout(15_000) {
+            while (ProactiveIncomingCallStore.pending.value == null ||
+                current(task).status != CommitmentTaskStatus.WaitingForFeedback) delay(10)
+        }
+        val call = ProactiveIncomingCallStore.pending.value!!
+        assertEquals(task.id, call.commitmentTaskId)
+        assertEquals(role.characterId, call.characterId)
+        assertEquals(1, current(task).attemptCount)
+        CommitmentAlarmDelivery.execute(context, "alarm", "系统闹钟")
+        assertEquals(call, ProactiveIncomingCallStore.pending.value)
+        ProactiveIncomingCallStore.respond(call, answered = false)
+        assertEquals(androidx.work.ListenableWorker.Result.success(), execution.await())
+        assertNull(LuluAlarmSystem.find(context, "alarm"))
+        assertNull(ProactiveIncomingCallStore.pending.value)
+    }
+
     @Test(timeout = 30_000) fun coldDeliveryOffersOneRealCallAndStopsOnDecline() = runBlocking {
         detach(MigratedDomainStores.characters, "prefs")
         detach(MigratedDomainStores.chat, "prefs")

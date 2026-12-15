@@ -17,6 +17,7 @@ object LegacyConversationMigration {
     internal data class PreparedSnapshot(val raw: String, val root: JSONObject)
 
     internal fun migrateSavedState(context: Context): PreparedSnapshot? {
+        LuluDataBackup.requireStableGeneration(context)
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         if (prefs.getBoolean(ChatRowStorage.MARKER, false)) return null
         val raw = prefs.getString(STATE_KEY, null) ?: return null

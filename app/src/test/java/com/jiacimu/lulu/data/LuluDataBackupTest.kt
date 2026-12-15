@@ -211,4 +211,72 @@ class LuluDataBackupTest {
             // 非法路径必须在写盘前拦住。
         }
     }
+
+    @Test fun archivedPreferenceBackupKeepsItsOwnBytesAndUnmentionedFilesStayPut() {
+        val source = fakeDataDir()
+        File(source, "shared_prefs/a.xml.bak").writeText("source-backup")
+        val bytes = ByteArrayOutputStream().also { LuluDataBackup.exportZip(source, it) }.toByteArray()
+        assertTrue("shared_prefs/a.xml.bak" in zipNames(bytes))
+        val target = temp.newFolder("existing-layer")
+        val prefs = File(target, "shared_prefs").apply { mkdirs() }
+        File(prefs, "a.xml.bak").writeText("other-installation")
+        File(prefs, "b.xml.bak").writeText("untouched")
+        assertEquals(4, LuluDataBackup.restoreZip(target, bytes.inputStream()))
+        assertEquals("source-backup", File(prefs, "a.xml.bak").readText())
+        assertEquals("<prefs/>", File(prefs, "a.xml").readText())
+        assertEquals("untouched", File(prefs, "b.xml.bak").readText())
+    }
+
+    @Test fun lateExtractionFailureLeavesTheWholeGuardedGenerationAndPermitsRetry() {
+        val source = fakeDataDir()
+        File(source, "shared_prefs/lulu_chat_store.xml").writeText("new-marker")
+        val db = "databases/" + ChatRowStorage.FILE_NAME
+        File(source, db).writeText("new-database")
+        File(source, "z-last").writeText("after-chat")
+        val bytes = ByteArrayOutputStream().also { LuluDataBackup.exportZip(source, it) }.toByteArray()
+        val root = temp.newFolder("generation")
+        val old = listOf("shared_prefs/lulu_chat_store.xml", "shared_prefs/lulu_chat_store.xml.bak",
+            "shared_prefs/a.xml.bak", db, "$db-wal", "$db-shm", "$db-journal")
+        for (name in old) File(root, name).apply { parentFile!!.mkdirs(); writeText("old-$name") }
+        val blocker = File(root, "z-last").apply { mkdirs() }
+        try {
+            LuluDataBackup.restoreZip(root, bytes.inputStream())
+            fail("last target is a directory")
+        } catch (_: IOException) { }
+        for (name in old) assertEquals("old-$name", File(root, name).readText())
+        assertFalse(File(root, "shared_prefs/a.xml").exists())
+        assertTrue(blocker.renameTo(File(root, "leave-me")))
+        assertEquals(6, LuluDataBackup.restoreZip(root, bytes.inputStream()))
+        assertEquals("new-marker", File(root, "shared_prefs/lulu_chat_store.xml").readText())
+        assertEquals("new-database", File(root, db).readText())
+        assertTrue(File(root, "leave-me").isDirectory)
+        for (name in old.filterNot { it == db || it.endsWith(".xml") }) assertFalse(File(root, name).exists())
+    }
+
+    @Test fun anInvalidSidecarNeverCountsAsAValidRecovery() {
+        val bytes = ByteArrayOutputStream().also { LuluDataBackup.exportZip(fakeDataDir(), it) }.toByteArray()
+        val target = temp.newFolder("unsafe-sidecar")
+        val prefs = File(target, "shared_prefs").apply { mkdirs() }
+        val marker = File(prefs, "a.xml").apply { writeText("original") }
+        val old = File(prefs, "a.xml.bak/note").apply { parentFile!!.mkdirs(); writeText("keep") }
+        assertTrue(runCatching { LuluDataBackup.restoreZip(target, bytes.inputStream()) }.isFailure)
+        assertEquals("original", marker.readText())
+        assertEquals("keep", old.readText())
+        assertFalse(File(target, "databases/d.db").exists())
+    }
+
+    @Test fun stagingAliasesCannotProvideAnUndoRecord() {
+        for (name in listOf("files//pending_restore", "files/./pending_restore")) {
+            val output = ByteArrayOutputStream()
+            ZipOutputStream(output).use { zip ->
+                zip.putNextEntry(ZipEntry(LuluDataBackup.MANIFEST_NAME))
+                zip.write("""{"schemaVersion":1}""".toByteArray())
+                zip.closeEntry()
+                zip.putNextEntry(ZipEntry("$name/sidecars-v1/installing"))
+                zip.write(byteArrayOf(0))
+                zip.closeEntry()
+            }
+            assertTrue(runCatching { LuluDataBackup.validateZip(output.toByteArray().inputStream()) }.isFailure)
+        }
+    }
 }

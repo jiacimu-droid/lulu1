@@ -3,12 +3,16 @@ package com.jiacimu.lulu.data
 import android.content.Context
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.time.Instant
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
@@ -42,6 +46,9 @@ object LuluDataBackup {
     const val STAGING_ZIP_NAME = "backup.zip"
     const val PENDING_FLAG_NAME = "pending"
     const val RESULT_FILE_NAME = "lulu_restore_result.txt"
+
+    private const val SWAP_DIR = "sidecars-v1"
+    private const val SWAP_JOURNAL = "$SWAP_DIR/installing"
 
     private val EXCLUDED_TOP_DIRS = setOf("cache", "code_cache")
 
@@ -111,10 +118,11 @@ object LuluDataBackup {
         }
     }
 
-    fun validateZipFile(file: File): ValidatedZip {
+    fun validateZipFile(file: File): ValidatedZip = validateZipFile(file, hashSetOf())
+
+    private fun validateZipFile(file: File, seenPaths: MutableSet<String>): ValidatedZip {
         var entries = 0
         var schema: Int? = null
-        val seenPaths = hashSetOf<String>()
         ZipFile(file).use { zip ->
             for (entry in zip.entries().toList()) {
                 validateEntryPath(entry.name)
@@ -168,16 +176,153 @@ object LuluDataBackup {
         }
     }
 
+    @Synchronized
     private fun restoreVerifiedZip(dataDir: File, archive: File): Int {
-        validateZipFile(archive)
-        return FileInputStream(archive).use { extractValidatedZip(dataDir, it) }
+        val overlay = SidecarOverlay(dataDir.canonicalFile)
+        // A killed process leaves the verified ZIP and pending flag for another cold start.
+        // Undo an unfinished swap before choosing the affected paths for that attempt.
+        if (overlay.interrupted) ChatRowStorage.copyForBackup { overlay.rollback() }
+        if (!archive.isFile) throw IOException("备份文件不见了")
+        val entries = linkedSetOf<String>()
+        validateZipFile(archive, entries)
+        overlay.prepare(entries)
+        try {
+            val count = FileInputStream(archive).use { extractValidatedZip(dataDir, it, overlay) }
+            if (overlay.affected.isNotEmpty()) ChatRowStorage.copyForBackup { overlay.install(entries) }
+            return count
+        } finally {
+            if (overlay.affected.isNotEmpty()) overlay.discardFinished()
+        }
+    }
+
+    /**
+     * Only replace a colliding Android generation, not all data in a directory.
+     * SharedPreferences prefers .xml.bak on first read. A chat DB is exported
+     * closed, without its hot journal/WAL. Neither may inherit a *local* sidecar.
+     * An archive which supplies its own backup keeps Android's original semantics.
+     */
+    private class SidecarOverlay(private val root: File) {
+        private val scratch = File(root, "files/$STAGING_DIR_NAME/$SWAP_DIR")
+        private val journal = File(root, "files/$STAGING_DIR_NAME/$SWAP_JOURNAL")
+        val interrupted get() = journal.isFile
+        private val chat = "shared_prefs/lulu_chat_store.xml"
+        private val db = "databases/${ChatRowStorage.FILE_NAME}"
+        private val logs = listOf("$db-journal", "$db-wal", "$db-shm")
+        private val pref = Regex("""shared_prefs/[^/]+\.xml""")
+        val affected = linkedSetOf<String>()
+
+        fun prepare(entries: Set<String>) {
+            for (name in entries) {
+                if (pref.matches(name) && "$name.bak" !in entries && File(root, "$name.bak").exists()) {
+                    affected += name
+                    affected += "$name.bak"
+                }
+            }
+            if (db in entries && (chat in affected || logs.any { File(root, it).exists() })) {
+                affected += db
+                affected += logs
+                if (chat in entries) affected += chat
+                if ("$chat.bak" in entries) affected += "$chat.bak"
+            }
+            if (affected.isEmpty()) return
+            check(scratch.canonicalFile == scratch)
+            discardFinished()
+            for (name in affected) {
+                val file = destination(name)
+                check(!file.exists() || file.isFile) { "恢复目标不是普通文件" }
+            }
+        }
+
+        private fun destination(name: String): File {
+            validateEntryPath(name)
+            require(pref.matches(name.removeSuffix(".bak")) || name == db || name in logs)
+            val file = File(root, name)
+            require(file.canonicalFile == file && !Files.isSymbolicLink(file.toPath()))
+            return file
+        }
+
+        fun incoming(name: String) = File(scratch, "new/$name")
+        private fun previous(name: String) = File(scratch, "old/$name")
+
+        private fun move(source: File, target: File) {
+            require(source.canonicalFile == source && source.isFile && target.canonicalFile == target)
+            target.parentFile!!.mkdirs()
+            Files.move(source.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        }
+
+        fun install(entries: Set<String>) {
+            check(affected.all { (it in entries) == incoming(it).isFile }) { "恢复文件与清单不符" }
+            // No live files have moved yet. Missing targets must become absent again
+            // if activation stops after installing a new file.
+            val intent = File(scratch, "prepared")
+            FileOutputStream(intent).use { out ->
+                val data = DataOutputStream(out)
+                data.writeInt(affected.size)
+                for (name in affected) {
+                    val file = destination(name)
+                    check(!file.exists() || file.isFile) { "恢复目标发生变化" }
+                    data.writeUTF(name)
+                    data.writeBoolean(file.exists())
+                }
+                out.fd.sync()
+            }
+            move(intent, journal)
+            try {
+                for (name in affected) {
+                    val target = destination(name)
+                    if (target.exists()) move(target, previous(name))
+                }
+                for (name in affected) {
+                    val staged = incoming(name)
+                    if (staged.isFile) move(staged, destination(name))
+                }
+                check(journal.delete()) { "恢复提交失败" }
+            } catch (failure: Exception) {
+                rollback()
+                throw failure
+            }
+        }
+
+        fun rollback() {
+            check(scratch.canonicalFile == scratch && journal.canonicalFile == journal)
+            val originals = DataInputStream(journal.inputStream()).use { data ->
+                buildList {
+                    repeat(data.readInt()) { add(data.readUTF() to data.readBoolean()) }
+                    check(isNotEmpty() && data.read() == -1) { "恢复记录不完整" }
+                }
+            }
+            // Leave the journal and any obstructed originals in place, but an
+            // unrelated obstruction must not stop us restoring the other pairs.
+            var blocked: Exception? = null
+            for ((name, wasPresent) in originals) {
+                try {
+                    val target = destination(name)
+                    check(!target.exists() || target.isFile) { "恢复目标不是普通文件" }
+                    val saved = previous(name)
+                    if (saved.isFile) move(saved, target)
+                    else if (!wasPresent && target.isFile && !incoming(name).exists()) move(target, incoming(name))
+                    check(target.isFile == wasPresent) { "原文件尚未复原" }
+                } catch (error: Exception) {
+                    if (blocked == null) blocked = error
+                }
+            }
+            blocked?.let { throw it }
+            check(journal.delete()) { "旧数据回滚未确认" }
+        }
+
+        fun discardFinished() {
+            if (!interrupted && scratch.exists()) {
+                check(scratch.canonicalFile == scratch && scratch.deleteRecursively()) { "无法清理恢复暂存" }
+            }
+        }
     }
 
     private fun validateEntryPath(name: String) {
         // Reject traversal and Windows separators before extracting any file,
         // not just when the corrupt ZIP reaches that entry.
         require(name.isNotBlank() && !name.startsWith("/") && !name.startsWith("./") &&
-            !name.contains("..") && !name.contains('\\')) {
+            !name.contains("..") && name.removeSuffix("/").split('/').none { it == "." || it.isEmpty() } &&
+            !name.contains('\\')) {
             "备份里有非法路径：$name"
         }
     }
@@ -186,7 +331,7 @@ object LuluDataBackup {
      * Already-validated ZIP: overlay files. Existing unmentioned files are
      * intentionally left in place, so in-place restore is NOT an exact clone.
      */
-    private fun extractValidatedZip(dataDir: File, input: InputStream): Int {
+    private fun extractValidatedZip(dataDir: File, input: InputStream, overlay: SidecarOverlay): Int {
         var files = 0
         val base = dataDir.canonicalPath + File.separator
         ZipInputStream(BufferedInputStream(input)).use { zip ->
@@ -204,7 +349,8 @@ object LuluDataBackup {
                     zip.closeEntry()
                     continue
                 }
-                val target = File(dataDir, name)
+                val guarded = name in overlay.affected
+                val target = if (guarded) overlay.incoming(name) else File(dataDir, name)
                 require(target.canonicalPath.startsWith(base)) {
                     "备份路径超出数据目录：$name"
                 }
@@ -212,7 +358,10 @@ object LuluDataBackup {
                     target.mkdirs()
                 } else {
                     target.parentFile?.mkdirs()
-                    FileOutputStream(target).use { out -> zip.copyTo(out) }
+                    FileOutputStream(target).use { out ->
+                        zip.copyTo(out)
+                        if (guarded) out.fd.sync()
+                    }
                     files += 1
                 }
                 zip.closeEntry()
@@ -226,6 +375,18 @@ object LuluDataBackup {
     fun dataDir(context: Context): File = File(context.applicationInfo.dataDir)
 
     fun stagingDir(context: Context): File = File(context.filesDir, STAGING_DIR_NAME)
+
+    // A pending ZIP alone is not a barrier: Settings stages the next cold
+    // start while the current generation is still usable. Only an unfinished
+    // switch may have left a mixture of generations at the live paths.
+    internal fun switchUnresolved(context: Context): Boolean =
+        File(stagingDir(context), SWAP_JOURNAL).isFile
+
+    internal class SwitchPending : IOException("备份数据尚未复原，请保留原 ZIP 并重试。")
+
+    internal fun requireStableGeneration(context: Context) {
+        if (switchUnresolved(context)) throw SwitchPending()
+    }
 
     fun hasPendingRestore(context: Context): Boolean =
         File(stagingDir(context), PENDING_FLAG_NAME).exists()
@@ -241,7 +402,9 @@ object LuluDataBackup {
     /** Stage the next candidate atomically. A broken second import must not
      * overwrite an earlier valid ZIP already marked for restoration.
      */
+    @Synchronized
     internal fun stageZip(staging: File, input: InputStream): ValidatedZip {
+        if (File(staging, SWAP_JOURNAL).isFile) input.use { throw SwitchPending() }
         if (!staging.isDirectory && !staging.mkdirs())
             throw IOException("无法创建恢复暂存目录")
         val candidate = File.createTempFile("candidate-", ".zip", staging)
@@ -267,19 +430,28 @@ object LuluDataBackup {
      * 启动时、在任何数据层读文件之前调用一次。
      * 无待恢复标记时直接返回 None，不碰数据。
      */
+    @Synchronized
     fun applyPendingRestoreIfNeeded(context: Context): RestoreOutcome {
         val staging = stagingDir(context)
         val flag = File(staging, PENDING_FLAG_NAME)
         val zipFile = File(staging, STAGING_ZIP_NAME)
-        if (!flag.exists()) return RestoreOutcome.None
+        val requested = flag.exists()
+        if (!requested && !switchUnresolved(context)) return RestoreOutcome.None
         return try {
-            if (!zipFile.isFile) throw IOException("备份文件不见了")
+            if (!requested) {
+                // Restore parked originals even if the pending flag was lost;
+                // never start a new import from an unmarked ZIP.
+                ChatRowStorage.copyForBackup { SidecarOverlay(dataDir(context).canonicalFile).rollback() }
+                throw IOException("恢复标记丢失，已还原暂存的原文件")
+            }
             val count = restoreVerifiedZip(dataDir(context), zipFile)
             staging.deleteRecursively()
             writeResult(context, "成功：已恢复 $count 个文件（${Instant.now()}）。")
             RestoreOutcome.Applied(count)
         } catch (error: Exception) {
-            runCatching { staging.deleteRecursively() }
+            // A failed rollback still owns the saved generation. Keep the archive
+            // and pending marker for the next startup instead of deleting its undo log.
+            if (requested && !switchUnresolved(context)) runCatching { staging.deleteRecursively() }
             // A ZIP can be valid but the filesystem may fail mid-apply (e.g.
             // disk full). Do not claim the original data is untouched.
             writeResult(context, "失败：${error.message.orEmpty()}。若恢复已开始，部分文件可能被覆盖；请保留原 ZIP 并重试，勿依赖未完整恢复的数据。")

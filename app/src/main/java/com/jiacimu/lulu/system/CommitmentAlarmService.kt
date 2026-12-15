@@ -38,6 +38,10 @@ class CommitmentAlarmService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val id = intent?.getStringExtra("alarm_id").orEmpty()
+        if (CommitmentAlarmDelivery.deferDuringRestore(applicationContext, id)) {
+            if (deliveries.isEmpty()) stopSelf()
+            return START_NOT_STICKY
+        }
         val alarm = LuluAlarmSystem.find(this, id)
         val open = PendingIntent.getActivity(this, NOTIFICATION_ID,
             Intent(this, MigrationActivity::class.java)
@@ -71,6 +75,9 @@ class CommitmentAlarmService : Service() {
             // Start lazily so completion cannot remove an entry before it is inserted.
             val job = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
                 try { CommitmentAlarmDelivery.execute(applicationContext, id, "系统闹钟") }
+                catch (_: com.jiacimu.lulu.data.LuluDataBackup.SwitchPending) {
+                    CommitmentAlarmDelivery.enqueueNow(applicationContext, id)
+                }
                 catch (error: Exception) {
                     if (error is kotlinx.coroutines.CancellationException) throw error
                     android.util.Log.e("LuluAlarm", "Deadline delivery failed: $id", error)

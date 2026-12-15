@@ -172,6 +172,12 @@ class MigrationActivity : ComponentActivity() {
         // A backup restore staged in Settings must land before any store
         // reads its files; it only runs when a restore is pending.
         LuluDataBackup.applyPendingRestoreIfNeeded(appContext)
+        if (LuluDataBackup.switchUnresolved(appContext)) {
+            startupBlocked = true
+            // Do not even open crash/consent preferences on a mixed generation.
+            setContent { StartupFailureRecovery.RestoreBlockedScreen { recreate() } }
+            return
+        }
         val retrySession = androidx.lifecycle.ViewModelProvider(this)[StartupRetrySession::class.java]
         StartupFailureRecovery.blocker(appContext, retrySession)?.let { report ->
             startupBlocked = true

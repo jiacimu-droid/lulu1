@@ -150,6 +150,7 @@ class InMemoryLuluChatStore(private val incrementalStorage: Boolean = false) : L
     fun initialize(context: Context) = initialize(context, null)
 
     internal fun initialize(context: Context, prepared: LegacyConversationMigration.PreparedSnapshot?) {
+        LuluDataBackup.requireStableGeneration(context)
         synchronized(lock) {
             val application = context.applicationContext
             // Robolectric and process-restoration test hosts can supply a new
