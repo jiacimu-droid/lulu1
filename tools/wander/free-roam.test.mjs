@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {roamLandmarks,roamOptions,roamReplyFits,enactRoamChoice} from './free-roam.mjs';
-import {createWanderWorld,indexWanderWaypoints} from './world-core.mjs';
+import {createWanderWorld,createWalkSurface,indexWanderWaypoints} from './world-core.mjs';
 
 const point=(id,x,z=1)=>({id,x,y:0,z});
 const layout={
@@ -325,4 +325,162 @@ test('guide around a waiting body on wide ground, but not through a narrow doorw
  const locked=createWanderWorld({...map,arcadeGate:[4.8,5.3,.4,5.6]});
  locked.command('companion',{type:'wait'});
  assert.equal(locked.routePreview('player','home'),null,'never bypass a locked map gate');
+});
+
+const westNode=(id,x,y=.055,z=0)=>({id,x,y,z});
+const westLayout=(obstacles=[])=>({
+  nodes:[westNode('tea_join',-29.3,.14),westNode('n0',-27),westNode('n1',-23),westNode('n2',-19),westNode('n3',-15)],
+  edges:[['tea_join','n0'],['n0','n1'],['n1','n2'],['n2','n3']],
+  spawn:{player:'n1',companion:'n2'},
+  terrain:{walkable:[[-31,-13,-2.4,2.4]],obstacles,
+    sampled:{x:-30,z:-.35,step:.35,width:3,depth:3,cm:Array(9).fill(14)}},
+  teaTraffic:{zone:[-48.4,-41.85,-3.1,7.6],room:[-47.55,-42.3,-3.02,.58],waitAt:'tea_partner_exit'}
+});
+const westGap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+
+function approachWest(layout,dt){
+  const seed=createWanderWorld(layout).checkpoint();
+  const w=createWanderWorld(layout,{savedCheckpoint:seed}),floor=createWalkSurface(layout.terrain);
+  assert.deepEqual(w.checkpoint(),seed);
+  assert(w.command('player',{type:'move',node:'n0'}));
+  let lo=0,hi=0;
+  for(let i=0;i<Math.ceil(15/dt);i++){
+    const prev=w.snapshot();w.tickRoamFrame(dt);
+    const {player:p,companion:c}=w.snapshot();
+    assert(westGap(p,c)>=.7999);
+    assert(westGap(prev.companion,c)<=1.65*dt+.00001);
+    assert(floor.clearLine(prev.companion,c));
+    if(prev.player.node==='n0')assert.equal(p.x,-27);
+    if(c.target==='tea_join')assert.equal(w.checkpoint(),null);
+    lo=Math.min(lo,c.z);hi=Math.max(hi,c.z);
+  }
+  return {w,lo,hi};
+}
+
+for(const dt of [1/30,1/60,.18])test('west junction: follow keeps its goal and restores both standing points at dt='+dt,()=>{
+  const layout=westLayout(),{w,lo,hi}=approachWest(layout,dt);
+  assert.equal(w.activeMovement(),false);
+  assert(Math.max(-lo,hi)>.9);
+  const cp=w.checkpoint();
+  assert.equal(cp.player.node,'n0');assert.equal(cp.companion.node,'tea_join');
+  assert.equal(cp.mode,'follow');
+  assert.deepEqual(w.drainEvents().filter(e=>e.role==='companion'),[{type:'arrived',role:'companion',node:'tea_join'}]);
+  const restored=createWanderWorld(layout,{savedCheckpoint:cp});
+  restored.tick(.1);assert.deepEqual(restored.checkpoint(),cp);
+});
+
+test('west junction: blocked shoulder uses only the other walkable side; no side cannot fake an arrival',()=>{
+  const wall=[-30,-24,.62,1.25],back=[-30,-24,-1.25,-.62];
+  for(const block of [wall,back]){
+    const {w,lo,hi}=approachWest(westLayout([block]),.1);
+    assert.equal(w.checkpoint()?.companion.node,'tea_join');
+    assert(block===wall?lo<-.9&&hi===0:hi>.9&&lo===0);
+  }
+  const {w}=approachWest(westLayout([wall,back]),.1);
+  assert.equal(w.snapshot().companion.target,'tea_join');
+  assert.equal(w.checkpoint(),null);
+  assert(!w.drainEvents().some(e=>e.role==='companion'));
+});
+
+test('west junction: a request to wait or a separately commanded companion does not opt into follow',()=>{
+  for(const action of [{type:'wait'},{type:'move',node:'tea_join'}]){
+    const layout=westLayout();layout.spawn.player='n0';
+    const w=createWanderWorld(layout);assert(w.command('companion',action));
+    for(let i=0;i<120;i++)w.tick(.1);
+    const s=w.snapshot();
+    assert.equal(s.companion.z,0);
+    assert.equal(s.companionMode,action.type==='wait'?'wait':'independent');
+    assert(!w.drainEvents().some(e=>e.role==='companion'));
+    if(action.type==='wait')assert.equal(w.checkpoint()?.companion.node,'n2');
+    else assert.equal(s.companion.target,'tea_join');
+  }
+});
+
+function nearWest(){
+  const layout=westLayout();layout.spawn={player:'n0',companion:'n1'};
+  return layout;
+}
+
+test('nudges near n0: small changes of direction yield in place, then settle and reload',()=>{
+  for(const dt of [1/30,1/60,.18])for(const speed of ['walk','run'])for(const side of [-1,1]){
+    const layout=nearWest(),seed=createWanderWorld(layout).checkpoint();
+    const w=createWanderWorld(layout,{savedCheckpoint:seed}),floor=createWalkSurface(layout.terrain);
+    w.command('companion',{type:speed});
+    let turned=false;
+    for(let i=0;i<14/dt;i++){
+      const {player:p,companion:c}=w.snapshot(),t=i*dt;
+      if(t<3.2)w.command('player',{type:'drive',x:t<.32 ? .25 : .10,z:(Math.floor(t/.32)%2?-.3:.3)*side});
+      else if(t-dt<3.2)w.command('player',{type:'drive',x:0,z:0});
+      w.tickRoamFrame(dt);
+      const cur=w.snapshot();
+      assert(westGap(cur.player,cur.companion)>=.7999);
+      assert(westGap(cur.player,p)<=1.65*dt+.00001);
+      assert(westGap(cur.companion,c)<=(speed==='walk'?1.65:3.1)*dt+.00001);
+      assert(floor.clearLine(c,cur.companion));
+      if(Math.abs(cur.companion.z)>.5)turned=true;
+    }
+    assert(turned);assert.equal(w.activeMovement(),false);
+    const cp=w.checkpoint();assert.equal(cp.player.node,'n0');
+    assert.equal(cp.companion.node,'tea_join');
+    assert.deepEqual(createWanderWorld(layout,{savedCheckpoint:cp}).checkpoint(),cp);
+  }
+});
+
+test('a mid-pass stop, wait, new command or interruption cannot replay a stored follow intent',()=>{
+  for(const type of ['halt','wait','move','drive','interrupt']){
+    const w=createWanderWorld(nearWest());
+    // A manual destination requires the full .90 m planning margin. Stop can occur earlier.
+    const bend=type==='move' ? .60 : .16;
+    for(let i=0;i<130&&Math.abs(w.snapshot().companion.z)<bend;i++)w.tick(1/30);
+    const {companion:c}=w.snapshot();
+    assert.equal(c.target,'tea_join');assert(Math.abs(c.z)>=bend);
+    if(type==='interrupt')w.interruptMotion();
+    else if(type==='drive'){
+      assert(w.command('companion',{type,x:.3,z:0}));w.tick(.1);
+      w.command('companion',{type,x:0,z:0});
+    }else assert(w.command('companion',type==='move'?{type,node:'n1',requireClear:true}:{type}));
+    for(let i=0;i<100;i++)w.tick(.1);
+    const s=w.snapshot();
+    assert.equal(w.activeMovement(),false);assert.equal(s.companion.target,null);
+    assert.equal(s.companionMode,type==='move'||type==='drive'?'independent':'wait');
+    if(type==='halt'||type==='interrupt')assert.equal(westGap(c,s.companion),0);
+    if(type==='move')assert.equal(w.checkpoint()?.companion.node,'n1');
+    if(type==='halt')assert.equal(w.checkpoint(),null); // no safe distinct anchors mid-bend
+    assert(!w.drainEvents().some(e=>e.node==='tea_join'));
+  }
+});
+
+test('a surveyed raised band across the shoulder cannot be crossed by smoothing',()=>{
+  const layout=westLayout(),width=31,depth=25,cm=Array(width*depth).fill(6);
+  for(let row=0;row<depth;row++)cm[row*width+12]=83;
+  layout.terrain.deck={x:-30,z:-2.4,dx:.20,dz:.20,width,depth,cm};
+  const {w}=approachWest(layout,.1);
+  assert.equal(w.snapshot().companion.target,'tea_join');
+  assert.equal(w.checkpoint(),null);
+  assert(!w.drainEvents().some(e=>e.role==='companion'));
+});
+
+test('a held stick against a trapped follower does not keep probing; moving clear releases the same route',()=>{
+  for(const dt of [1/30,1/60,.18]){
+    const layout=nearWest();
+    layout.terrain.obstacles=[[-30,-22,.97,1.5],[-30,-22,-1.5,-.60]];
+    // The dead end behind the follower can only be reached by the local
+    // search, not by ordinary steps or a single shoulder yield.
+    let probes=0;
+    const w=createWanderWorld(layout,{extraPermit:(x,z)=>{
+      if(x> -24.3&&z>.20)probes++;
+      return true;
+    }});
+    const hold=()=>{w.command('player',{type:'drive',x:.035,z:.002});w.tickRoamFrame(dt);};
+    for(let i=0;i<3/dt;i++)hold();
+    const once=probes;
+    assert(once>0);assert.equal(w.snapshot().companion.target,'tea_join');
+    for(let i=0;i<2/dt;i++)hold();
+    assert.equal(probes,once);assert.equal(w.checkpoint(),null);
+    w.command('player',{type:'drive',x:0,z:-.25});
+    for(let i=0;i<.7/dt;i++)w.tickRoamFrame(dt);
+    w.command('player',{type:'drive',x:0,z:0});
+    for(let i=0;i<10/dt;i++)w.tickRoamFrame(dt);
+    assert.equal(w.checkpoint()?.companion.node,'tea_join');
+  }
 });

@@ -304,17 +304,62 @@ export function createWanderWorld(layout,{arcadeUnlocked=false,savedCheckpoint=n
       return Math.hypot(other.x-u.x-t*dx,other.z-u.z-t*dz)<spacing+.10;
     };
   }
+  // n0 is the only graph link between n1 and tea_join. If the player
+  // stops there, only a following companion on that short link may pass
+  // locally; leave seats, commanded routes and other junctions alone.
+  function westFollow(a,p,dest){
+    return a===actors.companion&&mode==="follow"&&traffic&&layout.terrain?.sampled&&
+      (dest==="tea_join"||dest==="n1")&&p.node==="n0"&&!p.route.length&&distance(p,get("n0"))<=1.1&&
+      (a.node==="n1"||a.node==="n0"||a.node==="tea_join")&&a.node!==dest;
+  }
+  // Only failed probes, owned by this exact itinerary. While a thumb is
+  // held against a blocked follower, do not reopen the same search for
+  // sub-clearance jitter. On release even a small real shift may matter.
+  const failedPasses=new WeakMap();
+  function bypassPlayer(a,p,dest){
+    const jam=failedPasses.get(a.route);
+    if(jam&&jam.dest===dest){
+      const shift=Math.max(distance(a,jam),distance(p,jam.player));
+      if(shift<(p.drive ? .10 : 1e-6))return false;
+    }
+    const avoid=keepClear(p);
+    const blocked=(u,v)=>{
+      // At capsule contact the .10 keep-out margin would reject every
+      // departure. Allow only the first step moving away to full clearance.
+      if(u.x===a.x&&u.z===a.z&&Math.hypot(u.x-p.x,u.z-p.z)<spacing+.10){
+        if((v.x-u.x)*(u.x-p.x)+(v.z-u.z)*(u.z-p.z)<0||Math.hypot(v.x-p.x,v.z-p.z)<spacing+.10)return true;
+      }else if(avoid(u,v))return true;
+      // The smoothed shortcut must follow the surveyed floor too.
+      const count=Math.ceil(Math.hypot(v.x-u.x,v.z-u.z)/.10);
+      for(let i=1;i<count;i++){
+        const t=i/count,y=heightAt(u.x+(v.x-u.x)*t,u.z+(v.z-u.z)*t);
+        if(y!==null&&Math.abs(y-u.y-(v.y-u.y)*t)>.16)return true;
+      }
+      return false;
+    };
+    const bypass=aroundCorner(a,[get(dest)],blocked,10);
+    if(!bypass){
+      failedPasses.set(a.route,{dest,x:a.x,y:a.y,z:a.z,player:{x:p.x,y:p.y,z:p.z}});
+      return false;
+    }
+    a.route=[...bypass.smooth,dest];a.routeBlocked=0;return true;
+  }
   function detourIfBlocked(role){
     const a=actors[role],other=otherActor(role),dest=a.route.at(-1);
-    if(!a.blockedByActor||a.drive||typeof dest!=="string"||a.offPath||typeof a.route[0]==="object"||!parked(other))return;
-    const key=dest+":"+Math.round(other.x*4)+":"+Math.round(other.z*4);
+    if(!a.blockedByActor||a.drive||typeof dest!=="string"||!parked(other))return;
+    const west=westFollow(a,other,dest);
+    const local=a.offPath||typeof a.route[0]==="object";
+    if(local&&!west)return;
+    const key=west?dest+":"+other.x+":"+other.z:dest+":"+Math.round(other.x*4)+":"+Math.round(other.z*4);
     if(a.lastDetour===key)return;
     a.lastDetour=key;
+    if(local)return bypassPlayer(a,other,dest);
     // Backtrack only along the edge already traversed; do not move the
     // stationary avatar or cut across a wall to a closer-looking waypoint.
     const start=get(a.node);
     if(start.id===dest||!clearLine(a,start))return;
     const alternate=path(start.id,dest,keepClear(other));
+    if(west&&!alternate)return bypassPlayer(a,other,dest);
     if(!alternate?.length||alternate[0]===a.route[0])return;
     a.route=distance(a,start)>.00001?[start.id,...alternate]:alternate;
     a.routeBlocked=0;
@@ -768,6 +813,13 @@ export function createWanderWorld(layout,{arcadeUnlocked=false,savedCheckpoint=n
     const vx=next?next.x-p.x:p.drive?.x??0,vz=next?next.z-p.z:p.drive?.z??0;
     const norm=Math.hypot(vx,vz);
     if(norm<.01)return false;
+    // A nudge into a passing follower should not erase the goal. Keep
+    // the detour on its ordinary route; no deferred command to resume.
+    const dest=c.route.at(-1);
+    if(westFollow(c,p,dest)){
+      if(typeof c.route[0]==="object"&&!c.blockedByActor)return true;
+      if(bypassPlayer(c,p,dest))return true;
+    }
     // If the shoulder is blocked by a real wall, also try a diagonal
     // retreat. Every candidate must have a continuous, walkable corridor.
     for(const width of [1.65,1.2,1.0])for(const bias of [0,.45,.85,-.45,-.85])for(const side of [1,-1]){
