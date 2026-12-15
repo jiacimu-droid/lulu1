@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T05:03:57.970308+00:00",
-  "commit": "d8acb125ca3ac1149b374cd2586b7ea656a662a5",
+  "generatedAt": "2026-12-15T05:13:10.871633+00:00",
+  "commit": "7291ced554cb9e972d45dd160af6312d6b4f26d4",
   "branch": "main",
-  "sourceFingerprint": "86148b0650d3488a74c4c1e1946848f2f27b2e2fa04baec16e171cd80e1ea772",
+  "sourceFingerprint": "e8777a28aa999f0c219db1ba242bb6a6f10f93a2f2362c65cddbf085ab8636e2",
   "summary": {
-    "files": 1657,
-    "lines": 377355,
-    "symbols": 5853
+    "files": 1658,
+    "lines": 377484,
+    "symbols": 5858
   },
   "symbolIndex": {
     "digest": [
@@ -2074,6 +2074,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ListenTogetherSystemOverlay.kt",
         "line": 44
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/ScreenDisclosureHistory.kt",
+        "line": 13
       }
     ],
     "dismiss": [
@@ -2792,6 +2796,10 @@
         "line": 23
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/ScreenDisclosureHistory.kt",
+        "line": 23
+      },
+      {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CompanionPresenceThoughtHistoryTest.kt",
         "line": 83
       }
@@ -3002,6 +3010,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
         "line": 100
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/ScreenDisclosureHistory.kt",
+        "line": 55
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTransportTest.kt",
@@ -3684,6 +3696,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
         "line": 366
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/ScreenDisclosureHistory.kt",
+        "line": 25
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
@@ -7057,7 +7073,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
-        "line": 125
+        "line": 122
       }
     ],
     "tick": [
@@ -8907,11 +8923,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
-        "line": 65
+        "line": 62
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
-        "line": 66
+        "line": 63
       }
     ],
     "prepared": [
@@ -13189,7 +13205,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
-        "line": 106
+        "line": 103
       }
     ],
     "shouldPoll": [
@@ -24622,16 +24638,26 @@
         "line": 26
       }
     ],
-    "isGranted": [
+    "policy": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluRolePhoneAuthorization.kt",
         "line": 14
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
+        "line": 46
+      }
+    ],
+    "isGranted": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluRolePhoneAuthorization.kt",
+        "line": 17
       }
     ],
     "setGranted": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluRolePhoneAuthorization.kt",
-        "line": 19
+        "line": 21
       }
     ],
     "blockReason": [
@@ -25775,13 +25801,13 @@
     "Gate": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
-        "line": 95
+        "line": 92
       }
     ],
     "beforeWrite": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
-        "line": 104
+        "line": 101
       }
     ],
     "shouldStream": [
@@ -27744,12 +27770,6 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
         "line": 24
-      }
-    ],
-    "policy": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-        "line": 46
       }
     ],
     "GeminiUsageRequestPolicyTest": [
@@ -30025,7 +30045,7 @@
     "PendingScreenResultTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/PendingScreenResultTest.kt",
-        "line": 34
+        "line": 36
       }
     ],
     "PerceptionStimulusLedgerTest": [
@@ -32890,8 +32910,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterExecutionSettings.kt",
-      "lines": 323,
-      "sha256": "e5a0fb5dae071e085f3caf26506e2e8e09656547cf9759818aed2bcb229d48d0",
+      "lines": 325,
+      "sha256": "914a480484bd3af2c489ef7f0f5e48ff2db4cc1a0ee717bde0c6070ab6cbc49b",
       "symbols": []
     },
     {
@@ -35159,7 +35179,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
       "lines": 899,
-      "sha256": "a86e5e1d7911e41db16f6a7e0776c2ab1aad9935f56db42fcebebf600c0fcaab",
+      "sha256": "a9f57a99e6805898798fcabc577e2871164bbaa462a1e2e299858b6c7b4e36cc",
       "symbols": [
         {
           "name": "LuluCapabilitiesScreen",
@@ -55500,16 +55520,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluRolePhoneAuthorization.kt",
-      "lines": 26,
-      "sha256": "98c154cad92de4737479d75a2bbc0b9a5516e8bbd1c67c9c50668ba73388579a",
+      "lines": 27,
+      "sha256": "784e9b66598731f0d5e072b5d121627e12c2629a3927283517f3102e16e5acd0",
       "symbols": [
         {
-          "name": "isGranted",
+          "name": "policy",
           "line": 14
         },
         {
+          "name": "isGranted",
+          "line": 17
+        },
+        {
           "name": "setGranted",
-          "line": 19
+          "line": 21
         }
       ]
     },
@@ -56666,32 +56690,32 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
-      "lines": 138,
-      "sha256": "2266f79d1872c11675d577c015534a0d8b57fa387e9345e26f646905ae45f65f",
+      "lines": 135,
+      "sha256": "682a6c692773e36c4451ca8629f4c809042af27c7e01e24cd076c58fe1205d87",
       "symbols": [
         {
           "name": "bind",
-          "line": 65
+          "line": 62
         },
         {
           "name": "bind",
-          "line": 66
+          "line": 63
         },
         {
           "name": "Gate",
-          "line": 95
+          "line": 92
         },
         {
           "name": "beforeWrite",
-          "line": 104
+          "line": 101
         },
         {
           "name": "terminal",
-          "line": 106
+          "line": 103
         },
         {
           "name": "begin",
-          "line": 125
+          "line": 122
         }
       ]
     },
@@ -56737,6 +56761,29 @@
         {
           "name": "active",
           "line": 9
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/system/ScreenDisclosureHistory.kt",
+      "lines": 65,
+      "sha256": "7db242e983a48b64fc52deeb9c0e1baa3f2d2b7e8da1e331b07be1f6c24da028",
+      "symbols": [
+        {
+          "name": "present",
+          "line": 13
+        },
+        {
+          "name": "observe",
+          "line": 23
+        },
+        {
+          "name": "entry",
+          "line": 25
+        },
+        {
+          "name": "commit",
+          "line": 55
         }
       ]
     },
@@ -63336,12 +63383,12 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/PendingScreenResultTest.kt",
-      "lines": 138,
-      "sha256": "b68c9683d8432e1f941b19ddf84d9bbeb132ac8eb0c9a2cd2c5b027fb24693e9",
+      "lines": 202,
+      "sha256": "b35489d6deb2c952ade3e94ad999f61dd0df91f3abb0019242b524fa167fd67e",
       "symbols": [
         {
           "name": "PendingScreenResultTest",
-          "line": 34
+          "line": 36
         }
       ]
     },
