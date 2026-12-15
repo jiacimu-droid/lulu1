@@ -257,6 +257,44 @@ internal object WorkshopHtmlWorks {
         .firstOrNull { it.optString("id") == ref.id && !it.optBoolean("retired") }
         ?.optJSONObject("published")?.takeIf { it.optInt("version") == ref.version }
 
+    /** Only identity is retained for subscribed viewers; HTML remains in the role's original JSON. */
+    internal data class GiftViewSnapshot(val raw: String, val instances: Map<GiftRef, Any>)
+
+    private fun publishedByRef(root: JSONObject): Map<GiftRef, JSONObject> = buildMap {
+        val seen = hashSetOf<String>()
+        for (item in rows(root)) {
+            val id = item.optString("id")
+            if (id.isBlank() || item.optBoolean("retired") || !seen.add(id)) continue
+            val published = item.optJSONObject("published") ?: continue
+            val version = published.optInt("version")
+            if (version > 0) put(GiftRef(id, version), published)
+        }
+    }
+
+    private fun samePublishedValue(before: Any?, after: Any?): Boolean = when {
+        before is JSONObject && after is JSONObject -> {
+            val keys = before.keys().asSequence().toList()
+            keys == after.keys().asSequence().toList() &&
+                keys.all { samePublishedValue(before.opt(it), after.opt(it)) }
+        }
+        before is JSONArray && after is JSONArray -> before.length() == after.length() &&
+            (0 until before.length()).all { samePublishedValue(before.opt(it), after.opt(it)) }
+        before is Number && after is Number -> JSONObject.numberToString(before) == JSONObject.numberToString(after)
+        before is JSONObject || after is JSONObject || before is JSONArray || after is JSONArray -> false
+        else -> before == after
+    }
+
+    internal fun giftViewSnapshot(raw: String, root: JSONObject, previous: GiftViewSnapshot? = null): GiftViewSnapshot {
+        val prior = previous?.let { runCatching { JSONObject(it.raw) }.getOrNull() }
+            ?.let(::publishedByRef).orEmpty()
+        val instances = publishedByRef(root).mapValues { (ref, body) ->
+            val existing = previous?.instances?.get(ref)
+            val before = prior[ref]
+            if (existing != null && before != null && samePublishedValue(before, body)) existing else Any()
+        }
+        return GiftViewSnapshot(raw, instances)
+    }
+
     fun isPublished(root: JSONObject, ref: GiftRef): Boolean = publishedVersion(root, ref) != null
 
     fun published(root: JSONObject, ref: GiftRef): JSONObject? = publishedVersion(root, ref)
