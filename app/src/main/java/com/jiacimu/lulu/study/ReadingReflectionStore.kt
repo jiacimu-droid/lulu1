@@ -1,8 +1,10 @@
 package com.jiacimu.lulu.study
 
 import android.content.Context
+import com.jiacimu.lulu.data.EventEvidenceKind
 import com.jiacimu.lulu.data.MigratedDomainStores
 import com.jiacimu.lulu.data.SharedExperienceTimeline
+import com.jiacimu.lulu.data.SharedTimelineEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -200,6 +202,23 @@ object ReadingReflectionStore {
     private data class SliceKey(val role: String, val book: String, val revision: String, val start: Int)
     private val claims = mutableMapOf<SliceKey, ReadingReflectionRecord>()
 
+    @Synchronized internal fun provenLegacyCursor(role: String, book: BackgroundReadingBook,
+        revision: String, upperBound: Int): Int {
+        // A retained receipt must independently prove a continuous read of this edition.
+        // An in-flight modern receipt hasn't committed its cursor and cannot prove an old key.
+        if (!checkedTimeline) return 0
+        val proved = mutable.value.filter {
+            it.characterId == role && it.endOffset <= upperBound && it.provesReadingEdition(book, revision) &&
+                claims[SliceKey(role, book.id, revision, it.startOffset)] !== it
+        }.sortedBy { it.startOffset }
+        var cursor = 0
+        for (record in proved) {
+            if (record.startOffset > cursor) break
+            cursor = maxOf(cursor, record.endOffset)
+        }
+        return cursor
+    }
+
     internal fun completeRead(record: ReadingReflectionRecord, slice: BackgroundReadingSlice,
         expectedGeneration: Long, afterSave: () -> Unit) {
         val role = record.characterId
@@ -314,19 +333,7 @@ object ReadingReflectionStore {
         MigratedDomainStores.characters.settings.value.keys.forEach { characterId ->
             SharedExperienceTimeline.all(characterId).filter { it.channel.startsWith("独自阅读《") && it.id !in existing }
                 .forEach eventLoop@ { event ->
-                    val title = event.channel.substringAfter('《').substringBeforeLast('》')
-                    val book = books.firstOrNull { it.title == title } ?: return@eventLoop
-                    val reflection = event.content.substringAfter("阅读感想：", "").trim()
-                    if (reflection.isBlank()) return@eventLoop
-                    val offsets = Regex("字符 (\\d+)—(\\d+)").find(event.content)
-                    val start = offsets?.groupValues?.get(1)?.toIntOrNull() ?: 0
-                    val end = offsets?.groupValues?.get(2)?.toIntOrNull() ?: book.content.length
-                    val historical = ReadingReflectionRecord(event.id, characterId, book.id, title,
-                        readingSections(book).firstOrNull { start in it.start until it.end }?.title ?: title,
-                        readingRevision(book), start, end, reflection, event.occurredAt, sourceRevision = event.revision)
-                    // Preserve old intact receipts. An edited modern source
-                    // cannot resurrect a discarded interpretation on migration.
-                    if (event.revision > 1L && event.source == "reading:${book.id}" && event.sessionId == event.id) return@eventLoop
+                    val historical = legacyReadingRecord(event, books) ?: return@eventLoop
                     synchronized(this) {
                         if (claims.values.none { it.id == event.id } && get(event.id) == null &&
                             SharedExperienceTimeline.eventsByIds(characterId, listOf(event.id)).singleOrNull() == event)
@@ -347,5 +354,49 @@ internal fun readingSections(book: BackgroundReadingBook): List<ReadingSection> 
             headers.getOrNull(index + 1)?.range?.first ?: book.content.length)) }
     }
 }
-internal fun readingRevision(book: BackgroundReadingBook): String = java.security.MessageDigest.getInstance("SHA-256")
-    .digest(book.content.toByteArray()).joinToString("") { "%02x".format(it) }
+internal fun readingRevision(book: BackgroundReadingBook): String = book.contentRevision
+
+/** A migrated old receipt may identify the book, without proving its current edition. */
+internal fun ReadingReflectionRecord.provesReadingEdition(book: BackgroundReadingBook,
+    currentRevision: String = readingRevision(book)): Boolean =
+    bookId == book.id && revision == currentRevision && startOffset >= 0 &&
+        endOffset > startOffset && endOffset <= book.content.length &&
+        sourceText.length == endOffset - startOffset &&
+        book.content.regionMatches(startOffset, sourceText, 0, sourceText.length)
+
+internal fun readingReflectionsForEdition(records: List<ReadingReflectionRecord>, book: BackgroundReadingBook,
+    role: String): List<ReadingReflectionRecord> {
+    val revision = readingRevision(book)
+    return records.filter { it.characterId == role && it.provesReadingEdition(book, revision) }
+}
+
+private const val LegacyExcerptHeading = "\n本次实际提供的原文节选（书中内容，不是本人生活经历）：\n"
+private val LegacyReadingOffsets = Regex("字符\\s+(\\d+)—(\\d+)(?:\\s*/\\s*(\\d+))?")
+
+private fun legacyReadingRecord(event: SharedTimelineEvent, books: List<BackgroundReadingBook>): ReadingReflectionRecord? {
+    if (event.evidenceKind !in setOf(EventEvidenceKind.Observation, EventEvidenceKind.Legacy)) return null
+    val stableId = event.source.takeIf { it.startsWith("reading:") }?.removePrefix("reading:")
+    // An edited native receipt cannot resurrect the original interpretation.
+    if (stableId != null && event.revision > 1 && event.sessionId == event.id) return null
+    val title = event.channel.removePrefix("独自阅读《").removeSuffix("》")
+    val head = event.content.substringBefore(LegacyExcerptHeading)
+    val reflection = head.substringAfter("阅读感想：", "").trim()
+    if (reflection.isBlank()) return null
+    val excerpt = event.content.substringAfter(LegacyExcerptHeading, "").trimEnd()
+    val offsets = LegacyReadingOffsets.find(head.substringBefore("阅读感想："))
+    val start = offsets?.groupValues?.get(1)?.toIntOrNull() ?: 0
+    val end = offsets?.groupValues?.get(2)?.toIntOrNull() ?: 0
+    val total = offsets?.groupValues?.get(3)?.toIntOrNull()
+    fun confirmsEdition(book: BackgroundReadingBook) = event.revision == 1L && offsets != null &&
+        start == 0 && end == book.content.length && (total == null || total == end) &&
+        excerpt.isNotEmpty() && excerpt == book.content.trimEnd()
+    // A named native source may not be replaced by a namesake, even if its
+    // original book is no longer on the shelf. Title alone never proves identity.
+    val book = if (stableId != null) books.singleOrNull { it.id == stableId }
+    else books.singleOrNull { it.title == title && confirmsEdition(it) }
+    book ?: return null
+    val confirmed = confirmsEdition(book)
+    return ReadingReflectionRecord(event.id, event.characterId, book.id, title, title,
+        if (confirmed) readingRevision(book) else "", start, end, reflection, event.occurredAt,
+        sourceText = if (confirmed) book.content else excerpt, sourceRevision = event.revision)
+}

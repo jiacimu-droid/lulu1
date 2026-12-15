@@ -1616,9 +1616,8 @@ internal object CompanionActionRuntime {
                 station?.shelf, slice.book.title, Instant.now())
         }
         try {
-        val earlierReading = ReadingReflectionStore.records.value
-            .filter { it.characterId == character.characterId && it.bookId == slice.book.id }
-            .takeLast(3)
+        val earlierReading = readingReflectionsForEdition(
+            ReadingReflectionStore.records.value, slice.book, character.characterId).takeLast(3)
         val readingResponse = LuluAiServices.gateway.generate(
             characterId = character.characterId,
             facts = buildString {
