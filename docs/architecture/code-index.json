@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T11:16:37.111482+00:00",
-  "commit": "efd913b1c42b7baaf308b369e5d0e3ad62bc796a",
+  "generatedAt": "2026-12-15T12:46:01.632574+00:00",
+  "commit": "b840018d00d83a3e0acdbf9966ba243bc0930167",
   "branch": "main",
-  "sourceFingerprint": "6b70bb82a04b2436c1979b08bde3c4336f34ef8e27f72b99ad57136f7c7aa0d3",
+  "sourceFingerprint": "d88a2c36d87a709a8360844e80a05c939e78f7bab59b63003d4f6055903373b9",
   "summary": {
-    "files": 1668,
-    "lines": 380528,
-    "symbols": 5906
+    "files": 1669,
+    "lines": 380719,
+    "symbols": 5910
   },
   "symbolIndex": {
     "digest": [
@@ -685,7 +685,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ChatAutoVoicePlayback.kt",
-        "line": 293
+        "line": 294
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCallSpeechQueue.kt",
@@ -873,7 +873,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ChatAutoVoicePlayback.kt",
-        "line": 390
+        "line": 392
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WatchRoomSession.kt",
@@ -1897,19 +1897,19 @@
     "prepareVoiceNote": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ChatAutoVoicePlayback.kt",
-        "line": 314
+        "line": 315
       }
     ],
     "replayCached": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ChatAutoVoicePlayback.kt",
-        "line": 334
+        "line": 335
       }
     ],
     "register": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ChatAutoVoicePlayback.kt",
-        "line": 380
+        "line": 382
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -1919,7 +1919,7 @@
     "hasCached": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ChatAutoVoicePlayback.kt",
-        "line": 456
+        "line": 458
       }
     ],
     "CharacterHubScreen": [
@@ -7005,7 +7005,7 @@
     "openReceiptLink": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqChatMessageComponents.kt",
-        "line": 1005
+        "line": 1004
       }
     ],
     "import": [
@@ -7389,13 +7389,13 @@
     "validFileName": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/RoleSongChatCard.kt",
-        "line": 8
+        "line": 14
       }
     ],
     "encode": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/RoleSongChatCard.kt",
-        "line": 9
+        "line": 15
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WatchPlaybackEvidence.kt",
@@ -7422,10 +7422,44 @@
         "line": 51
       }
     ],
+    "messageFileName": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/RoleSongChatCard.kt",
+        "line": 19
+      }
+    ],
     "fileName": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/RoleSongChatCard.kt",
-        "line": 13
+        "line": 22
+      }
+    ],
+    "Target": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/RoleSongChatCard.kt",
+        "line": 31
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakeConfig.kt",
+        "line": 10
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityEventBudget.kt",
+        "line": 60
+      }
+    ],
+    "target": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/RoleSongChatCard.kt",
+        "line": 33
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCoopTravel.kt",
+        "line": 32
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluPhoneRepeatGuard.kt",
+        "line": 37
       }
     ],
     "rows": [
@@ -8646,16 +8680,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoiceSynthesisPolicy.kt",
         "line": 49
-      }
-    ],
-    "Target": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakeConfig.kt",
-        "line": 10
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityEventBudget.kt",
-        "line": 60
       }
     ],
     "allowed": [
@@ -21888,16 +21912,6 @@
         "line": 33
       }
     ],
-    "target": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCoopTravel.kt",
-        "line": 32
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluPhoneRepeatGuard.kt",
-        "line": 37
-      }
-    ],
     "canPlanExit": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCoopTravel.kt",
@@ -27444,6 +27458,12 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/RoleSongChatCardTest.kt",
         "line": 6
+      }
+    ],
+    "RoleSongChatPlaybackTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/RoleSongChatPlaybackTest.kt",
+        "line": 26
       }
     ],
     "ScreenRecordViewerGeometryTest": [
@@ -33283,8 +33303,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ChatAutoVoicePlayback.kt",
-      "lines": 589,
-      "sha256": "c43ede3e5bb55be7ba60adfd813cf5714e658010e8ec500e26e158bc94d60473",
+      "lines": 591,
+      "sha256": "301d851ba36b02fe2d8977c43b8034bb485aa9a154499b63fad6fcc9ee6229b3",
       "symbols": [
         {
           "name": "ChatAutoVoicePlayback",
@@ -33304,27 +33324,27 @@
         },
         {
           "name": "enqueue",
-          "line": 293
+          "line": 294
         },
         {
           "name": "prepareVoiceNote",
-          "line": 314
+          "line": 315
         },
         {
           "name": "replayCached",
-          "line": 334
+          "line": 335
         },
         {
           "name": "register",
-          "line": 380
+          "line": 382
         },
         {
           "name": "release",
-          "line": 390
+          "line": 392
         },
         {
           "name": "hasCached",
-          "line": 456
+          "line": 458
         }
       ]
     },
@@ -37106,12 +37126,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqChatMessageComponents.kt",
-      "lines": 1175,
-      "sha256": "0b46b21a84f8afe7a3b8bfb7e34a27bbb3aee7b6a073663e8a98c0550332ead3",
+      "lines": 1187,
+      "sha256": "ecd904c18083b910079e5c7bde7855ea90f1a2a55054000378f7b6817e5e7169",
       "symbols": [
         {
           "name": "openReceiptLink",
-          "line": 1005
+          "line": 1004
         }
       ]
     },
@@ -37309,8 +37329,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt",
-      "lines": 1402,
-      "sha256": "25d953ef133d3f6870ff5d6c401c4e15e018e58003c550566c667fd227cda7fb",
+      "lines": 1420,
+      "sha256": "68718d393d141425e65e2ccf9f4f9fa1c8c01c0514eae35d137a9260319fd294",
       "symbols": [
         {
           "name": "QqStyleChatDetailScreen",
@@ -37485,20 +37505,32 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/RoleSongChatCard.kt",
-      "lines": 17,
-      "sha256": "e00eee286fb8d53f21292973c31dbe480a1f737ee6ed53bd910eccecf13dad18",
+      "lines": 62,
+      "sha256": "ea5e85f2a3d64df216f430f410a21446bfc3815b9465f60842ac5f9af557ed65",
       "symbols": [
         {
           "name": "validFileName",
-          "line": 8
+          "line": 14
         },
         {
           "name": "encode",
-          "line": 9
+          "line": 15
+        },
+        {
+          "name": "messageFileName",
+          "line": 19
         },
         {
           "name": "fileName",
-          "line": 13
+          "line": 22
+        },
+        {
+          "name": "Target",
+          "line": 31
+        },
+        {
+          "name": "target",
+          "line": 33
         }
       ]
     },
@@ -59583,6 +59615,17 @@
         {
           "name": "RoleSongChatCardTest",
           "line": 6
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/RoleSongChatPlaybackTest.kt",
+      "lines": 114,
+      "sha256": "37248b803afd395419f5d71b0ce11403c8fc0b972fd0b2b8d137233f4a18af2b",
+      "symbols": [
+        {
+          "name": "RoleSongChatPlaybackTest",
+          "line": 26
         }
       ]
     },
