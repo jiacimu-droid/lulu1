@@ -1,5 +1,6 @@
 import * as T from '../live2d/node_modules/three/build/three.module.js';
 import {buildMall} from './mall-scene.mjs';
+import {MOON_BROOCH} from './moon-brooch.mjs';
 import {SHOP} from './corner-shop.mjs';
 import {deskLook} from './desk-look.mjs';
 import test from 'node:test';
@@ -444,4 +445,39 @@ test('touching a displayed plant waters that physical slot once, never a stale s
  assert.deepEqual(readEconomy(store).plantCare,{care:2,lastDay:day+1});
  assert.deepEqual(economyAction(store,{...water,today:day+2}).plantCare,{care:3,lastDay:day+2});
  assert.equal(readEconomy(store).coins,base.coins);
+});
+
+test('the jewelry sample is the wearable crescent, takes two draws and rests on its original pad',t=>{
+ const before=globalThis.document;
+ globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},strokeRect(){},fillText(){}})})};
+ let mall;
+ try{mall=buildMall(T);}finally{
+  if(before===undefined)delete globalThis.document;else globalThis.document=before;
+ }
+ t.after(()=>mall.dispose());
+ const counter=MALL.counters.find(c=>c.id==='jewelry');
+ const center=counter.x-.75;
+ const objects=[];mall.group.traverse(o=>{if(o.name==='MallMoonBroochSample')objects.push(o);});
+ assert.equal(objects.length,1);
+ const [pin]=objects,[ring,gem]=pin.children;
+ assert.equal(pin.children.length,2);
+ assert.equal(ring.geometry.parameters.radius,MOON_BROOCH.major);
+ assert.equal(ring.geometry.parameters.arc,MOON_BROOCH.arc);
+ assert.equal(gem.geometry.parameters.radius,MOON_BROOCH.stone*.5);
+ const bbox=new T.Box3().setFromObject(pin,true);
+ assert.ok(Math.abs(bbox.min.y-1.111)<1e-6);
+ assert.ok(bbox.min.x>center-.235&&bbox.max.x<center+.235);
+ assert.ok(bbox.min.z>counter.z-.31&&bbox.max.z<counter.z+.31);
+ assert.ok(bbox.max.y<1.5);
+ const pad=mall.group.children.find(o=>o.isMesh&&o.position.x===center&&o.position.y===1.06&&o.position.z===counter.z);
+ assert.ok(pad);
+ assert.deepEqual(pad.scale.toArray(),[.47,.1,.62]);
+ // The finished case replaces the old peg and luminous block, not an extra stand.
+ assert.ok(!mall.group.children.some(o=>o.isMesh&&o.position.x===center&&o.position.y===1.23&&o.position.z===counter.z));
+ let releases=0;
+ for(const mesh of pin.children){
+  mesh.geometry.addEventListener('dispose',()=>releases++);
+  mesh.material.addEventListener('dispose',()=>releases++);
+ }
+ t.after(()=>assert.equal(releases,4));
 });

@@ -1,11 +1,12 @@
 import {counterSample} from './mall-sample.mjs';
+import {broochMesh} from './moon-brooch.mjs';
 import {clothColors,clothRoughness,workroomTexture} from './workroom-textile.mjs';
 import {MALL,MALL_ATELIER,MALL_NAME,inMall,inMallAtelier,mallShelter} from './mall.mjs';
 
 import {ATELIER_SWATCHES,atAtelierTable} from './neighborhood-economy.mjs';
 
 export function buildMall(T,room,origin){
- const m=MALL,a=MALL_ATELIER,group=new T.Group(),roof=new T.Group(),geometry=new T.BoxGeometry(),materials=[],textures=[];
+ const m=MALL,a=MALL_ATELIER,group=new T.Group(),roof=new T.Group(),geometry=new T.BoxGeometry(),materials=[],textures=[],displayGeometries=[];
  group.name='RiversideDepartmentStore';
  group.add(roof);
  function material(color,options={}){
@@ -99,8 +100,17 @@ export function buildMall(T,room,origin){
     box([rose,lilac,linen,blue,green][i],x,1.50,c.z,.45,.36,.15).rotation.z=(i-2)*.1;
    }else if(c.id==='jewelry'){
     box(linen,x,1.06,c.z,.47,.10,.62);
-    box(brass,x,1.23,c.z,.045,.27,.06).rotation.z=.48;
-    box(lit,x+.058,1.26,c.z,.10,.10,.10).rotation.z=.48;
+    if(i===1){
+     // Show the same piece the player can try on, scaled as a counter sample.
+     const pin=broochMesh(T);pin.name='MallMoonBroochSample';
+     pin.position.set(x,1.11,c.z-.10);pin.rotation.set(.42,Math.PI-.30,0);pin.scale.setScalar(2.05);
+     group.add(pin);
+     pin.position.y+=1.111-new T.Box3().setFromObject(pin,true).min.y;
+     for(const mesh of pin.children){displayGeometries.push(mesh.geometry);materials.push(mesh.material);}
+    }else{
+     box(brass,x,1.23,c.z,.045,.27,.06).rotation.z=.48;
+     box(lit,x+.058,1.26,c.z,.10,.10,.10).rotation.z=.48;
+    }
    }else{
     // Face the aisle on the east instead of queuing all five samples
     // behind the nearest one. Stay inside the unchanged counter footprint.
@@ -250,6 +260,7 @@ export function buildMall(T,room,origin){
   annex.visible=group.visible&&player.x<-63&&player.z>20&&player.z<38;
  },dispose(){
   sample?.dispose();group.removeFromParent();annex.traverse(o=>{if(o.isInstancedMesh)o.dispose();});geometry.dispose();loop.dispose();
+  for(const g of displayGeometries)g.dispose();
   for(const mat of materials)mat.dispose();
   for(const map of textures)map.dispose();
  }};
