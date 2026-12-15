@@ -88,6 +88,47 @@ class CommitmentOutcomeVerificationTest {
             "手机没有交互", listOf(cue)).accepted)
     }
 
+
+    @Test fun focusPermissionAndEndReceiptsAreNotResultsEvenAcrossLocalMidnight() {
+        val enrolledAt = Instant.parse("2026-12-15T15:45:00Z")
+        val endedAt = Instant.parse("2026-12-15T16:05:00Z")
+        val study = task.copy(goal = "长期协助监督学习", completionCondition = "核实实际完成原定练习",
+            createdAt = enrolledAt, promiseKind = "long_term_supervision", timezone = "Asia/Shanghai")
+        val consent = event("study-watch-approved-old", EventEvidenceKind.UserStatement,
+            "study-watch-consent", occurredAt = enrolledAt.plusSeconds(60))
+            .copy(channel = "屏幕监督授权", speaker = "手机", content = "主人接受了这次学习监督邀请，截图尚未发生")
+        val stopped = event("study-watch-ended-old", EventEvidenceKind.Observation,
+            "study-watch-consent", occurredAt = endedAt)
+            .copy(channel = "屏幕监督结束", speaker = "手机", content = "本轮专注计时已结束")
+        val actual = event("actual-progress", EventEvidenceKind.Observation, "study-watch",
+            occurredAt = endedAt.minusSeconds(15))
+            .copy(channel = "屏幕观察", speaker = "手机", content = "实际观察到最终练习的完成并核对环节")
+        val report = event("direct-owner-report", EventEvidenceKind.UserStatement, occurredAt = endedAt)
+            .copy(content = "我刚刚确实核对完了最后的练习。")
+        val window = listOf(consent, stopped, actual, report)
+
+        for (mode in listOf("outcome", "subjective_report")) {
+            val matchingTask = study.copy(verificationMode = mode)
+            assertTrue(CommitmentOutcomeVerification.eligibleEvidence(matchingTask, actual))
+            val advertised = CommitmentOutcomeVerification.sharedCandidateContext(listOf(matchingTask), window)
+            assertTrue(advertised.contains(actual.id))
+            for (receipt in listOf(consent, stopped)) {
+                assertFalse(advertised.contains(receipt.id))
+                assertFalse(CommitmentOutcomeVerification.eligibleEvidence(matchingTask, receipt))
+                assertFalse(CommitmentOutcomeVerification.evaluate(matchingTask, listOf(receipt.id),
+                    "这是时段操作，不足以证明用户练习结果已达标", window).accepted)
+            }
+            val mixed = CommitmentOutcomeVerification.evaluate(matchingTask, listOf(stopped.id, actual.id, consent.id),
+                "这次依据真实观察确认练习已经核对完，与计时是否结束无关", window)
+            assertTrue(mixed.accepted)
+            assertEquals(listOf(actual.id), mixed.evidenceIds)
+        }
+        assertTrue(CommitmentOutcomeVerification.evaluate(study.copy(verificationMode = "subjective_report"),
+            listOf(report.id), "确系当前同角色、用户本人实际报告练习结果", window).accepted)
+        assertFalse(CommitmentOutcomeVerification.eligibleEvidence(study, actual.copy(characterId = "other-role")))
+        assertEquals(window, CommitmentOutcomeVerification.visibleEvidence(window, emptySet()))
+    }
+
     @Test fun executedToolSupportsActionOnlyIfActuallySuccessful() {
         val completed = event("done", EventEvidenceKind.ToolResult, "tool-router")
             .copy(content = """{"status":"completed","result":"{\"success\":true}","tool":"create_alarm"}""")

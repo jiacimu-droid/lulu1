@@ -8,6 +8,8 @@ import android.media.AudioManager
 import android.os.Looper
 import androidx.work.WorkManager
 import com.jiacimu.lulu.LuluRepositories
+import com.jiacimu.lulu.data.CommitmentOutcomeVerification
+import com.jiacimu.lulu.data.CommitmentProofView
 import com.jiacimu.lulu.data.CommitmentTask
 import com.jiacimu.lulu.data.CommitmentTaskStatus
 import com.jiacimu.lulu.data.CommitmentTaskStore
@@ -155,6 +157,29 @@ class FocusRoundClosureTest {
         val replacement = checkNotNull(sessions.store.beginStudyCountdown("下一轮", 15, System.currentTimeMillis()))
         assertFalse(sessions.claimCountdownCompletion(timer.activeSessionId, timer.countdownEndAtEpochMillis))
         assertEquals(replacement, sessions.store.state.value)
+    }
+
+
+    @Test fun finishedFocusDoesNotVerifyOrCancelTheOriginalStandingResponsibility() {
+        val timer = start(elapsedMs = 900_010L)
+        val now = Instant.now()
+        val dutyPlan = RoleDayScheduleStore.arrange(app, role, "稍后核对学习进展", "继续原长期学习责任",
+            now.plusSeconds(1500L), now, commitmentTaskId = duty.id)
+        assertTrue(sessions.claimCountdownCompletion(timer.activeSessionId, timer.countdownEndAtEpochMillis))
+        verifyEnded(early = false)
+        val ended = endEvent().single()
+        val view = CommitmentProofView(listOf(duty), listOf(ended))
+        assertFalse(CommitmentOutcomeVerification.sharedCandidateContext(listOf(duty), view).contains(ended.id))
+        val verification = CommitmentOutcomeVerification.settle(duty, listOf(ended.id),
+            "本次计时虽然自然结束，仍需核实原约定的实际学习目标", view)
+        assertFalse(verification.accepted)
+        val pending = CommitmentTaskStore.snapshot(role).single { it.id == duty.id }
+        assertEquals(CommitmentTaskStatus.WaitingForFeedback, pending.status)
+        assertEquals(duty.nextCheckAt, pending.nextCheckAt)
+        assertTrue(pending.completionEvidenceIds.isEmpty())
+        assertEquals("planned", RoleDayScheduleStore.storedPlans(app, role)
+            .single { it.id == dutyPlan.id }.status)
+        assertEquals(ended, endEvent().single())
     }
 
     @Test fun staleAlarmAndOldWatchCannotSettleAReplacement() {
