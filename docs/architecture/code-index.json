@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T10:19:57.430086+00:00",
-  "commit": "1a1a0d6faef1598733576da7db9074c310bdc134",
+  "generatedAt": "2026-12-15T10:23:17.107525+00:00",
+  "commit": "dc9486f92543ca6ee930cf8a77d0c7c986ffdcbd",
   "branch": "main",
-  "sourceFingerprint": "80622d483f407c74b06daea958f810b3e38de66940850c20fb8ce5cb099f1934",
+  "sourceFingerprint": "2159792adbb49bb7be326c149c91e1e15445b4c519f327ae25b6dfe2621e1034",
   "summary": {
     "files": 1667,
-    "lines": 380039,
-    "symbols": 5897
+    "lines": 380113,
+    "symbols": 5898
   },
   "symbolIndex": {
     "digest": [
@@ -7097,7 +7097,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
-        "line": 130
+        "line": 150
       }
     ],
     "tick": [
@@ -8955,11 +8955,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
-        "line": 62
+        "line": 82
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
-        "line": 63
+        "line": 83
       }
     ],
     "prepared": [
@@ -13241,7 +13241,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
-        "line": 103
+        "line": 123
       }
     ],
     "shouldPoll": [
@@ -24485,7 +24485,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
-        "line": 124
+        "line": 144
       }
     ],
     "sessions": [
@@ -25894,16 +25894,22 @@
         "line": 14
       }
     ],
+    "replayFacts": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
+        "line": 64
+      }
+    ],
     "Gate": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
-        "line": 92
+        "line": 112
       }
     ],
     "beforeWrite": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
-        "line": 101
+        "line": 121
       }
     ],
     "shouldStream": [
@@ -26801,7 +26807,7 @@
     "GroupCallPendingScreenTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/GroupCallPendingScreenTest.kt",
-        "line": 26
+        "line": 27
       }
     ],
     "GroupChatTurnPlannerTest": [
@@ -55306,8 +55312,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-      "lines": 2460,
-      "sha256": "e061ca0a8b9b5cc4f33dafd6aaa39f4ffba56374b455201c4742f8dbd9225ae5",
+      "lines": 2464,
+      "sha256": "7d4a6a055dd50a909f7e85e463a0577bc076b1f115564775b92d098571d3e150",
       "symbols": [
         {
           "name": "LuluDeviceToolBridge",
@@ -56959,36 +56965,40 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
-      "lines": 144,
-      "sha256": "d46c47fddf68c3a3c5bd5f449d424401f230df11fe38be412c5cf9b96177d14d",
+      "lines": 164,
+      "sha256": "b48734bff26e46dfa5767e4923c167bbda38384e755c00adfe3ea84c3eca0d6d",
       "symbols": [
         {
-          "name": "bind",
-          "line": 62
+          "name": "replayFacts",
+          "line": 64
         },
         {
           "name": "bind",
-          "line": 63
+          "line": 82
+        },
+        {
+          "name": "bind",
+          "line": 83
         },
         {
           "name": "Gate",
-          "line": 92
+          "line": 112
         },
         {
           "name": "beforeWrite",
-          "line": 101
+          "line": 121
         },
         {
           "name": "terminal",
-          "line": 103
+          "line": 123
         },
         {
           "name": "observation",
-          "line": 124
+          "line": 144
         },
         {
           "name": "begin",
-          "line": 130
+          "line": 150
         }
       ]
     },
@@ -58533,12 +58543,12 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/GroupCallPendingScreenTest.kt",
-      "lines": 138,
-      "sha256": "c67eb1cb25fc505471cdcb2e8fbe4ab1e0a93b1a2bd0d1cdeb358a8aacbb824e",
+      "lines": 188,
+      "sha256": "f7e5af3254d1bfe83a9b2501ff5c598445d2eed2b3df29535dcf866ef576e88a",
       "symbols": [
         {
           "name": "GroupCallPendingScreenTest",
-          "line": 26
+          "line": 27
         }
       ]
     },
