@@ -44,7 +44,25 @@ internal object MemoryExtractionJobStore {
     fun pending(): List<MemoryExtractionJob> = jobs.sortedBy(MemoryExtractionJob::createdAt)
 
     @Synchronized
-    fun enqueue(characterId: String, conversationId: String = "", sourceReplyId: String = ""): MemoryExtractionJob {
+    fun enqueue(characterId: String, conversationId: String = "", sourceReplyId: String = ""): MemoryExtractionJob =
+        enqueueLocked(characterId, conversationId, sourceReplyId, null)
+
+    @Synchronized
+    fun enqueueCloudReceipt(characterId: String, sourceEventId: String, receipt: CloudReceiptStamp) {
+        val store = checkNotNull(prefs)
+        if (receipt.alreadyRecorded(store)) return
+        val before = jobs
+        try {
+            enqueueLocked(characterId, "", sourceEventId, receipt)
+        } catch (failure: Exception) {
+            if (!store.contains(receipt.key)) jobs = before
+            throw failure
+        }
+    }
+
+    private fun enqueueLocked(
+        characterId: String, conversationId: String, sourceReplyId: String, receipt: CloudReceiptStamp?,
+    ): MemoryExtractionJob {
         require(characterId.isNotBlank())
         val old = jobs.firstOrNull { it.characterId == characterId }
         val now = Instant.now()
@@ -62,7 +80,7 @@ internal object MemoryExtractionJobStore {
             deferredUntil = old?.deferredUntil,
         )
         jobs = jobs.filterNot { it.characterId == characterId } + job
-        persist()
+        persist(receipt)
         return job
     }
 
@@ -125,7 +143,7 @@ internal object MemoryExtractionJobStore {
         persist()
     }
 
-    private fun persist() {
+    private fun persist(receipt: CloudReceiptStamp? = null) {
         val array = JSONArray().apply {
             jobs.forEach { job ->
                 put(JSONObject()
@@ -141,7 +159,11 @@ internal object MemoryExtractionJobStore {
                     .put("deferredUntil", job.deferredUntil?.toString() ?: JSONObject.NULL))
             }
         }
-        prefs?.let { check(it.edit().putString(KEY_JOBS, array.toString()).commit()) { "记忆整理队列保存失败" } }
+        prefs?.let {
+            val edit = it.edit().putString(KEY_JOBS, array.toString())
+            if (receipt != null) edit.putBoolean(receipt.key, true)
+            check(edit.commit()) { "记忆整理队列保存失败" }
+        }
     }
 
     private fun decode(raw: String?): List<MemoryExtractionJob> {

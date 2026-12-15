@@ -17,10 +17,18 @@ import java.time.Instant
 
 /** Versioned mailbox: in-flight reflection cannot clear a newer experience request. */
 internal object DevelopmentReflectionGeneration {
-    @Synchronized fun request(p: android.content.SharedPreferences, characterId: String): Long {
+    fun request(p: android.content.SharedPreferences, characterId: String): Long =
+        request(p, characterId, null)
+
+    @Synchronized fun request(
+        p: android.content.SharedPreferences, characterId: String, receipt: CloudReceiptStamp?,
+    ): Long {
+        if (receipt?.alreadyRecorded(p) == true) return snapshot(p, characterId)
         val key = "generation:$characterId"
         val next = p.getLong(key, 0L) + 1L
-        check(p.edit().putLong(key, next).putBoolean("pending:$characterId", true).commit()) {
+        val edit = p.edit().putLong(key, next).putBoolean("pending:$characterId", true)
+        if (receipt != null) edit.putBoolean(receipt.key, true)
+        check(edit.commit()) {
             "无法持久化新成长经历"
         }
         return next
@@ -273,6 +281,12 @@ object CharacterDevelopmentRuntime {
         if (characterId.isBlank() || prefs == null) return
         DevelopmentReflectionGeneration.request(checkNotNull(prefs), characterId)
         schedulePending(characterId)
+    }
+
+    internal fun requestCloudReceipt(characterId: String, receipt: CloudReceiptStamp) {
+        DevelopmentReflectionGeneration.request(checkNotNull(prefs), characterId, receipt)
+        // If this generation was already consumed before a restart, do not recreate it.
+        resumePending(characterId)
     }
 
     private fun schedulePending(characterId: String) {
