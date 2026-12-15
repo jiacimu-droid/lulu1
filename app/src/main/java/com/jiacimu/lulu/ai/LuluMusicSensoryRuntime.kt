@@ -31,6 +31,7 @@ import java.util.UUID
  */
 object LuluMusicSensoryRuntime {
     private const val PREFS = "lulu_music_sensory_v1"
+    private const val RESHARE = "sensory-music-reshare"
     const val MODE_OPENAI = "audio_url_data_uri"
     const val MODE_GEMINI = "gemini_native"
     // Bound the *single API payload*, not music history or device storage.
@@ -216,12 +217,37 @@ object LuluMusicSensoryRuntime {
                     val existing = SharedExperienceTimeline.eventsByIds(characterId, listOf(cachedId))
                         .firstOrNull()?.takeIf { it.source == "sensory-music" }
                     if (existing != null) {
-                        check(p.edit().putString(cacheKey, existing.id)
-                            .putString("last:" + characterId, existing.id).commit()) {
-                            "已找到旧结果，但最近分享索引更新失败"
+                        val original = JSONObject(existing.content)
+                        val observation = original.optString("observation")
+                        val sharedAt = Instant.now()
+                        check(!existing.occurredAt.isAfter(sharedAt) && existing.revision == 1L && existing.evidenceKind == EventEvidenceKind.Observation &&
+                            original.optString("sourceKind") == "user_selected_audio_file" &&
+                            original.optBoolean("actualAudioObserved") &&
+                            original.optString("routeHash") == routeHash && observation.isNotBlank()) {
+                            "原音频观察已变更或来源不符，未复用，也未重新收费"
                         }
-                        Result.success("复用了此前对同一音频的分析（未重复收费）：\n" +
-                            JSONObject(existing.content).optString("observation"))
+                        // A fresh selection is real, but not a fresh analysis. Keep only a
+                        // revocable reference, never another copy of the filename or contents.
+                        val id = "sensory-music-reshare-" + UUID.randomUUID()
+                        val receipt = JSONObject()
+                            .put("sourceKind", "user_selected_audio_file")
+                            .put("observationId", existing.id)
+                            .put("observationRevision", existing.revision)
+                            .put("scope", "重新分享时复用先前分析，不是新的听觉分析或实时播放")
+                            .toString()
+                        check(SharedExperienceTimeline.commitIfEvidenceUnchanged(characterId, listOf(existing)) {
+                            SharedExperienceTimeline.record(
+                                id, characterId, "用户重新分享音乐", "分享回执", receipt, sharedAt,
+                                triggerExtraction = false, source = RESHARE,
+                                evidenceKind = EventEvidenceKind.Observation)
+                            check(SharedExperienceTimeline.eventsByIds(characterId, listOf(id))
+                                .singleOrNull()?.content == receipt) { "本次分享回执未保存" }
+                            // shared: still resolves directly to the analysis, not a chain of receipts.
+                            check(p.edit().putString("last:" + characterId, id).commit()) {
+                                "已找到旧结果，但最近分享索引更新失败"
+                            }
+                        }) { "原音频观察已撤回或变更，未复用" }
+                        Result.success("复用了此前对同一音频的分析（未重复收费）：\n" + observation)
                     } else {
                         val semantic = if (cfg.ready) request(cfg, mime, bytes)
                             else "仅对实际 WAV 波形进行了本地测量，没有识别歌词、乐器或作品意义。"
@@ -267,15 +293,38 @@ object LuluMusicSensoryRuntime {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val id = p.getString("last:" + characterId, "").orEmpty()
         if (id.isBlank()) return ""
-        val event = SharedExperienceTimeline.eventsByIds(characterId, listOf(id))
-            .firstOrNull()?.takeIf { it.source == "sensory-music" } ?: return ""
-        val age = Duration.between(event.occurredAt, now)
+        val share = SharedExperienceTimeline.eventsByIds(characterId, listOf(id)).singleOrNull() ?: return ""
+        val age = Duration.between(share.occurredAt, now)
         if (age.isNegative || age > Duration.ofHours(48)) return ""
+        val event = when (share.source) {
+            "sensory-music" -> share // Existing pointers refer to the original selection.
+            RESHARE -> {
+                if (share.revision != 1L || share.evidenceKind != EventEvidenceKind.Observation) return ""
+                val receipt = runCatching { JSONObject(share.content) }.getOrNull() ?: return ""
+                if (receipt.optString("sourceKind") != "user_selected_audio_file") return ""
+                val originalId = receipt.optString("observationId")
+                // Read both in one same-role query: withdrawing or editing either revokes this projection.
+                val pair = SharedExperienceTimeline.eventsByIds(characterId, listOf(id, originalId))
+                if (share !in pair) return ""
+                pair.singleOrNull {
+                    it.id == originalId && it.source == "sensory-music" &&
+                        it.evidenceKind == EventEvidenceKind.Observation &&
+                        it.revision == receipt.optLong("observationRevision") &&
+                        !it.occurredAt.isAfter(share.occurredAt)
+                } ?: return ""
+            }
+            else -> return ""
+        }
         val data = runCatching { JSONObject(event.content) }.getOrNull() ?: return ""
         val observation = data.optString("observation")
         if (observation.isBlank()) return ""
-        return "【用户曾主动分享给你的实际音频片段｜" + event.occurredAt +
-            "｜来源ID=" + event.id + "】文件：" + data.optString("fileLabel") +
+        val heading = if (share == event) {
+            "【用户曾主动分享给你的实际音频片段｜${event.occurredAt}｜来源ID=${event.id}】文件："
+        } else {
+            "【用户重新分享了同一音频片段｜分享时间=${share.occurredAt}｜回执ID=${share.id}】" +
+                "本次复用原观察，未重新分析。原观察时间=${event.occurredAt}；来源ID=${event.id}；原文件："
+        }
+        return heading + data.optString("fileLabel") +
             "；有来源的听觉观察（可能只是波形测量）：" + observation.take(1_400) +
             "。这是用户主动选择的音频，并不证明手机此刻正在播放此曲；" +
             "你可以凭本人喜好形成感想，也可以不说，不得说你正在实时监听其他App。"

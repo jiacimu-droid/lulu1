@@ -649,7 +649,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt",
-        "line": 94
+        "line": 95
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentInvitationTest.kt",
@@ -1867,7 +1867,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt",
-        "line": 41
+        "line": 42
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
@@ -2679,7 +2679,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt",
-        "line": 86
+        "line": 87
       }
     ],
     "relocatePhysically": [
@@ -3277,7 +3277,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/LuluRestoreBoundaryTest.kt",
-        "line": 43
+        "line": 52
       }
     ],
     "resolveVoice": [
@@ -5090,6 +5090,10 @@
       {
         "path": "app/src/main/java/com/wangzan101/mika/core/adb/AdbIdentity.kt",
         "line": 186
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/LuluRestoreBoundaryTest.kt",
+        "line": 240
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/SharedGameOutcomeTest.kt",
@@ -7827,7 +7831,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt",
-        "line": 54
+        "line": 55
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/ShellContext.kt",
@@ -8427,7 +8431,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/LuluRestoreBoundaryTest.kt",
-        "line": 49
+        "line": 59
       }
     ],
     "matches": [
@@ -9343,7 +9347,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/LuluRestoreBoundaryTest.kt",
-        "line": 191
+        "line": 201
       }
     ],
     "addStreamingUsageWhenSupported": [
@@ -23841,31 +23845,31 @@
     "LuluAlarm": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt",
-        "line": 22
+        "line": 23
       }
     ],
     "LuluAlarmSystem": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt",
-        "line": 33
+        "line": 34
       }
     ],
     "canScheduleExact": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt",
-        "line": 46
+        "line": 47
       }
     ],
     "LuluAlarmReceiver": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt",
-        "line": 286
+        "line": 287
       }
     ],
     "LuluBootReceiver": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt",
-        "line": 305
+        "line": 306
       }
     ],
     "inspection": [
@@ -27549,7 +27553,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/LuluRestoreBoundaryTest.kt",
-        "line": 182
+        "line": 192
       }
     ],
     "post": [
@@ -29597,25 +29601,41 @@
     "unblock": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/LuluRestoreBoundaryTest.kt",
-        "line": 65
+        "line": 75
       }
     ],
     "recover": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/LuluRestoreBoundaryTest.kt",
-        "line": 72
+        "line": 82
       }
     ],
     "parameters": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/LuluRestoreBoundaryTest.kt",
-        "line": 83
+        "line": 93
       }
     ],
     "LuluRestoreBoundaryTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/LuluRestoreBoundaryTest.kt",
-        "line": 100
+        "line": 110
+      }
+    ],
+    "LuluBootRestoreTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/LuluRestoreBoundaryTest.kt",
+        "line": 226
+      }
+    ],
+    "copy": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/LuluRestoreBoundaryTest.kt",
+        "line": 255
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/system/LuluSharedWebLinksTest.kt",
+        "line": 31
       }
     ],
     "LuluRestoredPreferenceTest": [
@@ -31768,12 +31788,6 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/system/LuluSharedWebLinksTest.kt",
         "line": 6
-      }
-    ],
-    "copy": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/system/LuluSharedWebLinksTest.kt",
-        "line": 31
       }
     ],
     "LuluShellDisplayCommandTest": [
@@ -54589,44 +54603,44 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt",
-      "lines": 319,
-      "sha256": "5838daa2f3af4a5ccd25c6633d68cf9a5c27b1f3436b4dc5c8f42a732fe414c2",
+      "lines": 324,
+      "sha256": "4b5b6c3c47c4b59a8cc3a1b05ba42d37cebdbf347979aa5271906905e06387b4",
       "symbols": [
         {
           "name": "LuluAlarm",
-          "line": 22
+          "line": 23
         },
         {
           "name": "LuluAlarmSystem",
-          "line": 33
+          "line": 34
         },
         {
           "name": "initialize",
-          "line": 41
+          "line": 42
         },
         {
           "name": "canScheduleExact",
-          "line": 46
+          "line": 47
         },
         {
           "name": "create",
-          "line": 54
+          "line": 55
         },
         {
           "name": "list",
-          "line": 86
+          "line": 87
         },
         {
           "name": "cancel",
-          "line": 94
+          "line": 95
         },
         {
           "name": "LuluAlarmReceiver",
-          "line": 286
+          "line": 287
         },
         {
           "name": "LuluBootReceiver",
-          "line": 305
+          "line": 306
         }
       ]
     },
@@ -62752,40 +62766,52 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/LuluRestoreBoundaryTest.kt",
-      "lines": 213,
-      "sha256": "29e4714c34f8f9365b1a82b0704e3df6cedf5f87ee2483289f5707f8290b93ca",
+      "lines": 319,
+      "sha256": "5f65988a7a4554b7e345f5ae89a60c14c1920925a0b9bf26cab126c1dd7ba919",
       "symbols": [
         {
           "name": "sample",
-          "line": 43
+          "line": 52
         },
         {
           "name": "interrupt",
-          "line": 49
+          "line": 59
         },
         {
           "name": "unblock",
-          "line": 65
+          "line": 75
         },
         {
           "name": "recover",
-          "line": 72
+          "line": 82
         },
         {
           "name": "parameters",
-          "line": 83
+          "line": 93
         },
         {
           "name": "LuluRestoreBoundaryTest",
-          "line": 100
+          "line": 110
         },
         {
           "name": "seed",
-          "line": 182
+          "line": 192
         },
         {
           "name": "count",
-          "line": 191
+          "line": 201
+        },
+        {
+          "name": "LuluBootRestoreTest",
+          "line": 226
+        },
+        {
+          "name": "clear",
+          "line": 240
+        },
+        {
+          "name": "copy",
+          "line": 255
         }
       ]
     },

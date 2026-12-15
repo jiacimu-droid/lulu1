@@ -868,7 +868,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/Live2DPhoneMotionRepair.kt` | 78 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityEventBudget.kt` | 102 | 14 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt` | 3171 | 89 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt` | 319 | 9 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt` | 324 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt` | 521 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockAttempt.kt` | 52 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt` | 303 | 3 |
@@ -1353,7 +1353,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/LuluCloudBackupTest.kt` | 216 | 8 |
 | `app/src/test/java/com/jiacimu/lulu/data/LuluCssRuntimeTest.kt` | 224 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/LuluDataBackupTest.kt` | 283 | 9 |
-| `app/src/test/java/com/jiacimu/lulu/data/LuluRestoreBoundaryTest.kt` | 213 | 8 |
+| `app/src/test/java/com/jiacimu/lulu/data/LuluRestoreBoundaryTest.kt` | 319 | 11 |
 | `app/src/test/java/com/jiacimu/lulu/data/LuluRestoredPreferenceTest.kt` | 199 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MeetingCausalEvidenceTest.kt` | 154 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MeetingLocationRenderingTest.kt` | 31 | 1 |
