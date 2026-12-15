@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`29549de722b9bfb9560b38a67203f72cee682163`
+- 基准提交：`5ec1acf9de54bd2cee3d4c9ad44a9c4176346c50`
 - 分支：`main`
-- 已索引文件：1670
-- 已索引代码/文本行：380868
-- 已发现符号：5911
+- 已索引文件：1671
+- 已索引代码/文本行：381029
+- 已发现符号：5912
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -251,7 +251,7 @@
 | `app/src/main/java/com/jiacimu/lulu/QqShoppingProductLinkCodec.kt` | 36 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqShoppingProductLinkOpener.kt` | 83 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/QqStickerShelf.kt` | 582 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt` | 1420 | 12 |
+| `app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt` | 1427 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/QqXhsShareCodec.kt` | 120 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqXhsSharedNoteCard.kt` | 206 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/RainyConvenienceDiorama.kt` | 782 | 6 |
@@ -738,7 +738,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/GameAtmosphere.kt` | 225 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameCharacterPawn.kt` | 39 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameCoopPacing.kt` | 107 | 10 |
-| `app/src/main/java/com/jiacimu/lulu/games/GameInvitationContinuity.kt` | 98 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/games/GameInvitationContinuity.kt` | 114 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameLiveBoardDecisions.kt` | 109 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt` | 293 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameLobbyScenery.kt` | 288 | 0 |
@@ -778,7 +778,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/IslandWorkbenchRecipes.kt` | 39 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/LegacyGameModelConnection.kt` | 52 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/games/LuluConversationParentCompatibility.kt` | 8 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt` | 955 | 32 |
+| `app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt` | 970 | 32 |
 | `app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt` | 1126 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/games/LuluGamesAppV2.kt` | 935 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicActorPlay.kt` | 382 | 4 |
@@ -1543,6 +1543,7 @@
 | `app/src/test/java/com/jiacimu/lulu/games/IslandTeamSpeechWakeTest.kt` | 16 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/IslandTravelTest.kt` | 148 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/IslandWorkbenchRecipesTest.kt` | 136 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/games/MemoryInviteConflictTest.kt` | 123 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/MemoryMatchIndependentDeckTest.kt` | 59 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/MemoryMatchModeTest.kt` | 28 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/MemoryMatchOpponentFairnessTest.kt` | 48 | 1 |
