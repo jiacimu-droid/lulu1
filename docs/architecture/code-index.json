@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T17:13:56.351785+00:00",
-  "commit": "3e387ee156ae5b7032d3c5f8102842735c26c620",
+  "generatedAt": "2026-12-15T18:18:28.932919+00:00",
+  "commit": "7862deb13aabc35e997f8f397b87e7e42234fc7d",
   "branch": "main",
-  "sourceFingerprint": "93fc381716d698e15f3bdf585ba28e5314d07220846523c6f4a4b81265e4176e",
+  "sourceFingerprint": "48ae1bfed1c05120dc222670df99f9adfff7722f5a87c3982e1da0bf56ecd478",
   "summary": {
     "files": 1675,
-    "lines": 381854,
+    "lines": 381929,
     "symbols": 5924
   },
   "symbolIndex": {
@@ -29261,7 +29261,7 @@
     "toolReceipt": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentOutcomeVerificationTest.kt",
-        "line": 118
+        "line": 159
       }
     ],
     "CommitmentSemanticPersistenceTest": [
@@ -31907,13 +31907,13 @@
     "FocusRoundClosureTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/study/FocusRoundClosureTest.kt",
-        "line": 33
+        "line": 35
       }
     ],
     "declinedCues": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/study/FocusRoundClosureTest.kt",
-        "line": 142
+        "line": 144
       }
     ],
     "MiniTheaterLibraryTest": [
@@ -43017,8 +43017,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentOutcomeVerification.kt",
-      "lines": 301,
-      "sha256": "71944af7cad7a7a8b26cd7f1c0d5995d78822361028a2c87b2db371afb289152",
+      "lines": 310,
+      "sha256": "870ca16ec00f5aa6548d34279f6105824bb0ed888887cabac85ea40c99849834",
       "symbols": [
         {
           "name": "CommitmentProofView",
@@ -62410,8 +62410,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentOutcomeVerificationTest.kt",
-      "lines": 270,
-      "sha256": "e60d3c06b8b378a80618672aa879dfeb875fff55a4685a83f5e7701f869b6188",
+      "lines": 311,
+      "sha256": "150097fd916326ee0412ad1d9a7ae1ea8cbe3bf6748f476defa8771d6a925874",
       "symbols": [
         {
           "name": "CommitmentOutcomeVerificationTest",
@@ -62423,7 +62423,7 @@
         },
         {
           "name": "toolReceipt",
-          "line": 118
+          "line": 159
         }
       ]
     },
@@ -66513,16 +66513,16 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/study/FocusRoundClosureTest.kt",
-      "lines": 211,
-      "sha256": "09d35ce6a5cf48ff8233b0a8092d992f16b3647650f8c29177341b0bf2065443",
+      "lines": 236,
+      "sha256": "2bb72cb0bf263866f9a0b23734f58c148a921e9a558db89aa90dc4837c292ba6",
       "symbols": [
         {
           "name": "FocusRoundClosureTest",
-          "line": 33
+          "line": 35
         },
         {
           "name": "declinedCues",
-          "line": 142
+          "line": 144
         }
       ]
     },
