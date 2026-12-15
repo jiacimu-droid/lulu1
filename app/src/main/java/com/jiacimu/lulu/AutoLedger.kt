@@ -468,10 +468,11 @@ internal object AutoLedgerParser {
 
 internal object AutoLedger {
     private data class Pending(val context: Context, val receipt: AutoLedgerReceipt, val source: String,
-        val key: String, val at: Long, val evidenceOnly: Boolean = false, val noticeId: String = "",
+        val key: String, val at: Long, val epoch: LedgerStore.AutoEpoch, val evidenceOnly: Boolean = false, val noticeId: String = "",
         val recoveryStart: Long? = null)
     private val queue = Channel<Pending>(64)
     private val worker = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var screenEpoch = LedgerStore.autoEpoch
     private var screenSignature: String? = null
     private var screenKey: String? = null
     private var screenAt = 0L
@@ -491,8 +492,10 @@ internal object AutoLedger {
     private fun persist(p: Pending) {
         runCatching {
             val store = LedgerStore(p.context)
-            val inserted = if (p.evidenceOnly) store.completeScreenEvidence(p.receipt, p.key, p.at, liveFrame = true)
-                else store.recordAuto(p.receipt, p.source, p.key, p.at, p.noticeId, p.recoveryStart)
+            val inserted = if (p.evidenceOnly)
+                store.completeScreenEvidence(p.receipt, p.key, p.at, liveFrame = true, epoch = p.epoch)
+            else store.recordAuto(p.receipt, p.source, p.key, p.at, p.noticeId, p.recoveryStart, p.epoch)
+            if (p.epoch !== LedgerStore.autoEpoch) return
             if (inserted) {
                 val direction = if (p.receipt.kind == LedgerKind.Income) "收入" else "支出"
                 val amount = java.math.BigDecimal.valueOf(p.receipt.cents, 2).toPlainString()
@@ -501,20 +504,22 @@ internal object AutoLedger {
                 lastStatus.value = "${p.receipt.app} · 已核对，重复凭证未再次入账"
             }
         }.onFailure {
+            if (p.epoch !== LedgerStore.autoEpoch) return
             lastStatus.value = "自动记账保存失败，请检查账本"
             android.util.Log.w("AutoLedger", "Automatic ledger write failed: " + it.javaClass.simpleName)
         }
     }
     // Only newly received, system-delivered SMS; never read historical inbox.
-    fun sms(context: Context, sender: String, body: String, at: Long, done: () -> Unit) {
+    fun sms(context: Context, sender: String, body: String, at: Long,
+            epoch: LedgerStore.AutoEpoch = LedgerStore.autoEpoch, done: () -> Unit) {
         worker.launch {
             try {
-                if (!enabled(context)) return@launch
+                if (epoch !== LedgerStore.autoEpoch || !enabled(context)) return@launch
                 val receipt = BankLedgerParser.parse("com.android.mms", sender, body) ?: return@launch
                 val id = MessageDigest.getInstance("SHA-256")
                     .digest(("$sender|$at|$body").toByteArray(Charsets.UTF_8))
                     .joinToString("") { "%02x".format(it) }
-                persist(Pending(context.applicationContext, receipt, "bank_sms_direct", "sms:" + id, at))
+                persist(Pending(context.applicationContext, receipt, "bank_sms_direct", "sms:" + id, at, epoch))
             } finally { done() }
         }
     }
@@ -533,6 +538,7 @@ internal object AutoLedger {
 
     /** Refresh receipt continuity without re-parsing a recently verified, identical frame. */
     @Synchronized fun repeatScreen(receipt: Boolean, at: Long): Boolean {
+        if (screenEpoch !== LedgerStore.autoEpoch) return false
         if (!receipt) {
             markLeft(at)
             return true
@@ -542,11 +548,16 @@ internal object AutoLedger {
         return true
     }
 
-    @Synchronized fun screen(context: Context, pkg: String, text: String, at: Long): ScreenRead {
-        if (!enabled(context)) {
+    @Synchronized fun screen(context: Context, pkg: String, text: String, at: Long,
+                             epoch: LedgerStore.AutoEpoch = LedgerStore.autoEpoch): ScreenRead {
+        if (epoch !== LedgerStore.autoEpoch) return ScreenRead.Retry
+        val active = enabled(context)
+        if (!active || screenEpoch !== epoch) {
+            screenEpoch = epoch
             screenSignature = null; screenKey = null; screenQueued = false; screenLeftAt = null
             screenMerchant = ""; screenCard = ""; screenPayment = ""; screenReference = ""
-            return ScreenRead.Retry
+            lastScreenStatusAt = 0L
+            if (!active) return ScreenRead.Retry
         }
         val decision = AutoLedgerParser.assess(pkg, "", text, false)
         val receipt = decision.receipt
@@ -584,7 +595,7 @@ internal object AutoLedger {
                 (screenCard.isBlank() && receipt.cardLast4.isNotBlank()) ||
                 (screenPayment.isBlank() && receipt.payment.isNotBlank()) ||
                 (screenReference.isEmpty() && receipt.reference.isNotEmpty()))) {
-            val supplement = Pending(context.applicationContext, receipt, "screen", key, screenAt, evidenceOnly = true)
+            val supplement = Pending(context.applicationContext, receipt, "screen", key, screenAt, epoch, evidenceOnly = true)
             if (!queue.trySend(supplement).isSuccess) return ScreenRead.Retry
         }
         if (screenReference.isEmpty()) screenReference = receipt.reference
@@ -592,7 +603,7 @@ internal object AutoLedger {
         if (receipt.cardLast4.isNotBlank()) screenCard = receipt.cardLast4
         if (receipt.payment.isNotBlank()) screenPayment = receipt.payment
         if (!screenQueued) {
-            screenQueued = queue.trySend(Pending(context.applicationContext, receipt, "screen", key, screenAt)).isSuccess
+            screenQueued = queue.trySend(Pending(context.applicationContext, receipt, "screen", key, screenAt, epoch)).isSuccess
             lastStatus.value = if (screenQueued) "${receipt.app} · 已识别，正在保存" else "记账队列繁忙，等待重试"
         }
         return if (screenQueued) ScreenRead.Receipt else ScreenRead.Retry
@@ -603,10 +614,11 @@ internal object AutoLedger {
     @Synchronized fun notification(context: Context, pkg: String, title: String, text: String, key: String,
                                    at: Long, expanded: String = "", latest: String = "",
                                    eventAt: Long = 0L, summary: Boolean = false, multiple: Boolean = false,
-                                   recoveryStart: Long? = null): Boolean {
+                                   recoveryStart: Long? = null, epoch: LedgerStore.AutoEpoch = LedgerStore.autoEpoch): Boolean {
         val bank = BankLedgerParser.mayRead(pkg)
         val current = expanded.ifBlank { text.ifBlank { latest } }.take(3000)
-        if (summary || !enabled(context)) return bank && BankLedgerParser.privateNotice(pkg, title, current, text)
+        if (summary || epoch !== LedgerStore.autoEpoch || !enabled(context))
+            return bank && BankLedgerParser.privateNotice(pkg, title, current, text)
         // Inbox summaries may repeat a previous transaction: only its latest
         // row is current. Never let older lines supply a missing result or price.
         val views = if (multiple) listOf(latest.take(3001)) else
@@ -658,7 +670,7 @@ internal object AutoLedger {
         val noticeId = if (eventAt > 0) digest("$pkg|$key|$eventAt") else ""
         val queued = queue.trySend(Pending(context.applicationContext, receipt,
             if (bank) BankLedgerParser.source(pkg) else "notification", "n:" + digest("$key|$at"), at,
-            noticeId = noticeId, recoveryStart = recoveryStart)).isSuccess
+            epoch, noticeId = noticeId, recoveryStart = recoveryStart)).isSuccess
         if (recoveryStart != null && queued) return bank
         lastStatus.value = if (queued) "${receipt.app} · 已识别通知，正在保存" else "记账队列繁忙，通知未入账"
         return bank
@@ -681,6 +693,7 @@ internal object AutoLedger {
 /** Explicitly authorized incoming SMS only. Android verifies the broadcast sender. */
 class AutoLedgerSmsReceiver : android.content.BroadcastReceiver() {
     override fun onReceive(context: Context, intent: android.content.Intent) {
+        val epoch = LedgerStore.autoEpoch
         if (intent.action != android.provider.Telephony.Sms.Intents.SMS_RECEIVED_ACTION ||
             !AutoLedger.enabled(context)) return
         val messages = android.provider.Telephony.Sms.Intents.getMessagesFromIntent(intent)
@@ -690,6 +703,6 @@ class AutoLedgerSmsReceiver : android.content.BroadcastReceiver() {
         val body = messages.joinToString("") { it.messageBody.orEmpty() }.take(3001)
         val at = messages.first().timestampMillis.takeIf { it > 0L } ?: System.currentTimeMillis()
         val pending = goAsync()
-        AutoLedger.sms(context.applicationContext, sender, body, at) { pending.finish() }
+        AutoLedger.sms(context.applicationContext, sender, body, at, epoch) { pending.finish() }
     }
 }

@@ -8,7 +8,10 @@ import android.content.Context
 import android.os.Process
 import android.service.notification.StatusBarNotification
 import android.view.accessibility.AccessibilityNodeInfo
+import com.jiacimu.lulu.system.LuluAccessibilityService
 import com.jiacimu.lulu.system.collectLedgerText
+import com.jiacimu.lulu.system.syntheticEvent
+import com.jiacimu.lulu.system.syntheticWindow
 import com.jiacimu.lulu.system.LuluNotificationListenerService
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -20,6 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowAccessibilityNodeInfo
@@ -556,6 +560,161 @@ class AutoLedgerNotificationTest {
         post("交易提醒", "你有一笔27.40元的支出", posted = at + 1_000)
         assertEquals(listOf(2740L), drain().map { it.cents })
     }
+
+    // Hold the actual persistence boundary until the consent transition is
+    // complete. No sleeps and no assumption about how quickly IO is scheduled.
+    private val ledgerLock get() = LedgerStore::class.java.getDeclaredField("lock")
+        .apply { isAccessible = true }.get(null)!!
+
+    private fun awaitAmount(cents: Long) = runBlocking { withTimeout(5000) {
+        LedgerStore.revision.first { book.load().entries.any { it.cents == cents } }
+    } }
+
+    @Test fun queuedReceiptsBelongToOneOptInEvenIfTheClockRepeats() {
+        val activated = at - 1_000
+        for (reopenAt in listOf(null, activated, at + 4)) {
+            reset()
+            book.setAutoEnabled(false)
+            book.setAutoEnabled(true, activated)
+            val start = book.recoveryStart(at)!!
+            val finished = kotlinx.coroutines.CompletableDeferred<Unit>()
+            synchronized(ledgerLock) {
+                post("支付宝", "支付成功￥1.00")
+                AutoLedger.notification(context, alipay, "支付宝", "支付成功￥2.00", "recovered", at,
+                    eventAt = at, recoveryStart = start)
+                assertEquals(AutoLedger.ScreenRead.Receipt, AutoLedger.screen(context, alipay, "支付成功\n￥3.00", at))
+                AutoLedger.sms(context, "95588", "【工商银行】尾号1234消费人民币4.00元", at) { finished.complete(Unit) }
+                if (reopenAt != null) {
+                    book.setAutoEnabled(false, at + 1)
+                    post("支付宝", "支付成功￥6.00", id = 6, posted = at + 2)
+                    book.setAutoEnabled(true, reopenAt)
+                }
+                book.setAutoEnabled(true, at + 5) // same value, not another opt-in
+            }
+            runBlocking { withTimeout(5000) { finished.await() } }
+            repeat(2) { post("支付宝", "支付成功￥5.00", id = 5, posted = at + 6) }
+            val expected = if (reopenAt == null) listOf(100L, 200L, 300L, 400L, 500L) else listOf(500L)
+            assertEquals(expected, drain().map { it.cents }.sorted())
+        }
+    }
+
+    @Test fun oldAcknowledgementDoesNotHideTheFirstIdenticalFrameAfterReopening() {
+        val page = "支付成功\n￥3.00"
+        synchronized(ledgerLock) {
+            assertEquals(AutoLedger.ScreenRead.Receipt, AutoLedger.screen(context, alipay, page, at))
+            book.setAutoEnabled(false)
+            book.setAutoEnabled(true)
+        }
+        post("支付宝", "支付成功￥5.00", id = 5, posted = at + 10_000)
+        awaitAmount(500)
+        assertFalse(AutoLedger.repeatScreen(true, at + 11_000))
+        repeat(2) {
+            assertEquals(AutoLedger.ScreenRead.Receipt, AutoLedger.screen(context, alipay, page, at + 11_000 + it))
+        }
+        assertTrue(AutoLedger.repeatScreen(true, at + 11_003))
+        val entries = drain()
+        assertEquals(listOf(500L, 300L), entries.map { it.cents })
+        assertEquals(at + 11_000, entries.last().occurredAt!!.toInstant().toEpochMilli())
+    }
+
+    @Test fun staleSupplementCannotChangePersistedEvidence() {
+        val prefs = context.getSharedPreferences("personal_ledger_v1", Context.MODE_PRIVATE)
+        for (reopen in listOf(false, true)) {
+            reset()
+            val page = "支付成功\n￥1.00"
+            AutoLedger.screen(context, alipay, page, at)
+            awaitAmount(100)
+            val original = book.load().entries.single()
+            synchronized(ledgerLock) {
+                AutoLedger.screen(context, alipay, page + "\n支付方式：银行卡(1234)", at + 1)
+                if (reopen) book.setAutoEnabled(false)
+                book.setAutoEnabled(true)
+            }
+            assertEquals(listOf(original), drain())
+            val row = org.json.JSONArray(prefs.getString("auto_receipts", null)).getJSONObject(0)
+            assertEquals(if (reopen) "" else "1234", row.optString("cardLast4"))
+        }
+    }
+
+    @Test fun recoveryStartedInThePreviousOptInDoesNotReacquireItOnResume() {
+        val now = System.currentTimeMillis()
+        val start = now - 10_000
+        book.setAutoEnabled(false)
+        book.setAutoEnabled(true, start)
+        post("支付宝", "支付成功￥1.00", posted = now - 5_000, activeOnly = true)
+        synchronized(ledgerLock) {
+            service.onListenerConnected()
+            book.setAutoEnabled(false)
+            book.setAutoEnabled(true, start)
+        }
+        val job = service.javaClass.getDeclaredField("recovery").apply { isAccessible = true }
+            .get(service) as kotlinx.coroutines.Job
+        runBlocking { withTimeout(5000) { job.join() } }
+        assertTrue(drain().isEmpty())
+    }
+
+    @Test fun legacyOptInCanStartItsRecoveryWindowWithoutDroppingLiveEvents() {
+        val prefs = context.getSharedPreferences("personal_ledger_v1", Context.MODE_PRIVATE)
+        prefs.edit().remove("auto_enabled_since").commit()
+        synchronized(ledgerLock) {
+            post("支付宝", "支付成功￥1.00，支付宝交易号：DEMO0001")
+            assertNull(book.recoveryStart(at))
+        }
+        awaitAmount(100)
+        book.setAutoEnabled(false)
+        book.setAutoEnabled(false)
+        assertEquals(AutoLedger.ScreenRead.Retry, AutoLedger.screen(context, alipay, "支付成功\n￥2.00", at + 1))
+        post("支付宝", "支付成功￥3.00", id = 3)
+        book.setAutoEnabled(true, at + 2)
+        AutoLedger.screen(context, alipay, "支付成功\n￥1.00\n支付宝交易号：DEMO0001", at + 3)
+        assertEquals(listOf(100L), drain().map { it.cents })
+        assertEquals(at + 2, LedgerStore(context).recoveryStart(at + 10))
+    }
+
+    @Test fun deferredOldWindowSampleCannotRunInOrConsumeAnotherOptIn() {
+        val controller = Robolectric.buildService(LuluAccessibilityService::class.java)
+        val access = controller.create().get()
+        val owner = access.javaClass.getDeclaredField("instance").apply { isAccessible = true }
+        val sample = access.javaClass.getDeclaredField("ledgerSample").apply { isAccessible = true }
+        assertNull(owner.get(null))
+        owner.set(null, access)
+        try {
+            val window = syntheticWindow(6, 0)
+            shadowOf(access).setWindows(listOf(window))
+            fun show(body: String) {
+                val node = AccessibilityNodeInfo().apply {
+                    packageName = alipay
+                    isVisibleToUser = true
+                    text = body
+                }
+                shadowOf(node).setAccessibilityWindowInfo(window)
+                shadowOf(window).setRoot(node)
+                shadowOf(access).setRootInActiveWindow(node)
+            }
+            show("支付处理中")
+            access.onAccessibilityEvent(syntheticEvent(6, 0, alipay))
+            val old = sample.get(access) as Runnable
+            book.setAutoEnabled(false)
+            book.setAutoEnabled(true)
+            show("支付成功\n￥6.00")
+            old.run()
+            post("支付宝", "支付成功￥5.00", id = 5)
+            awaitAmount(500)
+            assertEquals(listOf(500L), book.load().entries.map { it.cents })
+            show("支付处理中")
+            access.onAccessibilityEvent(syntheticEvent(6, 0, alipay))
+            val current = sample.get(access) as Runnable
+            show("支付成功\n￥8.00")
+            old.run()
+            show("支付成功\n￥7.00")
+            current.run()
+            assertEquals(listOf(500L, 700L), drain().map { it.cents })
+        } finally {
+            owner.set(null, null)
+            controller.destroy()
+        }
+    }
+
 
     @Test fun reconnectReplaysOnlyRecentActiveReceiptsInCurrentOptInWithoutGeneralFeed() {
         val now = System.currentTimeMillis()
