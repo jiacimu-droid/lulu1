@@ -7,6 +7,7 @@ import com.jiacimu.lulu.data.CharacterContactPolicy
 import com.jiacimu.lulu.data.LuluConversation
 import com.jiacimu.lulu.data.CommitmentTask
 import com.jiacimu.lulu.data.CommitmentTaskStatus
+import com.jiacimu.lulu.data.CommitmentTaskStore
 import com.jiacimu.lulu.data.LuluChatMessage
 import com.jiacimu.lulu.data.MigratedDomainStores
 import com.jiacimu.lulu.data.ProactiveIncomingCall
@@ -47,14 +48,33 @@ class IncomingCallRaceTest {
         MigratedDomainStores.initialize(app)
         role = "incoming-race-" + UUID.randomUUID()
         chat = MigratedDomainStores.chat.ensureConversation(role, "合成会话").id
+        releaseTaskPreferences()
+        CommitmentTaskStore.initialize(app)
         store.initialize(app)
         store.clear()
     }
 
-    @After fun clear() = store.clear()
+    @After fun clear() {
+        store.clear()
+        CommitmentTaskStore.snapshot(role).forEach { CommitmentTaskStore.remove(it.id) }
+        releaseTaskPreferences()
+    }
 
-    private fun offer(task: String? = null, at: Instant = now) =
-        store.offer(app, role, chat, "合成来电", at, task, "video")
+    // Robolectric replaces the Application but retains SDK singletons across classes.
+    private fun releaseTaskPreferences() {
+        CommitmentTaskStore::class.java.getDeclaredField("prefs").apply { isAccessible = true }
+            .set(CommitmentTaskStore, null)
+    }
+
+    private fun offer(task: String? = null, at: Instant = now): ProactiveIncomingCall {
+        // Linked invitations now require a real occurrence, including on cold restore.
+        if (task != null && CommitmentTaskStore.snapshot(role).none { it.id == task }) {
+            CommitmentTaskStore.save(CommitmentTask(id = task, characterId = role, goal = "合成",
+                createdAt = at.minusSeconds(30), dueAt = at.minusSeconds(15),
+                status = CommitmentTaskStatus.Running))
+        }
+        return store.offer(app, role, chat, "合成来电", at, task, "video")
+    }
 
     private fun dialing(answer: IncomingAnswer) = LuluVoiceCallState(
         conversationId = chat, characterId = role, phase = CallPhase.Dialing,
@@ -186,9 +206,8 @@ class IncomingCallRaceTest {
         val granted = CharacterContactPolicy(proactiveCallsEnabled = true)
         val settings = CharacterSettings(role, "合成", contactPolicy = granted)
         val conversation = LuluConversation(chat, role, "合成")
-        val task = CommitmentTask(id = "task", characterId = role, goal = "合成",
-            status = CommitmentTaskStatus.Running, dueAt = now.minusSeconds(15))
-        val call = offer(task.id)
+        val call = offer("task")
+        val task = CommitmentTaskStore.snapshot(role).single { it.id == call.commitmentTaskId }
         fun available(
             target: CharacterSettings? = settings,
             targetChat: LuluConversation = conversation,
@@ -250,7 +269,7 @@ class IncomingCallRaceTest {
         assertEquals(saved, reload())
         val prefs = app.getSharedPreferences("lulu_incoming_call_v1", Context.MODE_PRIVATE)
         val old = JSONObject(prefs.getString("pending", null)!!).apply { remove("invitationId") }
-        assertTrue(prefs.edit().putString("pending", old.toString()).commit())
+        assertTrue(prefs.edit().clear().putString("pending", old.toString()).commit())
         val legacy = reload()
         assertTrue(legacy.invitationId.startsWith("legacy:"))
         assertEquals(legacy, reload())

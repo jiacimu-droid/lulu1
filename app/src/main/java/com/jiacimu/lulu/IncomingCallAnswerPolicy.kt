@@ -4,7 +4,6 @@ import com.jiacimu.lulu.data.CharacterSettings
 import com.jiacimu.lulu.data.CommitmentTask
 import com.jiacimu.lulu.data.LuluConversation
 import com.jiacimu.lulu.data.ProactiveIncomingCall
-import com.jiacimu.lulu.data.isActive
 import com.jiacimu.lulu.data.ProactiveIncomingCallStore
 import java.time.Duration
 import java.time.Instant
@@ -51,8 +50,7 @@ internal object IncomingCallAnswerPolicy {
             return false
         if (chats.none { it.id == call.conversationId && it.characterId == role.characterId && it.groupChat == null })
             return false
-        val taskId = call.commitmentTaskId ?: return true
-        return tasks.any { it.id == taskId && it.characterId == role.characterId && it.status.isActive() }
+        return call.commitmentTaskId == null || tasks.any(call::matchesTask)
     }
 
     /** Android may deliver an old permission result after the UI has been recreated. */

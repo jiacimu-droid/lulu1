@@ -186,12 +186,12 @@ class CommitmentAlarmRecoveryTest {
         CommitmentTaskStore.update(task.id) { it.copy(
             status = CommitmentTaskStatus.WaitingForFeedback,
             followUpKind = "retry", linkedAlarmId = "wake-review", nextCheckAt = reviewAt) }
-        CommitmentCallFeedback.onResponse(task.id, answered = true)
+        CommitmentCallFeedback.resolve(IncomingCallOccurrence(task), CallOutcome.Connected)
         assertEquals("wake-review", current(task).linkedAlarmId)
         assertEquals(reviewAt, current(task).nextCheckAt)
         assertEquals("retry", current(task).followUpKind)
         assertEquals(CommitmentTaskStatus.WaitingForFeedback, current(task).status)
-        CommitmentCallFeedback.onResponse(task.id, answered = false)
+        CommitmentCallFeedback.resolve(IncomingCallOccurrence(task), CallOutcome.Declined)
         assertNull(current(task).linkedAlarmId)
         assertNull(current(task).nextCheckAt)
         assertEquals(CommitmentTaskStatus.Blocked, current(task).status)
@@ -617,7 +617,7 @@ class CommitmentAlarmRecoveryTest {
     @Test fun failedWakeVoiceMustNotCountAsSuccessfulAlarm() {
         val task = saveTask(Instant.now().minusSeconds(2))
         CommitmentTaskStore.update(task.id) { it.copy(status = CommitmentTaskStatus.WaitingForFeedback) }
-        CommitmentCallFeedback.onResponse(task.id, true)
+        CommitmentCallFeedback.resolve(IncomingCallOccurrence(task), CallOutcome.Connected)
         CommitmentCallFeedback.onVoiceFailed(task.id, "session-2", "tts offline")
         assertEquals(CommitmentTaskStatus.Blocked, current(task).status)
         assertTrue(current(task).lastActionResult.contains("播放失败"))
@@ -627,7 +627,7 @@ class CommitmentAlarmRecoveryTest {
     @Test fun failedWakeVoiceReceiptSurvivesColdReloadAndRemainsVisibleToNextDecision() {
         val task = saveTask(Instant.now().minusSeconds(2))
         CommitmentTaskStore.update(task.id) { it.copy(status = CommitmentTaskStatus.WaitingForFeedback) }
-        CommitmentCallFeedback.onResponse(task.id, true)
+        CommitmentCallFeedback.resolve(IncomingCallOccurrence(task), CallOutcome.Connected)
         CommitmentCallFeedback.onVoiceFailed(task.id, "session-failed-reload", "tts offline")
         val failure = current(task)
         assertEquals(CommitmentTaskStatus.Blocked, failure.status)

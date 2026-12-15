@@ -800,7 +800,7 @@ class AutonomousActionBoundaryIntegrationTest {
             dueAt = Instant.now().minusSeconds(2),
             deliveryAction = "start_call",
         ))
-        CommitmentCallFeedback.onResponse(task.id, true)
+        CommitmentCallFeedback.resolve(IncomingCallOccurrence(task), CallOutcome.Connected)
         CommitmentCallFeedback.onVoiceFailed(task.id, "failed-audio-${UUID.randomUUID()}", "tts offline")
         val failed = (CommitmentTaskStore.snapshot().firstOrNull { it.id == task.id } ?: error("Wake task missing after voice callback: " + CommitmentTaskStore.snapshot().joinToString { it.id + ":" + it.status }))
         assertEquals(CommitmentTaskStatus.Blocked, failed.status)

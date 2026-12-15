@@ -656,6 +656,7 @@ internal object CompanionActionRuntime {
         selfInitiatedLifeTurn: Boolean = false,
         requestPeerReview: Boolean = true,
         unavailableEventIds: Set<String> = emptySet(),
+        claimedCallTask: CommitmentTask? = null,
     ): CompanionActionResult = runCatching {
         val privateTurn = currentCoroutineContext()[PrivateTurnSources]
         require(privateTurn?.isCurrent() != false) { "本轮私聊来源已更改，旧动作未执行" }
@@ -1311,6 +1312,7 @@ internal object CompanionActionRuntime {
                     now = now,
                     commitmentTaskId = args.optString("commitmentTaskId").takeIf(String::isNotBlank),
                     mediaMode = mediaMode,
+                    claimedTask = claimedCallTask,
                 )
                 // Calls selected in *steps* use this same executor as primary
                 // call actions. Previously only the primary branch of
