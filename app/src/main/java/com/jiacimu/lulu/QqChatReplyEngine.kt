@@ -1,6 +1,7 @@
 package com.jiacimu.lulu
 
 import com.jiacimu.lulu.ai.LuluAiServices
+import com.jiacimu.lulu.data.CharacterLifeStore
 import com.jiacimu.lulu.data.CharacterMessageFavorites
 import com.jiacimu.lulu.data.CompanionOnlineStore
 import com.jiacimu.lulu.data.DigitalLifeProfileStore
@@ -12,6 +13,7 @@ import com.jiacimu.lulu.data.EventEvidenceKind
 import com.jiacimu.lulu.data.LuluGroupChat
 import com.jiacimu.lulu.data.MigratedDomainStores
 import com.jiacimu.lulu.data.UserProfileContext
+import com.jiacimu.lulu.data.WorkshopHtmlWorks
 import com.jiacimu.lulu.system.LuluDeviceToolBridge
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -391,7 +393,11 @@ internal data class RoleReplyDeliveryReceipt(
     val complete: Boolean = false,
     val superseded: Boolean = false,
     val alreadyDeliveredWorkCards: Int = 0,
+    val workshopCardRejection: String? = null,
 )
+
+private const val UnpublishedWorkshopCard = "作品未发布、已撤下或版本已变更，未发送该卡"
+private const val VoicedWorkshopCard = "作品卡片只能以文字气泡发送"
 
 /** Group quotes may refer to any actually delivered public turn, not only the
  * owner's newest message. Private-chat quotes retain their original user-only
@@ -450,8 +456,25 @@ internal suspend fun appendRoleReplyWithPacingReceipt(
     if (bubbles.isEmpty()) return RoleReplyDeliveryReceipt()
     val before = MigratedDomainStores.chat.messages(conversationId).value
     val allowed = actionableUserMessageIds ?: currentReplyTargetUserMessages(before).mapTo(mutableSetOf(), LuluChatMessage::id)
-    val replyGroup = MigratedDomainStores.chat.conversations.value
-        .firstOrNull { it.id == conversationId }?.groupChat
+    val destination = MigratedDomainStores.chat.conversations.value.firstOrNull { it.id == conversationId }
+    val replyGroup = destination?.groupChat
+    // Use exactly the bubbles and modes that will be persisted (including legacy voice choices).
+    // The private chat renderer recognizes only an entire bubble, not a token quoted inside prose.
+    val cardRefs = if (replyGroup == null && destination?.characterId == characterId &&
+        bubbles.any { it.trimStart().startsWith("[作品|") }) {
+        bubbles.map(WorkshopHtmlWorks::giftRef)
+    } else emptyList()
+    if (cardRefs.any { it != null }) {
+        val works = CharacterLifeStore.state(characterId)
+        cardRefs.forEachIndexed { index, ref ->
+            if (ref != null) {
+                if (WorkshopHtmlWorks.published(works, ref) == null)
+                    return RoleReplyDeliveryReceipt(workshopCardRejection = UnpublishedWorkshopCard)
+                if (plannedBubbles[index].voiceNote)
+                    return RoleReplyDeliveryReceipt(workshopCardRejection = VoicedWorkshopCard)
+            }
+        }
+    }
     val quoteId = validatedCharacterQuoteTarget(
         before, replyGroup, characterId, allowed, presentation.quoteMessageId,
     )
@@ -464,8 +487,9 @@ internal suspend fun appendRoleReplyWithPacingReceipt(
         delay(roleTypingLeadDelayMillis(characterId))
     var stale = false
     var alreadyDeliveredWorkCards = 0
+    var workshopCardRejection: String? = null
     bubbles.forEachIndexed { index, bubble ->
-        if (stale || !currentCoroutineContext().isActive) return@forEachIndexed
+        if (stale || workshopCardRejection != null || !currentCoroutineContext().isActive) return@forEachIndexed
         if (watermark != null && !isReplySourceWatermarkCurrent(watermark)) {
             stale = true
             return@forEachIndexed
@@ -483,10 +507,18 @@ internal suspend fun appendRoleReplyWithPacingReceipt(
             voiceSpeechText = if (sendVoiceNote) plannedBubbles[index].speechText else "",
             onExistingWorkCard = { existingWorkCard = true },
             sourceStillCurrent = {
-                privateTurn?.isCurrent() != false && (watermark == null || isReplySourceWatermarkCurrent(watermark))
+                val sourceCurrent = privateTurn?.isCurrent() != false &&
+                    (watermark == null || isReplySourceWatermarkCurrent(watermark))
+                val ref = cardRefs.getOrNull(index)
+                // A prior bubble can pace for seconds; recheck this exact publication at append.
+                if (sourceCurrent && ref != null &&
+                    WorkshopHtmlWorks.published(CharacterLifeStore.state(characterId), ref) == null) {
+                    workshopCardRejection = UnpublishedWorkshopCard
+                }
+                sourceCurrent && workshopCardRejection == null
             },
         ) ?: run {
-            stale = true
+            stale = workshopCardRejection == null
             return@forEachIndexed
         }
         if (existingWorkCard) {
@@ -601,6 +633,7 @@ internal suspend fun appendRoleReplyWithPacingReceipt(
         complete = turnDelivered || (alreadyDeliveredWorkCards > 0 &&
             spoken.size + alreadyDeliveredWorkCards == bubbles.size),
         alreadyDeliveredWorkCards = alreadyDeliveredWorkCards,
+        workshopCardRejection = workshopCardRejection,
     )
 }
 

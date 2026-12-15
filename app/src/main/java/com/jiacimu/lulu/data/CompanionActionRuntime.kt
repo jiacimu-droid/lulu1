@@ -1023,10 +1023,6 @@ internal object CompanionActionRuntime {
                 }.orEmpty()
                 val text = args.optString("text").trim().take(if (bubbleModes.isEmpty()) 2_000 else 16_000)
                 require(text.isNotBlank()) { "私聊内容不能为空" }
-                WorkshopHtmlWorks.giftRef(text)?.let { ref ->
-                    require(WorkshopHtmlWorks.published(CharacterLifeStore.state(characterId),ref) != null) { "作品尚未真实赠送或版本已变更" }
-                    require(bubbleModes.none { it == "voice" }) { "作品卡片只能以文字气泡发送" }
-                }
                 val conversation = privateConversation(characterId, character.displayName)
                 val voiceTexts = args.optJSONArray("voiceBubbles")?.let { notes ->
                     (0 until notes.length()).mapNotNull { notes.optString(it).trim().takeIf(String::isNotBlank) }
@@ -1077,8 +1073,12 @@ internal object CompanionActionRuntime {
                 // its first bubble or between bubbles. A partial send is real
                 // history, but NOT a completed whole-turn delivery receipt.
                 val complete = delivery.complete
+                val workshopRejection = delivery.workshopCardRejection
                 CompanionActionResult(complete,
-                    if (complete && delivery.alreadyDeliveredWorkCards > 0)
+                    if (workshopRejection != null && deliveredId.isNotBlank())
+                        "部分气泡已送达；$workshopRejection"
+                    else if (workshopRejection != null) workshopRejection
+                    else if (complete && delivery.alreadyDeliveredWorkCards > 0)
                         if (deliveredId.isNotBlank()) "新消息已送达；相同版本作品卡片此前已送达，未重复发送"
                         else "相同版本作品卡片此前已送达；本次没有新增消息"
                     else if (complete) "已在私聊中发送消息"
