@@ -1698,7 +1698,7 @@ object LuluDeviceToolBridge {
                         val handoff = if (phoneTurn) PendingScreenResult.begin(appContext, characterId, requestId, plan.tool,
                             actualToolArgs, screenDemand, originalUserEvidence.firstOrNull { "reply-" + it.id == requestId }, phoneCallId)
                         else null
-                        val toolResult = com.jiacimu.lulu.data.ToolRouter.execute(appContext, characterId, plan.tool, actualToolArgs,
+                        val executionResult = com.jiacimu.lulu.data.ToolRouter.execute(appContext, characterId, plan.tool, actualToolArgs,
                             requestId = requestId,
                             userRequested = explicitUserToolRequest, intentionId = plan.intentionId,
                             learningApplication = plan.learningApplication,
@@ -1706,7 +1706,11 @@ object LuluDeviceToolBridge {
                             motiveId = plan.motiveId, concernId = plan.concernId,
                             experienceId = plan.experienceId,
                             screenDemand = screenDemand, proofView = proofView, unavailableEventIds = plannerMemoryRequest.unavailableEventIds)
-                        val actual = runCatching { JSONObject(toolResult) }.getOrNull()
+                        val receipt = runCatching { JSONObject(executionResult) }.getOrNull()
+                        // Project before constructing either model facts or recall cues.
+                        val replayFacts = handoff?.replayFacts(receipt)
+                        val actual = replayFacts ?: receipt
+                        val toolResult = replayFacts?.toString() ?: executionResult
                         val actionReceipt = "tool-$characterId-$requestId"
                         val recoveredHistoricalReceipt = actual?.optBoolean("replayedHistoricalReceipt") == true
                         val executedSuccess = actual?.optBoolean("success") == true

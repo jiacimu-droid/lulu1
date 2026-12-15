@@ -57,6 +57,26 @@ internal class PendingScreenResult private constructor(
         return true
     }
 
+    /** A replay proves execution, not that the original model body was delivered.
+     * The same group speaker can be nominated again with the same request ID.
+     * Project only durable facts; a reopened grant must not expose old screen
+     * content. The router's original result and any real chat send stay intact. */
+    fun replayFacts(result: JSONObject?): JSONObject? {
+        if (result?.optBoolean("replayedHistoricalReceipt") != true || !result.optBoolean("success") ||
+            result.optString("status") != "observed" || result.optString("mode") == "independent_virtual_display")
+            return null
+        val facts = JSONObject()
+        for (key in listOf("success", "status", "replayedHistoricalReceipt", "executedThisInvocation",
+                "originalRequestId", "originalFinishedAt", "capturedAt", "frameUserRequested",
+                "screenRecordSaved", "screenRecordId", "sentToChat", "conversationId", "evidenceId",
+                "deliveredMessageIds")) {
+            if (result.has(key)) facts.put(key, result.get(key))
+        }
+        return facts.put("summary", if (result.optBoolean("sentToChat"))
+            "历史主屏截图已实际发到私聊；本次未重新取帧或发送图片"
+        else "历史主屏取帧已执行；本次未重新取帧，回执本身不证明已看到画面")
+    }
+
     /** Validate the exact durable result, not the last tool event. A later
      * unrelated utterance is not a withdrawal of this source. */
     fun bind(result: String): Gate = bind(result, null)
