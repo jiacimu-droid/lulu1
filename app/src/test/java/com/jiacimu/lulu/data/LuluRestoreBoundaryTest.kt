@@ -1,7 +1,9 @@
 package com.jiacimu.lulu.data
 
+import android.app.AlarmManager
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.Intent
 import android.content.SharedPreferences
 import android.database.sqlite.SQLiteDatabase
 import androidx.work.Data
@@ -12,26 +14,33 @@ import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import androidx.work.impl.utils.taskexecutor.WorkManagerTaskExecutor
 import com.jiacimu.lulu.MigrationActivity
+import com.jiacimu.lulu.study.PomodoroCompanionSessions
 import com.jiacimu.lulu.system.CommitmentAlarmWorker
+import com.jiacimu.lulu.system.LuluAlarmSystem
+import com.jiacimu.lulu.system.LuluBootReceiver
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.File
+import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.Executor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
+import org.junit.After
 import org.junit.Assert.*
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** A real validated synthetic ZIP, stopped after parking one old preference. */
-internal class BlockedRestore(private val app: Context) {
+internal class BlockedRestore(private val app: Context, private val prepare: (File) -> Unit = {}) {
     private val staging = LuluDataBackup.stagingDir(app)
     private val target = "shared_prefs/obstructed.xml"
     private val prior = File(staging, "sidecars-v1/old/$target")
@@ -44,6 +53,7 @@ internal class BlockedRestore(private val app: Context) {
     fun sample(value: String): ByteArray {
         val root = File(app.cacheDir, "synthetic-$value").apply { mkdirs() }
         File(root, "restore-sample").writeText(value)
+        prepare(root)
         return ByteArrayOutputStream().also { LuluDataBackup.exportZip(root, it) }.toByteArray()
     }
 
@@ -208,5 +218,101 @@ class LuluRestoreBoundaryTest {
         assertTrue(runCatching { InMemoryLuluChatStore(true).initialize(app) }
             .exceptionOrNull() is LuluDataBackup.SwitchPending)
         assertEquals(3, count())
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [30], manifest = Config.NONE, application = android.app.Application::class)
+class LuluBootRestoreTest {
+    private val app: Context = RuntimeEnvironment.getApplication()
+    private val due = Instant.ofEpochMilli(System.currentTimeMillis() + 3600_000L)
+    private val usage = app.getSharedPreferences("lulu_usage_lock_v1", 0)
+    private val calls = mutableListOf<String>()
+    private val caller = object : ContextWrapper(app) {
+        override fun getApplicationContext(): Context = this
+        override fun getSharedPreferences(name: String, mode: Int): SharedPreferences {
+            if (name == "lulu_alarm_store" || name == "lulu_commitment_tasks") calls += name
+            return super.getSharedPreferences(name, mode)
+        }
+    }
+
+    @Before @After fun detach() {
+        fun clear(target: Any, name: String) {
+            target.javaClass.getDeclaredField(name).apply { isAccessible = true }.set(target, null)
+        }
+        clear(CommitmentTaskStore, "prefs")
+        clear(CommitmentTaskStore, "appContext")
+        clear(LuluAlarmSystem, "context")
+        clear(PomodoroCompanionSessions, "internal")
+        clear(PomodoroCompanionSessions, "soundContext")
+    }
+
+    private fun seed(root: File, id: String) {
+        val task = CommitmentTask(id = "task-$id", characterId = "role", goal = "合成提醒",
+            dueAt = due, nextCheckAt = due, linkedAlarmId = id, status = CommitmentTaskStatus.Scheduled)
+        val alarm = JSONObject().put("id", id).put("characterId", task.characterId)
+            .put("triggerAt", due.toString()).put("commitmentTaskId", task.id)
+        fun copy(name: String, key: String, value: String) {
+            val seed = "seed_${name}_$id"
+            assertTrue(app.getSharedPreferences(seed, 0).edit().putString(key, value).commit())
+            File(app.applicationInfo.dataDir, "shared_prefs/$seed.xml")
+                .copyTo(File(root, "shared_prefs/$name.xml"))
+        }
+        copy("lulu_alarm_store", "alarms_v1", JSONArray().put(alarm).toString())
+        copy("lulu_commitment_tasks", "tasks_v1", encodeCommitmentTasks(listOf(task)))
+    }
+
+    private fun receive(action: String) = LuluBootReceiver().onReceive(caller, Intent(action))
+
+    private fun registered(key: String) = shadowOf(app.getSystemService(AlarmManager::class.java))
+        .scheduledAlarms.mapNotNull { alarm ->
+            val intent = shadowOf(alarm.operation ?: return@mapNotNull null).savedIntent
+            intent.getStringExtra(key)
+        }
+
+    @Test fun bootAndClockChangesNeverRegisterAnUnsettledGenerationButKeepFocusAndUsage() {
+        seed(File(app.applicationInfo.dataDir), "before")
+        val restore = BlockedRestore(app) { seed(it, "zip") }
+        restore.interrupt()
+        assertTrue(app.getSharedPreferences("lulu_study_focus", 0).edit()
+            .putString("active_session_id", "focus").putBoolean("countdown_running", true)
+            .putLong("countdown_end", due.toEpochMilli()).commit())
+        for (action in listOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
+            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
+            Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED)) {
+            assertTrue(usage.edit().putString("observed", "sample").commit())
+            receive(action)
+            assertFalse(usage.contains("observed"))
+            assertEquals(listOf("focus"), registered("focus_session_id"))
+        }
+        assertEquals(emptyList<String>(), registered("alarm_id"))
+        assertTrue(calls.isEmpty())
+
+        restore.recover()
+        // The Activity's existing recovery, not a new boot-time timer or replay.
+        LuluAlarmSystem.initialize(app)
+        CommitmentTaskStore.initialize(app)
+        CommitmentTaskStore.reconcileAfterRestart()
+        assertEquals(listOf("zip"), registered("alarm_id"))
+        receive(Intent.ACTION_TIME_CHANGED)
+        assertEquals(listOf("zip"), registered("alarm_id"))
+        val restored = CommitmentTaskStore.snapshot().single()
+        assertEquals("task-zip", restored.id)
+        assertEquals("zip", restored.linkedAlarmId)
+        assertEquals(due, restored.nextCheckAt)
+        assertEquals(CommitmentTaskStatus.Scheduled, restored.status)
+    }
+
+    @Test fun stagingAloneDoesNotDeferCurrentAlarms() {
+        seed(File(app.applicationInfo.dataDir), "before")
+        val restore = BlockedRestore(app) { seed(it, "zip") }
+        receive(Intent.ACTION_BOOT_COMPLETED)
+        assertEquals(listOf("before"), registered("alarm_id"))
+        LuluDataBackup.stageForRestore(app, restore.source.inputStream())
+        calls.clear()
+        receive(Intent.ACTION_TIMEZONE_CHANGED)
+        assertTrue("lulu_alarm_store" in calls)
+        assertEquals(listOf("before"), registered("alarm_id"))
+        assertEquals("task-before", CommitmentTaskStore.snapshot().single().id)
     }
 }

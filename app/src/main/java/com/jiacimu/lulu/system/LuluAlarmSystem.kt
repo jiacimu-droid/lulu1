@@ -14,6 +14,7 @@ import androidx.core.app.NotificationCompat
 import com.jiacimu.lulu.MigrationActivity
 import com.jiacimu.lulu.data.CommitmentAlarmTiming
 import com.jiacimu.lulu.data.CommitmentTaskStore
+import com.jiacimu.lulu.data.LuluDataBackup
 import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
@@ -308,9 +309,13 @@ class LuluBootReceiver : BroadcastReceiver() {
         if (intent.action in setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
                 AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
                 Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED)) {
-            LuluAlarmSystem.initialize(context.applicationContext)
-            CommitmentTaskStore.initialize(context.applicationContext)
-            CommitmentTaskStore.reconcileAfterRestart()
+            // The normal startup path restores these once the interrupted switch is resolved.
+            // Do not cache or re-arm a mixed generation; independent device timers still resume.
+            if (!LuluDataBackup.switchUnresolved(context.applicationContext)) {
+                LuluAlarmSystem.initialize(context.applicationContext)
+                CommitmentTaskStore.initialize(context.applicationContext)
+                CommitmentTaskStore.reconcileAfterRestart()
+            }
             LuluUsageLock.restore(context.applicationContext)
             com.jiacimu.lulu.study.PomodoroCountdownCompletion.restore(context.applicationContext)
         }
