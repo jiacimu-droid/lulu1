@@ -304,12 +304,19 @@ export function createWanderWorld(layout,{arcadeUnlocked=false,savedCheckpoint=n
       return Math.hypot(other.x-u.x-t*dx,other.z-u.z-t*dz)<spacing+.10;
     };
   }
-  // n0 is the only graph link between n1 and tea_join. If the player
-  // stops there, only a following companion on that short link may pass
-  // locally; leave seats, commanded routes and other junctions alone.
+  // Both sidewalks at n1/n2 share an upstream centreline link when
+  // approached from the west. Include a follower just past that link.
+  function westSideLink(a,p){
+    return a.x<p.x&&(p.node==="n1"&&a.node==="n0"||p.node==="n2"&&a.node==="n1"||
+      (p.node==="n1"||p.node==="n2")&&a.node===p.node)&&distance(p,get(p.node))<=1.1;
+  }
+  const sideOf=(p,id)=>id==="north_"+p.node[1]||id==="s"+p.node[1];
+  // Only a follower on these short links may pass locally. Never change
+  // a chosen side, a commanded destination or the player's position.
   function westFollow(a,p,dest){
-    return a===actors.companion&&mode==="follow"&&traffic&&layout.terrain?.sampled&&
-      (dest==="tea_join"||dest==="n1")&&p.node==="n0"&&!p.route.length&&distance(p,get("n0"))<=1.1&&
+    if(a!==actors.companion||mode!=="follow"||!traffic||!layout.terrain?.sampled||p.route.length)return false;
+    if(p.node!=="n0")return westSideLink(a,p)&&sideOf(p,dest);
+    return (dest==="tea_join"||dest==="n1")&&distance(p,get("n0"))<=1.1&&
       (a.node==="n1"||a.node==="n0"||a.node==="tea_join")&&a.node!==dest;
   }
   // Only failed probes, owned by this exact itinerary. While a thumb is
@@ -848,19 +855,31 @@ export function createWanderWorld(layout,{arcadeUnlocked=false,savedCheckpoint=n
         c.route=[];c.drive=null;
       }
     }
+    const released=p.moving&&!p.drive&&p.offPath&&!p.route.length;
     advance("player",dt);
     const yielding=mode==="follow"&&spacing&&(c.yieldTarget||p.blockedByActor&&stepAside(p,c));
     if(mode==="follow"&&!walkingHome&&!yielding){
       const separation=distance(p,c);
-      // No goal is consumed while the companion is already within range.
-      // When apart, query only the local authored waypoints that can score.
-      if(separation>2.4){
+      // A slow stick release may strand both bodies at one centre
+      // point. Re-score its two sidewalks once on the actual stop,
+      // even if already close. Keep all existing side choices.
+      const closeStop=released&&separation<=2.4&&traffic&&layout.terrain?.sampled&&
+        Math.sin(p.yaw)>.5&&!c.drive&&westSideLink(c,p);
+      // At n2 the old auto-follow path to the previous sidewalk
+      // actually crosses this one first. Keep its side, not the return leg.
+      if(closeStop&&p.node==="n2"&&c.route.length===3&&c.route[0]==="n2"&&
+          (c.route[1]==="s2"&&c.route[2]==="s1"||c.route[1]==="north_2"&&c.route[2]==="north_1")){
+        c.route.pop();
+      }
+      const sharedStop=closeStop&&
+        (c.route.at(-1)===p.node||c.node===p.node&&!c.route.length&&!c.offPath);
+      if(separation>2.4||sharedStop){
         let goal=p.node;
         if(spacing){
           const forwardX=Math.sin(p.yaw),forwardZ=Math.cos(p.yaw);
           let score=Infinity,rank=Infinity;goal=null;
           nearestWaypoint.within(p,4.25,(n,order,dx,dz,d)=>{
-           if(d<1.05)return;
+           if(d<1.05||sharedStop&&(!sideOf(p,n.id)||!allowed(n.x,n.z)))return;
            const fit=Math.abs(d-2.15)+Math.abs(dx*forwardX+dz*forwardZ)*.55+.04*distance(c,n);
            if(fit<score||fit===score&&order<rank){score=fit;goal=n.id;rank=order;}
           });

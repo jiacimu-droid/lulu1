@@ -484,3 +484,112 @@ test('a held stick against a trapped follower does not keep probing; moving clea
     assert.equal(w.checkpoint()?.companion.node,'tea_join');
   }
 });
+
+function eastboundWestStreet(){
+  const layout=westLayout();
+  layout.spawn={player:'n0',companion:'tea_join'};
+  layout.terrain.walkable=[[-31,-13,-3,3]];
+  for(const [prefix,z] of [['north_',-2.34],['s',2.34]]){
+    layout.nodes.push(westNode(prefix+'1',-23,.155,z),westNode(prefix+'2',-19,.155,z));
+    // The first sidewalk is only linked via its neighbour; both
+    // sides require the occupied centre when arriving from n0.
+    layout.edges.push([prefix+'1',prefix+'2'],['n2',prefix+'2']);
+  }
+  return layout;
+}
+const westSide=(i,id)=>id==='north_'+i||id==='s'+i;
+for(const i of [1,2])test('west to n'+i+': keep the chosen sidewalk and restore two legal points',()=>{
+  for(const dt of [1/30,1/60,.18]){
+    const layout=eastboundWestStreet(),seed=createWanderWorld(layout).checkpoint();
+    const w=createWanderWorld(layout,{savedCheckpoint:seed}),surface=createWalkSurface(layout.terrain);
+    const goal='n'+i;
+    assert(w.command('player',{type:'move',node:goal,requireClear:true}));
+    let side=null;
+    for(let f=0;f<15/dt&&w.activeMovement();f++){
+      const prev=w.snapshot().companion;
+      w.tickRoamFrame(dt);
+      const {player:p,companion:c}=w.snapshot();
+      if(p.node===goal&&!p.moving&&westSide(i,c.target))side??=c.target;
+      assert(westGap(p,c)>=.7999&&westGap(prev,c)<=1.65*dt+.00001);
+      assert(surface.clearLine(prev,c));
+    }
+    assert(side);
+    const q=w.checkpoint();assert.equal(q?.player.node,goal);assert.equal(q.companion.node,side);
+    assert.equal(q.mode,'follow');
+    assert.deepEqual(w.drainEvents().filter(e=>e.role==='companion'&&e.node===side),
+      [{type:'arrived',role:'companion',node:side}]);
+    assert.deepEqual(createWanderWorld(layout,{savedCheckpoint:q}).checkpoint(),q);
+  }
+});
+test('a slow eastward stick release resolves a shared centre once without switching an existing side',()=>{
+  for(const i of [1,2])for(const dt of [1/30,1/60,.18])for(const offset of [-.7,0,.8]){
+    const w=createWanderWorld(eastboundWestStreet());
+    w.command('player',{type:'drive',x:.6,z:.004});
+    for(let f=0;f<12/dt&&w.snapshot().player.x< -27+4*i+offset;f++)w.tickRoamFrame(dt);
+    const dest=w.snapshot().companion.target;
+    w.command('player',{type:'drive',x:0,z:0});
+    for(let f=0;f<10/dt;f++)w.tickRoamFrame(dt);
+    const q=w.checkpoint();
+    assert.equal(q?.player.node,'n'+i);assert(westSide(i,q.companion.node));
+    if(westSide(i,dest))assert.equal(q.companion.node,dest);
+    w.drainEvents();for(let f=0;f<30;f++)w.tickRoamFrame(dt);
+    assert.equal(w.checkpoint(),q);assert.deepEqual(w.drainEvents(),[]);
+  }
+});
+test('west sidewalks: no invented arrival through a wall or replay after stopping or redirecting',()=>{
+  for(const action of ['wall','halt','move','interrupt','wait']){
+    const layout=eastboundWestStreet();
+    if(action==='wall')layout.terrain.obstacles=[[-31,-13,.44,1.8],[-31,-13,-1.8,-.44]];
+    const w=createWanderWorld(layout);
+    if(action==='wait')w.command('companion',{type:'wait'});
+    assert(w.command('player',{type:'move',node:'n1',requireClear:true}));
+    for(let j=0;j<180&&Math.abs(w.snapshot().companion.z)<.7;j++)w.tick(1/30);
+    if(action==='move'||action==='halt'||action==='interrupt'){
+      assert(westSide(1,w.snapshot().companion.target));
+      assert(Math.abs(w.snapshot().companion.z)>=.7);
+      if(action==='interrupt')w.interruptMotion();
+      else assert(w.command('companion',action==='move'?{type:'move',node:'n0',requireClear:true}:{type:action}));
+    }
+    for(let j=0;j<180;j++)w.tick(.1);
+    assert(!w.drainEvents().some(e=>e.role==='companion'&&westSide(1,e.node)));
+    if(action==='wall')assert.equal(w.checkpoint(),null);
+    if(action==='wait')assert.equal(w.checkpoint()?.companion.node,'tea_join');
+    if(action==='move')assert.equal(w.checkpoint()?.companion.node,'n0');
+    if(action!=='wall')assert.equal(w.snapshot().companion.target,null);
+  }
+});
+test('a shorter wall on the eastbound street is passed around its end, never through it',()=>{
+  const layout=eastboundWestStreet();
+  layout.terrain.obstacles=[[-26,-15,.44,1.8],[-26,-15,-1.8,-.44]];
+  const w=createWanderWorld(layout),surface=createWalkSurface(layout.terrain);
+  assert(w.command('player',{type:'move',node:'n1',requireClear:true}));
+  let wentAround=false;
+  for(let j=0;j<700&&w.activeMovement();j++){
+    const from=w.snapshot().companion;
+    w.tick(1/30);
+    const {player,companion:c}=w.snapshot();
+    assert(surface.clearLine(from,c));assert(westGap(from,c)<=1.65/30+.00001);
+    assert(westGap(player,c)>=.7999);
+    if(Math.abs(c.z)>.45&&Math.abs(c.z)<1.75&&c.x< -26.26)wentAround=true;
+  }
+  assert(wentAround);assert(westSide(1,w.checkpoint()?.companion.node));
+});
+test('n2 stick release keeps the near side of an old n2 to sidewalk to n1 return leg',()=>{
+  for(const dt of [.08,.1,.25])for(const sign of [-1,1])for(const wait of [true,false]){
+    const L=eastboundWestStreet(),w=createWanderWorld(L),prefix=sign<0?'north_':'s';
+    assert(w.command('player',{type:'drive',x:.58165,z:sign*.00204}));
+    for(let f=0;f<16/dt&&w.snapshot().player.x< -19.26;f++)w.tickRoamFrame(dt);
+    assert.equal(w.snapshot().companion.target,prefix+'1');
+    if(wait)assert(w.command('companion',{type:'halt'}));
+    assert(w.command('player',{type:'drive',x:0,z:0}));
+    for(let f=0;f<12/dt;f++)w.tickRoamFrame(dt);
+    const cp=w.checkpoint(),s=w.snapshot();
+    assert.equal(s.companion.target,null);
+    if(wait){
+      assert.equal(s.companionMode,'wait');assert(!w.drainEvents().some(e=>e.role==='companion'&&e.node===prefix+'2'));
+    }else{
+      assert.equal(cp?.player.node,'n2');assert.equal(cp.companion.node,prefix+'2');
+      assert.deepEqual(createWanderWorld(L,{savedCheckpoint:cp}).checkpoint(),cp);
+    }
+  }
+});
