@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`7862deb13aabc35e997f8f397b87e7e42234fc7d`
+- 基准提交：`82963e09f6e85c81b4bb3833dd20ed067ff19e76`
 - 分支：`main`
 - 已索引文件：1675
-- 已索引代码/文本行：381929
-- 已发现符号：5924
+- 已索引代码/文本行：381959
+- 已发现符号：5925
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -1415,7 +1415,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/PrimaryTurnLifeHandoffTest.kt` | 90 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/PrivateChatExpressionContextTest.kt` | 138 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/PrivateChatModelFailurePolicyTest.kt` | 40 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/PrivateReplyAudienceTest.kt` | 201 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/data/PrivateReplyAudienceTest.kt` | 231 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/PrivateReplyFormatRepairTest.kt` | 246 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ProactiveIncomingCallHistoryTest.kt` | 94 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ProactiveMessageGateTest.kt` | 317 | 25 |
