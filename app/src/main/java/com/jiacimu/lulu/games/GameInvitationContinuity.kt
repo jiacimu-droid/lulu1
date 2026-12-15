@@ -62,6 +62,25 @@ internal object GameInvitationContinuity {
         invitationMessageId: String,
         gameId: String,
         at: Instant = Instant.now(),
+    ): Boolean = recordAcceptedAfterRoom(context, inviterCharacterId, invitationMessageId, gameId, at)
+
+    /** Confirm the inviter's room before writing the user's acceptance fact. */
+    internal fun acceptMemoryMatch(
+        context: Context,
+        inviterCharacterId: String,
+        invitationMessageId: String,
+        store: LuluGameStore,
+    ): Boolean = recordAcceptedAfterRoom(
+        context, inviterCharacterId, invitationMessageId, AutonomousGameCatalog.MEMORY_MATCH, Instant.now(),
+    ) { characterId -> store.enterInvitedMemoryMatch(characterId) }
+
+    private fun recordAcceptedAfterRoom(
+        context: Context,
+        inviterCharacterId: String,
+        invitationMessageId: String,
+        gameId: String,
+        at: Instant,
+        enterRoom: ((String) -> Boolean)? = null,
     ): Boolean {
         val characterId = inviterCharacterId.trim()
         val messageId = invitationMessageId.trim()
@@ -72,14 +91,11 @@ internal object GameInvitationContinuity {
         val eventId = "game-invite-accepted-$characterId-$messageId"
         val alreadyAccepted = SharedExperienceTimeline.eventsByIds(characterId, listOf(eventId))
             .singleOrNull()
-        if (alreadyAccepted != null) {
-            // The message ID is the idempotency key. An edited/reused invite
-            // cannot silently reuse an acceptance for a DIFFERENT game.
-            return alreadyAccepted.source == "game-invitation-accepted" &&
-                alreadyAccepted.content.contains(
-                    "gameId=$normalizedGame，邀请消息ID=$messageId）",
-                )
-        }
+        // Validate the existing idempotency key before any room change.
+        if (alreadyAccepted != null && (alreadyAccepted.source != "game-invitation-accepted" ||
+                !alreadyAccepted.content.contains("gameId=$normalizedGame，邀请消息ID=$messageId）"))) return false
+        if (enterRoom?.invoke(characterId) == false) return false
+        if (alreadyAccepted != null) return true
         SharedExperienceTimeline.record(
             eventId = eventId,
             characterId = characterId,

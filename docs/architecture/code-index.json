@@ -961,7 +961,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceStore.kt",
-        "line": 386
+        "line": 414
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluAppPreferences.kt",
@@ -11333,7 +11333,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceStore.kt",
-        "line": 608
+        "line": 636
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldActivityStateStore.kt",
@@ -13787,55 +13787,55 @@
     "selectedMessageAnchor": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceStore.kt",
-        "line": 336
+        "line": 364
       }
     ],
     "clearMessageAnchor": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceStore.kt",
-        "line": 339
+        "line": 367
       }
     ],
     "lastPerceptionFailure": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceStore.kt",
-        "line": 346
+        "line": 374
       }
     ],
     "clearPerceptionFailure": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceStore.kt",
-        "line": 357
+        "line": 385
       }
     ],
     "recordPerceptionAttempt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceStore.kt",
-        "line": 364
+        "line": 392
       }
     ],
     "rollbackMeetingProvenance": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceStore.kt",
-        "line": 519
+        "line": 547
       }
     ],
     "forgetEvidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceStore.kt",
-        "line": 550
+        "line": 578
       }
     ],
     "forgetTimelineMoment": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceStore.kt",
-        "line": 565
+        "line": 593
       }
     ],
     "deleteMoment": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceStore.kt",
-        "line": 581
+        "line": 609
       }
     ],
     "planningGuidance": [
@@ -30208,6 +30208,12 @@
         "line": 8
       }
     ],
+    "PhoneDeliveredPresenceMoodTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/PhoneDeliveredPresenceMoodTest.kt",
+        "line": 16
+      }
+    ],
     "PhoneInnerVoicePerceptionTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/PhoneInnerVoicePerceptionTest.kt",
@@ -43361,8 +43367,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceStore.kt",
-      "lines": 748,
-      "sha256": "27e21521d106a12b35354be1adb0033d1a6288ccc445f2316ad1d18e7ed3cc08",
+      "lines": 776,
+      "sha256": "3225c10274e9fc3225fe184c5f21cfd206dec43bd2e386e87d7add83e30b1bf1",
       "symbols": [
         {
           "name": "repeatsConfirmedAction",
@@ -43406,47 +43412,47 @@
         },
         {
           "name": "selectedMessageAnchor",
-          "line": 336
-        },
-        {
-          "name": "clearMessageAnchor",
-          "line": 339
-        },
-        {
-          "name": "lastPerceptionFailure",
-          "line": 346
-        },
-        {
-          "name": "clearPerceptionFailure",
-          "line": 357
-        },
-        {
-          "name": "recordPerceptionAttempt",
           "line": 364
         },
         {
+          "name": "clearMessageAnchor",
+          "line": 367
+        },
+        {
+          "name": "lastPerceptionFailure",
+          "line": 374
+        },
+        {
+          "name": "clearPerceptionFailure",
+          "line": 385
+        },
+        {
+          "name": "recordPerceptionAttempt",
+          "line": 392
+        },
+        {
           "name": "update",
-          "line": 386
+          "line": 414
         },
         {
           "name": "rollbackMeetingProvenance",
-          "line": 519
+          "line": 547
         },
         {
           "name": "forgetEvidence",
-          "line": 550
+          "line": 578
         },
         {
           "name": "forgetTimelineMoment",
-          "line": 565
+          "line": 593
         },
         {
           "name": "deleteMoment",
-          "line": 581
+          "line": 609
         },
         {
           "name": "clearCharacter",
-          "line": 608
+          "line": 636
         }
       ]
     },
@@ -55233,8 +55239,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-      "lines": 2473,
-      "sha256": "9f2dd66e2f5a206ff01705adcfb280f1a4c8d1598ecb5897e4f9a99884d13a00",
+      "lines": 2492,
+      "sha256": "40374597e9d7f08e15ab2dbfe97ed8627fc9c1cce1c51caa3ced0798827adac4",
       "symbols": [
         {
           "name": "LuluDeviceToolBridge",
@@ -63773,6 +63779,17 @@
         {
           "name": "PersonalPlaceTest",
           "line": 8
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/PhoneDeliveredPresenceMoodTest.kt",
+      "lines": 102,
+      "sha256": "80b242b552686cf90d88c50b25acf2554d5b4fab50b42213fbeceed68ea98eef",
+      "symbols": [
+        {
+          "name": "PhoneDeliveredPresenceMoodTest",
+          "line": 16
         }
       ]
     },
