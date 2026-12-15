@@ -1112,26 +1112,33 @@ fun QqStyleChatDetailScreen(
                             onSwipeReply = { if (multiSelectMode) toggleSelected(message.id) else beginReply(message) },
                             onAcceptGame = { gameId ->
                                 val inviterId = message.authorCharacterId ?: author.characterId
-                                // Only an accepted catalogue-backed invite may navigate; entering
-                                // the game must turn on companion mode, even after the owner's last
-                                // solo run. selectCharacter() only changes the selected ID.
-                                if (com.jiacimu.lulu.games.GameInvitationContinuity.recordAccepted(
+                                if (gameId == "memory_match") {
+                                    val gameStore = com.jiacimu.lulu.games.LuluGames.store
+                                    val ready = runCatching {
+                                        com.jiacimu.lulu.games.GameInvitationContinuity.acceptMemoryMatch(
+                                            context, inviterId, message.id, gameStore,
+                                        )
+                                    }.getOrDefault(false)
+                                    if (ready) onOpenGame(gameId)
+                                    else {
+                                        val active = gameStore.state.value.memoryMatch
+                                        val blocked = active.opponentId != inviterId.trim() &&
+                                            com.jiacimu.lulu.games.GameSessionExitPolicy.memoryInProgress(active)
+                                        scope.launch {
+                                            snackbar.showSnackbar(
+                                                if (blocked) "上一局记忆配对还没结束。请回游戏大厅继续或主动结束，再接受这条邀请。"
+                                                else "未能进入这条记忆配对邀请",
+                                            )
+                                        }
+                                    }
+                                } else if (com.jiacimu.lulu.games.GameInvitationContinuity.recordAccepted(
                                         context, inviterId, message.id, gameId,
                                     )) {
                                     val gameStore = com.jiacimu.lulu.games.LuluGames.store
-                                    if (gameId == "memory_match") {
-                                        // The invitation starts an actual two-player room, even after a solo run.
-                                        // The opponent is stored in the room rather than guessed from global selection.
-                                        val ongoing = gameStore.state.value.memoryMatch
-                                        if (ongoing.opponentId != inviterId || ongoing.finished) {
-                                            gameStore.startMemoryMatch(inviterId)
-                                        }
-                                    } else {
-                                        gameStore.selectCharacters(listOf(inviterId))
-                                        if (gameId == "yacht_dice") {
-                                            // New invitations cannot relabel an unfinished match with another inviter.
-                                            gameStore.enterInvitedYachtMatch(inviterId)
-                                        }
+                                    gameStore.selectCharacters(listOf(inviterId))
+                                    if (gameId == "yacht_dice") {
+                                        // New invitations cannot relabel an unfinished match with another inviter.
+                                        gameStore.enterInvitedYachtMatch(inviterId)
                                     }
                                     onOpenGame(gameId)
                                 }

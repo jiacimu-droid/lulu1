@@ -324,15 +324,30 @@ class LuluGameStore internal constructor(context: Context) {
         // solo game with a character game. Explicit termination is required.
         val running = mutableState.value.memoryMatch
         if (GameSessionExitPolicy.memoryInProgress(running)) return
-        mutate { current ->
-            current.copy(
-                selectedCharacterId = chosen ?: current.selectedCharacterId,
-                selectedCharacterIds = if (chosen == null) emptyList() else listOf(chosen),
-                playWithCharacter = chosen != null,
-                memoryMatch = MemoryMatchState(opponentId = chosen),
-            )
+        mutate { it.withNewMemoryRoom(chosen) }
+    }
+
+    /** Enter exactly the inviter's room, or leave a different in-progress board untouched. */
+    internal fun enterInvitedMemoryMatch(inviterId: String): Boolean {
+        val chosen = inviterId.trim().takeIf(String::isNotEmpty) ?: return false
+        while (true) {
+            val current = mutableState.value
+            val active = current.memoryMatch
+            if (active.opponentId == chosen && !active.finished) return true
+            if (GameSessionExitPolicy.memoryInProgress(active)) return false
+            if (mutableState.compareAndSet(current, current.withNewMemoryRoom(chosen))) {
+                persist(mutableState.value)
+                return true
+            }
         }
     }
+
+    private fun LuluGameState.withNewMemoryRoom(opponentId: String?) = copy(
+        selectedCharacterId = opponentId ?: selectedCharacterId,
+        selectedCharacterIds = listOfNotNull(opponentId),
+        playWithCharacter = opponentId != null,
+        memoryMatch = MemoryMatchState(opponentId = opponentId),
+    )
 
     /** Only an explicit owner action can retire a running memory board. */
     fun interruptMemoryMatch(): MemoryMatchState? {
