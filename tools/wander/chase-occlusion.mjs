@@ -114,20 +114,71 @@ export function fixedRoomNearest(T,solids){
  }
  const lastOrigin=new T.Vector3(),lastDir=new T.Vector3(),entry=new T.Vector3(),hits=[];
  let lastNear=NaN,lastFar=NaN,lastMask=NaN,cached=null;
- return raycaster=>{
+ // The east gate has one outer skin in front of a separate solid frame.
+ // Charge only that skin a minimum boom length, in this same ordered cast.
+ // Still stop for every other surface, including the real frame behind it.
+ let lastPost=null;
+ const nearest=(raycaster,post=null)=>{
   const {ray,near,far}=raycaster,mask=raycaster.layers.mask;
-  if(near===lastNear&&far===lastFar&&mask===lastMask&&lastOrigin.equals(ray.origin)&&lastDir.equals(ray.direction))return cached;
+  if(post===lastPost&&near===lastNear&&far===lastFar&&mask===lastMask&&lastOrigin.equals(ray.origin)&&lastDir.equals(ray.direction))return cached;
   lastOrigin.copy(ray.origin);lastDir.copy(ray.direction);lastNear=near;lastFar=far;lastMask=mask;
-  let first=Infinity;
+  lastPost=post;
+  let first=Infinity,skin=Infinity;
   for(let i=0;i<solids.length;i++){
    const box=bounds[i],limit=Math.min(first,far);
    if(!box.containsPoint(ray.origin)&&(!ray.intersectBox(box,entry)||
      entry.distanceToSquared(ray.origin)>(limit+.0001)**2))continue;
    hits.length=0;raycaster.intersectObject(solids[i],false,hits);
-   if(hits.length)first=Math.min(first,hits[0].distance);
+   if(!hits.length)continue;
+   if(solids[i]===post&&far>=1.18)skin=hits[0].distance;
+   else first=Math.min(first,hits[0].distance);
   }
+  nearest.cut=skin<first&&skin<1.18;
+  first=Math.min(first,nearest.cut?1.18:skin); // minus .22 pad = .96 m
   cached=Number.isFinite(first)?first:null;
   return cached;
+ };
+ return nearest;
+}
+
+// Bind once, and only to the standalone, locked export. Its siblings also
+// have the same material and index; neither of those alone identifies it.
+export function bindEastDoorPost(T,chunk,east,solids){
+ if(chunk?.id!=='metro_hall'||chunk.url!=='models/metro-hall.glb'||
+    east?.chunk!=='east_candidate'||east.entrance?.id!=='east_test_0_06')return null;
+ const mesh=solids.find(o=>o.name==='Box447001');
+ if(!mesh?.isMesh||mesh.matrixWorldAutoUpdate!==false||
+    mesh.onBeforeRender!==T.Object3D.prototype.onBeforeRender||
+    mesh.onAfterRender!==T.Object3D.prototype.onAfterRender)return null;
+ const g=mesh.geometry,m=mesh.material,p=g?.attributes?.position;
+ if(!m?.isMeshStandardMaterial||m.name!=='Street_M_pillar_metal_metro'||m.transparent||m.alphaTest||
+    m.side!==T.DoubleSide||g?.index?.count!==354||p?.count!==204||g.groups.length||
+    g.drawRange.start!==0||g.drawRange.count!==Infinity||!p?.isBufferAttribute||
+    !(p.array instanceof Float32Array)||!(g.index.array instanceof Uint16Array))return null;
+ const known=[-.0254,0,0,0,0,.02631733,0,0,0,0,-.0254,0,152.34999,.17530,24.32,1];
+ if(!known.every((n,i)=>Math.abs(n-mesh.matrixWorld.elements[i])<.00002))return null;
+ const hash=a=>{
+  let v=2166136261;
+  for(const b of new Uint8Array(a.buffer,a.byteOffset,a.byteLength))v=Math.imul(v^b,16777619);
+  return v>>>0;
+ };
+ if(hash(g.index.array)!==0x1d5f0a0e||hash(p.array)!==0x10115f09)return null;
+ return bindEastDoorDraw(mesh);
+}
+
+// Restrict the cut to the actual normal scene draw. Shadow passes, picking,
+// photo lenses and all subsequent frames see the original geometry.
+export function bindEastDoorDraw(mesh){
+ const g=mesh.geometry;
+ let lens=null;
+ mesh.onBeforeRender=(renderer,scene,camera)=>{
+  if(lens&&lens===camera)g.setDrawRange(0,0);
+ };
+ mesh.onAfterRender=()=>{if(lens)g.setDrawRange(0,Infinity)};
+ return {
+  mesh,
+  begin(camera){lens=camera},
+  end(){if(lens){lens=null;g.setDrawRange(0,Infinity)}}
  };
 }
 

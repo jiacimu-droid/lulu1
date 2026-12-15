@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from '../live2d/node_modules/three/build/three.module.js';
-import {makeChaseOcclusion,fixedRoomNearest,bindWestGatePost,bindNearPostPair} from './chase-occlusion.mjs';
+import {makeChaseOcclusion,fixedRoomNearest,bindWestGatePost,bindNearPostPair,bindEastDoorPost,bindEastDoorDraw} from './chase-occlusion.mjs';
 const mesh=(shape,x,y,z,opts={})=>{const a=new T.Mesh(new T.BoxGeometry(...shape),new T.MeshBasicMaterial(opts));a.position.set(x,y,z);return a;};
 
 test('camera stops on player side of surveyed opaque wall and expands after the wall',()=>{
@@ -151,4 +151,79 @@ test('west gate: a lookalike or alternate pack never binds from the name or coun
  assert.equal(bindWestGatePost(T,'west','models/custom.glb',root),null);
  assert.equal(bindWestGatePost(T,'west','models/district_west.glb',root),null);
  assert.equal(g.index,src);assert.equal(o.onBeforeRender,T.Object3D.prototype.onBeforeRender);
+});
+
+// No licensed geometry in fixtures. These two independent surfaces model the
+// near outer post and the inner jamb, which must still stop the camera.
+function eastRay(frameZ,postZ=.7,reversed=false){
+ const post=mesh([1,3,.2],0,1,-postZ),frame=mesh([1,3,.2],0,1,-frameZ);
+ const walls=reversed?[frame,post]:[post,frame];
+ for(const o of walls){o.updateMatrixWorld(true);o.matrixWorldAutoUpdate=false;}
+ const ray=new T.Raycaster(new T.Vector3(0,1,0),new T.Vector3(0,0,-1),.12,4.2);
+ const near=fixedRoomNearest(T,walls);
+ const hit=o=>ray.intersectObject(o)[0].distance;
+ return {post,frame,near,hit,ray};
+}
+test('east opening: only an eligible near post may give the normal lens room, never the next solid',()=>{
+ for(const reversed of [false,true]){
+  for(const z of [1.1,1.5]){
+   const {post,frame,near,hit,ray}=eastRay(z,.7,reversed);
+   assert.equal(near(ray),hit(post));assert.equal(near.cut,false);
+   assert.equal(near(ray,post),Math.min(1.18,hit(frame)));
+   assert.equal(near.cut,true);
+   assert.equal(near(ray,post),Math.min(1.18,hit(frame)));
+   assert.equal(near.cut,true);
+   // Identical sight line, but the user switched camera context.
+   assert.equal(near(ray),hit(post));assert.equal(near.cut,false);
+   assert.equal(near(ray,post),Math.min(1.18,hit(frame)));assert.equal(near.cut,true);
+   ray.far=1.1;
+   assert.equal(near(ray,post),hit(post));assert.equal(near.cut,false);
+   ray.far=4.2;ray.near=.9;
+   assert.equal(near(ray,post),hit(frame));assert.equal(near.cut,false);
+   ray.near=.12;ray.layers.set(2);
+   assert.equal(near(ray,post),null);assert.equal(near.cut,false);
+   ray.layers.set(0);ray.ray.direction.z=1;
+   assert.equal(near(ray,post),null);assert.equal(near.cut,false);
+  }
+ }
+});
+test('east opening: nearer and coincident walls win, an ordinary distant post never retracts',()=>{
+ for(const [z,p] of [[.5,.7],[.7,.7],[3,2]])for(const reversed of [false,true]){
+  const {post,frame,near,hit,ray}=eastRay(z,p,reversed);
+  assert.equal(near(ray,post),Math.min(hit(frame),hit(post)));
+  assert.equal(near.cut,false);
+ }
+});
+test('east post: draw cut only affects the active lens, survives a failed draw and preserves picking',()=>{
+ const {post,ray,hit}=eastRay(1.35),g=post.geometry,idx=g.index,material=post.material;
+ const active=new T.PerspectiveCamera(),photo=active.clone(),d=hit(post);
+ const mask=bindEastDoorDraw(post);
+ const draw=(cam,count)=>{
+  post.onBeforeRender(null,null,cam);assert.equal(g.drawRange.count,count);
+  post.onAfterRender(null,null,cam);assert.equal(g.drawRange.count,Infinity);
+ };
+ draw(active,Infinity);
+ mask.begin(active);post.onBeforeShadow();assert.equal(g.drawRange.count,Infinity);
+ draw(photo,Infinity);draw(active,0);assert.equal(hit(post),d);mask.end();
+ mask.begin(active);
+ try{post.onBeforeRender(null,null,active);assert.equal(g.drawRange.count,0);}
+ finally{mask.end();} // renderer aborted without calling onAfterRender
+ assert.equal(g.drawRange.count,Infinity);draw(active,Infinity);
+ assert.equal(hit(post),d);assert.equal(g.index,idx);assert.equal(post.material,material);
+});
+test('east post: pack, pose, topology and identity must agree before a cut can be bound',()=>{
+ const c={id:'metro_hall',url:'models/metro-hall.glb'};
+ const east={chunk:'east_candidate',entrance:{id:'east_test_0_06'}};
+ const g=new T.BufferGeometry(),m=new T.MeshStandardMaterial({side:T.DoubleSide});
+ m.name='Street_M_pillar_metal_metro';
+ const o=new T.Mesh(g,m);o.name='Box447001';o.matrixWorldAutoUpdate=false;
+ g.setAttribute('position',new T.BufferAttribute(new Float32Array(204*3),3));
+ g.setIndex(new T.BufferAttribute(new Uint16Array(354),1));
+ o.matrixWorld.fromArray([-.0254,0,0,0,0,.02631733,0,0,0,0,-.0254,0,152.34999,.17530,24.32,1]);
+ assert.equal(bindEastDoorPost(T,{...c,url:'models/custom.glb'},east,[o]),null);
+ assert.equal(bindEastDoorPost(T,c,null,[o]),null);
+ // Same name, topology, material and transform. The actual bytes differ.
+ assert.equal(bindEastDoorPost(T,c,east,[o]),null);
+ assert.equal(o.onBeforeRender,T.Object3D.prototype.onBeforeRender);
+ assert.equal(o.onAfterRender,T.Object3D.prototype.onAfterRender);
 });

@@ -40,7 +40,7 @@ import {HOME,inHome} from './home-room.mjs';
 import {deskLook} from './desk-look.mjs';
 import {bindParcelGrip} from './parcel-grip.mjs';
 import {selectAvatarGait} from './companion-locomotion.mjs';
-import {makeChaseOcclusion,fixedRoomNearest,bindWestGatePost} from './chase-occlusion.mjs';
+import {makeChaseOcclusion,fixedRoomNearest,bindEastDoorPost,bindWestGatePost} from './chase-occlusion.mjs';
 import {createBedShadowMotion,createShadowCadence} from './shadow-cadence.mjs';
 import {teaDrinks} from './tea-drinks.mjs';
 import {stopPlan} from './street-stop.mjs';
@@ -763,7 +763,10 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
           }
         });
         rec.root.updateMatrixWorld(true);
-        if(fixed&&rec.id!==tea?.chunk)rec.roomNearest=fixedRoomNearest(THREE,rec.cameraSolids);
+        if(fixed&&rec.id!==tea?.chunk){
+          rec.roomNearest=fixedRoomNearest(THREE,rec.cameraSolids);
+          if(rec.roomNearest&&rec.id===hall)rec.eastPost=bindEastDoorPost(THREE,rec.chunk,east,rec.cameraSolids);
+        }
         if(rec.id===tea?.chunk){
           teaCups=teaCupObjects(THREE,rec.root,manifest.layout.teaSeats);
           colorTeaCups(teaCups,tableTasting);
@@ -1216,13 +1219,25 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
     const oldCenter=oldStreet&&p.x>-10&&p.x<10&&Math.abs(p.z)<5.4;
     const outdoorRecord=records.get(oldCenter?"center":onAvenue?avenueChunk:tofu&&p.x<119.1?tofu.chunk:south?.chunk);
     const westNear=room?.status==='loaded'&&room.cameraSolids?.length&&westCameraApproach(p,room.chunk,westEntrance);
+    let eastCut=null;
     if(indoors||westNear){
       const {head,line,ray,hits}=occlusion;
       head.set(p.x,p.y+h,p.z);
       line.set(tx-p.x,ty-head.y,tz-p.z).normalize();
       ray.set(head,line);ray.near=.12;ray.far=distance;
       const nearest=()=>{
-        if(room.roomNearest)return room.roomNearest(ray);
+        if(room.roomNearest){
+          let gate=null;
+          if(eastDoor&&room.eastPost&&room.root.visible&&room.eastPost.mesh.visible&&room.eastPost.mesh.material.visible&&
+             p.y>.1&&p.y<.5&&!wave&&!soloWeight&&!activeHands&&!dancing&&!glance&&!eastFocus&&
+             !wardrobeView&&!companionConversation&&!vendingFocus&&seat.kind==='idle'){
+            const other=courseFollow?snap.player:snap.companion;
+            if((other.x-p.x)**2+(other.z-p.z)**2>1.55**2)gate=room.eastPost;
+          }
+          const d=room.roomNearest(ray,gate?.mesh);
+          if(gate&&room.roomNearest.cut)eastCut=gate;
+          return d;
+        }
         hits.length=0;ray.intersectObjects(room.cameraSolids,false,hits);
         return hits[0]?.distance??null;
       };
@@ -1626,9 +1641,12 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
       if(finalCamera!==camera)renderedDeskFocus=null;
       skin?.begin(camera,occlusion.head);
       post?.begin(camera,p,h);
+      if(eastCut&&finalCamera===camera&&!readingActor&&!roomFrame&&!vendingFramed&&
+         camera.position.distanceToSquared(occlusion.head)<.961**2)eastCut.begin(camera);
       renderer.render(scene,finalCamera);
       if(mealPlay?.sip&&(roomFrame||finalCamera!==camera||!mealPlay.sip.rendered(camera)))cancelHomeMeal();
     }finally{
+      eastCut?.end();
       post?.end();
       skin?.end();
       sceneryCull?.restore();
