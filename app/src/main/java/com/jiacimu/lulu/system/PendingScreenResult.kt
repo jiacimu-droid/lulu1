@@ -38,7 +38,7 @@ internal class PendingScreenResult private constructor(
     private val fingerprint: String,
     private val requested: Boolean,
     private val source: SharedTimelineEvent?,
-    private val callId: String,
+    private val callId: String = "",
 ) {
     private val continuous = ScreenDisclosureHistory.observe(context, role, requested, tool == "phone_ui")
     private val receipt = "tool-$role-$requestId"
@@ -119,6 +119,15 @@ internal class PendingScreenResult private constructor(
     }
 
     companion object {
+        /** Ordinary owner display only. No call, virtual screen, permanent
+         * permission or model-generated evidence is constructed here. */
+        fun observation(context: Context, role: String, requestId: String, tool: String,
+            fingerprint: String, requested: Boolean, source: SharedTimelineEvent?): PendingScreenResult {
+            require(tool == "capture_screen" || tool == "read_screen")
+            return PendingScreenResult(context.applicationContext, role, requestId, tool, fingerprint,
+                requested, source)
+        }
+
         fun begin(context: Context, role: String, requestId: String, tool: String, args: JSONObject,
             demand: ScreenDemand?, source: SharedTimelineEvent?, callId: String): PendingScreenResult? {
             if (!args.optBoolean("_handoffToRole") || args.optBoolean("saveToAlbum") ||

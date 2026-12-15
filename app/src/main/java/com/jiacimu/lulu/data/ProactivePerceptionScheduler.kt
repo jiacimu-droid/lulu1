@@ -901,7 +901,7 @@ object ProactivePerceptionScheduler {
                         (!event.occurredAt.isBefore(freshnessBoundary) &&
                             SearchReceiptFeedback.isStableImageLookupReceipt(event))) &&
                     !PerceptionStimulusLedger.hasSeen(context, characterId, event.id, event.revision) &&
-                    !PerceptionStimulusLedger.hasInlineFeedbackDelivered(context, event)
+                    !PerceptionStimulusLedger.immediateFeedbackClosed(context, event)
             }
             val live = CharacterPerceptionContext.liveEvidenceIds(characterId, candidates.map { it.id })
             return candidates.filter { it.id in live }.minWithOrNull(
@@ -933,7 +933,7 @@ object ProactivePerceptionScheduler {
         if (event.characterId != characterId || !ProactivePerceptionPolicyStore.get(characterId).enabled ||
             !SearchReceiptFeedback.needsImmediatePerception(event) ||
             PerceptionStimulusLedger.hasSeen(context, characterId, event.id, event.revision) ||
-            PerceptionStimulusLedger.hasInlineFeedbackDelivered(context, event)) return false
+            PerceptionStimulusLedger.immediateFeedbackClosed(context, event)) return false
         if (event.id !in CharacterPerceptionContext.liveEvidenceIds(characterId, listOf(event.id))) return false
         val store = context.applicationContext.getSharedPreferences("lulu_search_result_reperception_v1", Context.MODE_PRIVATE)
         val from = store.getLong("window:$characterId", 0L)

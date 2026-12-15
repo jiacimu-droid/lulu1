@@ -65,6 +65,31 @@ class ScreenDemand private constructor(
         return true
     }
 
+    /** Read the already-consumed private source, never a new "latest" bubble.
+     * A later unrelated turn isn't a correction of this turn. No permission
+     * can be obtained or spent here. */
+    internal fun privateOrigin(): SharedTimelineEvent? {
+        if (!privateOwnerCurrent()) return null
+        val (id, revision) = source.sourceRevisions.entries.single()
+        return SharedExperienceTimeline.eventsByIds(source.characterId, listOf(id)).singleOrNull()?.takeIf {
+            it.revision == revision && it.sessionId == source.conversationId &&
+                it.source == "message" && it.evidenceKind == EventEvidenceKind.UserStatement
+        }
+    }
+
+    // The bound result already verifies the exact source revision together
+    // with the receipt on every write. Check chat ownership without a second query.
+    internal fun privateOwnerCurrent(): Boolean {
+        if (callId.isNotBlank() || source.visibleGroupScene != null) return false
+        val id = source.sourceRevisions.keys.singleOrNull() ?: return false
+        val chat = MigratedDomainStores.chat
+        if (chat.conversations.value.none { it.id == source.conversationId && it.groupChat == null &&
+                it.characterId == source.characterId }) return false
+        val rows = chat.messages(source.conversationId).value
+        return rows.any { it.id == id && it.sender == LuluChatMessage.Sender.User &&
+            it.status == LuluChatMessage.Status.Sent && !it.onBehalfByOwner && it.content == source.sourceContents[id] }
+    }
+
     /** Before any controls or pixels. Tool retries, aliases and concurrent
      * primary/side plans share the same opaque, revision-scoped spent marker. */
     internal fun consume(context: Context): Boolean = synchronized(Companion) {

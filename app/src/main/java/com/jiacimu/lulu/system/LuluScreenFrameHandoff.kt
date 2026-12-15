@@ -1,5 +1,7 @@
 package com.jiacimu.lulu.system
 
+import com.jiacimu.lulu.data.SharedTimelineEvent
+
 /**
  * One-shot, role-scoped in-memory frame delivery. Pixel bytes never enter
  * ToolRouter's durable receipts, personality, or shared history.
@@ -9,7 +11,23 @@ package com.jiacimu.lulu.system
  * Keep an explicit total bound and release immediately under memory pressure.
  */
 internal object LuluScreenFrameHandoff {
-    private data class Frame(val imageDataUrl: String, val createdAt: Long, val order: Long)
+    private data class Frame(val imageDataUrl: String, val createdAt: Long, val order: Long,
+        val observationAt: String? = null, val receipt: SharedTimelineEvent? = null,
+        val gate: PendingScreenResult.Gate? = null)
+
+    class Delivery(val dataUrl: String, val gate: PendingScreenResult.Gate? = null,
+        val original: SharedTimelineEvent? = null) {
+        companion object {
+            fun gateFor(frames: List<Pair<String, Delivery>>): PendingScreenResult.Gate? {
+                val gates = frames.mapNotNull { it.second.gate }
+                return when (gates.size) {
+                    0 -> null
+                    1 -> gates.single()
+                    else -> PendingScreenResult.Gate(false) { gates.all { it() } }
+                }
+            }
+        }
+    }
     private const val TTL_MS = 90_000L
     private const val MAX_PENDING = 3
     private const val MAX_FRAME_CHARS = 1_400_000
@@ -28,7 +46,25 @@ internal object LuluScreenFrameHandoff {
         }
     }
 
-    fun put(characterId: String, requestId: String, imageDataUrl: String) {
+    fun put(characterId: String, requestId: String, imageDataUrl: String) =
+        store(characterId, requestId, imageDataUrl, null)
+
+    fun putObservation(characterId: String, requestId: String, imageDataUrl: String, capturedAt: String) =
+        store(characterId, requestId, imageDataUrl, capturedAt)
+
+    /** Only a physical capture for this route can be sealed, never a raw
+     * photo, call, study frame, or another display sharing the same key. */
+    fun seal(characterId: String, requestId: String, capturedAt: String, receipt: SharedTimelineEvent,
+        gate: PendingScreenResult.Gate) {
+        synchronized(guard) {
+            val id = key(characterId, requestId)
+            val frame = pending[id] ?: return
+            if (frame.observationAt == capturedAt && frame.gate == null)
+                pending[id] = frame.copy(receipt = receipt, gate = gate)
+        }
+    }
+
+    private fun store(characterId: String, requestId: String, imageDataUrl: String, capturedAt: String?) {
         require(characterId.isNotBlank() && requestId.isNotBlank())
         require(imageDataUrl.startsWith("data:image/jpeg;base64,"))
         require(imageDataUrl.length <= MAX_FRAME_CHARS) {
@@ -39,7 +75,7 @@ internal object LuluScreenFrameHandoff {
             prune(now)
             // The same role cannot carry images from earlier undelivered turns.
             pending.keys.removeIf { it.startsWith(characterId + ":") }
-            pending[key(characterId, requestId)] = Frame(imageDataUrl, now, ++sequence)
+            pending[key(characterId, requestId)] = Frame(imageDataUrl, now, ++sequence, capturedAt)
             prune(now)
         }
     }
@@ -48,17 +84,18 @@ internal object LuluScreenFrameHandoff {
         synchronized(guard) {
             val now = System.currentTimeMillis()
             prune(now)
-            pending.remove(key(characterId, requestId))?.imageDataUrl
+            val id = key(characterId, requestId)
+            if (pending[id]?.observationAt == null) pending.remove(id)?.imageDataUrl else null
         }
 
     /** Only the original persisted, same-role capture receipt can supply its transient pixels.
      * A missing/expired/evicted frame is not visual knowledge and is never re-captured here. */
     fun takeForReceipt(context: android.content.Context, characterId: String,
-        event: com.jiacimu.lulu.data.SharedTimelineEvent): String? {
+        event: SharedTimelineEvent): Delivery? {
         if (event.characterId != characterId) return null
         if (event.source == com.jiacimu.lulu.LuluCameraLook.SOURCE) {
             val image = take(characterId, event.id) ?: return null
-            return image.takeIf {
+            return Delivery(image).takeIf {
                 com.jiacimu.lulu.LuluCameraLook.granted(context, characterId) &&
                     com.jiacimu.lulu.LuluCameraLook.systemGranted(context) &&
                     context.getSystemService(android.app.KeyguardManager::class.java)?.isDeviceLocked != true
@@ -66,6 +103,7 @@ internal object LuluScreenFrameHandoff {
         }
         if (event.source == "study-watch") {
             return take(characterId, event.id)?.takeIf { studyFrameAllowed(context, characterId, event) }
+                ?.let { Delivery(it) }
         }
         if (event.source != "tool-router") return null
         val prefix = "tool-$characterId-"
@@ -75,12 +113,18 @@ internal object LuluScreenFrameHandoff {
         if (execution.optString("tool") !in setOf("capture_screen", "read_screen")) return null
         val result = runCatching { org.json.JSONObject(execution.optString("result")) }.getOrNull() ?: return null
         if (!result.optBoolean("success") || !result.optBoolean("framePendingModel")) return null
-        val image = take(characterId, requestId) ?: return null
-        if (LuluScreenAwareness.authorizationBlockReason(context, characterId,
-                result.optBoolean("frameUserRequested")) != null ||
-            LuluScreenAwareness.isCaptureExcluded(context, result.optString("packageName")) ||
-            context.getSystemService(android.app.KeyguardManager::class.java)?.isDeviceLocked == true) return null
-        return image
+        return synchronized(guard) {
+            prune(System.currentTimeMillis())
+            val id = key(characterId, requestId)
+            val frame = pending[id] ?: return null
+            if (frame.observationAt == null) return null
+            pending.remove(id)
+            // Fail closed even in the short interval between persistence and
+            // sealing. Never downgrade this into an unguarded text request.
+            val valid = frame.gate?.takeIf { frame.receipt == event &&
+                frame.observationAt == result.optString("capturedAt") }
+            Delivery(frame.imageDataUrl, valid ?: PendingScreenResult.Gate(false) { false }, frame.receipt)
+        }
     }
 
     fun studyFrameAllowed(context: android.content.Context, characterId: String,
