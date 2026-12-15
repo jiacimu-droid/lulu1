@@ -108,12 +108,7 @@ internal fun CommitmentTask.needsUnverifiedCommitmentRecoveryCandidate(now: Inst
     status in setOf(CommitmentTaskStatus.WaitingForFeedback, CommitmentTaskStatus.Blocked) &&
         dueAt?.isBefore(now) == true && !isStaleTimedOccurrence(now)
 
-/** A dated occurrence has a bounded recovery window, independent of repeated review times.
- * Undated ongoing duties stay open; midnight alone is not expiration.
- * An in-flight action retains its token until it returns or restart recovery resolves it. */
-/** Bounded opportunity to achieve the ORIGINAL time-sensitive result.
- * Long-term undated duties retain their ordinary life cycle. The legacy
- * bedtime wording only identifies existing sleep-supervision duties. */
+/** Identifies the sleep supervision context, never an acceptance or expiry rule. */
 internal fun CommitmentTask.isBedtimeResponsibility(): Boolean {
     if (isWakeResponsibility()) return false
     val text = "$goal $completionCondition"
@@ -122,10 +117,15 @@ internal fun CommitmentTask.isBedtimeResponsibility(): Boolean {
         (text.contains("监督") && text.contains("睡觉"))
 }
 
-// @LOCKED-LOGIC [L-01] 叫醒责任没有自动失效窗口；不得增加时限或跨日终止。
-internal fun CommitmentTask.retainsUnverifiedResponsibility(): Boolean =
-    isWakeResponsibility() || promiseKind in setOf("responsibility", "long_term_supervision")
+/** The create_alarm tool also stores a technical one-shot row, not a role undertaking. */
+internal fun CommitmentTask.isStandaloneDeviceAlarm(): Boolean =
+    repeat == "once" && deliveryAction == "alarm_only" && id.startsWith("tool-task-tool-$characterId-")
 
+// @LOCKED-LOGIC [L-01] 已接下的责任不限分类、时长和跨日；不把待澄清草稿当作接受。
+internal fun CommitmentTask.retainsUnverifiedResponsibility(): Boolean =
+    status.isActive() && status != CommitmentTaskStatus.NeedsClarification && !isStandaloneDeviceAlarm()
+
+/** Keep the legacy display/cleanup rules only for rows outside the accepted lifecycle. */
 internal fun CommitmentTask.resultWindowEnd(): Instant? = dueAt?.let { at ->
     when {
         retainsUnverifiedResponsibility() -> null
@@ -143,15 +143,11 @@ internal fun CommitmentTask.resultWindowEnd(): Instant? = dueAt?.let { at ->
     }
 }
 
-// @LOCKED-LOGIC [L-02] 保留角色选择的合法复查时间；不得为叫醒增加时间夹限。
-internal fun CommitmentTask.boundResultReview(requested: Instant, now: Instant): Instant? {
-    val urgent = isBedtimeResponsibility() && !retainsUnverifiedResponsibility()
-    val capped = if (urgent) minOf(requested, now.plusSeconds(5L * 60)) else requested
-    val at = resultWindowEnd()?.let { minOf(capped, it.minusSeconds(1)) } ?: capped
-    return at.takeIf { it.isAfter(now.plusSeconds(5)) }
-}
+// @LOCKED-LOGIC [L-02] 尊重角色选定的有效时刻。五秒是本机闹钟注册的最短提前量，不代选时间。
+internal fun CommitmentTask.boundResultReview(requested: Instant, now: Instant): Instant? =
+    requested.takeIf { retainsUnverifiedResponsibility() && it.isAfter(now.plusSeconds(5)) }
 
-// @LOCKED-LOGIC [L-01] 未确认的叫醒责任不得被逾期状态清理。
+// @LOCKED-LOGIC [L-01] 未确认的责任不得被逾期状态清理。
 internal fun CommitmentTask.isStaleTimedOccurrence(now: Instant): Boolean =
     status.isActive() && status != CommitmentTaskStatus.Running &&
         resultWindowEnd()?.let { !now.isBefore(it) } == true
@@ -174,6 +170,21 @@ internal fun CommitmentTask.needsUnverifiedDailyRecovery(now: Instant): Boolean 
  */
 internal const val DAILY_SKIP_STATUS = "Skipped"
 internal const val DAILY_SKIP_RECEIPT = "主人取消本次；停止当次未执行的提醒和复查，不代表已履行；每日约定保留"
+
+// A delivery failure is not a terminal result for the promised outcome.
+internal const val DAILY_DELIVERY_MISSED_STATUS = "DeliveryMissed"
+
+/** Only a native missed-delivery handoff for this exact occurrence, never an ordinary blocked row. */
+internal fun CommitmentTask.matchesMissedDailyDelivery(roleId: String, trigger: String, now: Instant): Boolean {
+    if (roleId.isBlank() || roleId != characterId || repeat != "daily" || !retainsUnverifiedResponsibility())
+        return false
+    val missed = dailyAttempts.firstOrNull { receipt ->
+        receipt.status == DAILY_DELIVERY_MISSED_STATUS && receipt.dueAt.isBefore(now) &&
+            trigger.startsWith("重要事件：系统恢复时发现本人正式约定的执行或结果复查错过原定时刻（原时刻=${receipt.dueAt}）。")
+    } ?: return false
+    return missed.attemptCount == 0 && missed.completionEvidenceIds.isEmpty() &&
+        dailyAttempts.none { it !== missed && it.dueAt == missed.dueAt }
+}
 
 /** Capture the old scope before the next occurrence rotates its workshop target. */
 internal fun CommitmentTask.dailyAttempt(

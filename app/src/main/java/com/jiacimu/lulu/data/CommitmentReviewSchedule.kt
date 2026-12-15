@@ -17,35 +17,12 @@ internal suspend fun scheduleCommitmentReview(characterId: String, draft: Commit
         return failed("这轮原定提醒还未执行；不会用复查覆盖原定提醒")
     if (task.status == CommitmentTaskStatus.Running)
         return failed("原任务执行器仍在运行，等待实际回执后再安排复查")
-    val end = task.resultWindowEnd()
-    val existingReview = task.nextCheckAt?.takeIf { existing ->
-        task.followUpKind == "verification" && existing.isAfter(now) &&
-            end?.let { existing.isBefore(it) } != false &&
-            LuluAlarmSystem.list().any { it.id == task.linkedAlarmId &&
-                it.characterId == characterId && it.commitmentTaskId == task.id &&
-                it.triggerAt == existing }
-    }
-    // Keep the role's exact valid bedtime choice. If it misses the boundary,
-    // preserve an already armed review; otherwise use a single bounded check
-    // with time for the receiver to run before the occurrence expires.
-    val at = if (task.isBedtimeResponsibility()) {
-        when {
-            requested.isAfter(now.plusSeconds(5)) &&
-                end?.let { requested.isBefore(it) } != false -> requested
-            existingReview != null -> null
-            end != null && !requested.isBefore(end) ->
-                end.minusSeconds(60).takeIf { it.isAfter(now.plusSeconds(5)) }
-            else -> null
-        }
-    } else task.boundResultReview(requested, now)
-    if (at == null) return failed(
-        "复查时间超出可用范围；当前=$now，原请求=$requested，最晚须早于${end ?: "无固定上限"}；" +
-            (existingReview?.let { "已有有效复查=$it，原安排保持不变" }
-                ?: "原安排保持不变；若已无有效复查时间，请结合当前事实决定下一步，不重复提交过期时刻"))
-    val adjustment = if (at != requested) "；原请求=$requested，因责任有效窗口限制实际复查=$at" else ""
+    if (!task.retainsUnverifiedResponsibility()) return failed("只有已接下的责任可以安排结果复查")
+    val at = task.boundResultReview(requested, now)
+        ?: return failed("复查时间过近，未改变原安排；当前=$now，原请求=$requested")
     if (task.followUpKind == "verification" && task.nextCheckAt == at &&
         LuluAlarmSystem.list().any { it.id == task.linkedAlarmId &&
-            it.characterId == characterId && it.commitmentTaskId == task.id })
+            it.characterId == characterId && it.commitmentTaskId == task.id && it.triggerAt == at })
         return CommitmentDraftOutcome("review", task.goal, task.id, "相同结果复查已保存，没有重复创建")
     val name = MigratedDomainStores.characters.get(characterId).displayName
     val alarm = LuluAlarmSystem.create(characterId, name, at,
@@ -66,5 +43,5 @@ internal suspend fun scheduleCommitmentReview(characterId: String, draft: Commit
     }
     task.linkedAlarmId?.takeIf { it != alarm.id }?.let(LuluAlarmSystem::cancel)
     CommitmentLexiconSync.syncTask(updated)
-    return CommitmentDraftOutcome("review", task.goal, task.id, "同一约定下次结果复查=$at；理由：${draft.verificationReason.take(160)}；不会自动重拨，原定时间与尝试记录不变$adjustment")
+    return CommitmentDraftOutcome("review", task.goal, task.id, "同一约定下次结果复查=$at；理由：${draft.verificationReason.take(160)}；不会自动重拨，原定时间与尝试记录不变")
 }
