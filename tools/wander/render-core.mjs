@@ -73,6 +73,7 @@ function chunkDistance2(bounds,point){
 // The host owns the renderer, lighting, requestAnimationFrame and resize lifecycle.
 import {RECORD,inRecordShop,recordOutsideBoom} from './record-shop.mjs';
 import {lockPackScenery,staticChunkBounds,createSceneryCuller} from './static-scenery.mjs';
+import {stationSigns,bindStationSigns} from './station-sign.mjs';
 import {stationBrickImages,fitBrickSurfaces} from './brick-surfaces.mjs';
 import {embeddedMapImageKeys,createMapImagePool} from './shared-map-images.mjs';
 import {isStreetscapeSource} from './authored-streetscape.mjs';
@@ -199,12 +200,16 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
   }
   let cameraYaw=0,cameraPitch=.43,cameraDistance=5.05,glance=null,seatLens=null,seatChatShift=0,homeTicketUntil=0,wallPhotoFocus=false,deskFocus=null,renderedDeskFocus=null;
   const hall=manifest.appearance?.metro?.chunk;
+  function setStationView(view){
+    glance=view;
+    records.get(hall)?.signExposure?.(view?.sign);
+  }
   const westEntrance=manifest.layout.nodes.find(n=>n.id===manifest.appearance?.metro?.entrance);
   let pairedArcade=false,arcadeFramingSuppressed=false,arcadeFocus=null,renderedArcadeFocus=null;
   function setArcadeFocus(side){
     if(side===null){arcadeFocus=renderedArcadeFocus=null;arcadeFramingSuppressed=false;return true;}
     if(!pairedArcade||!arcadeDisplay||!['left','right'].includes(side))return false;
-    glance=null;eastFocus=null;teaFocus=null;arcadeFocus=side;renderedArcadeFocus=null;
+    setStationView(null);eastFocus=null;teaFocus=null;arcadeFocus=side;renderedArcadeFocus=null;
     return true;
   }
   function pickArcade(side,clientX,clientY){
@@ -243,7 +248,7 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
     const anchor=east?.boards?.[role];
     const board=anchor&&records.get(east.chunk)?.eastBoards?.[anchor.name];
     if(!board||!eastParked(world.snapshot()[role],east[role]))return false;
-    glance=null;teaFocus=null;eastFocus=role;return true;
+    setStationView(null);teaFocus=null;eastFocus=role;return true;
   }
   const tea=teaRoomPlan(manifest);
   const seatMap=!!tea&&manifest.layout.teaSeats?.version===1;
@@ -679,6 +684,7 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
       const images=ownMapImages(gltf);
       const classic=classicMap(rec.id,rec.url);
       const targets=classic?images:stationBrickImages(rec.id,rec.url,gltf.scene,images);
+      const exit=!classic&&targets&&stationSigns(targets,images,gltf.scene,manifest.appearance?.metro);
       const keys=!closed&&records.get(rec.id)===rec&&targets?
         await embeddedMapImageKeys(gltf.scene,gltf.parser,targets).catch(()=>null):null;
       if(closed||records.get(rec.id)!==rec){disposeTree(gltf.scene);closeMapImages(images);return;}
@@ -706,6 +712,7 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
       // Donor houses already copied the original geometry. Fix only surveyed surfaces.
       fitWestLampWall(THREE,rec.id,rec.url,rec.root,keys);
       fitBrickSurfaces(THREE,rec.id,rec.url,rec.root,keys);
+      if(exit)rec.signExposure=bindStationSigns(exit,keys);
       batchStreetMeshes(THREE,rec.id,rec.url,gltf);
       wetRoad.bind(rec.id,rec.url,rec.root);
       const fixed=lockPackScenery(rec.id,rec.url,gltf);
@@ -1758,7 +1765,7 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
   }
   function inspectSign(eye,sign){
     const point=a=>a&&[a.x,a.y,a.z].every(Number.isFinite);
-    glance=roomReady()&&point(eye)&&point(sign)&&Math.hypot(eye.x-sign.x,eye.z-sign.z)<4?{eye,sign}:null;
+    setStationView(roomReady()&&point(eye)&&point(sign)&&Math.hypot(eye.x-sign.x,eye.z-sign.z)<4?{eye,sign}:null);
     return !!glance;
   }
   const metroRay=new THREE.Raycaster(),metroNdc=new THREE.Vector2();
