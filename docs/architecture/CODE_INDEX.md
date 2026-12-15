@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`33209b8f639f0aab1c7bd15e2e38b8be82489881`
+- 基准提交：`3e387ee156ae5b7032d3c5f8102842735c26c620`
 - 分支：`main`
-- 已索引文件：1673
-- 已索引代码/文本行：381488
-- 已发现符号：5918
+- 已索引文件：1675
+- 已索引代码/文本行：381854
+- 已发现符号：5924
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -598,13 +598,14 @@
 | `app/src/main/java/com/jiacimu/lulu/data/PrivateChatExpressionContext.kt` | 95 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/PrivateChatModelFailurePolicy.kt` | 15 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/PrivateLifeChatReceipt.kt` | 50 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/data/PrivateReplyFormatRepair.kt` | 100 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/PrivateTurnSources.kt` | 103 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt` | 330 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveIncomingCallStore.kt` | 323 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveMessageGate.kt` | 125 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt` | 177 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRecoveryPolicy.kt` | 39 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt` | 5420 | 22 |
+| `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt` | 5440 | 22 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt` | 1496 | 34 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveSendAttribution.kt` | 166 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/PromptContextPolicy.kt` | 209 | 8 |
@@ -1415,6 +1416,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/PrivateChatExpressionContextTest.kt` | 138 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/PrivateChatModelFailurePolicyTest.kt` | 40 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/PrivateReplyAudienceTest.kt` | 201 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/data/PrivateReplyFormatRepairTest.kt` | 246 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ProactiveIncomingCallHistoryTest.kt` | 94 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ProactiveMessageGateTest.kt` | 317 | 25 |
 | `app/src/test/java/com/jiacimu/lulu/data/ProactivePerceptionRecoveryPolicyTest.kt` | 26 | 1 |
