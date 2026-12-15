@@ -1690,9 +1690,11 @@ object LuluDeviceToolBridge {
                             // screen content. Other capture callers retain their old receipts.
                             JSONObject(plan.args.toString()).put("_handoffToRole", true)
                         } else plan.args
-                        // Only the call session supplies a live call ID. Group and
-                        // regeneration owners retain their original return contract.
-                        val phoneTurn = phoneCallId.isNotBlank() && !rewriting
+                        // Only the originating call supplies a live call ID or a scoped
+                        // group member. A scene label cannot create this binding.
+                        val member = if (phoneCallId.isBlank() && !rewriting)
+                            currentCoroutineContext()[com.jiacimu.lulu.GroupScreenMember] else null
+                        val phoneTurn = !rewriting && (phoneCallId.isNotBlank() || member != null)
                         val handoff = if (phoneTurn) PendingScreenResult.begin(appContext, characterId, requestId, plan.tool,
                             actualToolArgs, screenDemand, originalUserEvidence.firstOrNull { "reply-" + it.id == requestId }, phoneCallId)
                         else null
@@ -1726,7 +1728,9 @@ object LuluDeviceToolBridge {
                         // can survive an earlier use of this request ID, but reusing it here
                         // would make an old screen appear to have been captured this turn.
                         val allowBody = if (!recoveredHistoricalReceipt && executedSuccess)
-                            handoff?.bind(toolResult) else null
+                            handoff?.bind(toolResult, member?.let { owner ->
+                                { owner.matches(characterId, userEvidenceIds) }
+                            }) else null
                         if (allowBody?.invoke() == false) {
                             LuluScreenFrameHandoff.discard(characterId, requestId)
                             return Result.failure(allowBody.terminal())

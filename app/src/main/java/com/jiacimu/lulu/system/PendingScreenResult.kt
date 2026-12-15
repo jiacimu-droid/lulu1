@@ -62,7 +62,9 @@ internal class PendingScreenResult private constructor(
 
     /** Validate the exact durable result, not the last tool event. A later
      * unrelated utterance is not a withdrawal of this source. */
-    fun bind(result: String): Gate {
+    fun bind(result: String): Gate = bind(result, null)
+
+    fun bind(result: String, currentMember: (() -> Boolean)?): Gate {
         val ids = listOfNotNull(receipt, source?.id)
         val snapshot = SharedExperienceTimeline.eventsByIds(role, listOf(receipt)).singleOrNull()
         val pkg = runCatching {
@@ -82,7 +84,7 @@ internal class PendingScreenResult private constructor(
         }.getOrNull()
         return Gate(runCatching { JSONObject(result).optBoolean("sentToChat") }.getOrDefault(false)) {
             runCatching {
-                pkg != null && allowed(pkg) &&
+                pkg != null && allowed(pkg) && currentMember?.invoke() != false &&
                     SharedExperienceTimeline.eventsByIds(role, ids).let { live ->
                         live.any { it == snapshot } && (source == null || source in live &&
                             source.id !in recalledMessageIds(MigratedDomainStores.chat.messages(source.sessionId).value))
