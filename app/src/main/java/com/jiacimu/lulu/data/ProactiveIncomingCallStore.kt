@@ -4,11 +4,31 @@ import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+
+/** A daily id survives rollover; revision also changes on a normal delivery receipt.
+ * Keep only the stable identity of this occurrence and its actual attempt. */
+internal data class IncomingCallOccurrence(
+    val id: String, val role: String, val createdAt: Instant, val dueAt: Instant?,
+    val repeat: String, val executionToken: String?,
+) {
+    constructor(task: CommitmentTask) : this(task.id, task.characterId, task.createdAt, task.dueAt,
+        task.repeat, task.executionToken)
+
+    fun matches(task: CommitmentTask) = task.status.isActive() && this == IncomingCallOccurrence(task)
+
+    // Sidecar, not a change to the old invitation payload. Bind it to exactly
+    // one invitation so an old writer cannot reuse a previous offer's proof.
+    fun stamp(invitation: String): String = JSONArray().put(invitation).put(id).put(role)
+        .put(createdAt.toString()).put(dueAt?.toString() ?: JSONObject.NULL)
+        .put(repeat).put(executionToken ?: JSONObject.NULL).toString()
+}
 
 data class ProactiveIncomingCall(
     val characterId: String,
@@ -30,26 +50,60 @@ data class ProactiveIncomingCall(
     internal var wakeAtOffer: CommitmentTask? = null
         private set
 
-    internal fun captureWakeAtOffer() {
-        val id = commitmentTaskId ?: return
-        wakeAtOffer = CommitmentTaskStore.tasks.value.firstOrNull {
-            it.id == id && it.characterId == characterId && it.dueAt != null &&
-                it.deliveryAction == "start_call" && it.requiresWakeFeedback() &&
-                it.promiseKind != "long_term_supervision" && WakeGoalVerification.eligibleToComplete(it, createdAt)
+    internal var occurrence: IncomingCallOccurrence? = null
+        private set
+
+    internal fun matchesTask(task: CommitmentTask): Boolean =
+        task.id == commitmentTaskId && task.characterId == characterId && occurrence?.matches(task) == true
+
+    internal fun bindTask(restored: Boolean, stamp: String? = null, claimed: CommitmentTask? = null): Boolean {
+        val id = commitmentTaskId ?: return claimed == null
+        val task = CommitmentTaskStore.tasks.value.singleOrNull {
+            it.id == id && it.characterId == characterId && it.status.isActive()
+        } ?: return false
+        val identity = IncomingCallOccurrence(task)
+        if (claimed != null && (claimed.status != CommitmentTaskStatus.Running ||
+                task.status != CommitmentTaskStatus.Running || !identity.matches(claimed))) return false
+        if (restored) {
+            if (stamp != null) {
+                if (stamp != identity.stamp(invitationId)) return false
+            } else {
+                // Pre-upgrade daily rows reuse an id; no evidence of which day rang.
+                if (task.repeat != "once" || task.createdAt.truncatedTo(ChronoUnit.MILLIS) > createdAt ||
+                    task.dueAt == null || task.dueAt.truncatedTo(ChronoUnit.MILLIS) > createdAt ||
+                    task.status !in setOf(CommitmentTaskStatus.Running, CommitmentTaskStatus.WaitingForFeedback))
+                    return false
+            }
+        } else {
+            wakeAtOffer = task.takeIf {
+                it.dueAt != null && it.deliveryAction == "start_call" && it.requiresWakeFeedback() &&
+                    it.promiseKind != "long_term_supervision" && WakeGoalVerification.eligibleToComplete(it, createdAt)
+            }
         }
+        occurrence = identity
+        return true
     }
+
+    internal fun isCurrent() = commitmentTaskId == null || CommitmentTaskStore.tasks.value.any(::matchesTask)
 }
 
 /** Durable hand-off between background autonomous actions, notifications and the chat/call UI. */
 object ProactiveIncomingCallStore {
     private const val PREFS_NAME = "lulu_incoming_call_v1"
     private const val KEY_PENDING = "pending"
+    private const val KEY_OCCURRENCE = "pending_occurrence"
     private val lifetime = Duration.ofMinutes(2)
     private var prefs: android.content.SharedPreferences? = null
     private var application: Context? = null
     private val mutablePending = MutableStateFlow<ProactiveIncomingCall?>(null)
-    private val resolvedTaskCalls = mutableMapOf<String, Boolean>()
+    private data class Resolution(val early: IncomingCallOccurrence?, val outcome: CallOutcome)
+    private val resolvedTaskCalls = mutableMapOf<String, Resolution>()
     val pending: StateFlow<ProactiveIncomingCall?> = mutablePending.asStateFlow()
+
+    // No task lock for independent calls. Task recovery only reads pending.value,
+    // never the synchronized incoming store in the reverse direction.
+    private inline fun <T> withTaskLock(call: ProactiveIncomingCall?, block: () -> T): T =
+        if (call?.commitmentTaskId == null) block() else synchronized(CommitmentTaskStore, block)
 
     @Synchronized
     fun initialize(context: Context) {
@@ -65,10 +119,24 @@ object ProactiveIncomingCallStore {
         }
         application = currentApplication
         prefs = currentApplication.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        mutablePending.value = decode(prefs?.getString(KEY_PENDING, null))
-        if (mutablePending.value?.active() == false) reconcileExpired()
-        mutablePending.value?.let { call -> com.jiacimu.lulu.LuluCallRingtone.startIncoming(context, call.invitationId, java.time.Duration.between(java.time.Instant.now(), call.expiresAt).toMillis()) }
-        if (mutablePending.value == null) prefs?.edit()?.remove(KEY_PENDING)?.apply()
+        val saved = decode(prefs?.getString(KEY_PENDING, null))
+        if (saved?.commitmentTaskId != null) CommitmentTaskStore.initialize(currentApplication)
+        withTaskLock(saved) {
+            mutablePending.value = saved?.takeIf {
+                val stamp = runCatching { prefs?.getString(KEY_OCCURRENCE, null) }.getOrDefault("")
+                it.bindTask(restored = true, stamp = stamp)
+            }
+            if (saved != null && mutablePending.value == null) {
+                // A discarded invitation is not a missed call, refusal or fresh attempt.
+                ProactivePerceptionRuntime.cancelCallNotification(currentApplication, saved.conversationId)
+            }
+            mutablePending.value?.takeIf { it.active() }?.let { call ->
+                com.jiacimu.lulu.LuluCallRingtone.startIncoming(context, call.invitationId,
+                    Duration.between(Instant.now(), call.expiresAt).toMillis())
+            }
+        }
+        if (mutablePending.value == null) prefs?.edit()?.remove(KEY_PENDING)?.remove(KEY_OCCURRENCE)?.apply()
+        else reconcileExpired()
     }
 
     @Synchronized fun offer(
@@ -79,18 +147,11 @@ object ProactiveIncomingCallStore {
         now: Instant = Instant.now(),
         commitmentTaskId: String? = null,
         mediaMode: String = "voice",
+        claimedTask: CommitmentTask? = null,
     ): ProactiveIncomingCall {
         require(mediaMode == "voice" || mediaMode == "video") { "来电类型必须是 voice 或 video" }
         initialize(context)
         reconcileExpired(now)
-        // Never silently erase a previous invitation when two calls overlap.
-        mutablePending.value?.let { previous ->
-            check(previous.active(now)) { "过期来电未能保存回执，不能覆盖原始记录" }
-            recordUnconnectedCall(previous, "replaced")
-            clear(previous)
-            previous.commitmentTaskId?.let(CommitmentCallFeedback::onMissed)
-        }
-        commitmentTaskId?.let(resolvedTaskCalls::remove)
         val call = ProactiveIncomingCall(
             characterId = characterId,
             conversationId = conversationId,
@@ -100,10 +161,24 @@ object ProactiveIncomingCallStore {
             commitmentTaskId = commitmentTaskId,
             mediaMode = mediaMode,
         )
-        call.captureWakeAtOffer()
-        check(prefs?.edit()?.putString(KEY_PENDING, encode(call))?.commit() == true) { "来电状态未能保存" }
-        mutablePending.value = call
-        com.jiacimu.lulu.LuluCallRingtone.startIncoming(context, call.invitationId, lifetime.toMillis())
+        if (commitmentTaskId != null) CommitmentTaskStore.initialize(context)
+        check(call.bindTask(restored = false, claimed = claimedTask)) { "原来电约定已变化，未拨号" }
+        // Never silently erase a previous invitation when two calls overlap.
+        mutablePending.value?.let { previous ->
+            check(previous.active(now)) { "过期来电未能保存回执，不能覆盖原始记录" }
+            if (previous.isCurrent()) recordUnconnectedCall(previous, "replaced")
+            clear(previous)
+            resolve(previous, CallOutcome.Replaced)
+        }
+        withTaskLock(call) {
+            check(call.isCurrent()) { "原来电约定已变化，未拨号" }
+            val edit = prefs!!.edit().putString(KEY_PENDING, encode(call))
+                .putString(KEY_OCCURRENCE, call.occurrence?.stamp(call.invitationId))
+            check(edit.commit()) { "来电状态未能保存" }
+            commitmentTaskId?.let(resolvedTaskCalls::remove)
+            mutablePending.value = call
+            com.jiacimu.lulu.LuluCallRingtone.startIncoming(context, call.invitationId, lifetime.toMillis())
+        }
         return call
     }
 
@@ -113,7 +188,7 @@ object ProactiveIncomingCallStore {
             reconcileExpired(now)
             return null
         }
-        return call.takeIf { it.conversationId == conversationId }
+        return call.takeIf { it.conversationId == conversationId && it.isCurrent() }
     }
 
     /** No UI lifecycle dependency: resolve once as part of publishing Connected.
@@ -122,8 +197,11 @@ object ProactiveIncomingCallStore {
         call: ProactiveIncomingCall,
         publish: () -> Boolean,
     ): Boolean {
-        if (mutablePending.value != call || !call.active() || !publish()) return false
-        respond(call, answered = true)
+        val current = mutablePending.value?.takeIf { it == call } ?: return false
+        withTaskLock(current) {
+            if (!current.active() || !current.isCurrent() || !publish()) return false
+        }
+        respond(current, answered = true)
         return true
     }
 
@@ -132,40 +210,55 @@ object ProactiveIncomingCallStore {
     }
 
     @Synchronized fun respond(call: ProactiveIncomingCall, answered: Boolean) {
-        if (mutablePending.value != call) return
+        val current = mutablePending.value?.takeIf { it == call } ?: return
         // User refusal is not a timeout, nor a successfully connected call.
         // A storage error must never trap the owner behind an unclosable
         // incoming-call overlay. Other outcomes retry before clearing instead.
         if (!answered) runCatching { recordUnconnectedCall(call, "declined") }
             .onFailure { android.util.Log.w("LuluIncomingCall", "未能保存拒接回执", it) }
-        call.commitmentTaskId?.let { resolvedTaskCalls[it] = answered }
-        clear(call)
-        call.commitmentTaskId?.let { CommitmentCallFeedback.onResponse(it, answered) }
-        if (!answered) WakeMusicCoordinator.onDeclinedCall(
+        clear(current)
+        resolve(current, if (answered) CallOutcome.Connected else CallOutcome.Declined)
+        if (!answered && current.isCurrent()) WakeMusicCoordinator.onDeclinedCall(
             application, call.characterId, call.commitmentTaskId,
         )
     }
 
-    @Synchronized fun responseForTask(taskId: String): Boolean? = resolvedTaskCalls[taskId]
+    private fun resolve(call: ProactiveIncomingCall, outcome: CallOutcome) {
+        val occurrence = call.occurrence ?: return
+        val early = CommitmentCallFeedback.resolve(occurrence, outcome) ?: return
+        if (early || outcome.answered != null)
+            resolvedTaskCalls[occurrence.id] = Resolution(occurrence.takeIf { early }, outcome)
+    }
+
+    @Synchronized fun responseForTask(taskId: String): Boolean? = resolvedTaskCalls[taskId]?.outcome?.answered
+
+    /** Only a response received while this exact claim was Running needs replay. */
+    @Synchronized internal fun reconcileResponse(claimed: CommitmentTask) {
+        val response = resolvedTaskCalls[claimed.id] ?: return
+        val occurrence = response.early?.takeIf { it.matches(claimed) } ?: return
+        if (CommitmentCallFeedback.resolve(occurrence, response.outcome) != true)
+            resolvedTaskCalls[claimed.id] = response.copy(early = null)
+    }
 
     /** Reconciled both by the visible UI and when a background alarm fires. */
     @Synchronized fun reconcileExpired(now: Instant = Instant.now()) {
         val call = mutablePending.value?.takeIf { !it.active(now) } ?: return
+        if (!call.isCurrent()) return clear(call)
         // Persist a deduplicated real outcome BEFORE deleting the only pending
         // snapshot. If chat storage fails, leave the expired offer for retry.
         if (runCatching { recordUnconnectedCall(call, "expired") }
                 .onFailure { android.util.Log.w("LuluIncomingCall", "未能保存未接来电，保留待恢复", it) }
                 .isFailure) return
         clear(call)
-        call.commitmentTaskId?.let(CommitmentCallFeedback::onMissed)
-        WakeMusicCoordinator.onMissedCall(application, call.characterId, call.commitmentTaskId)
+        resolve(call, CallOutcome.TimedOut)
+        if (call.isCurrent()) WakeMusicCoordinator.onMissedCall(application, call.characterId, call.commitmentTaskId)
     }
 
     @Synchronized fun clear(call: ProactiveIncomingCall? = null) {
         val current = mutablePending.value
         if (call != null && current != call) return
         mutablePending.value = null
-        prefs?.edit()?.remove(KEY_PENDING)?.commit()
+        prefs?.edit()?.remove(KEY_PENDING)?.remove(KEY_OCCURRENCE)?.commit()
         current?.let { active -> application?.let { ProactivePerceptionRuntime.cancelCallNotification(it, active.conversationId) } }
         com.jiacimu.lulu.LuluCallRingtone.stopIncoming()
     }

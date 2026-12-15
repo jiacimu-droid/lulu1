@@ -144,19 +144,7 @@ internal object CommitmentAlarmDelivery {
             // bounded decision may already use part of that budget; awaiting
             // the full two-minute call here must not falsely mark dispatch
             // as timed out. Preserve this separately bounded outcome wait.
-            val pending = ProactiveIncomingCallStore.pending.value
-                ?.takeIf { it.commitmentTaskId == task.id && it.active() }
-            if (pending != null) {
-                withTimeoutOrNull(Duration.between(Instant.now(), pending.expiresAt).toMillis().coerceAtLeast(1L)) {
-                    combine(ProactiveIncomingCallStore.pending, CommitmentTaskStore.tasks) { call, tasks ->
-                        call != pending || tasks.none { it.id == task.id && it.status == CommitmentTaskStatus.WaitingForFeedback }
-                    }.first { it }
-                }
-                if (CommitmentTaskStore.snapshot().none {
-                        it.id == task.id && it.status == CommitmentTaskStatus.WaitingForFeedback
-                    }) ProactiveIncomingCallStore.clear(pending)
-                ProactiveIncomingCallStore.reconcileExpired()
-            }
+            awaitPendingCall(task)
             // Keep the real alarm sound alive while this foreground service /
             // expedited worker still owns the dispatch. A quick model decision
             // must not end the process and cut off the 30-second local cue.
@@ -182,6 +170,24 @@ internal object CommitmentAlarmDelivery {
             CommitmentTaskStore.advanceDailyAfterAttempt(context, task.id, task.executionToken,
                 outcomeReview = task.isOutcomeReview())
             CommitmentTaskStore.finishAlarmExecution(task.id, task.executionToken)
+        }
+    }
+
+    internal suspend fun awaitPendingCall(task: CommitmentTask) {
+        val pending = ProactiveIncomingCallStore.pending.value
+            ?.takeIf { it.matchesTask(task) && it.active() }
+        if (pending != null) {
+            withTimeoutOrNull(Duration.between(Instant.now(), pending.expiresAt).toMillis().coerceAtLeast(1L)) {
+                combine(ProactiveIncomingCallStore.pending, CommitmentTaskStore.tasks) { call, tasks ->
+                    call != pending || tasks.none {
+                        pending.matchesTask(it) && it.status == CommitmentTaskStatus.WaitingForFeedback
+                    }
+                }.first { it }
+            }
+            if (CommitmentTaskStore.snapshot().none {
+                    pending.matchesTask(it) && it.status == CommitmentTaskStatus.WaitingForFeedback
+                }) ProactiveIncomingCallStore.clear(pending)
+            ProactiveIncomingCallStore.reconcileExpired()
         }
     }
 

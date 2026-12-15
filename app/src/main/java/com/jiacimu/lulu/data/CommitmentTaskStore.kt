@@ -207,7 +207,7 @@ object CommitmentTaskStore {
                     (task.executionToken == null || inFlight[task.id] != task.executionToken) -> {
                     changed = true
                     val pending = ProactiveIncomingCallStore.pending.value
-                        ?.takeIf { it.commitmentTaskId == task.id && it.active(now) }
+                        ?.takeIf { it.matchesTask(task) && it.active(now) }
                     if (pending == null) {
                         // A claimed action with no receipt is a real recovery event,
                         // not a failed goal. Do not replay it or let a different

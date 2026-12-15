@@ -495,6 +495,7 @@ internal object CommitmentExecutor {
             action = action,
             args = args,
             now = now,
+            claimedCallTask = claimedTask.takeIf { useCall },
         )
         // The same start_call executor posts the invitation for primary,
         // nested and scheduled calls. Read the real result instead of issuing
@@ -561,11 +562,7 @@ internal object CommitmentExecutor {
         }
         // A fast answer/reject can happen while the alarm job is still
         // persisting its result. Reconcile the actual user's action afterward.
-        if (useCall) {
-            ProactiveIncomingCallStore.responseForTask(claimedTask.id)?.let { answered ->
-                CommitmentCallFeedback.onResponse(claimedTask.id, answered)
-            }
-        }
+        if (useCall) ProactiveIncomingCallStore.reconcileResponse(claimedTask)
     }
 }
 
