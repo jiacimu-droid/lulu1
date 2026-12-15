@@ -1690,6 +1690,12 @@ object LuluDeviceToolBridge {
                             // screen content. Other capture callers retain their old receipts.
                             JSONObject(plan.args.toString()).put("_handoffToRole", true)
                         } else plan.args
+                        // Only the call session supplies a live call ID. Group and
+                        // regeneration owners retain their original return contract.
+                        val phoneTurn = phoneCallId.isNotBlank() && !rewriting
+                        val handoff = if (phoneTurn) PendingScreenResult.begin(appContext, characterId, requestId, plan.tool,
+                            actualToolArgs, screenDemand, originalUserEvidence.firstOrNull { "reply-" + it.id == requestId }, phoneCallId)
+                        else null
                         val toolResult = com.jiacimu.lulu.data.ToolRouter.execute(appContext, characterId, plan.tool, actualToolArgs,
                             requestId = requestId,
                             userRequested = explicitUserToolRequest, intentionId = plan.intentionId,
@@ -1719,7 +1725,14 @@ object LuluDeviceToolBridge {
                         // A cached tool result never carries NEW pixels. In-memory handoff
                         // can survive an earlier use of this request ID, but reusing it here
                         // would make an old screen appear to have been captured this turn.
+                        val allowBody = if (!recoveredHistoricalReceipt && executedSuccess)
+                            handoff?.bind(toolResult) else null
+                        if (allowBody?.invoke() == false) {
+                            LuluScreenFrameHandoff.discard(characterId, requestId)
+                            return Result.failure(allowBody.terminal())
+                        }
                         val roleScreenImage = if (!recoveredHistoricalReceipt &&
+                            (!phoneTurn || allowBody != null || plan.tool == "background_phone") &&
                             (plan.tool in setOf("capture_screen", "read_screen", "background_phone") ||
                                 (plan.tool == "phone_ui" && actualToolArgs.optString("action") == "inspect")))
                             LuluScreenFrameHandoff.take(characterId, requestId) else null
@@ -1748,8 +1761,8 @@ object LuluDeviceToolBridge {
                         val methodsOffered = if (recoveredHistoricalReceipt) emptyList() else
                             com.jiacimu.lulu.data.CharacterExperienceLearning.immediateMethods(
                                 characterId, requestId, plan.tool, recalledEventIds + regenerationExcludedEventIds)
-                        val finalReply = LuluAiServices.gateway.generate(
-                            characterId = characterId,
+                        suspend fun submitToolResult() = LuluAiServices.gateway.generate(
+                            characterId = characterId, requestStillAllowed = allowBody,
                             facts = buildString {
                                 appendLine("当前真实互动场景：$sceneContext")
                                 if (history.isNotBlank()) appendLine("最近对话（已经真实发生，用来确定动作前的状态）：\n$history")
@@ -1830,6 +1843,8 @@ object LuluDeviceToolBridge {
                                     .lineSequence().joinToString(" ").take(320),
                             ),
                         )
+                        val finalReply = PendingScreenResult.submit(allowBody) { submitToolResult() }
+                        if (finalReply.exceptionOrNull() is ScreenDeliveryStopped) return finalReply
                         currentCoroutineContext().ensureActive()
                         if (phoneDecisionInvalidated()) return stalePhoneTurn(toolResultAvailable = true)
 

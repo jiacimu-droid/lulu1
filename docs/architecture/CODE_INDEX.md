@@ -23,7 +23,7 @@
 | `app/src/main/assets/wander/wandering.css` | 242 | 0 |
 | `app/src/main/cpp/cubism_native_probe.cpp` | 33 | 0 |
 | `app/src/main/cpp/whisper_jni.cpp` | 94 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/AutoLedger.kt` | 664 | 28 |
+| `app/src/main/java/com/jiacimu/lulu/AutoLedger.kt` | 696 | 30 |
 | `app/src/main/java/com/jiacimu/lulu/AutoLedgerEvidence.kt` | 83 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/AutomaticVoiceForeground.kt` | 67 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/AvatarController.kt` | 37 | 2 |
@@ -224,7 +224,7 @@
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreen.kt` | 544 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt` | 765 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/PersonalLedgerModel.kt` | 94 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 872 | 13 |
+| `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 885 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneBargeInPolicy.kt` | 63 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneCallTranscriptFilter.kt` | 100 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneEditorialLayout.kt` | 44 | 4 |
@@ -989,7 +989,7 @@
 | `app/src/main/res/xml/lulu_system_widget_info_tall.xml` | 17 | 0 |
 | `app/src/main/res/xml/lulu_system_widget_info_wide.xml` | 17 | 0 |
 | `app/src/test/java/com/jiacimu/lulu/AutoLedgerContinuityTest.kt` | 417 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/AutoLedgerNotificationTest.kt` | 526 | 9 |
+| `app/src/test/java/com/jiacimu/lulu/AutoLedgerNotificationTest.kt` | 633 | 10 |
 | `app/src/test/java/com/jiacimu/lulu/AutoLedgerParserTest.kt` | 192 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/AvatarPcmAvailabilityTest.kt` | 25 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/BundledCuteStickerCatalogTest.kt` | 33 | 1 |
