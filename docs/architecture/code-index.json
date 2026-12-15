@@ -965,7 +965,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1518
+        "line": 1519
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt",
@@ -1799,11 +1799,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1444
+        "line": 1445
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1694
+        "line": 1695
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MomentsStore.kt",
@@ -3274,6 +3274,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WatchRoomSession.kt",
         "line": 116
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/LuluRestoreBoundaryTest.kt",
+        "line": 43
       }
     ],
     "resolveVoice": [
@@ -4002,6 +4006,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerHistoryArchive.kt",
         "line": 71
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt",
+        "line": 213
       }
     ],
     "readRigProfiles": [
@@ -5181,7 +5189,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1676
+        "line": 1677
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameAmbientAudio.kt",
@@ -6161,7 +6169,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt",
-        "line": 54
+        "line": 61
       }
     ],
     "MomentsScreen": [
@@ -7287,7 +7295,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt",
-        "line": 1153
+        "line": 1189
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
@@ -7795,7 +7803,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1527
+        "line": 1528
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ReadingChatReceiptFormatter.kt",
@@ -7895,7 +7903,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1537
+        "line": 1538
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MomentsStore.kt",
@@ -8022,6 +8030,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
         "line": 60
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt",
+        "line": 252
       }
     ],
     "version": [
@@ -8209,7 +8221,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1587
+        "line": 1588
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt",
@@ -8412,6 +8424,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
         "line": 352
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/LuluRestoreBoundaryTest.kt",
+        "line": 49
       }
     ],
     "matches": [
@@ -8461,7 +8477,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt",
-        "line": 920
+        "line": 956
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/system/LuluVirtualChatSendPolicyTest.kt",
@@ -9324,6 +9340,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingReceipt.kt",
         "line": 43
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/LuluRestoreBoundaryTest.kt",
+        "line": 191
       }
     ],
     "addStreamingUsageWhenSupported": [
@@ -12899,7 +12919,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1683
+        "line": 1684
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluShoppingAssistPolicy.kt",
@@ -15403,25 +15423,25 @@
     "findPrivate": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LegacyConversationMigration.kt",
-        "line": 52
+        "line": 53
       }
     ],
     "createPrivate": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LegacyConversationMigration.kt",
-        "line": 58
+        "line": 59
       }
     ],
     "privateTarget": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LegacyConversationMigration.kt",
-        "line": 75
+        "line": 76
       }
     ],
     "branchTarget": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LegacyConversationMigration.kt",
-        "line": 81
+        "line": 82
       }
     ],
     "LegacyLuluBackupImporter": [
@@ -16031,49 +16051,49 @@
     "LuluDataBackup": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt",
-        "line": 38
+        "line": 42
       }
     ],
     "ExportResult": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt",
-        "line": 47
+        "line": 54
       }
     ],
     "ValidatedZip": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt",
-        "line": 49
+        "line": 56
       }
     ],
     "RestoreOutcome": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt",
-        "line": 50
+        "line": 57
       }
     ],
     "None": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt",
-        "line": 52
+        "line": 59
       }
     ],
     "Applied": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt",
-        "line": 53
+        "line": 60
       }
     ],
     "exportZip": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt",
-        "line": 58
+        "line": 65
       }
     ],
     "walk": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt",
-        "line": 65
+        "line": 72
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
@@ -16095,61 +16115,83 @@
     "validateZip": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt",
-        "line": 100
+        "line": 107
       }
     ],
     "validateZipFile": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt",
-        "line": 113
+        "line": 120
       }
     ],
     "restoreZip": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt",
-        "line": 159
+        "line": 167
+      }
+    ],
+    "incoming": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt",
+        "line": 243
+      }
+    ],
+    "rollback": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt",
+        "line": 285
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseIsolationHistoryV5.kt",
+        "line": 117
+      }
+    ],
+    "discardFinished": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt",
+        "line": 312
       }
     ],
     "dataDir": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt",
-        "line": 225
+        "line": 374
       }
     ],
     "stagingDir": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt",
-        "line": 227
+        "line": 376
       }
     ],
     "hasPendingRestore": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt",
-        "line": 229
+        "line": 390
       }
     ],
     "readRestoreResult": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt",
-        "line": 232
+        "line": 393
       }
     ],
     "clearRestoreResult": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt",
-        "line": 236
+        "line": 397
       }
     ],
     "stageForRestore": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt",
-        "line": 262
+        "line": 425
       }
     ],
     "applyPendingRestoreIfNeeded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt",
-        "line": 270
+        "line": 434
       }
     ],
     "hasCustomServers": [
@@ -17117,67 +17159,67 @@
     "migrateUserFavorites": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1045
+        "line": 1046
       }
     ],
     "removeUserFavorite": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1054
+        "line": 1055
       }
     ],
     "CharacterContactPolicy": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1408
+        "line": 1409
       }
     ],
     "CharacterSettings": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1426
+        "line": 1427
       }
     ],
     "CharacterSettingsStore": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1435
+        "line": 1436
       }
     ],
     "isDeleted": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1546
+        "line": 1547
       }
     ],
     "canDeleteUserCharacter": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1548
+        "line": 1549
       }
     ],
     "deleteUserCharacter": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1551
+        "line": 1552
       }
     ],
     "CharacterWorldBookRule": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1666
+        "line": 1667
       }
     ],
     "CharacterWorldBookRuleStore": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1672
+        "line": 1673
       }
     ],
     "MigratedDomainStores": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-        "line": 1689
+        "line": 1690
       }
     ],
     "objectOrNull": [
@@ -18133,13 +18175,13 @@
     "ProactivePerceptionReceiver": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 1429
+        "line": 1431
       }
     ],
     "ProactivePerceptionBootReceiver": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 1437
+        "line": 1439
       }
     ],
     "ProactiveSendReceipt": [
@@ -18297,7 +18339,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt",
-        "line": 603
+        "line": 639
       }
     ],
     "needsRecovery": [
@@ -20066,12 +20108,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseIsolationHistoryV5.kt",
         "line": 24
-      }
-    ],
-    "rollback": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseIsolationHistoryV5.kt",
-        "line": 117
       }
     ],
     "shouldWakeDirector": [
@@ -23341,25 +23377,31 @@
     "scheduleBackup": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/CommitmentAlarmDelivery.kt",
-        "line": 39
+        "line": 40
       }
     ],
     "cancelBackup": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/CommitmentAlarmDelivery.kt",
-        "line": 49
+        "line": 50
       }
     ],
     "enqueueNow": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/CommitmentAlarmDelivery.kt",
-        "line": 56
+        "line": 57
+      }
+    ],
+    "deferDuringRestore": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/CommitmentAlarmDelivery.kt",
+        "line": 69
       }
     ],
     "CommitmentAlarmWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/CommitmentAlarmDelivery.kt",
-        "line": 203
+        "line": 213
       }
     ],
     "CommitmentAlarmService": [
@@ -23823,7 +23865,7 @@
     "LuluBootReceiver": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt",
-        "line": 304
+        "line": 305
       }
     ],
     "inspection": [
@@ -27504,6 +27546,10 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SystemWidgetHistoryVisibilityTest.kt",
         "line": 25
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/LuluRestoreBoundaryTest.kt",
+        "line": 182
       }
     ],
     "post": [
@@ -27517,7 +27563,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt",
-        "line": 1040
+        "line": 1076
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentSemanticPersistenceTest.kt",
@@ -28887,13 +28933,13 @@
     "alarm": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt",
-        "line": 1212
+        "line": 1248
       }
     ],
     "skip": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt",
-        "line": 1271
+        "line": 1307
       }
     ],
     "CommitmentCallRetryPolicyTest": [
@@ -29546,6 +29592,36 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/LuluDataBackupTest.kt",
         "line": 200
+      }
+    ],
+    "unblock": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/LuluRestoreBoundaryTest.kt",
+        "line": 65
+      }
+    ],
+    "recover": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/LuluRestoreBoundaryTest.kt",
+        "line": 72
+      }
+    ],
+    "parameters": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/LuluRestoreBoundaryTest.kt",
+        "line": 83
+      }
+    ],
+    "LuluRestoreBoundaryTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/LuluRestoreBoundaryTest.kt",
+        "line": 100
+      }
+    ],
+    "LuluRestoredPreferenceTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/LuluRestoredPreferenceTest.kt",
+        "line": 21
       }
     ],
     "MeetingCausalEvidenceTest": [
@@ -36109,8 +36185,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/MigrationActivity.kt",
-      "lines": 369,
-      "sha256": "3bdab2aa9100498fbe8b270b62de88dcaf199d8efaa020b6a806dd19d73fc38c",
+      "lines": 375,
+      "sha256": "08c269b1a506dfd4c89a22bb6715643f7872180016934cad76d782897b33e83b",
       "symbols": [
         {
           "name": "MigrationActivity",
@@ -37794,8 +37870,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
-      "lines": 242,
-      "sha256": "985475998159e814c38ef75b0d99650762caf704449010f1aa12c45e12a35be5",
+      "lines": 256,
+      "sha256": "bd387e67d9123e2a52a1608967777ce600c9e4cd283321d3960a421c5d86089f",
       "symbols": [
         {
           "name": "install",
@@ -44889,8 +44965,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/LegacyConversationMigration.kt",
-      "lines": 180,
-      "sha256": "f3a979c4c3bca2e203c65a39572be90eb15f476e51c6e4ef17feb3538a22ecd5",
+      "lines": 181,
+      "sha256": "14c9f75bb2dbae5f2418a0ff16dcbc13332ceafc01d94714ede4b9d9687af756",
       "symbols": [
         {
           "name": "LegacyConversationMigration",
@@ -44898,19 +44974,19 @@
         },
         {
           "name": "findPrivate",
-          "line": 52
+          "line": 53
         },
         {
           "name": "createPrivate",
-          "line": 58
+          "line": 59
         },
         {
           "name": "privateTarget",
-          "line": 75
+          "line": 76
         },
         {
           "name": "branchTarget",
-          "line": 81
+          "line": 82
         }
       ]
     },
@@ -45494,84 +45570,104 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt",
-      "lines": 299,
-      "sha256": "5f7cc443ceb64324916aeb9c9751118c7a80b79202b9203ed8f665bf67ab89b2",
+      "lines": 471,
+      "sha256": "a5d85beb004bdbfff7e0db4d00772ac362523225a7deb6a0147bfc69c21726a9",
       "symbols": [
         {
           "name": "LuluDataBackup",
-          "line": 38
+          "line": 42
         },
         {
           "name": "ExportResult",
-          "line": 47
-        },
-        {
-          "name": "ValidatedZip",
-          "line": 49
-        },
-        {
-          "name": "RestoreOutcome",
-          "line": 50
-        },
-        {
-          "name": "None",
-          "line": 52
-        },
-        {
-          "name": "Applied",
-          "line": 53
-        },
-        {
-          "name": "Failed",
           "line": 54
         },
         {
-          "name": "exportZip",
-          "line": 58
+          "name": "ValidatedZip",
+          "line": 56
         },
         {
-          "name": "walk",
+          "name": "RestoreOutcome",
+          "line": 57
+        },
+        {
+          "name": "None",
+          "line": 59
+        },
+        {
+          "name": "Applied",
+          "line": 60
+        },
+        {
+          "name": "Failed",
+          "line": 61
+        },
+        {
+          "name": "exportZip",
           "line": 65
         },
         {
+          "name": "walk",
+          "line": 72
+        },
+        {
           "name": "validateZip",
-          "line": 100
+          "line": 107
         },
         {
           "name": "validateZipFile",
-          "line": 113
+          "line": 120
         },
         {
           "name": "restoreZip",
-          "line": 159
+          "line": 167
+        },
+        {
+          "name": "prepare",
+          "line": 213
+        },
+        {
+          "name": "incoming",
+          "line": 243
+        },
+        {
+          "name": "install",
+          "line": 252
+        },
+        {
+          "name": "rollback",
+          "line": 285
+        },
+        {
+          "name": "discardFinished",
+          "line": 312
         },
         {
           "name": "dataDir",
-          "line": 225
+          "line": 374
         },
         {
           "name": "stagingDir",
-          "line": 227
+          "line": 376
         },
         {
           "name": "hasPendingRestore",
-          "line": 229
+          "line": 390
         },
         {
           "name": "readRestoreResult",
-          "line": 232
+          "line": 393
         },
         {
           "name": "clearRestoreResult",
-          "line": 236
+          "line": 397
         },
         {
           "name": "stageForRestore",
-          "line": 262
+          "line": 425
         },
         {
           "name": "applyPendingRestoreIfNeeded",
-          "line": 270
+          "line": 434
         }
       ]
     },
@@ -46471,8 +46567,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
-      "lines": 1719,
-      "sha256": "a0aa10fe22be56baa1514c7b8492cadd6e38f019bf7ed2c87533bf9160dff4e1",
+      "lines": 1720,
+      "sha256": "684236ef681d6d11cf2e516fc0bb097c5c6a90afd47541df627a6d5c957f5003",
       "symbols": [
         {
           "name": "LuluChatMessage",
@@ -46596,79 +46692,79 @@
         },
         {
           "name": "migrateUserFavorites",
-          "line": 1045
+          "line": 1046
         },
         {
           "name": "removeUserFavorite",
-          "line": 1054
+          "line": 1055
         },
         {
           "name": "CharacterContactPolicy",
-          "line": 1408
+          "line": 1409
         },
         {
           "name": "CharacterSettings",
-          "line": 1426
+          "line": 1427
         },
         {
           "name": "CharacterSettingsStore",
-          "line": 1435
+          "line": 1436
         },
         {
           "name": "initialize",
-          "line": 1444
+          "line": 1445
         },
         {
           "name": "update",
-          "line": 1518
+          "line": 1519
         },
         {
           "name": "create",
-          "line": 1527
+          "line": 1528
         },
         {
           "name": "delete",
-          "line": 1537
+          "line": 1538
         },
         {
           "name": "isDeleted",
-          "line": 1546
+          "line": 1547
         },
         {
           "name": "canDeleteUserCharacter",
-          "line": 1548
+          "line": 1549
         },
         {
           "name": "deleteUserCharacter",
-          "line": 1551
+          "line": 1552
         },
         {
           "name": "get",
-          "line": 1587
+          "line": 1588
         },
         {
           "name": "CharacterWorldBookRule",
-          "line": 1666
+          "line": 1667
         },
         {
           "name": "CharacterWorldBookRuleStore",
-          "line": 1672
+          "line": 1673
         },
         {
           "name": "setEnabled",
-          "line": 1676
+          "line": 1677
         },
         {
           "name": "isEnabled",
-          "line": 1683
+          "line": 1684
         },
         {
           "name": "MigratedDomainStores",
-          "line": 1689
+          "line": 1690
         },
         {
           "name": "initialize",
-          "line": 1694
+          "line": 1695
         }
       ]
     },
@@ -47508,8 +47604,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-      "lines": 1493,
-      "sha256": "881ee9c1ecb06e0ab8021e95531ec62dce8265f5ef4cdab2368cba29dc8533e4",
+      "lines": 1496,
+      "sha256": "15d92a8830978a413e76ef18776c1312611f4241b0626a8de0fed29f6ec72518",
       "symbols": [
         {
           "name": "ProactivePerceptionScheduler",
@@ -47641,11 +47737,11 @@
         },
         {
           "name": "ProactivePerceptionReceiver",
-          "line": 1429
+          "line": 1431
         },
         {
           "name": "ProactivePerceptionBootReceiver",
-          "line": 1437
+          "line": 1439
         }
       ]
     },
@@ -54023,31 +54119,35 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/CommitmentAlarmDelivery.kt",
-      "lines": 230,
-      "sha256": "f8f7033f4e950eb989677dd14adac10c57ae18ec0232a025574e226ba4eab1d5",
+      "lines": 242,
+      "sha256": "8041be44dbf284eb99793a0bd556b35d75f907dbb8e1a090da767914b2a19a69",
       "symbols": [
         {
           "name": "scheduleBackup",
-          "line": 39
+          "line": 40
         },
         {
           "name": "cancelBackup",
-          "line": 49
+          "line": 50
         },
         {
           "name": "enqueueNow",
-          "line": 56
+          "line": 57
+        },
+        {
+          "name": "deferDuringRestore",
+          "line": 69
         },
         {
           "name": "CommitmentAlarmWorker",
-          "line": 203
+          "line": 213
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/CommitmentAlarmService.kt",
-      "lines": 106,
-      "sha256": "4becb1646044b39f0dcffc16d12998925caf986963632587067fe0c3a1737db5",
+      "lines": 113,
+      "sha256": "f1cba0fff39a5c8521e53ff7edc5a6d51664b9fee427e6cb21f613f331fe602c",
       "symbols": [
         {
           "name": "CommitmentAlarmService",
@@ -54489,8 +54589,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt",
-      "lines": 318,
-      "sha256": "b1efcc9f6f71b720c98816266f5993987c235b9d052bfc813a5999ca45371d1b",
+      "lines": 319,
+      "sha256": "5838daa2f3af4a5ccd25c6633d68cf9a5c27b1f3436b4dc5c8f42a732fe414c2",
       "symbols": [
         {
           "name": "LuluAlarm",
@@ -54526,7 +54626,7 @@
         },
         {
           "name": "LuluBootReceiver",
-          "line": 304
+          "line": 305
         }
       ]
     },
@@ -61621,8 +61721,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt",
-      "lines": 1360,
-      "sha256": "61cb6140dd0c225a98499d9d74c08eb92ee03b1494191fbbbaa4dad6582f124a",
+      "lines": 1396,
+      "sha256": "c48eba30dbd25995b38a9808d9d9bf4583710b643723205b48a4c89365d124c6",
       "symbols": [
         {
           "name": "CommitmentAlarmRecoveryTest",
@@ -61630,27 +61730,27 @@
         },
         {
           "name": "confirm",
-          "line": 603
+          "line": 639
         },
         {
           "name": "matches",
-          "line": 920
+          "line": 956
         },
         {
           "name": "post",
-          "line": 1040
+          "line": 1076
         },
         {
           "name": "row",
-          "line": 1153
+          "line": 1189
         },
         {
           "name": "alarm",
-          "line": 1212
+          "line": 1248
         },
         {
           "name": "skip",
-          "line": 1271
+          "line": 1307
         }
       ]
     },
@@ -62609,8 +62709,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/LuluDataBackupTest.kt",
-      "lines": 215,
-      "sha256": "753aeee52c2b8f7218fc6888bfa29d34f48c12876b337659c031da152886bec2",
+      "lines": 283,
+      "sha256": "b73e01dc156879790dd4f67b20472faa55a9c380ed427b4f1d49d533dc74faf2",
       "symbols": [
         {
           "name": "LuluDataBackupTest",
@@ -62647,6 +62747,56 @@
         {
           "name": "zipSlipEntryIsRejected",
           "line": 200
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/LuluRestoreBoundaryTest.kt",
+      "lines": 213,
+      "sha256": "29e4714c34f8f9365b1a82b0704e3df6cedf5f87ee2483289f5707f8290b93ca",
+      "symbols": [
+        {
+          "name": "sample",
+          "line": 43
+        },
+        {
+          "name": "interrupt",
+          "line": 49
+        },
+        {
+          "name": "unblock",
+          "line": 65
+        },
+        {
+          "name": "recover",
+          "line": 72
+        },
+        {
+          "name": "parameters",
+          "line": 83
+        },
+        {
+          "name": "LuluRestoreBoundaryTest",
+          "line": 100
+        },
+        {
+          "name": "seed",
+          "line": 182
+        },
+        {
+          "name": "count",
+          "line": 191
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/LuluRestoredPreferenceTest.kt",
+      "lines": 199,
+      "sha256": "ba8e03202c01d21ff7f959f48e38f1808701e33c7a90f79a3598a9f6e3ca426c",
+      "symbols": [
+        {
+          "name": "LuluRestoredPreferenceTest",
+          "line": 21
         }
       ]
     },
