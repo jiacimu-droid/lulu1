@@ -157,10 +157,18 @@ object CharacterLifeStore {
     }
 
     /** Own tools and associations share the existing per-role durable life record. */
-    @Synchronized internal fun executeWorkshop(characterId: String, args: JSONObject): JSONObject {
+    @Synchronized internal fun executeWorkshop(characterId: String, args: JSONObject): JSONObject =
+        applyWorkshop(characterId) { args }
+
+    @Synchronized internal fun confirmWorkshopRemoval(
+        characterId: String, target: WorkshopHtmlWorks.Removal,
+    ): JSONObject = applyWorkshop(characterId) { root -> target.checkedArgs(characterId, root) }
+
+    // Both callers own this same monitor through validation, mutation and save.
+    private fun applyWorkshop(characterId: String, args: (JSONObject) -> JSONObject): JSONObject {
         require(prefs != null && characterId.isNotBlank()) { "角色工坊尚未初始化" }
         val root = state(characterId)
-        val (result, changed) = SelfWorkshop.execute(characterId, root, args)
+        val (result, changed) = SelfWorkshop.execute(characterId, root, args(root))
         if (changed) save(characterId, root)
         return result
     }

@@ -10,6 +10,8 @@ import org.robolectric.annotation.Config
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.UUID
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
@@ -212,6 +214,90 @@ class WorkshopHtmlWorksTest {
         CharacterLifeStore.initialize(context)
         assertNotNull(WorkshopHtmlWorks.published(CharacterLifeStore.state(a),ref))
     }
+    private fun removal(role: String, publishedOnly: Boolean): WorkshopHtmlWorks.Removal {
+        val shown = WorkshopHtmlWorks.visible(CharacterLifeStore.state(role), publishedOnly).single()
+        return WorkshopHtmlWorks.Removal(role, publishedOnly, shown)
+    }
+
+    private fun staleConfirmation(publishedOnly: Boolean) {
+        val context = RuntimeEnvironment.getApplication()
+        CharacterLifeStore.initialize(context)
+        val role = "work-${UUID.randomUUID()}"
+        val id = CharacterLifeStore.executeWorkshop(role, create(publish = true)).getString("id")
+        val pending = removal(role, publishedOnly)
+        val job = FutureTask { runCatching { CharacterLifeStore.confirmWorkshopRemoval(role, pending) } }
+        val worker = Thread(job)
+        // The user confirmed v1. Queue the actual IO writer on the store's
+        // monitor, then let the role publish v2 before that writer can lock.
+        val versionTwo = synchronized(CharacterLifeStore) {
+            worker.start()
+            val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(3)
+            while (worker.state != Thread.State.BLOCKED && System.nanoTime() < until) Thread.yield()
+            assertEquals(Thread.State.BLOCKED, worker.state)
+            val revised = CharacterLifeStore.executeWorkshop(role, op("work_revise", id)
+                .put("title", "第二版").put("text", "新内容").put("publish", true))
+            assertEquals(2, revised.getInt("publishedVersion"))
+            CharacterLifeStore.state(role).toString()
+        }
+        val refused = job.get(5, TimeUnit.SECONDS)
+        assertTrue(refused.exceptionOrNull() is IllegalArgumentException)
+        assertEquals(versionTwo, CharacterLifeStore.state(role).toString())
+        CharacterLifeStore.javaClass.getDeclaredField("prefs").apply { isAccessible = true }
+            .set(CharacterLifeStore, null)
+        CharacterLifeStore.initialize(context)
+        assertEquals(versionTwo, CharacterLifeStore.state(role).toString())
+        assertEquals(2, removal(role, true).version)
+        assertEquals(2, removal(role, false).version)
+    }
+
+    @Test fun oldGiftConfirmationCannotWithdrawTheNextPublication() = staleConfirmation(true)
+    @Test fun oldArchiveConfirmationCannotRetireTheNextPublication() = staleConfirmation(false)
+
+    @Test fun currentGiftCanBeWithdrawnOnceEvenWithANewerDraft() {
+        CharacterLifeStore.initialize(RuntimeEnvironment.getApplication())
+        val role = "work-${UUID.randomUUID()}"
+        val id = CharacterLifeStore.executeWorkshop(role, create(publish = true)).getString("id")
+        val gift = removal(role, true)
+        val archive = removal(role, false)
+        CharacterLifeStore.executeWorkshop(role, op("work_revise", id)
+            .put("title", "新草稿").put("text", "尚未发布"))
+        assertTrue(runCatching { CharacterLifeStore.confirmWorkshopRemoval(role, archive) }.isFailure)
+        assertTrue(CharacterLifeStore.confirmWorkshopRemoval(role, gift).getBoolean("success"))
+        assertTrue(runCatching { CharacterLifeStore.confirmWorkshopRemoval(role, gift) }.isFailure)
+        assertTrue(WorkshopHtmlWorks.visible(CharacterLifeStore.state(role), true).isEmpty())
+        val draft = removal(role, false)
+        assertEquals(2, draft.version)
+        assertTrue(CharacterLifeStore.confirmWorkshopRemoval(role, draft).getBoolean("success"))
+        assertTrue(WorkshopHtmlWorks.visible(CharacterLifeStore.state(role), false).isEmpty())
+        assertTrue(runCatching { CharacterLifeStore.confirmWorkshopRemoval(role, draft) }.isFailure)
+    }
+
+    @Test fun sameDraftButNewlyPublishedAlsoInvalidatesArchiveAndRoleIsBound() {
+        val role = "work-${UUID.randomUUID()}"
+        val root = JSONObject()
+        val id = WorkshopHtmlWorks.execute(root, create()).first.getString("id")
+        val seen = WorkshopHtmlWorks.visible(root, false).single()
+        val archive = WorkshopHtmlWorks.Removal(role, false, seen)
+        assertTrue(runCatching { archive.checkedArgs("other", root) }.isFailure)
+        assertTrue(runCatching { WorkshopHtmlWorks.Removal(role, true, seen).checkedArgs(role, root) }.isFailure)
+        WorkshopHtmlWorks.execute(root, op("work_publish", id))
+        assertTrue(runCatching { archive.checkedArgs(role, root) }.isFailure)
+        assertNotNull(WorkshopHtmlWorks.published(root, WorkshopHtmlWorks.GiftRef(id, 1)))
+    }
+
+    @Test fun republishingTheSameVersionDoesNotReuseThePreviousConfirmation() {
+        val root = JSONObject()
+        val id = WorkshopHtmlWorks.execute(root, create(publish = true)).first.getString("id")
+        // Old records may lack publication time. They remain operable, but a
+        // genuine new publication now has a separate stamp.
+        root.getJSONArray("workshopHtmlWorks").getJSONObject(0).getJSONObject("published").remove("updatedAt")
+        val target = WorkshopHtmlWorks.Removal("role", true, WorkshopHtmlWorks.visible(root, true).single())
+        assertTrue(WorkshopHtmlWorks.execute(root, target.checkedArgs("role", root)).second)
+        WorkshopHtmlWorks.execute(root, op("work_publish", id))
+        assertTrue(runCatching { target.checkedArgs("role", root) }.isFailure)
+        assertNotNull(WorkshopHtmlWorks.published(root, WorkshopHtmlWorks.GiftRef(id, 1)))
+    }
+
     @Test fun receiptContainsExactContentIdentityWithoutCopyingTheFullHtml() {
         val a = create()
         val fingerprint = ToolRouter.requestFingerprint("self_workshop",a)
