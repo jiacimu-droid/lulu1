@@ -795,7 +795,7 @@ internal object ResidentDailyDecision {
                 it.originEvidenceId == decisionId && it.originEvidenceRevision == 1L &&
                     it.dueAt == dueAt && it.activityAction == action &&
                     it.title == title && it.intent == intent &&
-                    it.activityArgs == params.toString()
+                    RoleDayScheduleStore.sameActivityArgs(it.activityArgs, params.toString())
             }
             // A real friend request made after the morning decision supersedes
             // an unexecuted plan for the same pair. The original plan remains
