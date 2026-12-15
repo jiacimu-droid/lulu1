@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`4a888ae245a31e547597499aca55709cbffd7f2c`
+- 基准提交：`c217e68e9b260e181d16417ac9a63de503cbcc37`
 - 分支：`main`
-- 已索引文件：1661
-- 已索引代码/文本行：378530
-- 已发现符号：5878
+- 已索引文件：1662
+- 已索引代码/文本行：378658
+- 已发现符号：5882
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -625,7 +625,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/ResidentSocialMailbox.kt` | 359 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/ResidentWorldLifeOpportunities.kt` | 84 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/RoleAvatarVisualActions.kt` | 151 | 6 |
-| `app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt` | 1477 | 24 |
+| `app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt` | 1499 | 26 |
 | `app/src/main/java/com/jiacimu/lulu/data/RoleDeviceGrants.kt` | 71 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/RoleReadablePerformanceBridge.kt` | 24 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/ScreenDemand.kt` | 101 | 1 |
@@ -1450,6 +1450,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/RoleAvatarCropPolicyTest.kt` | 31 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/RoleDayScheduleStoreTest.kt` | 782 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/RoleDeviceGrantsTest.kt` | 31 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/RolePlanArgumentIdentityTest.kt` | 106 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/RuntimeInitiativeRegressionTest.kt` | 68 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ScheduledReminderDeliveryTest.kt` | 34 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ScheduledSocialEncounterVenueTest.kt` | 200 | 1 |
