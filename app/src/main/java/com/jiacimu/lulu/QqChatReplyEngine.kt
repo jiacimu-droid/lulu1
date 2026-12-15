@@ -730,7 +730,7 @@ internal class GroupScreenUtterance(
     fun includesSource(id: String, recalled: Set<String>): Boolean = id == messageId || id !in recalled
 
     fun forMember(id: String, audience: GroupReplyScene, source: ReplySourceWatermark?): GroupScreenMember =
-        GroupScreenMember { role, evidence ->
+        GroupScreenMember(id, messageId) { role, evidence ->
             active() && id == role && source != null && source.conversationId == room &&
                 source.characterId == role && source.visibleGroupScene == audience &&
                 source.latestUserMessageId == messageId && source.sourceContents[messageId] == speech &&
@@ -760,9 +760,19 @@ internal class GroupScreenUtterance(
 }
 
 internal class GroupScreenMember(
+    private val memberId: String,
+    private val utteranceId: String,
     val matches: (String, List<String>) -> Boolean,
 ) : kotlin.coroutines.AbstractCoroutineContextElement(Key) {
     companion object Key : kotlin.coroutines.CoroutineContext.Key<GroupScreenMember>
+
+    /** This is the participant's own voice-row identity, not a scene label or new grant. */
+    fun workingHistory(role: String, memory: com.jiacimu.lulu.data.UnifiedMemoryContext):
+        com.jiacimu.lulu.data.UnifiedMemoryContext {
+        if (role != memberId || memory.effectiveOwner != role) return memory
+        val request = LuluDeviceToolBridge.currentChatToolRequestId(listOf("$utteranceId:group:$role"), "")
+        return com.jiacimu.lulu.data.MemoryWorkingSet.groupScreenView(memory, role, request)
+    }
 }
 
 /** One paid attempt per group role. Blank/tool-only/failure returns unchanged.

@@ -184,4 +184,112 @@ class GroupCallPendingScreenTest {
         assertFalse(gate.beforeWrite())
         assertFalse(gate.terminal().previousWriteStarted)
     }
+
+    private fun repeatReceipt(tool: String = "capture_screen", sent: Boolean = true,
+            mode: String = "", action: String = "inspect", album: Boolean = false): com.jiacimu.lulu.data.SharedTimelineEvent {
+        val task = "reply-$sourceId:group:$first"
+        val request = JSONObject().put("_handoffToRole", true).put("sendToChat", sent)
+        if (tool == "phone_ui") request.put("action", action)
+        if (album) request.put("saveToAlbum", true)
+        val result = JSONObject().put("success", true).put("status", "observed")
+            .put("visibleText", "sensitive-screen-words").put("packageName", "sensitive-pkg")
+            .put("controls", "sensitive-control").put("screenRecordId", "record-42")
+        if (mode.isNotEmpty()) result.put("mode", mode)
+        if (sent) result.put("sentToChat", true).put("evidenceId", "private-message-42").put("conversationId", "private-room")
+        else result.put("framePendingModel", true)
+        val row = JSONObject().put("characterId", first).put("requestId", task).put("tool", tool)
+            .put("fingerprint", ToolRouter.requestFingerprint(tool, request)).put("result", result.toString())
+        return com.jiacimu.lulu.data.SharedTimelineEvent("tool-$first-$task", first, "实际工具执行",
+            "执行器", row.toString(), java.time.Instant.now(), source = "tool-router",
+            evidenceKind = EventEvidenceKind.ToolResult, taskId = task)
+    }
+
+    @Test fun aRecalledCallReceiptDoesNotReinsertScreenBodyOrRewriteThePhoto() {
+        val callMember = member(first)
+        val event = repeatReceipt()
+        val raw = event.content
+        val picture = event.copy(id = "private-message-42", source = "message", channel = "私聊",
+            evidenceKind = EventEvidenceKind.CharacterStatement, content = "private-image-reference", taskId = "")
+        val memory = com.jiacimu.lulu.data.UnifiedMemoryContext(characterId = first,
+            sourceEvents = listOf(event), recentEvents = listOf(picture, event),
+            recentTurns = listOf(com.jiacimu.lulu.data.RecentSemanticTimeline.Turn("recent",
+                com.jiacimu.lulu.data.RecentSemanticTimeline.Kind.SPEECH, listOf(picture, event))))
+        val view = callMember.workingHistory(first, memory)
+        assertSame(picture, view.recentEvents.first())
+        assertSame(picture, view.recentTurns.single().events.first())
+        val receipt = view.sourceEvents.single()
+        assertEquals(receipt, view.recentTurns.single().events.last())
+        assertEquals(receipt, view.recentEvents.last())
+        assertEquals(event, receipt.copy(content = raw))
+        assertFalse(receipt.content.contains("sensitive-"))
+        assertTrue(receipt.content.contains("private-message-42"))
+        assertTrue(receipt.content.contains("record-42"))
+        val budget = com.jiacimu.lulu.data.PromptContextBudget(24, 2000, 5000, 3800, false, false, 0, false)
+        fun render(context: com.jiacimu.lulu.data.UnifiedMemoryContext) =
+            com.jiacimu.lulu.data.MemoryWorkingSet.assemble(context, emptyList(), emptyList(), budget, "")
+                .sections.values.joinToString("\n")
+        assertTrue(render(memory).contains("sensitive-screen-words"))
+        assertFalse(render(view).contains("sensitive-"))
+        val onlyRecall = view.copy(recentEvents = emptyList(), recentTurns = emptyList())
+        assertFalse(render(onlyRecall).contains("sensitive-"))
+        assertTrue(render(onlyRecall).contains("record-42"))
+        assertEquals(raw, memory.sourceEvents.single().content)
+    }
+
+    @Test fun onlyThatMemberAndThatHandoffCanProjectTheHistory() {
+        val actor = member(first)
+        val original = repeatReceipt()
+        fun memoryOf(event: com.jiacimu.lulu.data.SharedTimelineEvent) =
+            com.jiacimu.lulu.data.UnifiedMemoryContext(characterId = first, sourceEvents = listOf(event))
+        val memory = memoryOf(original)
+        assertSame(memory, member(second).workingHistory(first, memory))
+        assertSame(memory, actor.workingHistory(second, memory))
+        for (event in listOf(repeatReceipt("read_screen", sent = false),
+                repeatReceipt("phone_ui", sent = false, mode = "foreground_accessibility"))) {
+            val projected = actor.workingHistory(first, memoryOf(event)).sourceEvents.single()
+            assertFalse(projected.content.contains("sensitive-"))
+            assertFalse(projected.content.contains("sentToChat"))
+        }
+        for (event in listOf(original.copy(id = "another-request"), original.copy(source = "message"),
+                original.copy(taskId = "another-task"), original.copy(characterId = second),
+                repeatReceipt("phone_ui", mode = "independent_virtual_display"),
+                repeatReceipt("phone_ui", mode = "foreground_accessibility", action = "tap"),
+                repeatReceipt("background_phone"), repeatReceipt("web_search"), repeatReceipt(album = true))) {
+            val given = memoryOf(event)
+            assertSame(event, actor.workingHistory(first, given).sourceEvents.single())
+        }
+    }
+
+    @Test fun laterCallRequiresThatReceiptsOwnVersionedGroupCause() {
+        val live = member(first)
+        val origin = "old-source:group:$first"
+        val task = "reply-$origin"
+        val current = repeatReceipt()
+        val prior = current.copy(id = "tool-$first-$task", taskId = task)
+        val row = JSONObject(prior.content).put("requestId", task)
+            .put("causeEvidenceId", origin).put("causeEvidenceRevision", 3L)
+        fun recalled(input: JSONObject, base: com.jiacimu.lulu.data.SharedTimelineEvent = prior): String {
+            val ctx = com.jiacimu.lulu.data.UnifiedMemoryContext(characterId = first,
+                sourceEvents = listOf(base.copy(content = input.toString())))
+            return live.workingHistory(first, ctx).sourceEvents.single().content
+        }
+        val history = recalled(row)
+        assertFalse(history.contains("sensitive-"))
+        assertTrue(history.contains("private-message-42"))
+        val unproven = JSONObject(row.toString())
+        unproven.put("result", JSONObject(row.getString("result")).apply { remove("evidenceId") }.toString())
+        assertFalse(recalled(unproven).contains("sentToChat"))
+        assertFalse(recalled(unproven).contains("sensitive-"))
+        for (bad in listOf(JSONObject(row.toString()).put("causeEvidenceRevision", 0),
+                JSONObject(row.toString()).put("causeEvidenceId", "other:group:$first"),
+                JSONObject(row.toString()).put("characterId", second),
+                JSONObject(row.toString()).put("fingerprint", "capture_screen:{}"))) {
+            assertEquals(bad.toString(), recalled(bad))
+        }
+        for (notHere in listOf("owner-private", "old-source:group:$second")) {
+            val other = JSONObject(row.toString()).put("causeEvidenceId", notHere).put("requestId", "reply-$notHere")
+            val untouched = prior.copy(id = "tool-$first-reply-$notHere", taskId = "reply-$notHere")
+            assertEquals(other.toString(), recalled(other, untouched))
+        }
+    }
 }
