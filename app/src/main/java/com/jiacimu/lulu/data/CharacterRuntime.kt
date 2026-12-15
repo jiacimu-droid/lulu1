@@ -105,7 +105,11 @@ object CharacterRuntime {
             memoryCharacterBudget = budget.workingSetCharacters,
             paidRanking = paidRanking,
             recallSession = recallSession,
-        )
+        ).let { recalled ->
+            // Project only after recall: never rewrite the shared ranking, persisted receipt or chat.
+            kotlinx.coroutines.currentCoroutineContext()[com.jiacimu.lulu.GroupScreenMember]
+                ?.workingHistory(characterId, recalled) ?: recalled
+        }
     }
 
     /** Action-specific handoff uses local evidence only; no second embedding/rerank/model request. */

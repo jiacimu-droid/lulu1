@@ -5,6 +5,59 @@ import com.jiacimu.lulu.qqChatImageContextText
 import com.jiacimu.lulu.core.LexiconSection
 
 internal object MemoryWorkingSet {
+    /** Recall into a real voice group is not a new grant. Keep the source event
+     * and any private image untouched; only the in-flight projection is bounded. */
+    fun groupScreenView(memory: UnifiedMemoryContext, role: String, request: String): UnifiedMemoryContext {
+        val suffix = ":group:$role"
+        fun candidate(event: SharedTimelineEvent): Boolean =
+            event.characterId == role && event.source == "tool-router" &&
+                event.evidenceKind == EventEvidenceKind.ToolResult &&
+                event.taskId.startsWith("reply-") && event.taskId.endsWith(suffix) &&
+                event.id == "tool-$role-${event.taskId}"
+        if (memory.sourceEvents.none(::candidate) && memory.recentEvents.none(::candidate) &&
+            memory.recentTurns.none { it.events.any(::candidate) }) return memory
+        fun view(event: SharedTimelineEvent): SharedTimelineEvent {
+            if (!candidate(event)) return event
+            val row = runCatching { org.json.JSONObject(event.content) }.getOrNull() ?: return event
+            if (row.optString("characterId") != role || row.optString("requestId") != event.taskId) return event
+            if (event.taskId != request) {
+                // A different sentence or another call: require the router's original,
+                // versioned group cause. Text similarity, room labels and timing are not proof.
+                val cause = row.optString("causeEvidenceId")
+                if (cause.length <= suffix.length || !cause.endsWith(suffix) ||
+                    row.optLong("causeEvidenceRevision") <= 0L || event.taskId != "reply-$cause") return event
+            }
+            val tool = row.optString("tool")
+            if (tool !in setOf("capture_screen", "read_screen", "phone_ui")) return event
+            val fingerprint = row.optString("fingerprint")
+            if (!fingerprint.startsWith("$tool:")) return event
+            val args = runCatching { org.json.JSONObject(fingerprint.substringAfter(':')) }.getOrNull() ?: return event
+            if (!args.optBoolean("_handoffToRole") || args.optBoolean("saveToAlbum") ||
+                (tool == "phone_ui" && args.optString("action") != "inspect")) return event
+            val result = runCatching { org.json.JSONObject(row.optString("result")) }.getOrNull() ?: return event
+            val sent = result.optBoolean("sentToChat")
+            if (!result.optBoolean("success") || result.optString("status") != "observed" ||
+                result.optString("mode") == "independent_virtual_display" ||
+                (tool == "phone_ui" && result.optString("mode") != "foreground_accessibility") ||
+                (!sent && !result.optBoolean("framePendingModel"))) return event
+            val delivered = sent && result.optString("conversationId").isNotBlank() &&
+                result.optString("evidenceId").isNotBlank()
+            val facts = org.json.JSONObject().put("tool", tool).put("status", "observed")
+                .put("summary", if (delivered) "历史主屏截图已发到主人私聊；这不是在群内分享画面"
+                    else "历史主屏取帧已执行；仅凭回执不能证明已看到画面")
+            for (key in listOf("capturedAt", "screenRecordSaved", "screenRecordId")) {
+                if (result.has(key)) facts.put(key, result.get(key))
+            }
+            if (delivered) for (key in listOf("sentToChat", "conversationId", "evidenceId", "deliveredMessageIds")) {
+                if (result.has(key)) facts.put(key, result.get(key))
+            }
+            return event.copy(content = "【历史主屏回执摘要】$facts")
+        }
+        return memory.copy(sourceEvents = memory.sourceEvents.map(::view),
+            recentEvents = memory.recentEvents.map(::view),
+            recentTurns = memory.recentTurns.map { it.copy(events = it.events.map(::view)) })
+    }
+
     const val RECENT = "近期原始时间线（新原话优先；旧理解不得覆盖本轮纠正）："
     const val EVIDENCE = "召回的原始依据（按证据类型理解）："
     const val SUMMARY = "往事与当前理解（摘要仅供联想，以原始依据为准；历史主观/情绪指过去的个人表达，不代表此刻状态或已执行结果）：" 
