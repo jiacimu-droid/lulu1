@@ -674,6 +674,64 @@ internal fun groupChatLiveReplyAnchor(
         "$speaker：${qqForwardContextText(last.content).take(650)}"
 }
 
+/** A lifetime belongs to a single group call, never to the room as a whole.
+ * No permission can be created by this marker, scene text or model output. */
+internal class GroupScreenLifetime(private val room: String) {
+    private val live = java.util.concurrent.atomic.AtomicBoolean(true)
+    fun end() { live.set(false) }
+
+    fun acceptSpeech(clean: String): GroupScreenUtterance {
+        val sent = MigratedDomainStores.chat.sendUserMessage(room, clean)
+        return GroupScreenUtterance(room, sent.id, sent.content, live::get)
+    }
+}
+
+internal class GroupScreenUtterance(
+    private val room: String, private val messageId: String, private val speech: String,
+    val active: () -> Boolean,
+) : kotlin.coroutines.AbstractCoroutineContextElement(Key) {
+    companion object Key : kotlin.coroutines.CoroutineContext.Key<GroupScreenUtterance>
+
+    // A retracted line can still be in the unanswered tail. It cannot own a
+    // new call turn. Keep this turn's own ID so its withdrawal still stops it.
+    fun includesSource(id: String, recalled: Set<String>): Boolean = id == messageId || id !in recalled
+
+    fun forMember(id: String, audience: GroupReplyScene, source: ReplySourceWatermark?): GroupScreenMember =
+        GroupScreenMember { role, evidence ->
+            active() && id == role && source != null && source.conversationId == room &&
+                source.characterId == role && source.visibleGroupScene == audience &&
+                source.latestUserMessageId == messageId && source.sourceContents[messageId] == speech &&
+                source.sourceRevisions.keys.mapTo(mutableSetOf()) { it + ":group:" + id } == evidence.toSet() &&
+                isCurrent(source, audience)
+        }
+
+    // Validate only the actual source rows. A fresh unrelated sentence is not a
+    // withdrawal. Existing public-reply pacing retains its own newer-turn check.
+    private fun isCurrent(source: ReplySourceWatermark, audience: GroupReplyScene): Boolean {
+        val store = MigratedDomainStores.chat
+        val group = store.conversations.value.firstOrNull { it.id == room }?.groupChat ?: return false
+        if (!group.ownerIncluded || group.replyScene() != audience) return false
+        val rows = store.messages(room).value
+        val recalled = recalledMessageIds(rows)
+        val keys = source.sourceRevisions.keys.associateWith { it + ":group:" + source.characterId }
+        val events = SharedExperienceTimeline.eventsByIds(source.characterId, keys.values).associateBy { it.id }
+        return source.sourceRevisions.all { (key, rev) ->
+            key !in recalled && rows.any { it.id == key && it.sender == LuluChatMessage.Sender.User &&
+                it.status == LuluChatMessage.Status.Sent && it.content == source.sourceContents[key] } &&
+                events[keys.getValue(key)]?.let { event ->
+                    event.source == "message" && event.evidenceKind == EventEvidenceKind.UserStatement &&
+                        event.sessionId == room && event.revision == rev
+                } == true
+        }
+    }
+}
+
+internal class GroupScreenMember(
+    val matches: (String, List<String>) -> Boolean,
+) : kotlin.coroutines.AbstractCoroutineContextElement(Key) {
+    companion object Key : kotlin.coroutines.CoroutineContext.Key<GroupScreenMember>
+}
+
 /** One paid attempt per group role. Blank/tool-only/failure returns unchanged.
  * Gateway injection verifies no coordinator retry without making paid requests. */
 internal suspend fun requestGroupRoleOnce(
@@ -718,12 +776,15 @@ internal suspend fun runGroupReplies(
     val lastSpeaker = before.asSequence().filterNot { it.id in recalled }.lastOrNull { it.sender == LuluChatMessage.Sender.Character }?.authorCharacterId
     val lastCharacter = before.indexOfLast { it.sender == LuluChatMessage.Sender.Character }
     val isGroupPhone = sceneContext.contains("电话")
+    val voice = if (isGroupPhone) currentCoroutineContext()[GroupScreenUtterance] else null
     val pendingMessages = before.drop(lastCharacter + 1).filter {
         (it.sender == LuluChatMessage.Sender.User && (isGroupPhone || it.status == LuluChatMessage.Status.Sent)) ||
             (it.sender == LuluChatMessage.Sender.System && it.content.startsWith("[戳一戳]"))
     }
     val pendingIds = pendingMessages.mapTo(mutableSetOf(), LuluChatMessage::id)
-    val pendingUsers = pendingMessages.filter { it.sender == LuluChatMessage.Sender.User }
+    val pendingUsers = pendingMessages.filter {
+        it.sender == LuluChatMessage.Sender.User && voice?.includesSource(it.id, recalled) != false
+    }
     val pendingUserIds = pendingUsers.mapTo(mutableSetOf(), LuluChatMessage::id)
     val turnText = if (isGroupPhone || pendingUsers.isEmpty()) pendingText
         else pendingUsers.joinToString("\n") { qqForwardContextText(it.content) }
@@ -864,12 +925,15 @@ internal suspend fun runGroupReplies(
         val roleUserEvidenceIds = pendingUserIds.map { "${it}:group:${member.characterId}" }
         val beforeRolePublic = if (isGroupPhone) emptyList() else
             GroupChatTurnPlanner.publicContext(visibleAll, characterNames)
-        val result = requestGroupRoleOnce(member.characterId, history, prompt, memberLabel,
+        val participant = voice?.forMember(member.characterId, expectedRoom, sourceWatermark)
+        suspend fun requestMember() = requestGroupRoleOnce(member.characterId, history, prompt, memberLabel,
             memberArchive, sceneContext,
             turnContext = "群聊ID=$conversationId；当前只代表角色${member.characterId}；后续成员使用已落库的新记录独立判断",
             evidenceIds = roleUserEvidenceIds,
             recalledEventIds = if (isGroupPhone) emptySet() else
                 recalledNow.mapTo(mutableSetOf()) { "${it}:group:${member.characterId}" })
+        val result = if (participant == null) requestMember()
+            else kotlinx.coroutines.withContext(participant) { requestMember() }
         if (!currentCoroutineContext().isActive) return
         if (!isGroupPhone && (MigratedDomainStores.chat.conversations.value
                 .firstOrNull { it.id == conversationId }?.groupChat?.replyScene() != expectedRoom ||
@@ -883,7 +947,14 @@ internal suspend fun runGroupReplies(
             return // The next user turn owns the correction; never send the old answer.
         }
         val reply = result.getOrNull()
-        if (reply == null) {
+        if (voice != null && result.exceptionOrNull() is com.jiacimu.lulu.system.ScreenDeliveryStopped) {
+            // The actual observation remains a fact. Do not synthesize an answer,
+            // error, or retry. Other authorized roles still get their normal turn.
+            if (!voice.active()) {
+                onSpeakerChange(null)
+                return
+            }
+        } else if (reply == null) {
             onError("${character.displayName}回复失败：${result.exceptionOrNull()?.message ?: "未知错误"}")
         } else {
             val phonePerformance = sceneContext.contains("电话")

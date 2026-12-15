@@ -82,6 +82,8 @@ internal fun LuluGroupVoiceCallScreen(
     var startedAt by remember { mutableLongStateOf(0L) }
     var callStartedAt by remember { mutableStateOf<Instant?>(null) }
     val callId = remember { UUID.randomUUID().toString() }
+    val screenLifetime = remember(callId, conversationId) { GroupScreenLifetime(conversationId) }
+    DisposableEffect(screenLifetime) { onDispose { screenLifetime.end() } }
     val latestSpeakerEnabled by rememberUpdatedState(speakerEnabled)
 
     val speechQueue = remember(context) {
@@ -154,6 +156,7 @@ internal fun LuluGroupVoiceCallScreen(
     }
 
     fun closeCall() {
+        screenLifetime.end()
         val connected = phase == GroupCallPhase.Connected
         phase = GroupCallPhase.Ended
         wakeClaim.releaseAfterCapture {
@@ -179,9 +182,9 @@ internal fun LuluGroupVoiceCallScreen(
             if (archive == null) {
                 continuousRecognizer.retrySoon()
             } else {
-                MigratedDomainStores.chat.sendUserMessage(conversationId, clean)
+                val voiceTurn = screenLifetime.acceptSpeech(clean)
                 thinking = true
-                scope.launch {
+                scope.launch(voiceTurn) {
                     val currentMessages = MigratedDomainStores.chat.messages(conversationId).value
                     val names = group.members.associate { member ->
                         val character = characters[member.characterId] ?: MigratedDomainStores.characters.get(member.characterId)
