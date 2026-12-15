@@ -4611,7 +4611,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1957
+        "line": 1973
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
@@ -7555,7 +7555,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
-        "line": 656
+        "line": 659
       }
     ],
     "SelfPrefaceScreen": [
@@ -9089,7 +9089,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
-        "line": 796
+        "line": 799
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
@@ -11327,7 +11327,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 1228
+        "line": 1267
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingBackgroundBridge.kt",
@@ -11753,7 +11753,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/RoleDayScheduleStoreTest.kt",
-        "line": 565
+        "line": 572
       }
     ],
     "axis": [
@@ -13491,65 +13491,65 @@
     "world": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1779
+        "line": 1795
       }
     ],
     "requestsPrivateReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1837
+        "line": 1853
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1838
+        "line": 1854
       }
     ],
     "recordedReceiptId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1863
+        "line": 1879
       }
     ],
     "completedEvidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1876
+        "line": 1892
       }
     ],
     "needsImmediatePerception": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1900
+        "line": 1916
       }
     ],
     "isStableWebReadReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1918
+        "line": 1934
       }
     ],
     "isStableImageLookupReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1925
+        "line": 1941
       }
     ],
     "firstUnacknowledged": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1940
+        "line": 1956
       }
     ],
     "awaitsPrimaryConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1950
+        "line": 1966
       }
     ],
     "requiresCompletion": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 2025
+        "line": 2041
       }
     ],
     "CompanionOnlineReason": [
@@ -19035,31 +19035,31 @@
     "completeFromReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 1037
+        "line": 1067
       }
     ],
     "markDue": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 1088
+        "line": 1127
       }
     ],
     "dueContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 1187
+        "line": 1226
       }
     ],
     "RoleScheduleWakeWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 1235
+        "line": 1274
       }
     ],
     "canResume": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 1252
+        "line": 1291
       }
     ],
     "publishHealth": [
@@ -30829,7 +30829,7 @@
     "savedPlan": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/RoleDayScheduleStoreTest.kt",
-        "line": 703
+        "line": 710
       }
     ],
     "RoleDeviceGrantsTest": [
@@ -30848,6 +30848,12 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/RolePlanArgumentIdentityTest.kt",
         "line": 43
+      }
+    ],
+    "RoleScheduleOccurrenceTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/RoleScheduleOccurrenceTest.kt",
+        "line": 28
       }
     ],
     "RuntimeInitiativeRegressionTest": [
@@ -43042,51 +43048,51 @@
         },
         {
           "name": "world",
-          "line": 1779
+          "line": 1795
         },
         {
           "name": "requestsPrivateReply",
-          "line": 1837
+          "line": 1853
         },
         {
           "name": "requestsPrivateReply",
-          "line": 1838
+          "line": 1854
         },
         {
           "name": "recordedReceiptId",
-          "line": 1863
+          "line": 1879
         },
         {
           "name": "completedEvidence",
-          "line": 1876
+          "line": 1892
         },
         {
           "name": "needsImmediatePerception",
-          "line": 1900
+          "line": 1916
         },
         {
           "name": "isStableWebReadReceipt",
-          "line": 1918
+          "line": 1934
         },
         {
           "name": "isStableImageLookupReceipt",
-          "line": 1925
+          "line": 1941
         },
         {
           "name": "firstUnacknowledged",
-          "line": 1940
+          "line": 1956
         },
         {
           "name": "awaitsPrimaryConversation",
-          "line": 1950
+          "line": 1966
         },
         {
           "name": "from",
-          "line": 1957
+          "line": 1973
         },
         {
           "name": "requiresCompletion",
-          "line": 2025
+          "line": 2041
         }
       ]
     },
@@ -48498,8 +48504,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-      "lines": 1499,
-      "sha256": "86d6f326d82a7899df3df543c0796e9a458ff7ec3be34437f05aa7cbad4edb23",
+      "lines": 1538,
+      "sha256": "c699a7f36d0ca99f4a263ed60a7663ddeecab748c8122e6b24b7c6325b9b17eb",
       "symbols": [
         {
           "name": "RoleDayPlan",
@@ -48583,27 +48589,27 @@
         },
         {
           "name": "completeFromReceipt",
-          "line": 1037
+          "line": 1067
         },
         {
           "name": "markDue",
-          "line": 1088
+          "line": 1127
         },
         {
           "name": "dueContext",
-          "line": 1187
+          "line": 1226
         },
         {
           "name": "clearCharacter",
-          "line": 1228
+          "line": 1267
         },
         {
           "name": "RoleScheduleWakeWorker",
-          "line": 1235
+          "line": 1274
         },
         {
           "name": "canResume",
-          "line": 1252
+          "line": 1291
         }
       ]
     },
@@ -48889,8 +48895,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
-      "lines": 933,
-      "sha256": "16bac4ca9cbaa5a20e719b33dc1af4bf2b2f9d61c50e9d277957bc17e960d509",
+      "lines": 936,
+      "sha256": "4d85cdd15cccc1077bb60c10e43e1dfbb13ae4a5f2d3d3907dbd72ea857f7829",
       "symbols": [
         {
           "name": "completed",
@@ -48922,11 +48928,11 @@
         },
         {
           "name": "persist",
-          "line": 656
+          "line": 659
         },
         {
           "name": "project",
-          "line": 796
+          "line": 799
         }
       ]
     },
@@ -55576,7 +55582,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenAwareness.kt",
       "lines": 816,
-      "sha256": "1a960bf9fcc751755e828d4157b5aba2d4e98679cb5679a315c1ca0f59f6e6c8",
+      "sha256": "a31dcbb7e85a005f97face1a6bfc85ec51a0567d95aeeea437fc6fc0b566cd70",
       "symbols": [
         {
           "name": "blockReason",
@@ -64463,8 +64469,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/RoleDayScheduleStoreTest.kt",
-      "lines": 782,
-      "sha256": "b0915d9ad707c010a8c26b61947e1d4377c38ae145c433f028506b99c749ce5d",
+      "lines": 789,
+      "sha256": "592ec1bd68ca06de93eab86be573208a3ab8a72f645a110bf2d5a992534f031e",
       "symbols": [
         {
           "name": "RoleDayScheduleStoreTest",
@@ -64472,11 +64478,11 @@
         },
         {
           "name": "completed",
-          "line": 565
+          "line": 572
         },
         {
           "name": "savedPlan",
-          "line": 703
+          "line": 710
         }
       ]
     },
@@ -64503,6 +64509,17 @@
         {
           "name": "schedulePost",
           "line": 43
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/RoleScheduleOccurrenceTest.kt",
+      "lines": 295,
+      "sha256": "3937f20fbe725038878aaf8ba14a89622b32b05717f75a1a862675b040bb755c",
+      "symbols": [
+        {
+          "name": "RoleScheduleOccurrenceTest",
+          "line": 28
         }
       ]
     },

@@ -30,6 +30,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -390,6 +391,29 @@ class LuluAccessibilityService : AccessibilityService() {
             }
         }
 
+        private fun List<AccessibilityWindowInfo>.ownerForegroundWindow() =
+            filterNot {
+                it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD ||
+                    it.type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY ||
+                    it.type == AccessibilityWindowInfo.TYPE_MAGNIFICATION_OVERLAY ||
+                    it.type == AccessibilityWindowInfo.TYPE_SPLIT_SCREEN_DIVIDER
+            }.maxByOrNull { it.layer }
+
+        private fun LuluAccessibilityService.activeOwnerRoot(
+            foreground: AccessibilityWindowInfo?,
+        ): AccessibilityNodeInfo? {
+            // An OEM can expose only the virtual-display window in this array
+            // while rootInActiveWindow still points to the real owner screen.
+            // An older 'displays.size()>0' check rejected that valid owner
+            // root. Since API 30 require an explicit display-0 window. Older
+            // systems only expose default-display windows: if a top window is
+            // known, never read an unrelated root behind it.
+            return rootInActiveWindow?.takeIf {
+                if (Build.VERSION.SDK_INT >= 30) it.window?.displayId == Display.DEFAULT_DISPLAY
+                else foreground == null || foreground.id == it.windowId
+            }
+        }
+
         /**
          * Read the owner's actual display, not whichever virtual app/IME most
          * recently held accessibility focus. A missing root is UNKNOWN, never
@@ -397,24 +421,8 @@ class LuluAccessibilityService : AccessibilityService() {
          */
         fun observe(): AccessibilitySnapshot {
             val service = instance ?: return AccessibilitySnapshot()
-            val ownerWindows = service.ownerDisplayWindows()
-            val foreground = ownerWindows.filterNot {
-                it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD ||
-                    it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY ||
-                    it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_MAGNIFICATION_OVERLAY ||
-                    it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_SPLIT_SCREEN_DIVIDER
-            }.maxByOrNull { it.layer }
-            // An OEM can expose only the virtual-display window in this array
-            // while rootInActiveWindow still points to the real owner screen.
-            // An older 'displays.size()>0' check rejected that valid owner
-            // root. Since API 30 require an explicit display-0 window. Older
-            // systems only expose default-display windows: if a top window is
-            // known, never read an unrelated root behind it.
-            val visibleRoot = foreground?.root
-            val root = visibleRoot ?: service.rootInActiveWindow?.takeIf {
-                if (Build.VERSION.SDK_INT >= 30) it.window?.displayId == Display.DEFAULT_DISPLAY
-                else foreground == null || foreground.id == it.windowId
-            }
+            val foreground = service.ownerDisplayWindows().ownerForegroundWindow()
+            val root = foreground?.root ?: service.activeOwnerRoot(foreground)
             return AccessibilitySnapshot(
                 connected = true,
                 packageName = root?.packageName?.toString().orEmpty(),
@@ -429,13 +437,7 @@ class LuluAccessibilityService : AccessibilityService() {
          * Android permission dialog is a barrier and must not be skipped. */
         fun ownerForegroundPackage(): String? {
             val service = instance ?: return null
-            val window = service.ownerDisplayWindows()
-                .filterNot {
-                    it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD ||
-                        it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY ||
-                        it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_MAGNIFICATION_OVERLAY ||
-                        it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_SPLIT_SCREEN_DIVIDER
-                }.maxByOrNull { it.layer }
+            val window = service.ownerDisplayWindows().ownerForegroundWindow()
             return window?.root?.packageName?.toString()?.takeIf(String::isNotBlank)
         }
 
@@ -3079,7 +3081,18 @@ class LuluAccessibilityService : AccessibilityService() {
         fun controls(): JSONArray {
             val result = JSONArray()
             val service = instance ?: return result
-            val root = service.rootInActiveWindow ?: return result
+            // Accessibility focus can be on another display, even in the same
+            // package. Hints for owner snapshots must use the owner's root too.
+            val windows = service.ownerDisplayWindows()
+            val foreground = windows.ownerForegroundWindow()
+            val root = foreground?.root ?: run {
+                // Before API 30 there is no display ID. Focus alone cannot
+                // identify a control: require an unambiguous primary window,
+                // then match its ID to the active root. Never inspect behind it.
+                if (Build.VERSION.SDK_INT < 30 && (foreground == null || foreground.id < 0 ||
+                        windows.count { it.id == foreground.id } != 1)) return result
+                service.activeOwnerRoot(foreground)
+            } ?: return result
             val metrics = service.resources.displayMetrics
             var visited = 0
             fun normalize(position: Int, extent: Int): Int =
