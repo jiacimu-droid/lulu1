@@ -1,4 +1,4 @@
-import {hideBlankJunctionDecals} from './street-road-marks.mjs';
+import {hideBlankJunctionDecals,hideBlankTofuForegroundDecal} from './street-road-marks.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from '../live2d/node_modules/three/build/three.module.js';
@@ -117,4 +117,40 @@ function joinDecalFixture(){
  const parser={associations,json:{nodes,meshes:[{primitives:[{material:0}]}],
    materials:[{pbrMetallicRoughness:{baseColorFactor:[.61,.55,.42,1]}}]}};
  return {scene,parser};
+}
+
+test('tofu shop hides only the measured blank square directly above its intact textured asphalt',()=>{
+ const f=tofuDecalFixture(),call=f=>hideBlankTofuForegroundDecal(T,'tofu','models/tofu-game-space.glb',f);
+ assert.equal(call(f),true);
+ assert.equal(call(f),false);
+ assert(!f.decal.visible);assert(f.ground.visible&&f.other.visible);
+ assert.equal(f.decal.geometry.index.count,6);
+ const noRoad=tofuDecalFixture();noRoad.ground.removeFromParent();assert.equal(call(noRoad),false);
+ const cutRoad=tofuDecalFixture();cutRoad.ground.geometry.setIndex([0,1,2,0,1,3]);assert.equal(call(cutRoad),false);
+ const movedRoad=tofuDecalFixture();movedRoad.ground.position.x+=.05;assert.equal(call(movedRoad),false);
+ const noMap=tofuDecalFixture();noMap.ground.material.map=null;assert.equal(call(noMap),false);
+ const noImage=tofuDecalFixture();noImage.ground.material.map=new T.Texture();assert.equal(call(noImage),false);
+ const replacement=tofuDecalFixture();replacement.decal.material.map=new T.Texture();assert.equal(call(replacement),false);
+ for(const a of [noRoad,cutRoad,movedRoad,noMap,noImage,replacement])assert(a.decal.visible&&a.other.visible);
+});
+function tofuDecalFixture(){
+ const scene=new T.Group(),associations=new Map();
+ new T.Scene().add(scene);
+ const mat=new T.MeshStandardMaterial({color:0x999999});mat.name='Street_M_road_decals';
+ const road=new T.MeshStandardMaterial({map:new T.Texture({width:16,height:16})});road.name='Street_M_asphalt_02';
+ const make=(b,m)=>{
+  const [x0,x1,y,z0,z1]=b,g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute([x0,y,z0,x1,y,z0,x1,y,z1,x0,y,z1],3));
+  g.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));g.setIndex([0,1,2,0,2,3]);
+  const n=new T.Mesh(g,m),i=associations.size;associations.set(n,{nodes:i});
+  const folder=new T.Group();scene.add(folder);folder.add(n);
+  return n;
+ };
+ const decal=make([99.69224,105.20776,.00310,49.34224,54.85776],mat);
+ const ground=make([86.45,125.45,-.005,39.7,70.7],road);
+ const other=make([93.06,93.84,.2277,56.57,60.43],mat);
+ const nodes=[{name:'Plane058.002',mesh:0},{name:'Original asphalt ground (section)',mesh:1},{name:'Plane058.005',mesh:0}];
+ const json={nodes,meshes:[{primitives:[{material:0}]},{primitives:[{material:1}]}],
+  materials:[{pbrMetallicRoughness:{baseColorFactor:[.61,.55,.42,1]}},{pbrMetallicRoughness:{baseColorTexture:{index:0}}}]};
+ return {scene,parser:{associations,json},decal,ground,other};
 }
