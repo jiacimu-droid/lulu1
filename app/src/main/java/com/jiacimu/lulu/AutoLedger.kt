@@ -23,10 +23,16 @@ internal fun ledgerPayment(text: String): String = when {
     else -> ""
 }
 
+// Explicit settlement facts, not editable ledger categories or shop guesses.
+internal fun ledgerEventType(category: String) = when (category) {
+    "收到红包", "发出红包", "转账收入", "转账支出", "退款/退回" -> category
+    else -> ""
+}
+
 /** Minimal, persisted receipt evidence. Legacy records may have empty optional fields. */
 internal data class LedgerReceiptEvidence(val source: String, val app: String, val kind: String,
     val cents: Long, val at: Long, val walletHint: String = "", val merchant: String = "",
-    val payment: String = "", val cardLast4: String = "", val reference: String = "") {
+    val payment: String = "", val cardLast4: String = "", val reference: String = "", val eventType: String = "") {
     val isBank: Boolean get() = source.startsWith("bank_")
 }
 
@@ -94,7 +100,9 @@ internal object AutoLedgerMergePolicy {
 
     fun distinctIdentity(a: LedgerReceiptEvidence, b: LedgerReceiptEvidence): Boolean {
         fun different(x: String, y: String) = x.isNotBlank() && y.isNotBlank() && x != y
-        return different(a.cardLast4, b.cardLast4) || differentPayment(a.payment, b.payment) ||
+        val otherEvent = !a.isBank && !b.isBank && a.app == b.app && different(a.eventType, b.eventType) &&
+            (!exact(a, b) || a.reference.startsWith("order1:"))
+        return otherEvent || different(a.cardLast4, b.cardLast4) || differentPayment(a.payment, b.payment) ||
             (a.app == b.app && a.isBank == b.isBank && LedgerIdentity.conflict(a.reference, b.reference))
     }
 
@@ -152,11 +160,36 @@ internal object BankLedgerParser {
     private val money = Regex("""(?:人民币|RMB|CNY|[¥￥])\s*([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)(?![\d.,])|(?<![\d.,])([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)\s*元""")
     private val labeled = Regex("""(?:收入|转入|入账|到账|贷记|存入|汇入|收款|退款|退回|支出|转出|扣款|消费|支付|借记|汇出|取现|付款)(?:金额|交易|人民币)?\s*[：:]?\s*([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)(?![\d.,])""")
     private val balance = Regex("""(?:账户余额|可用余额|当前余额|交易后余额|剩余余额|卡内余额|余额|可用额度|剩余额度)\s*[：:]?.*""")
-    fun blocks(text: String) = blocked.any { text.contains(it) }
+    // A reversal negates the purchase; it isn't proof of a separate refund.
+    // Match a transaction type attached to an amount, or a final status clause,
+    // never advisory text such as “如需撤销请联系商户”.
+    private val reversal = Regex(
+        """(?:消费|交易|支付|扣款)已?(?:撤销|冲正)(?:成功)?(?=金额|人民币|RMB|CNY|[¥￥0-9])|""" +
+            """(?:^|[，,；;。\n元]|交易状态[：:])(?:本笔|该笔|本次)?(?:消费|交易|支付|扣款)?(?:已撤销|已冲正|撤销成功|冲正成功|消费撤销|交易撤销|冲正)(?=[，,；;。！!\n]|$)"""
+    )
+    private fun reversed(text: String) = reversal.containsMatchIn(text.replace(" ", "").replace("\t", ""))
+    fun blocks(text: String) = blocked.any { text.contains(it) } || reversed(text)
     fun mayRead(pkg: String) = pkg in apps || pkg in sms
     fun bankApp(pkg: String) = pkg in apps
     fun source(pkg: String) = if (pkg in sms) "bank_sms" else "bank_app"
-    fun parse(pkg: String, title: String, body: String): AutoLedgerReceipt? {
+    // Keep the old private-notice boundary even when the transaction was voided.
+    // The issuer, sender/signature, currency and amount requirements stay identical.
+    fun privateNotice(pkg: String, title: String, current: String, compact: String): Boolean {
+        if (bankFields(pkg, title, current) != null) return true
+        // General notifications expose the compact view. If the expanded view
+        // only says "reversed", protect the independently verified compact amount.
+        if (compact.isBlank() || current == compact) return false
+        return (reversed(current) || reversed(compact) || (pkg !in sms && reversed(title))) &&
+            bankFields(pkg, title, compact) != null
+    }
+    fun parse(pkg: String, title: String, body: String) = assess(pkg, title, body).receipt
+    fun assess(pkg: String, title: String, body: String): LedgerDecision {
+        val receipt = bankFields(pkg, title, body) ?: return LedgerDecision(LedgerRejection.Incomplete)
+        return if (reversed(if (pkg in sms) body else title + "\n" + body)) LedgerDecision(LedgerRejection.Excluded)
+        else LedgerDecision(receipt)
+    }
+
+    private fun bankFields(pkg: String, title: String, body: String): AutoLedgerReceipt? {
         val bank = apps[pkg] ?: run {
             if (pkg !in sms) return null
             val sender = title.trim().replace(" ", "").removePrefix("+86")
@@ -167,7 +200,7 @@ internal object BankLedgerParser {
             name
         }
         val text = if (pkg in sms) body else title + "\n" + body
-        if (text.length > 3000 || blocks(text) || LedgerEvidence.unsettled(text)) return null
+        if (text.length > 3000 || blocked.any(text::contains) || LedgerEvidence.unsettled(text)) return null
         val parts = text.split(Regex("""[，；;。\n]|,(?!\d{3}(?:[,.元]|$))"""))
             .map { balance.replace(it, "").trim() }.filter { it.isNotBlank() }
         val found = parts.mapNotNull { line ->
@@ -525,10 +558,7 @@ internal object AutoLedger {
             markLeft(at); return ScreenRead.Incomplete
         }
         // A late shop label may refine 其他 → 餐饮 without changing the transaction.
-        val type = when (receipt.category) {
-            "收到红包", "发出红包", "转账收入", "转账支出", "退款/退回" -> receipt.category
-            else -> ""
-        }
+        val type = ledgerEventType(receipt.category)
         val signature = "$pkg|${receipt.kind}|${receipt.cents}|$type"
         val merchant = if (receipt.orderTitle) "" else LedgerIdentity.counterparty(receipt.merchant)
         val sameReference = receipt.reference.isNotBlank() && screenReference == receipt.reference
@@ -576,7 +606,7 @@ internal object AutoLedger {
                                    recoveryStart: Long? = null): Boolean {
         val bank = BankLedgerParser.mayRead(pkg)
         val current = expanded.ifBlank { text.ifBlank { latest } }.take(3000)
-        if (summary || !enabled(context)) return bank && BankLedgerParser.parse(pkg, title, current) != null
+        if (summary || !enabled(context)) return bank && BankLedgerParser.privateNotice(pkg, title, current, text)
         // Inbox summaries may repeat a previous transaction: only its latest
         // row is current. Never let older lines supply a missing result or price.
         val views = if (multiple) listOf(latest.take(3001)) else
@@ -584,8 +614,7 @@ internal object AutoLedger {
                 .ifEmpty { listOf("") }
         val parsed = views.map { body ->
             if (!bank) AutoLedgerParser.assess(pkg, title, body, true)
-            else BankLedgerParser.parse(pkg, title, body)?.let(::LedgerDecision)
-                ?: LedgerDecision(LedgerRejection.Incomplete)
+            else BankLedgerParser.assess(pkg, title, body)
         }
         val receipts = parsed.mapNotNull { it.receipt }
         val conflict = receipts.isNotEmpty() && (views.indices.any { i ->
@@ -599,11 +628,13 @@ internal object AutoLedger {
         // and payment evidence even when only the compact view supplies them.
         val primary = receipts.firstOrNull { it.reference.isNotBlank() } ?: receipts.firstOrNull()
         val receipt = if (conflict || primary == null) null else if (receipts.size == 1) primary else primary.copy(
+            category = receipts.firstOrNull { ledgerEventType(it.category).isNotBlank() }?.category ?: primary.category,
             cardLast4 = receipts.firstOrNull { it.cardLast4.isNotBlank() }?.cardLast4.orEmpty(),
             payment = receipts.firstOrNull { it.payment.isNotBlank() }?.payment.orEmpty(),
             walletHint = receipts.firstOrNull { it.walletHint.isNotBlank() }?.walletHint.orEmpty())
         if (receipt == null) {
-            if (bank) return receipts.isNotEmpty() || (multiple && BankLedgerParser.parse(pkg, title, current) != null)
+            if (bank) return receipts.isNotEmpty() || parsed.any { it.reason == LedgerRejection.Excluded } ||
+                (multiple && BankLedgerParser.privateNotice(pkg, title, current, text))
             if (recoveryStart != null) return false // Do not replay old hints on reconnect.
             val hint = AutoLedgerParser.pendingNotice(pkg, title, current)
             if (hint != null) {
@@ -636,6 +667,7 @@ internal object AutoLedger {
     private fun contradict(a: AutoLedgerReceipt, b: AutoLedgerReceipt): Boolean {
         fun different(x: String, y: String) = x.isNotBlank() && y.isNotBlank() && x != y
         return a.kind != b.kind || a.cents != b.cents || LedgerIdentity.conflict(a.reference, b.reference) ||
+            different(ledgerEventType(a.category), ledgerEventType(b.category)) ||
             different(a.cardLast4, b.cardLast4) || different(a.payment, b.payment) || different(a.walletHint, b.walletHint) ||
             (!a.orderTitle && !b.orderTitle &&
                 different(LedgerIdentity.counterparty(a.merchant), LedgerIdentity.counterparty(b.merchant)))

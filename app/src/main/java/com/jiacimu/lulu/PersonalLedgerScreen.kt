@@ -122,7 +122,8 @@ internal class LedgerStore(context: Context) {
     private fun readEvidence(row: JSONObject) = LedgerReceiptEvidence(row.optString("source"), row.optString("app"),
         row.optString("kind"), row.optLong("cents"), row.optLong("at"), row.optString("walletHint"),
         if (row.optBoolean("orderTitle")) "" else row.optString("merchant"),
-        row.optString("payment"), row.optString("cardLast4"), LedgerIdentity.validated(row.optString("reference")))
+        row.optString("payment"), row.optString("cardLast4"), LedgerIdentity.validated(row.optString("reference")),
+        ledgerEventType(row.optString("category")).ifBlank { ledgerEventType(row.optString("eventType")) })
 
     // A retained frame is an update, not a second sale. Only a fresh, independently
     // parsed receipt with a hard conflict against ANOTHER linked source can prove
@@ -154,7 +155,7 @@ internal class LedgerStore(context: Context) {
 
     private fun AutoLedgerReceipt.evidence(source: String, at: Long) =
         LedgerReceiptEvidence(source, app, kind.name, cents, at, walletHint, if (orderTitle) "" else merchant,
-            payment, cardLast4, LedgerIdentity.validated(reference))
+            payment, cardLast4, LedgerIdentity.validated(reference), ledgerEventType(category))
 
     private fun automaticEntry(data: LedgerData, entryId: String, receipt: AutoLedgerReceipt): LedgerEntry? =
         data.entries.singleOrNull { it.id == entryId }?.takeIf { entry ->
@@ -227,7 +228,8 @@ internal class LedgerStore(context: Context) {
             reference = old.reference.ifBlank { incoming.reference },
             cardLast4 = old.cardLast4.ifBlank { incoming.cardLast4 },
             payment = old.payment.ifBlank { incoming.payment },
-            walletHint = old.walletHint.ifBlank { incoming.walletHint })
+            walletHint = old.walletHint.ifBlank { incoming.walletHint },
+            eventType = old.eventType.ifBlank { incoming.eventType })
         if (updated == old) return
         val others = groups.getValue(row.getString("entryId")).filter { it !== row }
         if (others.isNotEmpty() && !AutoLedgerMergePolicy.compatible(others.map(::readEvidence), updated)) return
@@ -238,6 +240,8 @@ internal class LedgerStore(context: Context) {
         if (updated.cardLast4 != old.cardLast4) row.put("cardLast4", updated.cardLast4)
         if (updated.payment != old.payment) row.put("payment", updated.payment)
         if (updated.walletHint != old.walletHint) row.put("walletHint", updated.walletHint)
+        // Preserve the original category used to detect user edits in originalAuto.
+        if (updated.eventType != old.eventType) row.put("eventType", updated.eventType)
         if (target == null) {
             check(prefs.edit().putString("auto_receipts", rows.toString()).commit())
         } else {
@@ -256,11 +260,20 @@ internal class LedgerStore(context: Context) {
         val old = JSONArray(prefs.getString("auto_receipts", "[]") ?: "[]")
         val records = (0 until old.length()).map { old.getJSONObject(it) }.toMutableList()
         val replay = records.firstOrNull { it.optString("key") == key }
-        if (replay != null && (noticeId.isBlank() || replay.optString("noticeId") != noticeId)) return@synchronized false
+        val next = receipt.evidence(source, at)
+        // A reused Android post key is weaker than two independently verified,
+        // different transaction IDs in the same issuer namespace. An order number,
+        // timestamp, card or amount alone never earns this exception.
+        val distinctTransaction = replay != null && key.startsWith("n:") && next.hasTransactionId() &&
+            readEvidence(replay).let { prior ->
+                prior.source == source && prior.app == next.app && prior.hasTransactionId() &&
+                    LedgerIdentity.conflict(prior.reference, next.reference)
+            }
+        if (replay != null && !distinctTransaction && (noticeId.isBlank() || replay.optString("noticeId") != noticeId))
+            return@synchronized false
         // Group by persisted entry identity, not pairwise flags: each channel
         // can contribute once, including a third or fourth arriving later.
         val groups = records.groupBy { it.optString("entryId").ifBlank { it.optString("key") } }
-        val next = receipt.evidence(source, at)
         // Keep the original post key for old rows and exact delivery replays.
         // An updated notification must still agree on direction, amount, shop,
         // card and any comparable transaction reference. No timing/amount heuristic.
@@ -288,9 +301,9 @@ internal class LedgerStore(context: Context) {
         // The delivery key alone cannot defeat a different verified transaction.
         val deliveryKey = if (replay == null) key else {
             val id = replay.optString("entryId")
-            if (replay.optString("source") != source || replay.optString("app") != receipt.app ||
+            if (!distinctTransaction && (replay.optString("source") != source || replay.optString("app") != receipt.app ||
                 id.isBlank() || automaticEntry(data, id, receipt) == null ||
-                groups.getValue(id).none { AutoLedgerMergePolicy.distinctIdentity(readEvidence(it), next) })
+                groups.getValue(id).none { AutoLedgerMergePolicy.distinctIdentity(readEvidence(it), next) }))
                 return@synchronized false
             "$key:" + UUID.randomUUID()
         }
