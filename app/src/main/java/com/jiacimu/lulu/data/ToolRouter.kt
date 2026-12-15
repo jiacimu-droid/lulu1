@@ -281,10 +281,11 @@ object ToolRouter {
                 return@withLock rejected("本轮看屏请求已使用、已变更或授权失效，未重新查看", "waiting_user")
             // Only fresh effects may carry the exact grant captured before execution.
             // The same wire format as a rendered gift, including multi-bubble sends.
+            val workshopResend = WorkshopResend.matches(name, args)
             val giftText = if (name == "send_private_message") args.optString("text") else ""
             val giftAttempt = giftText.contains("[作品|") && giftText.split(com.jiacimu.lulu.SemanticBubbleSeparator)
                 .any { WorkshopHtmlWorks.giftRef(it) != null }
-            var workshopDuty = if (giftAttempt || (name == "self_workshop" &&
+            var workshopDuty = if (giftAttempt || workshopResend || (name == "self_workshop" &&
                     args.optString("op") in setOf("work_create", "work_revise", "work_publish")))
                 WorkshopDelivery.select(characterId, args, proofView) else null
             val goalReceiptId = "tool-$characterId-$requestId"
@@ -410,6 +411,16 @@ object ToolRouter {
                         // Role-owned local opportunity log. Actual browsing, client contact,
                         // delivery and money movements never happen in this executor.
                         GigWorkLedger.execute(context, characterId, args).toString()
+                    } else if (workshopResend) {
+                        CharacterLifeStore.initialize(context)
+                        WorkshopResend.deliver(characterId, args, verifiedCause, autonomousLifeTurn) {
+                            CapabilityRegistry.find("send_private_message")?.let {
+                                CapabilityRegistry.allows(context, characterId, it, userRequested)
+                            } == true && GoalFollowUpPolicy.contactBlockReason(
+                                CharacterLifeStore.state(characterId).optJSONObject("intention"),
+                                "send_private_message", autonomousLifeTurn, intentionId, goalReviewMode,
+                            ) == null
+                        }.toString()
                     } else if (name == "self_workshop") {
                         CharacterLifeStore.initialize(context)
                         val work = CharacterLifeStore.executeWorkshop(characterId, args)
@@ -748,7 +759,7 @@ object ToolRouter {
                     !SearchReceiptFeedback.requestsPrivateReply(args)
                 val privatePrefaceRead = name == "read_self_preface" &&
                     !SearchReceiptFeedback.requestsPrivateReply(name, args)
-                val criticalActionFailed = !parsed.optBoolean("success") &&
+                val criticalActionFailed = !workshopResend && !parsed.optBoolean("success") &&
                     name in SearchReceiptFeedback.criticalActionFailureTools
                 if ((!quietTodoReview && !privatePrefaceRead && name in SearchReceiptFeedback.resultTools &&
                     SharedExperienceTimeline.eventsByIds(characterId, listOf(receiptId))
@@ -770,7 +781,8 @@ object ToolRouter {
                 val outcome = parsed
                 // A delivered chat bubble does not automatically buy another five-minute
                 // online lease. Only the character's next expiry decision can do that.
-                val chatDelivery = (name in setOf("capture_screen", "read_screen", "sing_song", "play_saved_song") && outcome.optBoolean("sentToChat")) ||
+                val chatDelivery = workshopResend ||
+                    (name in setOf("capture_screen", "read_screen", "sing_song", "play_saved_song") && outcome.optBoolean("sentToChat")) ||
                     name in setOf("send_private_message", "send_group_message",
                         "send_private_sticker", "send_group_sticker")
                 // An autonomous tool that finished while the role explicitly
