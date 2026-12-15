@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`93556249f4ea34d7b973523de1d79d631aca040f`
+- 基准提交：`7f5d3128f639571c710bc7184fb482e4ba3c5105`
 - 分支：`main`
-- 已索引文件：1665
-- 已索引代码/文本行：379503
-- 已发现符号：5893
+- 已索引文件：1666
+- 已索引代码/文本行：379724
+- 已发现符号：5894
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -239,7 +239,7 @@
 | `app/src/main/java/com/jiacimu/lulu/QqChatImageViewer.kt` | 121 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatMessageComponents.kt` | 1175 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatPhotoAttachmentStore.kt` | 91 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt` | 1074 | 6 |
+| `app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt` | 1107 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatRetraction.kt` | 42 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqForwardedChatCodec.kt` | 84 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqGroupChatSettingsDialog.kt` | 675 | 0 |
@@ -1487,6 +1487,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/WakeGoalVerificationTest.kt` | 35 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WakeMusicCoordinatorTest.kt` | 23 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WanxiangCharacterContinuityTest.kt` | 197 | 5 |
+| `app/src/test/java/com/jiacimu/lulu/data/WorkshopCardBubbleDeliveryTest.kt` | 188 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorkshopDeliveryTest.kt` | 370 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorkshopHtmlWorksTest.kt` | 438 | 5 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorldBookFolderRepositoryTest.kt` | 366 | 1 |

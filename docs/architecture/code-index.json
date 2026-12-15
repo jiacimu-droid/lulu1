@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T08:51:05.816400+00:00",
-  "commit": "93556249f4ea34d7b973523de1d79d631aca040f",
+  "generatedAt": "2026-12-15T10:06:54.571773+00:00",
+  "commit": "7f5d3128f639571c710bc7184fb482e4ba3c5105",
   "branch": "main",
-  "sourceFingerprint": "f786f9241d6f43079fe6d9b544da467860026cd4df9a8e7d295854d333ba080a",
+  "sourceFingerprint": "7a63fab5a6ad6c6821f1720884690caecb789c7e4cbc2eee8b1a0b2916de01b2",
   "summary": {
-    "files": 1665,
-    "lines": 379503,
-    "symbols": 5893
+    "files": 1666,
+    "lines": 379724,
+    "symbols": 5894
   },
   "symbolIndex": {
     "digest": [
@@ -3163,7 +3163,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt",
-        "line": 1048
+        "line": 1081
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CharacterClockAuthority.kt",
@@ -7025,7 +7025,7 @@
     "end": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt",
-        "line": 681
+        "line": 714
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
@@ -7043,25 +7043,25 @@
     "acceptSpeech": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt",
-        "line": 682
+        "line": 715
       }
     ],
     "includesSource": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt",
-        "line": 697
+        "line": 730
       }
     ],
     "forMember": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt",
-        "line": 698
+        "line": 731
       }
     ],
     "isAvailable": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt",
-        "line": 770
+        "line": 803
       }
     ],
     "inform": [
@@ -31224,6 +31224,12 @@
         "line": 126
       }
     ],
+    "WorkshopCardBubbleDeliveryTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/WorkshopCardBubbleDeliveryTest.kt",
+        "line": 26
+      }
+    ],
     "WorkshopDeliveryTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/WorkshopDeliveryTest.kt",
@@ -37070,32 +37076,32 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt",
-      "lines": 1074,
-      "sha256": "c9296f0134b7b820b4991b509731b9b7e25931ba8c025439f81edc7b8b46cc7d",
+      "lines": 1107,
+      "sha256": "538dd923530de8ed903be76923d180c840f919545269da15202e43d778f7a85f",
       "symbols": [
         {
           "name": "end",
-          "line": 681
+          "line": 714
         },
         {
           "name": "acceptSpeech",
-          "line": 682
+          "line": 715
         },
         {
           "name": "includesSource",
-          "line": 697
+          "line": 730
         },
         {
           "name": "forMember",
-          "line": 698
+          "line": 731
         },
         {
           "name": "isAvailable",
-          "line": 770
+          "line": 803
         },
         {
           "name": "render",
-          "line": 1048
+          "line": 1081
         }
       ]
     },
@@ -43036,7 +43042,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
       "lines": 2421,
-      "sha256": "b6b5c5c19a1f33cfd258dcf0c887d01b8ae8791b90d2b5d781006e7d0f49cbe3",
+      "sha256": "c0f16b91e1f3f0b03404efc8a6b86dd462ab8165912faffb8949262c4ff61b51",
       "symbols": [
         {
           "name": "asJson",
@@ -65222,6 +65228,17 @@
         {
           "name": "impression",
           "line": 126
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/WorkshopCardBubbleDeliveryTest.kt",
+      "lines": 188,
+      "sha256": "b86453f3657c9c69f2ea45cc50ccbb0b32fed89609da4b13fe316f39344fee6c",
+      "symbols": [
+        {
+          "name": "WorkshopCardBubbleDeliveryTest",
+          "line": 26
         }
       ]
     },
