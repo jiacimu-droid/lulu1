@@ -2134,7 +2134,7 @@ internal object LuluVoiceCallSession {
                     "【当前通话媒介】本轮为语音电话，用户未开启 Live2D 视频；不要声称彼此正在视频中看到对方。"
                 }
             }
-            LuluDeviceToolBridge.respond(
+            val phoneResult = LuluDeviceToolBridge.respond(
                 characterId = latest.characterId,
                 history = recentHistory,
                 userText = if (opening || autonomousSleep || autonomousSilence) "" else spoken,
@@ -2249,7 +2249,20 @@ internal object LuluVoiceCallSession {
                 // publication boundary BEFORE any subtitle or audio output.
                 // Streaming partial JSON previously leaked raw deliberation.
                 onReplyStream = null,
-            ).onSuccess { reply ->
+            )
+            // A verified screen action can outlive this particular upload.
+            // It is not authored silence, an empty reply, or a model failure.
+            val stopped = phoneResult.exceptionOrNull() as? com.jiacimu.lulu.system.ScreenDeliveryStopped
+            if (stopped != null) {
+                if (!sameReply() || mutableState.value.characterId != latest.characterId ||
+                    mutableState.value.conversationId != latest.conversationId) return@launch
+                replyIsSilence = false
+                stream.cancel()
+                mutableState.update { it.copy(thinking = false, opening = false,
+                    statusMessage = stopped.message.orEmpty()) }
+                return@launch
+            }
+            phoneResult.onSuccess { reply ->
                 if (generation != replyGeneration || !mutableState.value.connected || mutableState.value.callExperienceId != latest.callExperienceId) return@onSuccess
                 replyIsSilence = false
                 if (autonomousSilence) silenceFailures = CallSilencePolicy.failureCountAfterTurn(

@@ -202,6 +202,16 @@ internal object ModelPostTransport {
         .followSslRedirects(false)
         .build()
 
+    // A caller may narrow the upload on its own coroutine only. No global
+    // interceptor or headers; each fallback checks before writing its own body.
+    private class BodyCheck(val allowed: () -> Boolean) :
+        kotlin.coroutines.AbstractCoroutineContextElement(Key) {
+        companion object Key : kotlin.coroutines.CoroutineContext.Key<BodyCheck>
+    }
+
+    internal suspend fun <T> withBodyCheck(allowed: () -> Boolean, send: suspend () -> T): T =
+        kotlinx.coroutines.withContext(BodyCheck(allowed)) { send() }
+
     /** The gateway runs this on Dispatchers.IO. Cancellation closes the
      * socket immediately, including while a response body is still streaming. */
     internal suspend fun <T> executeCancellable(
@@ -219,7 +229,8 @@ internal object ModelPostTransport {
             execute(url, headers, body, readTimeoutMillis, onCall = { call ->
                 activeCall.set(call)
                 if (!continuation.isActive) call.cancel()
-            }, onTiming = onTiming, onBodySize = onBodySize, read = read)
+            }, onTiming = onTiming, onBodySize = onBodySize,
+                beforeBody = continuation.context[BodyCheck]?.allowed, read = read)
         }
         if (continuation.isActive) continuation.resumeWith(result)
     }
@@ -235,6 +246,7 @@ internal object ModelPostTransport {
         onCall: (Call) -> Unit = {},
         onTiming: ((Timing) -> Unit)? = null,
         onBodySize: ((Long) -> Unit)? = null,
+        beforeBody: (() -> Boolean)? = null,
         read: (Response) -> T,
     ): T {
         val bytes = body.toByteArray(Charsets.UTF_8)
@@ -257,6 +269,8 @@ internal object ModelPostTransport {
                 override fun contentLength() = bytes.size.toLong()
                 override fun isOneShot() = true
                 override fun writeTo(sink: BufferedSink) {
+                    if (beforeBody?.invoke() == false)
+                        throw kotlinx.coroutines.CancellationException("主屏交付资格已变化")
                     phase = Phase.WRITE_BODY
                     sink.write(bytes)
                     sink.flush()
