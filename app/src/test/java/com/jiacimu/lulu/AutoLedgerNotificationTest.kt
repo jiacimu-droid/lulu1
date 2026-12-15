@@ -68,6 +68,113 @@ class AutoLedgerNotificationTest {
         return book.load().entries.filterNot { it.cents == 4321L }
     }
 
+    @Test fun bankReversalsNeverBecomePurchasesIncomeOrGeneralEvents() {
+        val before = LuluNotificationListenerService.notifications.value
+        val bank = "com.icbc"
+        book.setAutoEnabled(false)
+        post("交易提醒", "尾号1234消费撤销人民币6.00元", pkg = bank, id = 4)
+        post("交易提醒", "尾号1234消费人民币4.00元", big = "已冲正", pkg = bank, id = 8)
+        book.setAutoEnabled(true)
+        post("交易提醒", "尾号1234消费撤销人民币4.00元", big = "点击查看", pkg = bank, id = 9, summary = true)
+        post("交易提醒", "尾号1234消费撤销人民币9.99元", pkg = bank)
+        post("交易提醒", "尾号1234消费人民币27.40元，已冲正，本笔已撤销", pkg = bank, id = 2)
+        post("交易提醒", "尾号1234消费人民币3.00元", big = "已冲正", pkg = bank, id = 3)
+        post("95588", "【工商银行】尾号1234卡消费人民币5.00元，交易已撤销", pkg = "com.android.mms")
+        post("交易提醒", "尾号1234消费退款到账人民币27.40元", pkg = bank, id = 5)
+        post("交易提醒", "尾号1234消费人民币8.00元，如需撤销请联系商户", pkg = bank, id = 6)
+        assertEquals(listOf(LedgerKind.Income to 2740L, LedgerKind.Expense to 800L),
+            drain().map { it.kind to it.cents })
+        assertTrue("No private receipt in general events", before == LuluNotificationListenerService.notifications.value)
+        post("服务提醒", "了解消费冲正", big = "已冲正", pkg = bank, id = 10, summary = true)
+        assertEquals("了解消费冲正", LuluNotificationListenerService.notifications.value.first().text)
+        post("服务提醒", "已撤销预约", pkg = bank, id = 7)
+        assertEquals("已撤销预约", LuluNotificationListenerService.notifications.value.first().text)
+        post("普通联系人", "【工商银行】尾号1234消费撤销人民币8.00元", pkg = "com.android.mms")
+        assertEquals("普通联系人", LuluNotificationListenerService.notifications.value.first().title)
+    }
+
+    @Test fun settledWalletKindsDistinguishEqualCreditsInBothOrders() {
+        val facts = listOf(
+            Triple("退款/退回", "退款到账0.01元", "退款成功\n退款金额：￥0.01"),
+            Triple("转账收入", "转账收款到账0.01元", "转账\n已收款\n￥0.01\n已存入余额"),
+            Triple("收到红包", "红包到账0.01元", "红包详情\n0.01元\n已存入余额"),
+        )
+        for ((noticeType, notice, _) in facts) for ((pageType, _, page) in facts) for (first in listOf(true, false)) {
+            reset()
+            if (first) post("支付宝", notice)
+            assertEquals(AutoLedger.ScreenRead.Receipt, AutoLedger.screen(context, alipay, page, at + 1_000))
+            if (!first) post("支付宝", notice, posted = at + 2_000)
+            val entries = drain()
+            assertEquals("$noticeType $pageType noticeFirst=$first",
+                listOf(noticeType, pageType).distinct().sorted(), entries.map { it.category }.sorted())
+            assertTrue(entries.all { it.kind == LedgerKind.Income && it.cents == 1L })
+        }
+    }
+
+    @Test fun aReceiptCanGainItsOwnTypeWithoutGuessingFromMerchantOrReclassifyingTheEntry() {
+        for (late in listOf(true, false)) {
+            reset()
+            if (late) {
+                post("支付宝", "收款到账0.01元")
+                post("支付宝", "退款到账0.01元", posted = at + 200, event = at)
+            } else post("支付宝", "退款到账0.01元", big = "收款到账0.01元")
+            AutoLedger.screen(context, alipay, "转账\n已收款\n￥0.01\n已存入余额", at + 1_000)
+            val entries = drain()
+            assertEquals(2, entries.size)
+            assertEquals(if (late) "其他收入" else "退款/退回", entries.first().category)
+            assertEquals("转账收入", entries.last().category)
+        }
+        reset()
+        post("支付宝", "退款到账0.01元", big = "红包到账0.01元") // conflicting views
+        post("支付宝", "支付成功￥2.12", id = 2)
+        AutoLedger.screen(context, alipay, "支付成功\n￥2.12\n商户：蜜雪冰城", at + 100)
+        assertEquals(listOf(212L), drain().map { it.cents })
+    }
+
+    @Test fun aReusedPostKeyDoesNotHideAnotherVerifiedTransactionEvenWhenEventTimeChangesOrIsZero() {
+        for (zero in listOf(false, true)) {
+            reset()
+            for (n in listOf(1, 2, 1, 2, 3, 3)) {
+                val amount = if (n == 3) "0.02" else "0.01"
+                post("支付宝", "支付成功￥$amount，支付宝交易号：DEMO000$n", event = if (zero) 0 else at - 1_000L * n)
+            }
+            post("支付宝", "支付成功￥0.01", event = 0)
+            assertEquals(listOf(1L, 1L, 2L), drain().map { it.cents })
+            assertFalse("DEMO000" in context.getSharedPreferences("personal_ledger_v1", Context.MODE_PRIVATE).all.toString())
+        }
+        reset()
+        for (n in listOf(1, 2)) post("支付宝", "支付成功￥0.01，订单号：DEMO000$n", event = at - n)
+        assertEquals(listOf(1L), drain().map { it.cents }) // order numbers are not transaction identities
+    }
+
+    @Test fun aSharedTransactionIdOutweighsDifferentWalletWordingButNotJustTheSameAmount() {
+        for (sameTrade in listOf(false, true)) {
+            reset()
+            val ref = if (sameTrade) "支付宝交易号：DEMO0001" else ""
+            post("支付宝", "转账成功，已扣款0.01元，$ref")
+            assertEquals(AutoLedger.ScreenRead.Receipt, AutoLedger.screen(context, alipay,
+                "红包发送成功\n￥0.01\n$ref", at + 1_000))
+            assertEquals(if (sameTrade) 1 else 2, drain().size)
+        }
+    }
+
+    @Test fun aNewIdentifiedPurchaseCanReuseAPostWithoutRewritingTheEditedOrDeletedOne() {
+        for (delete in listOf(true, false)) {
+            reset()
+            fun trade(n: Int) = post("支付宝", "支付成功￥0.01，支付宝交易号：DEMO000$n", event = 0)
+            trade(1)
+            runBlocking { withTimeout(5_000) { LedgerStore.revision.first { book.load().entries.size == 1 } } }
+            val prior = book.load()
+            val edited = prior.entries.single().copy(cents = 13L, category = "手选", note = "我的备注")
+            val retained = if (delete) emptyList() else listOf(edited)
+            book.save(prior, prior.copy(entries = retained))
+            trade(2); trade(1); trade(2)
+            val entries = drain()
+            assertEquals(retained, entries.filter { it.id == edited.id })
+            assertEquals(listOf(1L), entries.filterNot { it.id == edited.id }.map { it.cents })
+        }
+    }
+
     @Test fun expandedSummaryDoesNotMaskCompactReceipt() {
         post("支付宝", "已成功付款0.01元", big = "点击查看详情")
         assertEquals(listOf(1L), drain().map { it.cents })
