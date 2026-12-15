@@ -1104,6 +1104,8 @@ class ProactivePerceptionWorker(
     override suspend fun getForegroundInfo() = BackgroundCompanionService.workerForegroundInfo(applicationContext)
 
     override suspend fun doWork(): Result = runCatching {
+        // Do not schedule the next wake against a partially restored store.
+        if (LuluDataBackup.switchUnresolved(applicationContext)) return Result.retry()
         initializeBackgroundRuntime(applicationContext)
         ProactivePerceptionRuntime.initialize(applicationContext)
         AutonomousPerceptionAttempts.recoverInterrupted(applicationContext)
@@ -1458,6 +1460,7 @@ private fun handOffPerceptionWake(context: Context, pending: BroadcastReceiver.P
 
 @Synchronized
 internal fun initializeBackgroundRuntime(context: Context) {
+    LuluDataBackup.requireStableGeneration(context)
     UserDataUpgradeGuard.protectBeforeStoresInitialize(context)
     LuluAppPreferencesStore.initialize(context)
     UserProfileContext.initialize(context)

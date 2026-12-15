@@ -287,7 +287,8 @@ object LuluAlarmSystem {
 class LuluAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getStringExtra("alarm_id").orEmpty()
-        if (id.isBlank() || LuluAlarmSystem.find(context, id) == null) return
+        if (id.isBlank() || CommitmentAlarmDelivery.deferDuringRestore(context, id)) return
+        if (LuluAlarmSystem.find(context, id) == null) return
         // Exact alarms may start this short foreground service from a cold/background process.
         // It has no microphone dependency; the microphone service starts only after answering.
         val started = runCatching {

@@ -222,18 +222,32 @@ internal object StartupFailureRecovery {
         }) }
     }
 
+    @Composable internal fun RestoreBlockedScreen(onRetry: () -> Unit) {
+        RecoveryPage(onRetry) {
+            Text("备份恢复暂停", style = MaterialTheme.typography.headlineMedium)
+            Text("部分原文件暂时无法复原，已暂停载入数据。请保留原 ZIP，检查可用空间后重试。")
+            Text("请不要卸载或清除应用数据。")
+        }
+    }
+
     @Composable internal fun RecoveryScreen(report: StartupIncident, onRetry: () -> Unit, onCopy: () -> Unit) {
+        RecoveryPage(onRetry) {
+            Text("露露机启动诊断", style = MaterialTheme.typography.headlineMedium)
+            Button(onClick = onCopy) { Text("复制完整崩溃记录") }
+            if (report.ticket != null) Text("上次尝试尚未确认启动成功，以下为此前保存的诊断。")
+            else Text("启动过程遇到了运行时异常。")
+            Text("角色数据、聊天记录、记忆和设置没有被本页面清除。请不要卸载或清除应用数据。")
+            Text(report.trace, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+
+    @Composable private fun RecoveryPage(onRetry: () -> Unit, details: @Composable () -> Unit) {
         MaterialTheme {
             Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
                 OutlinedButton(onClick = onRetry, modifier = Modifier.fillMaxWidth()) { Text("重新尝试正常启动") }
                 Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("露露机启动诊断", style = MaterialTheme.typography.headlineMedium)
-                    Button(onClick = onCopy) { Text("复制完整崩溃记录") }
-                    if (report.ticket != null) Text("上次尝试尚未确认启动成功，以下为此前保存的诊断。")
-                    else Text("启动过程遇到了运行时异常。")
-                    Text("角色数据、聊天记录、记忆和设置没有被本页面清除。请不要卸载或清除应用数据。")
-                    Text(report.trace, style = MaterialTheme.typography.bodySmall)
+                    details()
                 }
             }
         }

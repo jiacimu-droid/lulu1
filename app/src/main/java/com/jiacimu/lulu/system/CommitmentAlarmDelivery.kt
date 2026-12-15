@@ -18,6 +18,7 @@ import com.jiacimu.lulu.data.isOutcomeReview
 import com.jiacimu.lulu.data.ProactiveIncomingCallStore
 import com.jiacimu.lulu.LuluRepositories
 import com.jiacimu.lulu.data.LuluAppPreferencesStore
+import com.jiacimu.lulu.data.LuluDataBackup
 import com.jiacimu.lulu.data.UserProfileContext
 import com.jiacimu.lulu.data.DigitalLifeProfileStore
 import com.jiacimu.lulu.data.MigratedDomainStores
@@ -63,7 +64,16 @@ internal object CommitmentAlarmDelivery {
         }.onFailure { android.util.Log.e("LuluAlarm", "Alarm hand-off failed: $id", it) }
     }
 
+    // Hand off the original ID through the existing unique worker. Never
+    // treat a temporarily inaccessible alarm as missing, late or delivered.
+    fun deferDuringRestore(context: Context, id: String): Boolean {
+        if (!LuluDataBackup.switchUnresolved(context)) return false
+        if (id.isNotBlank()) enqueueNow(context, id)
+        return true
+    }
+
     suspend fun execute(context: Context, id: String, source: String) {
+        LuluDataBackup.requireStableGeneration(context)
         val now = Instant.now()
         CommitmentTaskStore.initialize(context)
         val hadTask = CommitmentTaskStore.snapshot().any { task ->
@@ -219,6 +229,8 @@ class CommitmentAlarmWorker(context: Context, parameters: WorkerParameters) : Co
         return try {
             CommitmentAlarmDelivery.execute(applicationContext, id, "系统任务补偿")
             Result.success()
+        } catch (_: LuluDataBackup.SwitchPending) {
+            Result.retry()
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
