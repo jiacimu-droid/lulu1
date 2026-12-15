@@ -89,7 +89,16 @@ object LuluDeviceToolBridge {
         val mood: String? = null,
         val gesture: String? = null,
         val statusText: String? = null,
+        val bubbleDeliveryModes: List<String> = emptyList(),
     )
+
+    private fun ReconsideredChatReply.withAuthoredBubbleModes(raw: String, imageOnly: Boolean): ReconsideredChatReply {
+        if (imageOnly) return this
+        val json = com.jiacimu.lulu.data.ModelStructuredOutput.objectOrNull(raw) ?: return this
+        return copy(
+            bubbleDeliveryModes = com.jiacimu.lulu.data.ModelStructuredOutput.bubbleDeliveryModes(json),
+        )
+    }
 
     /** Commit optional mental changes only AFTER the replacement messages were saved. */
     fun commitReconsideredChatReply(
@@ -1632,7 +1641,7 @@ object LuluDeviceToolBridge {
                             mood = plan.mood.takeIf(String::isNotBlank),
                             gesture = plan.gesture.takeIf(String::isNotBlank),
                             statusText = plan.statusText.takeIf(String::isNotBlank),
-                        ))
+                        ).withAuthoredBubbleModes(plannedReply.text, imageOnly))
                         return Result.success(expressed.copy(text = sendText,
                             diagnosticTurnTraceId = turnTraceId,
                             deferredActions = if (!rewriting && !sceneContext.contains("电话"))

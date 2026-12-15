@@ -5,6 +5,9 @@ import com.jiacimu.lulu.study.ReadingReflectionRecord
 import com.jiacimu.lulu.study.ReadingReflectionStore
 
 import android.content.Context
+import com.jiacimu.lulu.CharacterOutgoingBubble
+import com.jiacimu.lulu.VoicePerformance
+import com.jiacimu.lulu.isReanswerableRoleBubble
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -936,23 +939,35 @@ class InMemoryLuluChatStore(private val incrementalStorage: Boolean = false) : L
         return changed
     }
 
-    override fun replaceCharacterReply(conversationId: String, originalIds: List<String>, contents: List<String>): List<LuluChatMessage>? = synchronized(lock) {
+    override fun replaceCharacterReply(conversationId: String, originalIds: List<String>, contents: List<String>): List<LuluChatMessage>? =
+        replaceCharacterReplyBubbles(conversationId, originalIds, contents.map { CharacterOutgoingBubble(it, false) })
+
+    internal fun replaceCharacterReplyBubbles(conversationId: String, originalIds: List<String>,
+        bubbles: List<CharacterOutgoingBubble>): List<LuluChatMessage>? = synchronized(lock) {
         val conversation = conversationState.value.firstOrNull { it.id == conversationId } ?: return@synchronized null
         val state = messageStates[conversationId] ?: return@synchronized null
         val ids = originalIds.toSet()
         val originals = state.value.filter { it.id in ids }
-        val clean = contents.map(ModelStructuredOutput::smoothInlineBreaks).filter(String::isNotBlank)
+        val clean = bubbles.map { it.copy(text = ModelStructuredOutput.smoothInlineBreaks(it.text)) }
+            .filter { it.text.isNotBlank() }
         if (ids.isEmpty() || originals.size != ids.size || clean.isEmpty() ||
-            originals.any { it.sender != LuluChatMessage.Sender.Character }) return@synchronized null
+            originals.any { !isReanswerableRoleBubble(it) }) return@synchronized null
         val insertion = state.value.indexOfFirst { it.id in ids }
         // A newly received message means this result was generated against stale history.
         val last = state.value.indexOfLast { it.id in ids }
         if (state.value.drop(last + 1).any { it.sender != LuluChatMessage.Sender.System }) return@synchronized null
         val batch = java.util.UUID.randomUUID().toString()
-        val replacements = clean.map { content -> originals.first().copy(
-            id = java.util.UUID.randomUUID().toString(), content = content,
-            replyBatchId = batch, favorite = false, status = LuluChatMessage.Status.Sent,
-        ) }
+        // An attachment has its own renderer and is never a playable speech transcript.
+        if (clean.any { it.voiceNote && (com.jiacimu.lulu.decodeQqChatImage(it.text) != null ||
+            WorkshopHtmlWorks.giftRef(it.text) != null) }) return@synchronized null
+        val replacements = clean.map { bubble ->
+            originals.first().copy(
+                id = java.util.UUID.randomUUID().toString(), content = bubble.text,
+                replyBatchId = batch, favorite = false, status = LuluChatMessage.Status.Sent,
+                voiceNote = bubble.voiceNote,
+                voiceSpeechText = bubble.speechText.takeIf { bubble.voiceNote && VoicePerformance.plain(it) == bubble.text }.orEmpty(),
+            )
+        }
         val next = state.value.filterNot { it.id in ids }.toMutableList()
         next.addAll(insertion, replacements)
         val previousMessages = state.value
