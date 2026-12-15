@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`b7e4e95ca1c0476c42755ffcb22312dca2d16316`
+- 基准提交：`528a056ff3ad79b96b64e8dc593e6979c88e77f9`
 - 分支：`main`
 - 已索引文件：1655
-- 已索引代码/文本行：376451
-- 已发现符号：5840
+- 已索引代码/文本行：376644
+- 已发现符号：5842
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -14,7 +14,7 @@
 | `app/src/main/assets/live2d/stage.html` | 17 | 0 |
 | `app/src/main/cpp/cubism_native_probe.cpp` | 33 | 0 |
 | `app/src/main/cpp/whisper_jni.cpp` | 94 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/AutoLedger.kt` | 696 | 30 |
+| `app/src/main/java/com/jiacimu/lulu/AutoLedger.kt` | 709 | 30 |
 | `app/src/main/java/com/jiacimu/lulu/AutoLedgerEvidence.kt` | 83 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/AutomaticVoiceForeground.kt` | 67 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/AvatarController.kt` | 37 | 2 |
@@ -215,7 +215,7 @@
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreen.kt` | 544 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt` | 765 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/PersonalLedgerModel.kt` | 94 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 885 | 13 |
+| `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 894 | 14 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneBargeInPolicy.kt` | 63 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneCallTranscriptFilter.kt` | 100 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneEditorialLayout.kt` | 44 | 4 |
@@ -868,7 +868,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/CommitmentAlarmService.kt` | 106 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/system/Live2DPhoneMotionRepair.kt` | 78 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityEventBudget.kt` | 102 | 14 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt` | 3161 | 89 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt` | 3171 | 89 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt` | 318 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt` | 521 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockAttempt.kt` | 52 | 5 |
@@ -895,7 +895,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/LuluMikaInterfaceUpdate.kt` | 89 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluMikaScreenDiagnosis.kt` | 119 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluMikaTextAccuracy.kt` | 85 | 6 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluNotificationListenerService.kt` | 135 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluNotificationListenerService.kt` | 137 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluPhoneInteractionPolicy.kt` | 43 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluPhoneRepeatGuard.kt` | 69 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluPhoneTaskDeferral.kt` | 24 | 1 |
@@ -991,7 +991,7 @@
 | `app/src/main/res/xml/lulu_system_widget_info_tall.xml` | 17 | 0 |
 | `app/src/main/res/xml/lulu_system_widget_info_wide.xml` | 17 | 0 |
 | `app/src/test/java/com/jiacimu/lulu/AutoLedgerContinuityTest.kt` | 417 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/AutoLedgerNotificationTest.kt` | 633 | 10 |
+| `app/src/test/java/com/jiacimu/lulu/AutoLedgerNotificationTest.kt` | 792 | 11 |
 | `app/src/test/java/com/jiacimu/lulu/AutoLedgerParserTest.kt` | 192 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/AvatarPcmAvailabilityTest.kt` | 25 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/BundledCuteStickerCatalogTest.kt` | 33 | 1 |
