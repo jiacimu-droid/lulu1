@@ -21,6 +21,7 @@ import {bindPlayerHair} from './player-hair.mjs';
 import {bindPlayerOutfit,bindPlayerAccessories} from './player-outfit.mjs';
 import {bindMoonBrooch} from './moon-brooch.mjs';
 import {batchStreetMeshes} from './street-batches.mjs';
+import {hideBlankJunctionDecals} from './street-road-marks.mjs';
 import {bindTeaShell,teaBacking} from './tea-chase-skin.mjs';
 import {bindOldStreetDetail,fitWestLampWall,oldStreetBarrier} from './old-street-detail.mjs';
 import {createLiveContact,streetAsphaltPads} from './live-contact.mjs';
@@ -713,6 +714,7 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
       fitWestLampWall(THREE,rec.id,rec.url,rec.root,keys);
       fitBrickSurfaces(THREE,rec.id,rec.url,rec.root,keys);
       if(exit)rec.signExposure=bindStationSigns(exit,keys);
+      hideBlankJunctionDecals(rec.id,rec.url,gltf);
       batchStreetMeshes(THREE,rec.id,rec.url,gltf);
       wetRoad.bind(rec.id,rec.url,rec.root);
       const fixed=lockPackScenery(rec.id,rec.url,gltf);

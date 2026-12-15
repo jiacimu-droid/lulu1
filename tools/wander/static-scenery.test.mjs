@@ -1,3 +1,4 @@
+import {hideBlankJunctionDecals} from './street-road-marks.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from '../live2d/node_modules/three/build/three.module.js';
@@ -90,3 +91,30 @@ test('fixed indoor room keeps ordinary traversal for local interactions',()=>{
  child.updateMatrixWorld=function(force){visits++;return raw.call(this,force);};
  scene.updateMatrixWorld(true);assert.equal(visits,1);
 });
+
+test('only the two proven textureless decals are skipped, leaving road and custom art inside the fixed tile',()=>{
+ const f=joinDecalFixture(),loc='models/new_street_join.glb';
+ assert.equal(hideBlankJunctionDecals('another',loc,f),0);
+ assert.equal(hideBlankJunctionDecals('next_street_join',loc,f),2);
+ assert.equal(hideBlankJunctionDecals('next_street_join',loc,f),0);
+ assert.equal(f.scene.children[2].visible,true);
+ assert(f.scene.children.slice(0,2).every(o=>!o.visible&&o.geometry.index.count===6&&o.parent===f.scene));
+ const restored=joinDecalFixture();restored.scene.children[1].material.map=new T.Texture();
+ assert.equal(hideBlankJunctionDecals('next_street_join',loc,restored),0);
+ const textured=joinDecalFixture();textured.parser.json.materials[0].pbrMetallicRoughness.baseColorTexture={index:0};
+ assert.equal(hideBlankJunctionDecals('next_street_join',loc,textured),0);
+ const misplaced=joinDecalFixture();misplaced.scene.children[1].position.x+=.1;
+ assert.equal(hideBlankJunctionDecals('next_street_join',loc,misplaced),0);
+ for(const x of [restored,textured,misplaced])assert(x.scene.children.every(o=>o.visible));
+});
+function joinDecalFixture(){
+ const scene=new T.Group(),associations=new Map();
+ const mat=new T.MeshStandardMaterial({color:0x999999});mat.name='Street_M_road_decals';
+ const type=(p)=>{const geometry=new T.PlaneGeometry(150,120);geometry.rotateX(-Math.PI/2);
+  const q=new T.Mesh(geometry,mat);q.position.set(...p);const i=scene.children.length;scene.add(q);associations.set(q,{nodes:i});return q;};
+ type([78.15,0,-.46]);type([77.88,-.04,10.81]);type([76,.11,12.3]);
+ const nodes=[{name:'Plane058',mesh:0},{name:'Plane058.001',mesh:0},{name:'PaintedCrossing',mesh:0}];
+ const parser={associations,json:{nodes,meshes:[{primitives:[{material:0}]}],
+   materials:[{pbrMetallicRoughness:{baseColorFactor:[.61,.55,.42,1]}}]}};
+ return {scene,parser};
+}
