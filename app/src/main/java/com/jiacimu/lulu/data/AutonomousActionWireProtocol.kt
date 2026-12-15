@@ -158,6 +158,7 @@ internal object AutonomousActionWireProtocol {
                     key in setOf("journalTitle", "journalContent")) return@forEach
                 if (!args.has(key) && step.has(key)) args.put(key, step.opt(key))
             }
+            if (candidate == "send_private_message") copyPrivateDeliverySelectors(step, args)
             if (candidate == "digital_world_action") {
                 worldEconomyArgumentKeys.forEach { key ->
                     if (!args.has(key) && step.has(key)) args.put(key, step.opt(key))
@@ -585,9 +586,25 @@ internal object AutonomousActionWireProtocol {
         // primary tool choices, not just world actions or side steps.
         // normalizeStep preserves nested args precedence and never fabricates
         // an absent requestId, decision or postId.
+        val peerMail = result.optString("action") == "tool" &&
+            result.optString("tool") == "send_character_message"
         if (result.optString("action") == "tool" &&
             CapabilityRegistry.find(result.optString("tool")) != null) {
-            result.put("args", normalizeStep(result).optJSONObject("args") ?: JSONObject())
+            // A peer letter and an optional owner reply are distinct audiences.
+            // A flat body belongs to the letter only; with an explicit nested
+            // body, leave BOTH owner speech fields out of the letter's args.
+            val nestedBody = peerMail && result.optJSONObject("args")?.let {
+                it.has("text") || it.has("bubbles")
+            } == true
+            val step = if (nestedBody) JSONObject(result.toString()).apply {
+                remove("text")
+                remove("bubbles")
+            } else result
+            result.put("args", normalizeStep(step).optJSONObject("args") ?: JSONObject())
+            if (peerMail && !nestedBody) {
+                result.remove("text")
+                result.remove("bubbles")
+            }
         }
         // A registered tool sometimes arrives with explicit parameters at
         // the outer level and only worldAction (or an empty object) in args.
@@ -606,6 +623,7 @@ internal object AutonomousActionWireProtocol {
         val nested = result.optJSONObject("args")
         if (nested != null) {
             argumentKeys.forEach { key ->
+                if (peerMail && (key == "text" || key == "bubbles")) return@forEach
                 if ((!result.has(key) || result.optString(key).isBlank()) && nested.has(key)) {
                     result.put(key, nested.opt(key))
                 }

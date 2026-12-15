@@ -2056,6 +2056,26 @@ internal fun samePrivateReplyContent(delivered: String, candidate: String): Bool
     return first.isNotBlank() && first == canonicalPrivateReplyContent(candidate)
 }
 
+/** Keep explicit nested selector types and precedence, including an invalid revision. */
+internal fun copyPrivateDeliverySelectors(source: JSONObject, args: JSONObject) {
+    for (key in listOf("commitmentTaskId", "workshopRevision")) {
+        if (!args.has(key) && source.has(key)) args.put(key, source.opt(key))
+    }
+}
+
+/** Only unbound private speech may share the conversational reply's receipt.
+ * A card, scheduled delivery or dependent action still needs its own executor. */
+internal fun JSONObject.ownsPrivateDelivery(text: String): Boolean =
+    optString("planId").isNotBlank() || has("commitmentTaskId") || has("workshopRevision") ||
+        opt("workCardFromPrevious") == true || (text.contains("[作品|") &&
+        text.split(com.jiacimu.lulu.SemanticBubbleSeparator).any { WorkshopHtmlWorks.giftRef(it) != null })
+
+private fun JSONObject.plainPrivateSpeech(): String? {
+    if (optString("tool") != "send_private_message" || optBoolean("requiresPreviousSuccess")) return null
+    val args = optJSONObject("args") ?: return null
+    return args.optString("text").trim().takeIf { it.isNotBlank() && !args.ownsPrivateDelivery(it) }
+}
+
 internal fun mirroredPrivateReplyStepIndices(
     steps: org.json.JSONArray?,
     alreadyDeliveredPrivateText: String,
@@ -2066,10 +2086,8 @@ internal fun mirroredPrivateReplyStepIndices(
 
     val sends = (0 until steps.length()).mapNotNull { index ->
         val step = steps.optJSONObject(index) ?: return@mapNotNull null
-        val normalized = AutonomousActionWireProtocol.normalizeStep(step)
-        if (normalized.optString("tool") != "send_private_message") return@mapNotNull null
-        val body = canonicalPrivateReplyContent(normalized.optJSONObject("args")?.optString("text").orEmpty())
-        index to body.takeIf(String::isNotBlank).orEmpty()
+        val body = AutonomousActionWireProtocol.normalizeStep(step).plainPrivateSpeech() ?: return@mapNotNull null
+        index to canonicalPrivateReplyContent(body)
     }.filter { it.second.isNotBlank() }
     if (sends.isEmpty()) return emptySet()
     val mirrored = mutableSetOf<Int>()
@@ -2120,6 +2138,7 @@ internal fun singlePrivateInboundReply(
     if (authoredText.isNotBlank()) parts += authoredText
     val addedModes = mutableListOf<String>()
     val addedTracks = mutableListOf<String>()
+    val mirrors = mirroredPrivateReplyStepIndices(actions, authoredText)
     var absorbed = 0
     for (index in 0 until actions.length()) {
         val original = actions.optJSONObject(index)
@@ -2129,18 +2148,17 @@ internal fun singlePrivateInboundReply(
         }
         val normalized = AutonomousActionWireProtocol.normalizeStep(original)
         val args = normalized.optJSONObject("args") ?: org.json.JSONObject()
-        val isUnconditionalPrivateSend = normalized.optString("tool") == "send_private_message" &&
-            !normalized.optBoolean("requiresPreviousSuccess", false) &&
-            args.optString("planId").isBlank()
-        val body = args.optString("text").trim()
-        if (isUnconditionalPrivateSend && body.isNotBlank()) {
+        val body = normalized.plainPrivateSpeech()
+        // Never pull later speech ahead of another action or its receipt.
+        if (body != null && rest.length() == 0) {
             // Each authored speech fragment is heard once in this particular
             // reply, regardless of whether it was returned in text, bubbles,
             // steps, sideActions or a nested nextAction.
             val canonicalBody = canonicalPrivateReplyContent(body)
             val alreadySpoken = canonicalPrivateReplyContent(
                 parts.joinToString(com.jiacimu.lulu.SemanticBubbleSeparator))
-            if (canonicalBody.isNotBlank() && !alreadySpoken.contains(canonicalBody)) {
+            if (index !in mirrors && canonicalBody.isNotBlank() && alreadySpoken != canonicalBody &&
+                parts.none { samePrivateReplyContent(it, body) }) {
                 parts += body
                 val segments = body.split(com.jiacimu.lulu.SemanticBubbleSeparator)
                     .map(String::trim).filter(String::isNotBlank)
