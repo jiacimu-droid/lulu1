@@ -168,6 +168,13 @@ internal object LuluStudyWatch {
         return "$detail。计时状态不等于实际持续学习的证据，也不代表已授权截图。"
     }
 
+    private fun existingOwnerFocus(context: Context): PomodoroCompanionPreferences? {
+        PomodoroCompanionSessions.initialize(context)
+        return PomodoroCompanionSessions.store.state.value.takeIf {
+            it.activeSessionId.isNotBlank() && !it.completionHandled
+        }
+    }
+
     private fun ownerFocusStatus(context: Context, now: Long): String = runCatching {
         PomodoroCompanionSessions.initialize(context)
         focusTimerStatus(PomodoroCompanionSessions.store.state.value, now)
@@ -210,6 +217,8 @@ internal object LuluStudyWatch {
             else "已邀请主人开始${length}专注并申请偶尔查看屏幕，等待主人确认；" +
                 "主人接受后本次邀请才会启动新的番茄钟"
         }
+        if (existingOwnerFocus(context) != null)
+            return "主人已有专注计时；本轮无需重新邀请或开钟。可按本人判断陪伴或安排普通回看；限时屏幕监督未获本轮授权，不代表已截图。"
         observationBlocker(context, role, requestChannel = true)?.let { return "未开始：$it" }
         requestSlotBlocker(context, now)?.let { return "未开始：$it" }
         return "可发起自序专注倒计时，由本人选择15至180分钟；偶尔查看屏幕须另获本次计时授权，番茄钟也要主人接受邀请后才开始"
@@ -221,6 +230,8 @@ internal object LuluStudyWatch {
     fun proactiveOpportunity(context: Context, role: String, now: Long = System.currentTimeMillis()): String {
         if (role.isBlank() || role.startsWith("resident:") || active(context, role, now) != null ||
             requestSlotBlocker(context, now) != null) return ""
+        if (existingOwnerFocus(context) != null)
+            return "【已有专注】主人正在使用自己的专注会话，可自主陪伴、安排普通回看；start_study_watch 不会再发送新开钟邀请。"
         return "【学习陪伴的可选行动】若你自己现在挂念主人的学习，可以按当下情境决定联系、" +
             "安排稍后的关心，或以steps选择start_study_watch邀请主人开始一次专注（主人接受后才启动番茄钟）。" +
             "先前某一次拒绝或申请是供你理解的经历，不是禁止你之后自主提出邀请的系统规则。" +
@@ -253,6 +264,18 @@ internal object LuluStudyWatch {
         }
         PomodoroCompanionSessions.initialize(context)
         PomodoroCompanionSessions.syncCountdownClock()
+        // Existing owner timer is not an invitation to start a second timer or a screen grant.
+        existingOwnerFocus(context)?.let { timer ->
+            val reviewSaved = chosen?.let { at ->
+                runCatching { arrangeFollowUp(context, role, at, Instant.ofEpochMilli(now)) }.isSuccess
+            }
+            val message = "主人已有专注计时；未发送新邀请、未改动计时、未开启限时屏幕监督" +
+                when (reviewSaved) { true -> "；已安排本人普通回看：$chosen"; false -> "；回看排程失败"; null -> "；可自主陪伴或安排普通回看" }
+            return JSONObject(response(reviewSaved == true, message))
+                .put("focusSessionId", timer.activeSessionId)
+                .put("screenStatus", "not_granted")
+                .put("reviewScheduled", reviewSaved == true).toString()
+        }
         // 本机根本不能查看屏幕时没有可回应的监督邀请，只保留单纯的专注计时；
         // 不弹授权、不被拒绝，也就不存在“拒绝后照常开番茄钟”。
         observationBlocker(context, role, requestChannel = true)?.let { blocker ->
