@@ -7077,7 +7077,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
-        "line": 130
+        "line": 150
       }
     ],
     "tick": [
@@ -8915,11 +8915,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
-        "line": 62
+        "line": 82
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
-        "line": 63
+        "line": 83
       }
     ],
     "prepared": [
@@ -13193,7 +13193,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
-        "line": 103
+        "line": 123
       }
     ],
     "shouldPoll": [
@@ -24381,7 +24381,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
-        "line": 124
+        "line": 144
       }
     ],
     "sessions": [
@@ -26691,7 +26691,7 @@
     "GroupCallPendingScreenTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/GroupCallPendingScreenTest.kt",
-        "line": 26
+        "line": 27
       }
     ],
     "GroupChatTurnPlannerTest": [
@@ -55135,8 +55135,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-      "lines": 2460,
-      "sha256": "e061ca0a8b9b5cc4f33dafd6aaa39f4ffba56374b455201c4742f8dbd9225ae5",
+      "lines": 2464,
+      "sha256": "7d4a6a055dd50a909f7e85e463a0577bc076b1f115564775b92d098571d3e150",
       "symbols": [
         {
           "name": "LuluDeviceToolBridge",
@@ -56788,36 +56788,40 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/PendingScreenResult.kt",
-      "lines": 144,
-      "sha256": "d46c47fddf68c3a3c5bd5f449d424401f230df11fe38be412c5cf9b96177d14d",
+      "lines": 164,
+      "sha256": "b48734bff26e46dfa5767e4923c167bbda38384e755c00adfe3ea84c3eca0d6d",
       "symbols": [
         {
-          "name": "bind",
-          "line": 62
+          "name": "replayFacts",
+          "line": 64
         },
         {
           "name": "bind",
-          "line": 63
+          "line": 82
+        },
+        {
+          "name": "bind",
+          "line": 83
         },
         {
           "name": "Gate",
-          "line": 92
+          "line": 112
         },
         {
           "name": "beforeWrite",
-          "line": 101
+          "line": 121
         },
         {
           "name": "terminal",
-          "line": 103
+          "line": 123
         },
         {
           "name": "observation",
-          "line": 124
+          "line": 144
         },
         {
           "name": "begin",
-          "line": 130
+          "line": 150
         }
       ]
     },
@@ -58362,12 +58366,12 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/GroupCallPendingScreenTest.kt",
-      "lines": 138,
-      "sha256": "c67eb1cb25fc505471cdcb2e8fbe4ab1e0a93b1a2bd0d1cdeb358a8aacbb824e",
+      "lines": 188,
+      "sha256": "f7e5af3254d1bfe83a9b2501ff5c598445d2eed2b3df29535dcf866ef576e88a",
       "symbols": [
         {
           "name": "GroupCallPendingScreenTest",
-          "line": 26
+          "line": 27
         }
       ]
     },

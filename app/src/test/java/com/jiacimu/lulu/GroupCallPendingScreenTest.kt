@@ -6,6 +6,7 @@ import com.jiacimu.lulu.data.LuluChatMessage
 import com.jiacimu.lulu.data.MemoryTestEnvironment
 import com.jiacimu.lulu.data.MigratedDomainStores
 import com.jiacimu.lulu.data.SharedExperienceTimeline
+import com.jiacimu.lulu.data.ToolExecutionStatus
 import com.jiacimu.lulu.data.ToolRouter
 import com.jiacimu.lulu.system.LuluRolePhoneAuthorization
 import com.jiacimu.lulu.system.LuluScreenAwareness
@@ -74,6 +75,55 @@ class GroupCallPendingScreenTest {
             triggerExtraction = false, source = "tool-router", taskId = "turn",
             evidenceKind = EventEvidenceKind.ToolResult)
         return pending.bind(result) { owner.matches(role, proof(role)) }.also { assertTrue(it()) }
+    }
+
+    @Test fun repeatedSpeakerGetsExecutionFactsNotTheStoredOwnerScreen() {
+        for (tool in listOf("capture_screen", "read_screen", "phone_ui")) {
+            val args = JSONObject().put("_handoffToRole", true)
+            if (tool == "phone_ui") args.put("action", "inspect")
+            val pending = requireNotNull(PendingScreenResult.begin(app, first, "turn", tool, args,
+                null, null, ""))
+            val raw = JSONObject().put("success", true).put("status", "observed")
+                .put("framePendingModel", true).put("visibleText", "private-body")
+                .put("packageName", "private-pkg").put("summary", "private-summary")
+                .put("controls", org.json.JSONArray().put(JSONObject().put("description", "private-node")))
+                .put("screenRecordId", "record").put("screenRecordSaved", true)
+            if (tool == "phone_ui") raw.put("mode", "foreground_accessibility")
+            assertNull(pending.replayFacts(raw)) // first delivery retains the live frame and its original gate
+            val replay = JSONObject(ToolExecutionStatus.recoveredReceipt(raw.toString(), "then", "turn"))
+            val original = replay.toString()
+            val facts = requireNotNull(pending.replayFacts(replay))
+            assertTrue(facts.getBoolean("success"))
+            assertTrue(facts.getBoolean("replayedHistoricalReceipt"))
+            assertFalse(facts.getBoolean("executedThisInvocation"))
+            assertEquals("observed", facts.getString("status"))
+            assertEquals("turn", facts.getString("originalRequestId"))
+            assertEquals("then", facts.getString("originalFinishedAt"))
+            assertEquals("record", facts.getString("screenRecordId"))
+            assertFalse(facts.toString().contains("private-"))
+            assertFalse(facts.has("sentToChat"))
+            assertEquals(original, replay.toString())
+        }
+    }
+
+    @Test fun replayPreservesActualPrivateSendAndDoesNotProjectVirtualScreens() {
+        val args = JSONObject().put("_handoffToRole", true).put("sendToChat", true)
+        val pending = requireNotNull(PendingScreenResult.begin(app, first, "turn", "capture_screen", args,
+            null, null, ""))
+        val raw = JSONObject().put("success", true).put("status", "observed")
+            .put("sentToChat", true).put("conversationId", "inbox").put("evidenceId", "message")
+            .put("deliveredMessageIds", org.json.JSONArray().put("message")).put("visibleText", "private-body")
+        val replay = JSONObject(ToolExecutionStatus.recoveredReceipt(raw.toString(), "then", "turn"))
+        val facts = requireNotNull(pending.replayFacts(replay))
+        assertTrue(facts.getBoolean("sentToChat"))
+        assertEquals("message", facts.getString("evidenceId"))
+        assertEquals("inbox", facts.getString("conversationId"))
+        assertEquals("message", facts.getJSONArray("deliveredMessageIds").getString(0))
+        assertFalse(facts.toString().contains("private-body"))
+        assertNull(PendingScreenResult.begin(app, first, "turn", "background_phone", args, null, null, ""))
+        assertNull(pending.replayFacts(replay.put("mode", "independent_virtual_display")))
+        replay.remove("mode")
+        assertNull(pending.replayFacts(replay.put("success", false)))
     }
 
     @Test fun revokedMemberStopsBeforeWriteWhilePeerAndItsReceiptSurvive() {
