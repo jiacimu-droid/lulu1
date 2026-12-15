@@ -38,10 +38,9 @@ object CommitmentTaskStore {
         return snapshot(characterId).filter { it.isCurrentResponsibility(now) }
     }
 
-    /** Close stale occurrences without claiming success or deleting receipts.
-     * Use the original due time, not a repeatedly postponed verification time. */
+    /** Retire stale non-duty rows and obsolete transport tokens, never an accepted outcome. */
     @Synchronized
-    // @LOCKED-LOGIC [L-01] 过期清理不得关闭未核实的叫醒责任。
+    // @LOCKED-LOGIC [L-01] 过期清理不得关闭未核实的责任。
     internal fun reconcileExpiredResponsibilities(now: Instant = Instant.now()) {
         mutableTasks.value.toList().forEach { task ->
             if (task.isStaleTimedOccurrence(now) &&
@@ -63,15 +62,30 @@ object CommitmentTaskStore {
                         appContext?.let { ensureNextDailyOccurrence(it, task.id, now) }
                 }
             }
-            if (task.dailyAttempts.any { it.reviewAlarmId != null &&
-                    !now.isBefore(it.dueAt.plusSeconds(24 * 60 * 60L)) }) {
-                update(task.id) { old -> old.copy(dailyAttempts = old.dailyAttempts.map { attempt ->
-                    if (attempt.reviewAlarmId != null &&
-                        !now.isBefore(attempt.dueAt.plusSeconds(24 * 60 * 60L)))
-                        attempt.copy(reviewAlarmId = null) else attempt
-                }) }
+        }
+        // An older review can be scheduled for hours or days after the next daily action.
+        // Only its own transport window expires; preserve the open outcome and original time.
+        mutableTasks.value.forEach { task ->
+            if (task.dailyAttempts.any { it.staleReview(now) }) {
+                saveHistoryOnly(task, task.dailyAttempts.map {
+                    if (it.staleReview(now)) it.copy(reviewAlarmId = null) else it
+                })
             }
         }
+    }
+
+    private fun DailyCommitmentAttempt.staleReview(now: Instant): Boolean =
+        reviewAlarmId != null && (reviewAt == null || CommitmentAlarmTiming.expired(reviewAt, now))
+
+    /** Already under the store lock. Historical callbacks never revise an in-flight new action. */
+    private fun saveHistoryOnly(task: CommitmentTask, history: List<DailyCommitmentAttempt>) {
+        persist(mutableTasks.value.map { if (it === task) it.copy(dailyAttempts = history) else it })
+        val keep = history.mapNotNull { it.reviewAlarmId }.toSet()
+        task.dailyAttempts.mapNotNull { it.reviewAlarmId }.filterNot(keep::contains)
+            .filterNot { id -> mutableTasks.value.any { row ->
+                id == row.linkedAlarmId || id == row.dailyNextAlarmId || row.dailyAttempts.any { it.reviewAlarmId == id }
+            } }
+            .forEach(LuluAlarmSystem::cancel)
     }
 
     internal fun advanceCompletedDaily(taskId: String, now: Instant = Instant.now()) {
@@ -242,15 +256,16 @@ object CommitmentTaskStore {
                 }
                 task.status == CommitmentTaskStatus.Expired &&
                     task.repeat != "daily" && task.dueAt?.isBefore(now) == true &&
-                    (task.retainsUnverifiedResponsibility() || task.resultWindowEnd()?.isAfter(now) == true) &&
+                    !task.isStandaloneDeviceAlarm() && task.completionEvidenceIds.isEmpty() &&
+                    task.dailyAttempts.none { it.dueAt == task.dueAt } &&
                     (task.lastActionResult.startsWith("系统回调迟于约定超过两分钟") ||
                         task.lastActionResult.startsWith("恢复时已超出定时执行窗口") ||
                         task.lastActionResult.startsWith("约定时间已经过去，不能把补救当作准时履约") ||
-                        (task.retainsUnverifiedResponsibility() && task.lastActionResult.contains("原定轮次已超有效窗口，未核实结果已归档，不视为完成"))) -> {
-                    // One-time compatibility migration for older builds which
-                    // discarded the exact accepted duty after just 120s.
-                    // This is not a second call, nor a re-dated appointment:
-                    // keep the missed original time and its failure evidence.
+                        // This old suffix was also written on unconfirmed drafts. Require
+                        // a real attempt, not a goal keyword or a promiseKind, before recovery.
+                        ((task.attemptCount > 0 || task.lastAlarmReceivedAt != null) &&
+                            task.lastActionResult.endsWith("；原定轮次已超有效窗口，未核实结果已归档，不视为完成"))) -> {
+                    // Old execution/missed-delivery receipts only. Never re-arm a past action.
                     task.dueAt?.let { missedByRole.putIfAbsent(task.characterId, it) }
                     task.linkedAlarmId?.let(LuluAlarmSystem::cancel)
                     changed = true
@@ -260,8 +275,10 @@ object CommitmentTaskStore {
                         linkedAlarmId = null,
                         revision = task.revision + 1L,
                         updatedAt = now,
-                        lastActionResult = task.lastActionResult.take(200) +
-                            "；旧版两分钟丢弃记录已恢复为待本人决定补救；保留此前执行回执，目标仍未核实",
+                        lastActionResult = task.lastActionResult +
+                            (if (task.lastActionResult.endsWith("未核实结果已归档，不视为完成")) "；旧版超时归档已恢复"
+                                else "；旧版两分钟丢弃记录已恢复") +
+                            "为待本人决定补救；保留此前执行回执，目标仍未核实",
                     )
                 }
                 task.status == CommitmentTaskStatus.WaitingForFeedback &&
@@ -457,7 +474,7 @@ object CommitmentTaskStore {
                     update(current.id) { old -> old.copy(
                         dailyNextDueAt = null, dailyNextAlarmId = null,
                         dailyAttempts = old.dailyAttempts + DailyCommitmentAttempt(
-                            deadline, "Expired", "下一次每日闹钟逾期，未补做或假称完成", 0),
+                            deadline, DAILY_DELIVERY_MISSED_STATUS, "下一次每日闹钟逾期，未补做或假称完成", 0),
                         lastActionResult = old.lastActionResult +
                             "；${deadline} 的每日执行因系统回调过期而错过",
                     ) }
@@ -492,15 +509,14 @@ object CommitmentTaskStore {
         }
         // Tomorrow is a distinct occurrence, even when yesterday's evidence
         // remains unknown or its explicitly selected review is still pending.
-        val keepReview = isNewDaily && current.followUpKind == "verification" &&
-            current.linkedAlarmId != null && current.dueAt != null &&
-            current.nextCheckAt?.let { it.isAfter(receivedAt) &&
-                it.isBefore(current.dueAt.plusSeconds(24 * 60 * 60L)) } == true
+        val keepReview = isNewDaily && current.status == CommitmentTaskStatus.WaitingForFeedback &&
+            current.isOutcomeReview() && current.linkedAlarmId != null &&
+            current.nextCheckAt?.let { !CommitmentAlarmTiming.expired(it, receivedAt) } == true
         val past = if (isNewDaily) current.dailyAttempt(
             if (keepReview) current.linkedAlarmId else null,
             if (keepReview) current.nextCheckAt else null,
         ) else null
-        if (isNewDaily && !keepReview) current.linkedAlarmId?.let(LuluAlarmSystem::cancel)
+        if (isNewDaily && past?.reviewAlarmId == null) current.linkedAlarmId?.let(LuluAlarmSystem::cancel)
         val claimed = current.copy(
             status = CommitmentTaskStatus.Running,
             // Existing alarm-only wake duties must also use the real call
@@ -542,18 +558,20 @@ object CommitmentTaskStore {
     @Synchronized
     internal fun claimPastDailyReview(alarmId: String, scheduledAt: Instant,
         receivedAt: Instant): Pair<CommitmentTask, DailyCommitmentAttempt>? {
-        val task = mutableTasks.value.firstOrNull { old ->
-            old.status != CommitmentTaskStatus.Cancelled &&
-                old.dailyAttempts.any { it.reviewAlarmId == alarmId }
+        if (alarmId.isBlank() || scheduledAt.isAfter(receivedAt)) return null
+        val task = mutableTasks.value.singleOrNull { row ->
+            row.dailyAttempts.any { it.reviewAlarmId == alarmId }
         } ?: return null
-        val past = task.dailyAttempts.firstOrNull { it.reviewAlarmId == alarmId } ?: return null
-        if (past.reviewAt != scheduledAt || scheduledAt.isAfter(receivedAt)) return null
-        update(task.id) { current -> current.copy(dailyAttempts = current.dailyAttempts.map { old ->
-            if (old.reviewAlarmId == alarmId) old.copy(reviewAlarmId = null,
-                reviewReceivedAt = receivedAt) else old
-        }) }
-        return if (receivedAt.isBefore(past.dueAt.plusSeconds(24 * 60 * 60L)) &&
-            CommitmentAlarmTiming.due(scheduledAt, receivedAt)) task to past else null
+        if (task.status == CommitmentTaskStatus.Cancelled || task.repeat != "daily" ||
+            mutableTasks.value.any { alarmId == it.linkedAlarmId || alarmId == it.dailyNextAlarmId }) return null
+        val past = task.dailyAttempts.singleOrNull { it.reviewAlarmId == alarmId } ?: return null
+        if (past.reviewAt != scheduledAt || past.reviewReceivedAt != null ||
+            past.status != CommitmentTaskStatus.WaitingForFeedback.name ||
+            task.dailyAttempts.any { it !== past && it.dueAt == past.dueAt }) return null
+        saveHistoryOnly(task, task.dailyAttempts.map { old ->
+            if (old === past) old.copy(reviewAlarmId = null, reviewReceivedAt = receivedAt) else old
+        })
+        return if (CommitmentAlarmTiming.due(scheduledAt, receivedAt)) task to past else null
     }
 
     @Synchronized
@@ -707,7 +725,7 @@ object CommitmentTaskStore {
                 old.copy(dailyNextDueAt = null, dailyNextAlarmId = null,
                     dailyAttempts = if (skipped == null) old.dailyAttempts
                         else old.dailyAttempts + DailyCommitmentAttempt(
-                            skipped, "Expired", "设备恢复时已错过本轮每日时刻；未补发、未算履行", 0))
+                            skipped, DAILY_DELIVERY_MISSED_STATUS, "设备恢复时已错过本轮每日时刻；未补发、未算履行", 0))
             }
         }
         val zone = task.timezone?.let { runCatching { java.time.ZoneId.of(it) }.getOrNull() }

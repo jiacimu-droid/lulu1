@@ -709,7 +709,8 @@ object ProactivePerceptionRuntime {
                                             CommitmentTaskStatus.WaitingForFeedback)) ||
                                     task.dailyAttempts.any { attempt ->
                                         attempt.status == "Expired" && attempt.dueAt.isBefore(now)
-                                    }
+                                    } || (force && targetCharacterId == characterId &&
+                                        task.matchesMissedDailyDelivery(characterId, trigger, now))
                                 )
                             }
                     if (!policy.enabled && !explicitUserWake && !missedAuthorizedCommitment &&

@@ -76,8 +76,8 @@ class CommitmentCallRetryPolicyTest {
         assertEquals(due.plusSeconds(18000), wake.boundResultReview(due.plusSeconds(18000), due.plusSeconds(1800)))
         assertFalse(wake.copy(goal = "监督学习", promiseKind = "responsibility").isStaleTimedOccurrence(due.plusSeconds(86400 * 2)))
         val sleep = wake.copy(goal = "今晚监督睡觉，确认真正入睡", timezone = "Asia/Shanghai")
-        assertEquals(due.plusSeconds(300), sleep.boundResultReview(due.plusSeconds(18000), due))
-        assertTrue(sleep.isStaleTimedOccurrence(due.plusSeconds(5400)))
+        assertEquals(due.plusSeconds(18000), sleep.boundResultReview(due.plusSeconds(18000), due))
+        assertFalse(sleep.isStaleTimedOccurrence(due.plusSeconds(5400)))
         val ordinary = wake.copy(goal = "核实包裹是否送达")
         assertEquals(due.plusSeconds(18000), ordinary.boundResultReview(due.plusSeconds(18000), due))
         assertFalse(ordinary.isStaleTimedOccurrence(due.plusSeconds(1800)))
@@ -94,7 +94,7 @@ class CommitmentCallRetryPolicyTest {
         assertFalse(sleep.copy(dueAt = at23.plusSeconds(1800)).isStaleTimedOccurrence(afterMidnight))
         assertEquals(afterMidnight.plusSeconds(120),
             sleep.boundResultReview(afterMidnight.plusSeconds(120), afterMidnight))
-        assertTrue(sleep.isStaleTimedOccurrence(at23.plusSeconds(4 * 3600L)))
+        assertFalse(sleep.isStaleTimedOccurrence(at23.plusSeconds(4 * 3600L)))
     }
 
     private val phoneWake = CommitmentTask(

@@ -111,28 +111,35 @@ class CommitmentAlarmRecoveryTest {
         assertEquals(listOf(original.id), CommitmentTaskStore.snapshot("role").map { it.id })
         assertNull(LuluAlarmSystem.find(context, at35.linkedAlarmId!!))
         assertEquals(1, LuluAlarmSystem.list().count { it.commitmentTaskId == original.id && it.silentCallback })
-        assertNull(scheduleCommitmentReview("role", moved.copy(dueAt = first.plusSeconds(24 * 3600L)), now).appliedTaskId)
-        assertEquals(at40, current(original))
+        val afterDay = moved.copy(dueAt = first.plusSeconds(24 * 3600L))
+        assertEquals(original.id, scheduleCommitmentReview("role", afterDay, now).appliedTaskId)
+        val at24h = current(original)
+        assertEquals(afterDay.dueAt, at24h.nextCheckAt)
+        assertNull(LuluAlarmSystem.find(context, at40.linkedAlarmId!!))
+        assertNull(scheduleCommitmentReview("role", moved.copy(dueAt = now.plusSeconds(5)), now).appliedTaskId)
+        assertEquals(at24h, current(original))
         detach(CommitmentTaskStore, "prefs")
         CommitmentTaskStore.initialize(context)
-        assertEquals(at40, current(original))
+        assertEquals(at24h, current(original))
     }
 
-    @Test fun outOfWindowBedtimeReviewWithoutExistingAlarmGetsBoundedFallback() = runBlocking {
-        val now = Instant.now()
-        val first = now.minusSeconds(60)
+    @Test fun bedtimeReviewWithoutExistingAlarmKeepsTheExactMidnightChoice() = runBlocking {
+        val zone = java.time.ZoneId.of("Asia/Shanghai")
+        val first = Instant.now().atZone(zone).toLocalDate().plusDays(1)
+            .atTime(21, 0).atZone(zone).toInstant()
+        val now = first.plusSeconds(60)
         val original = CommitmentTaskStore.save(CommitmentTask(
             characterId = "role", goal = "今晚督睡", repeat = "daily",
-            dueAt = first, dailyBaseDueAt = first, timezone = "UTC",
+            dueAt = first, dailyBaseDueAt = first, timezone = zone.id,
             status = CommitmentTaskStatus.WaitingForFeedback, attemptCount = 1,
             lastActionResult = "已提醒，未确认入睡"))
-        val end = original.resultWindowEnd()!!
+        assertNull(original.resultWindowEnd())
         val draft = CommitmentTaskDraft(action = "review", goal = "", targetTaskId = original.id,
-            dueAt = end.plusSeconds(120), verificationReason = "还需要核实是否入睡")
+            dueAt = first.plusSeconds(3 * 3600L), verificationReason = "还需要核实是否入睡")
         val outcome = scheduleCommitmentReview("role", draft, now)
         assertEquals(original.id, outcome.appliedTaskId)
         val reviewed = current(original)
-        assertEquals(end.minusSeconds(60), reviewed.nextCheckAt)
+        assertEquals(draft.dueAt, reviewed.nextCheckAt)
         assertEquals(first, reviewed.dueAt)
         assertEquals(first, reviewed.dailyBaseDueAt)
         assertEquals(1, reviewed.attemptCount)
@@ -142,7 +149,8 @@ class CommitmentAlarmRecoveryTest {
         assertEquals(reviewed.nextCheckAt, alarm.triggerAt)
         assertEquals(original.id, alarm.commitmentTaskId)
         assertEquals(1, LuluAlarmSystem.list().count { it.commitmentTaskId == original.id })
-        assertNull(scheduleCommitmentReview("role", draft, now).appliedTaskId)
+        CommitmentTaskStore.reconcileExpiredResponsibilities(first.plusSeconds(90 * 60))
+        assertEquals(original.id, scheduleCommitmentReview("role", draft, now).appliedTaskId)
         assertEquals(reviewed, current(original))
     }
 
@@ -679,8 +687,7 @@ class CommitmentAlarmRecoveryTest {
     @Test fun nextDailyExecutionKeepsUnverifiedPastAndItsOwnLateReview() {
         val now = Instant.now()
         val yesterday = now.minusSeconds(3600)
-        // This occurrence was postponed. The next regular alarm falls
-        // before the postponed occurrence's 24-hour review window closes.
+        // Postponed occurrence: the original review overlaps the next regular action.
         val anchor = yesterday.minusSeconds(3 * 3600)
         val next = nextDailyCommitmentDue(anchor, now, java.time.ZoneOffset.UTC)
         val reviewAt = next.plusSeconds(3600)
@@ -718,6 +725,141 @@ class CommitmentAlarmRecoveryTest {
         assertNull(CommitmentTaskStore.claimPastDailyReview(review.id, reviewAt, reviewAt))
     }
 
+    @Test fun acceptedRowsDoNotDependOnTheLabelAndNeverReplayExpiredActions() = runBlocking {
+        val now = Instant.now()
+        val start = now.minusSeconds(12 * 86400L)
+        for ((i, kind) in listOf("", "promise", "reminder", "responsibility", "long_term_supervision").withIndex()) {
+            val role = "r-$i"
+            val task = CommitmentTaskStore.save(CommitmentTask(characterId = role, goal = "核实目标-$i",
+                dueAt = start, promiseKind = kind, completionCondition = "确认实际结果",
+                status = CommitmentTaskStatus.WaitingForFeedback))
+            val at = now.plusSeconds(if (i == 0) 60L else 26 * 3600L)
+            val draft = CommitmentTaskDraft(action = "review", goal = task.goal,
+                targetTaskId = task.id, dueAt = at, verificationReason = "等本人实际反馈")
+            assertEquals(task.id, CommitmentTaskStore.active(role).single().id)
+            assertEquals(task.id, scheduleCommitmentReview(role, draft, now).appliedTaskId)
+            val scheduled = current(task)
+            assertEquals(at, scheduled.nextCheckAt)
+            assertEquals(task.id, scheduleCommitmentReview(role, draft, now).appliedTaskId)
+            assertEquals(scheduled, current(task))
+            assertTrue(LuluAlarmSystem.find(context, scheduled.linkedAlarmId!!)!!.silentCallback)
+        }
+        val lost = CommitmentTaskStore.save(CommitmentTask(characterId = "missed", goal = "约定",
+            dueAt = start, status = CommitmentTaskStatus.Scheduled, linkedAlarmId = "missed-device"))
+        val pending = CommitmentTaskStore.snapshot().filterNot { it.id == lost.id }
+        detach(CommitmentTaskStore, "prefs")
+        CommitmentTaskStore.initialize(context)
+        CommitmentTaskStore.reconcileAfterRestart(now)
+        assertEquals(pending, CommitmentTaskStore.snapshot().filterNot { it.id == lost.id })
+        assertEquals(CommitmentTaskStatus.Blocked, current(lost).status)
+        assertEquals(start, current(lost).dueAt)
+        assertNull(current(lost).linkedAlarmId)
+        assertNull(CommitmentTaskStore.claimAlarmExecution("missed-device", start, now))
+        assertNull(ProactiveIncomingCallStore.pending.value)
+    }
+
+    @Test fun onlyIdentifiableOldAutomaticExpiryCanReopenNeverADraftAlarmOrTerminal() = runBlocking {
+        val now = Instant.now()
+        val start = now.minusSeconds(10 * 86400L)
+        val receipt = "已提醒；原定轮次已超有效窗口，未核实结果已归档，不视为完成"
+        val source = CommitmentTask(characterId = "role", goal = "旧责任", dueAt = start,
+            status = CommitmentTaskStatus.Expired, attemptCount = 1, lastActionResult = receipt)
+        val eligible = CommitmentTaskStore.save(source)
+        val unchanged = listOf(
+            source.copy(id = "no-proof", attemptCount = 0, goal = "叫醒", promiseKind = "responsibility"),
+            source.copy(id = "unknown", lastActionResult = "无相关记录"),
+            source.copy(id = "confirmed", completionEvidenceIds = listOf("actual")),
+            source.copy(id = "skipped", dailyAttempts = listOf(DailyCommitmentAttempt(start, DAILY_SKIP_STATUS, "", 0))),
+            source.copy(id = "tool-task-tool-role-a", deliveryAction = "alarm_only"),
+            source.copy(id = "done", status = CommitmentTaskStatus.Completed),
+            source.copy(id = "cancelled", status = CommitmentTaskStatus.Cancelled)
+        ).map { CommitmentTaskStore.save(it.copy(goal = it.goal + it.id)) }
+        val draft = CommitmentTaskStore.save(source.copy(id = "draft", dueAt = now, attemptCount = 0,
+            lastActionResult = "", status = CommitmentTaskStatus.NeedsClarification))
+        assertNull(scheduleCommitmentReview("role", CommitmentTaskDraft(action = "review", goal = "旧责任",
+            dueAt = now.plusSeconds(90), targetTaskId = draft.id, verificationReason = "复查"), now).appliedTaskId)
+        CommitmentTaskStore.reconcileAfterRestart(now)
+        val reopened = current(eligible)
+        assertEquals(CommitmentTaskStatus.Blocked, reopened.status)
+        assertEquals(start, reopened.dueAt)
+        assertTrue(reopened.lastActionResult.startsWith(receipt))
+        assertNull(reopened.linkedAlarmId)
+        assertEquals(draft, current(draft))
+        CommitmentTaskStore.reconcileAfterRestart(now.plusSeconds(5))
+        assertEquals(reopened, current(eligible))
+        unchanged.forEach { assertEquals(it, current(it)) }
+        assertNull(ProactiveIncomingCallStore.pending.value)
+    }
+
+    @Test fun laterDailyActionDoesNotCancelOrConsumeOldDayReview() = runBlocking {
+        val zone = java.time.ZoneId.of("Asia/Shanghai")
+        val due = Instant.now().atZone(zone).toLocalDate().plusDays(1).atTime(21, 0).atZone(zone).toInstant()
+        val now = due.plusSeconds(60)
+        val next = due.plusSeconds(86400)
+        for ((i, seconds) in listOf(26 * 3600L, 86400L, 86400L - 60, 4 * 86400L).withIndex()) {
+            val role = "daily-$i"
+            val task = CommitmentTaskStore.save(CommitmentTask(characterId = role, goal = "每天监督专业课",
+                status = CommitmentTaskStatus.WaitingForFeedback, repeat = "daily", timezone = zone.id,
+                promiseKind = "responsibility", dueAt = due, dailyBaseDueAt = due,
+                executionToken = "yesterday", lastActionResult = "昨天尚未确认", attemptCount = 3))
+            CommitmentTaskStore.advanceDailyAfterAttempt(context, task.id, "yesterday", now)
+            val at = due.plusSeconds(seconds)
+            val draft = CommitmentTaskDraft(action = "review", goal = task.goal,
+                targetTaskId = task.id, dueAt = at, verificationReason = "等本人实际反馈")
+            assertEquals(task.id, scheduleCommitmentReview(role, draft, now).appliedTaskId)
+            val old = current(task)
+            val alarm = old.linkedAlarmId!!
+            assertEquals(next, old.dailyNextDueAt)
+            assertEquals(at, old.nextCheckAt)
+            val action = old.dailyNextAlarmId!!
+            val claimed = CommitmentTaskStore.claimAlarmExecution(action, next, next)!!
+            assertEquals(alarm, claimed.dailyAttempts.single().reviewAlarmId)
+            assertEquals(at, claimed.dailyAttempts.single().reviewAt)
+            assertEquals(next, claimed.dueAt)
+            assertEquals(action, claimed.executionToken)
+            val received = maxOf(next, at).plusSeconds(45)
+            CommitmentTaskStore.reconcileExpiredResponsibilities(received)
+            detach(CommitmentTaskStore, "prefs")
+            CommitmentTaskStore.initialize(context)
+            assertEquals(claimed, current(task))
+            assertNotNull(LuluAlarmSystem.find(context, alarm))
+            assertNull(CommitmentTaskStore.claimPastDailyReview(alarm, at, at.minusSeconds(1)))
+            assertNull(CommitmentTaskStore.claimPastDailyReview(alarm, at.minusSeconds(1), received))
+            val (_, earlier) = CommitmentTaskStore.claimPastDailyReview(alarm, at, received)!!
+            assertEquals(due, earlier.dueAt)
+            assertEquals("昨天尚未确认", earlier.result)
+            assertEquals(3, earlier.attemptCount)
+            assertEquals(claimed.copy(dailyAttempts = listOf(earlier.copy(
+                reviewAlarmId = null, reviewReceivedAt = received))), current(task))
+            assertNull(LuluAlarmSystem.find(context, alarm))
+            assertNull(CommitmentTaskStore.claimPastDailyReview(alarm, at, received))
+            assertNull(CommitmentTaskStore.claimAlarmExecution(action, next, received))
+            assertNull(ProactiveIncomingCallStore.pending.value)
+        }
+    }
+
+    @Test fun cancelledSkippedOrTransportExpiredHistoryCannotTriggerOrChangeNewRound() {
+        val due = Instant.now().plusSeconds(86400)
+        val at = due.plusSeconds(26 * 3600)
+        val old = DailyCommitmentAttempt(due, "WaitingForFeedback", "旧轮证据", 1, "review", at)
+        val task = CommitmentTaskStore.save(CommitmentTask(characterId = "role", goal = "每日查看",
+            status = CommitmentTaskStatus.Running, repeat = "daily", dueAt = due.plusSeconds(86400),
+            executionToken = "new", dailyAttempts = listOf(old)))
+        val late = at.plusSeconds(CommitmentAlarmTiming.DELIVERY_WINDOW_SECONDS + 1)
+        CommitmentTaskStore.reconcileExpiredResponsibilities(late)
+        assertEquals(task.copy(dailyAttempts = listOf(old.copy(reviewAlarmId = null))), current(task))
+        assertNull(CommitmentTaskStore.claimPastDailyReview("review", at, late))
+        for (status in listOf(DAILY_SKIP_STATUS, "Completed", "Cancelled")) {
+            val blocked = CommitmentTaskStore.save(task.copy(dailyAttempts = listOf(old.copy(status = status))))
+            assertNull(CommitmentTaskStore.claimPastDailyReview("review", at, at))
+            assertEquals(blocked, current(task))
+        }
+        CommitmentTaskStore.save(task)
+        CommitmentTaskStore.cancel(task.id, "明确取消")
+        assertNull(CommitmentTaskStore.claimPastDailyReview("review", at, at))
+        assertNull(current(task).dailyAttempts.single().reviewAlarmId)
+    }
+
     @Test fun coldRecoveryRecordsMissedTomorrowWithoutForgettingYesterday() {
         val now = Instant.now()
         val original = now.minusSeconds(25 * 3600)
@@ -730,17 +872,65 @@ class CommitmentAlarmRecoveryTest {
             dailyNextDueAt = missed, dailyNextAlarmId = "missing-next-alarm"))
         CommitmentTaskStore.reconcileAfterRestart(now)
         val restored = current(task)
-        assertEquals(CommitmentTaskStatus.Scheduled, restored.status)
-        assertTrue(restored.dueAt!!.isAfter(now))
-        assertTrue(LuluAlarmSystem.list().any { it.id == restored.linkedAlarmId && it.commitmentTaskId == task.id })
-        assertEquals(listOf(original, missed), restored.dailyAttempts.map { it.dueAt })
-        assertTrue(restored.dailyAttempts.all { it.status == "Expired" })
-        assertTrue(restored.dailyAttempts.first().result.contains("前一天学习结果仍未知"))
+        assertEquals(CommitmentTaskStatus.WaitingForFeedback, restored.status)
+        assertEquals(original, restored.dueAt)
+        assertTrue(restored.dailyNextDueAt!!.isAfter(now))
+        assertTrue(LuluAlarmSystem.list().any { it.id == restored.dailyNextAlarmId && it.commitmentTaskId == task.id })
+        assertEquals(listOf(missed), restored.dailyAttempts.map { it.dueAt })
+        assertEquals(DAILY_DELIVERY_MISSED_STATUS, restored.dailyAttempts.single().status)
+        assertTrue(restored.lastActionResult.contains("前一天学习结果仍未知"))
         assertEquals(0, restored.dailyAttempts.last().attemptCount)
         assertTrue(restored.completionEvidenceIds.isEmpty())
         CommitmentTaskStore.reconcileAfterRestart(now)
         assertEquals(restored.dailyAttempts, current(task).dailyAttempts)
-        assertEquals(restored.linkedAlarmId, current(task).linkedAlarmId)
+        assertEquals(restored.dailyNextAlarmId, current(task).dailyNextAlarmId)
+    }
+
+    @Test fun lateDailyDeliveryRemainsVisibleWithoutGrantingAnOrdinaryAutonomyWake() {
+        com.jiacimu.lulu.LuluRepositories.initialize(context)
+        MigratedDomainStores.initialize(context)
+        SharedExperienceTimeline.initialize(context)
+        val now = Instant.now()
+        val missed = now.minusSeconds(3600)
+        val prior = missed.minusSeconds(86400)
+        val role = "missed-review"
+        val task = CommitmentTaskStore.save(CommitmentTask(
+            characterId = role, goal = "每日复盘", verificationMode = "subjective_report",
+            status = CommitmentTaskStatus.WaitingForFeedback, repeat = "daily", dueAt = prior,
+            dailyBaseDueAt = prior, dailyNextDueAt = missed, dailyNextAlarmId = "late", attemptCount = 1,
+            createdAt = prior.minusSeconds(600), lastActionResult = "原轮已尝试，需核实"))
+        assertNull(CommitmentTaskStore.claimAlarmExecution("late", missed, now))
+        SharedExperienceTimeline.record("prior-confirmed", role, "私聊", "用户", "昨天那一轮已完成",
+            now.minusSeconds(1), false, source = "message", evidenceKind = EventEvidenceKind.UserStatement)
+        val verdict = CommitmentOutcomeVerification.settle(current(task), listOf("prior-confirmed"),
+            "主人明确确认上一轮目标已完成，与今轮无关", null, prior)
+        assertTrue(verdict.reason, verdict.accepted)
+        CommitmentTaskStore.advanceCompletedDaily(task.id, now)
+        val row = decodeCommitmentTasks(encodeCommitmentTasks(listOf(current(task)))).single()
+        assertEquals(CommitmentTaskStatus.Scheduled, row.status)
+        assertTrue(row.dueAt!!.isAfter(now))
+        assertEquals("Completed", row.dailyAttempts.single { it.dueAt == prior }.status)
+        val receipt = row.dailyAttempts.single { it.dueAt == missed }
+        assertEquals(DAILY_DELIVERY_MISSED_STATUS, receipt.status)
+        assertEquals(receipt, row.recentDailyOutcomeContext(now))
+        assertTrue(ActiveCommitmentAttention.render(listOf(row), now).contains("priorUnverified=1"))
+        val view = com.jiacimu.lulu.PresenceGoalPresentation.read(JSONObject(), null, now, tasks = listOf(row))
+        assertTrue(view.responsibilities.single().lines.any { it.contains(receipt.result) })
+        val trigger = "重要事件：系统恢复时发现本人正式约定的执行或结果复查错过原定时刻（原时刻=$missed）。"
+        fun matches(t: CommitmentTask) = t.matchesMissedDailyDelivery(role, trigger, now)
+        assertTrue(matches(row))
+        assertFalse(row.matchesMissedDailyDelivery("other", trigger, now))
+        assertFalse(row.matchesMissedDailyDelivery(role, "普通感知", now))
+        assertFalse(row.matchesMissedDailyDelivery(role, trigger.replace(missed.toString(), prior.toString()), now))
+        assertFalse(row.matchesMissedDailyDelivery(role, trigger, missed))
+        for (status in listOf("Blocked", DAILY_SKIP_STATUS, "Cancelled", "Completed"))
+            assertFalse(matches(row.copy(dailyAttempts = listOf(receipt.copy(status = status)))))
+        assertFalse(matches(row.copy(dailyAttempts = listOf(receipt.copy(attemptCount = 1)))))
+        assertFalse(matches(row.copy(dailyAttempts = listOf(receipt.copy(completionEvidenceIds = listOf("real"))))))
+        assertFalse(matches(row.copy(dailyAttempts = row.dailyAttempts + receipt.copy(status = DAILY_SKIP_STATUS))))
+        assertFalse(matches(row.copy(status = CommitmentTaskStatus.Completed)))
+        CommitmentTaskStore.cancel(task.id, "明确取消")
+        assertFalse(matches(current(task)))
     }
 
     @Test fun brieflyDueNextDayAlarmSurvivesRecoveryWithoutSkipping() {
