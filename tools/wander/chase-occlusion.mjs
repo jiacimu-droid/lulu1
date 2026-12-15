@@ -130,3 +130,68 @@ export function fixedRoomNearest(T,solids){
   return cached;
  };
 }
+
+// The west gate's two uprights share an opaque street batch with other beams.
+// This is the *post-batch* signature, checked once when this fixed chunk loads.
+// A different export, batching order or transform must keep its normal draw.
+export function bindWestGatePost(T,id,url,root){
+ if(id!=='west'||url!=='models/district_west.glb'||!root?.parent?.isScene||
+    root.matrixWorldAutoUpdate!==false||!Array.isArray(root.children))return null;
+ const matches=root.children.filter(o=>o.name==='StreetBatch'&&o.material?.name==='Street_M_beams_metal'&&
+   o.geometry?.index?.count===9942);
+ if(matches.length!==1)return null;
+ const mesh=matches[0],g=mesh.geometry,m=mesh.material,p=g.attributes?.position;
+ if(!mesh.isMesh||mesh.isInstancedMesh||mesh.isSkinnedMesh||mesh.matrixWorldAutoUpdate!==false||
+   mesh.onBeforeRender!==T.Object3D.prototype.onBeforeRender||mesh.onAfterRender!==T.Object3D.prototype.onAfterRender||
+   !m.isMeshStandardMaterial||m.transparent||m.alphaTest||m.side!==T.DoubleSide||
+   !g.isBufferGeometry||g.groups.length||Object.keys(g.morphAttributes).length||
+   g.drawRange.start!==0||g.drawRange.count!==Infinity||!g.index.isBufferAttribute||!(g.index.array instanceof Uint16Array)||
+   !p?.isBufferAttribute||p.itemSize!==3||p.count!==5732||p.normalized||!(p.array instanceof Float32Array)||
+   !mesh.matrixWorld.equals(new T.Matrix4()))return null;
+ const hash=a=>{
+  let v=2166136261;
+  for(const b of new Uint8Array(a.buffer,a.byteOffset,a.byteLength))v=Math.imul(v^b,16777619);
+  return v>>>0;
+ };
+ if(hash(g.index.array.subarray(-72))!==0x48a17f55||hash(p.array.subarray(-144))!==0x4fd4afa0)return null;
+ return bindNearPostPair(T,mesh);
+}
+
+// The final two disjoint boxes use 36 indices each, +Z then -Z. Move the
+// +Z box to the tail once on the renderer's private batch, never the GLB.
+// All triangles remain present for shadows, picking and independent lenses.
+export function bindNearPostPair(T,mesh){
+ const g=mesh.geometry,index=g.index.clone(),end=index.count-36;
+ index.array.copyWithin(end-36,end);
+ index.array.set(g.index.array.subarray(end-36,end),end);
+ g.setIndex(index);
+ const ray=new T.Ray(),hit=new T.Vector3(),axis=new T.Vector3();
+ const vertices=Array.from(index.array.subarray(end),i=>new T.Vector3().fromBufferAttribute(g.attributes.position,i));
+ let lens=null;
+ mesh.onBeforeRender=function(renderer,scene,camera){
+  if(lens&&lens===camera)g.setDrawRange(0,end);
+ };
+ mesh.onAfterRender=function(){
+  if(lens)g.setDrawRange(0,Infinity);
+ };
+ return {
+  begin(camera,p,height){
+   const e=camera.position;
+   if(!camera.isPerspectiveCamera||camera.parent||!(camera.near>0)||
+     !(p.x>-34&&p.x< -20&&Math.abs(p.z)<1.2&&Math.abs(e.x+27)<.8&&Math.abs(e.z-2.41)<.8))return;
+   ray.origin.copy(e);
+   ray.direction.set(p.x,p.y+height,p.z).sub(e).normalize();
+   if(axis.set(0,0,-1).applyQuaternion(camera.quaternion).dot(ray.direction)<.999999)return;
+   // Actual optical axis, including the eased eye and the real near plane.
+   // Test only this post, never all the triangles in the batch or street.
+   for(let i=0;i<36;i+=3){
+    if(!ray.intersectTriangle(vertices[i],vertices[i+1],vertices[i+2],false,hit))continue;
+    const d=hit.distanceToSquared(e);
+    if(d>=camera.near**2&&d<.60**2){lens=camera;return}
+   }
+  },
+  end(){
+   if(lens){g.setDrawRange(0,Infinity);lens=null}
+  },
+ };
+}

@@ -40,7 +40,7 @@ import {HOME,inHome} from './home-room.mjs';
 import {deskLook} from './desk-look.mjs';
 import {bindParcelGrip} from './parcel-grip.mjs';
 import {selectAvatarGait} from './companion-locomotion.mjs';
-import {makeChaseOcclusion,fixedRoomNearest} from './chase-occlusion.mjs';
+import {makeChaseOcclusion,fixedRoomNearest,bindWestGatePost} from './chase-occlusion.mjs';
 import {createBedShadowMotion,createShadowCadence} from './shadow-cadence.mjs';
 import {teaDrinks} from './tea-drinks.mjs';
 import {stopPlan} from './street-stop.mjs';
@@ -711,6 +711,7 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
       const fixed=lockPackScenery(rec.id,rec.url,gltf);
       if(fixed&&sceneryCull)
         rec.boundsForDraw=staticChunkBounds(THREE,rec.id,rec.root);
+      if(fixed&&rec.id==='west')rec.westPost=bindWestGatePost(THREE,rec.id,rec.url,rec.root);
       if(rec.id==='tea_outside')rec.teaSkin=bindTeaShell(rec.id,rec.url,rec.root);
       if(rec.id===tea?.chunk)rec.backedWall=teaBacking(rec.id,rec.url,rec.root);
       rec.oldStreet=bindOldStreetDetail(THREE,rec.id,rec.url,rec.root);
@@ -1604,6 +1605,9 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
     const visible=readingActor?.visible;
     if(readingActor)readingActor.visible=false;
     const soften=finalCamera===camera?oldStreet:null;
+    const post=p.x>-34&&p.x< -20&&finalCamera===camera&&!courseFollow&&!readingActor&&!wave&&
+      !soloWeight&&!dancing&&!roomFrame&&!glance&&!indoors&&!vendingFramed&&seat.kind==='idle'?
+      records.get('west')?.westPost:null;
     const skin=inTea&&indoors&&room.backedWall&&room.status==='loaded'&&room.root.visible&&finalCamera===camera&&
       !courseFollow&&!readingActor&&!tableFocus&&!teaFocus&&!wave&&!roomFrame&&
       !soloWeight&&seat.kind==='idle'?records.get('tea_outside')?.teaSkin:null;
@@ -1614,9 +1618,11 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
       sceneryCull?.hide(finalCamera,records.values());
       if(finalCamera!==camera)renderedDeskFocus=null;
       skin?.begin(camera,occlusion.head);
+      post?.begin(camera,p,h);
       renderer.render(scene,finalCamera);
       if(mealPlay?.sip&&(roomFrame||finalCamera!==camera||!mealPlay.sip.rendered(camera)))cancelHomeMeal();
     }finally{
+      post?.end();
       skin?.end();
       sceneryCull?.restore();
       soften?.afterMainCamera();
