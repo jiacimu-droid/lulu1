@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`82963e09f6e85c81b4bb3833dd20ed067ff19e76`
+- 基准提交：`c0f2b1fde268695a24eeeea97ddcfd49dcce7984`
 - 分支：`main`
-- 已索引文件：1675
-- 已索引代码/文本行：381959
-- 已发现符号：5925
+- 已索引文件：1676
+- 已索引代码/文本行：382178
+- 已发现符号：5931
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -265,7 +265,7 @@
 | `app/src/main/java/com/jiacimu/lulu/RolePhotoAlbumStore.kt` | 238 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/RoleSongChatCard.kt` | 62 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/RoleWorkshopReview.kt` | 146 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/RoleWorkshopWorks.kt` | 349 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/RoleWorkshopWorks.kt` | 357 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SavedConfigurationModelPicker.kt` | 224 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ScheduleFeatureScreen.kt` | 421 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ScheduledCommitmentCard.kt` | 252 | 0 |
@@ -408,7 +408,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterLifeDiagnostics.kt` | 66 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt` | 398 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterLifeSelfReview.kt` | 228 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt` | 867 | 15 |
+| `app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt` | 900 | 15 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterLifeVisibility.kt` | 271 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterMessageFavorites.kt` | 242 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterMessageNotifications.kt` | 247 | 5 |
@@ -657,7 +657,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/WakeMusicCoordinator.kt` | 124 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/WebSearchProvider.kt` | 349 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorkshopDelivery.kt` | 205 | 8 |
-| `app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt` | 420 | 16 |
+| `app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt` | 458 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorkshopResend.kt` | 67 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldBookJsonImporter.kt` | 139 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldEconomyChatReceipt.kt` | 25 | 3 |
@@ -1496,6 +1496,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/WanxiangCharacterContinuityTest.kt` | 197 | 5 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorkshopCardBubbleDeliveryTest.kt` | 188 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorkshopDeliveryTest.kt` | 370 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/WorkshopGiftPublicationTest.kt` | 140 | 6 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorkshopHtmlWorksTest.kt` | 438 | 5 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorkshopResendTest.kt` | 277 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorldBookFolderRepositoryTest.kt` | 366 | 1 |
