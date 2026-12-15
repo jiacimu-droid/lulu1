@@ -6,6 +6,8 @@ import com.jiacimu.lulu.study.ReadingReflectionStore
 
 import android.content.Context
 import com.jiacimu.lulu.CharacterOutgoingBubble
+import com.jiacimu.lulu.ReplySourceWatermark
+import com.jiacimu.lulu.isReplySourceWatermarkCurrent
 import com.jiacimu.lulu.VoicePerformance
 import com.jiacimu.lulu.isReanswerableRoleBubble
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -642,6 +644,17 @@ class InMemoryLuluChatStore(private val incrementalStorage: Boolean = false) : L
         voiceNote: Boolean,
         voiceSpeechText: String,
         onBehalfByOwner: Boolean,
+    ): LuluChatMessage = appendAuthoredRoleMessage(
+        conversationId, content, authorCharacterId, replyToMessageId, replyBatchId,
+        voiceNote, voiceSpeechText, onBehalfByOwner,
+    )
+
+    private fun appendAuthoredRoleMessage(
+        conversationId: String, content: String, authorCharacterId: String?,
+        replyToMessageId: String?, replyBatchId: String?, voiceNote: Boolean,
+        voiceSpeechText: String, onBehalfByOwner: Boolean,
+        messageId: String = UUID.randomUUID().toString(),
+        requiredPublication: WorkshopHtmlWorks.GiftRef? = null,
     ): LuluChatMessage {
         val quoteRegex = Regex("⟪QUOTE\\s*:\\s*([^⟫]+)⟫", RegexOption.IGNORE_CASE)
         val favoriteRegex = Regex("⟪FAVORITE\\s*:\\s*([^⟫]+)⟫", RegexOption.IGNORE_CASE)
@@ -677,6 +690,7 @@ class InMemoryLuluChatStore(private val incrementalStorage: Boolean = false) : L
             ?: "lulu"
         val effectiveBatchId = replyBatchId?.takeIf(String::isNotBlank) ?: UUID.randomUUID().toString()
         val created = LuluChatMessage(
+            id = messageId,
             conversationId = conversationId,
             sender = LuluChatMessage.Sender.Character,
             content = clean.replace("\r\n", "\n"),
@@ -689,8 +703,9 @@ class InMemoryLuluChatStore(private val incrementalStorage: Boolean = false) : L
         ).also { message ->
             val visible = CharacterMessageNotifications.visibleConversation(conversationId)
             append(conversationId, message, incrementUnread = !visible,
-                durable = !visible || WorkshopHtmlWorks.giftRef(message.content) != null ||
-                    com.jiacimu.lulu.RoleSongChatCard.fileName(message.content) != null)
+                durable = !visible || requiredPublication != null || WorkshopHtmlWorks.giftRef(message.content) != null ||
+                    com.jiacimu.lulu.RoleSongChatCard.fileName(message.content) != null,
+                requiredPublication = requiredPublication)
             if (!onBehalfByOwner) {
                 // Freeze the exact decision's authored heart voice as soon as
                 // this bubble is real. Tool-first turns can keep operating for
@@ -774,6 +789,58 @@ class InMemoryLuluChatStore(private val incrementalStorage: Boolean = false) : L
             conversationId, content, authorCharacterId, replyToMessageId,
             replyBatchId, voiceNote, voiceSpeechText,
         )
+    }
+
+    /** An explicit resend is the only call that skips the ordinary same-version
+     * card dedupe. It still owns one deterministic native message per user turn. */
+    internal fun appendPublishedWorkshopResend(
+        source: ReplySourceWatermark, ref: WorkshopHtmlWorks.GiftRef, messageId: String,
+        sourceStillCurrent: () -> Boolean,
+    ): Pair<LuluChatMessage, Boolean> = synchronized(lock) {
+        val role = source.characterId
+        val room = conversationState.value.singleOrNull { it.id == source.conversationId } ?: error("原私聊已不存在")
+        require(room.characterId == role && room.groupChat == null && room.parentConversationId == null &&
+            !room.id.endsWith("-study-focus") && source.visibleGroupScene == null) { "只能送到本次同角色的原私聊" }
+        val history = messageStates[room.id]?.value.orEmpty()
+        val recalled = com.jiacimu.lulu.recalledMessageIds(history)
+        require(source.latestUserMessageId?.let { it !in recalled } == true && sourceStillCurrent() &&
+            isReplySourceWatermarkCurrent(source, this)) { "原用户消息已更正、撤回或不再是当前私聊轮次" }
+        fun ownsCard(message: LuluChatMessage): Boolean =
+            message.id == messageId && message.conversationId == room.id &&
+                message.sender == LuluChatMessage.Sender.Character && message.authorCharacterId == role &&
+                message.status == LuluChatMessage.Status.Sent && !message.onBehalfByOwner && !message.voiceNote &&
+                WorkshopHtmlWorks.giftRef(message.content) == ref
+
+        history.singleOrNull { it.id == messageId }?.let { existing ->
+            require(ownsCard(existing) && existing.id !in recalled &&
+                WorkshopHtmlWorks.isPublished(CharacterLifeStore.state(role), ref)) {
+                "本轮已有记录但不再可用，不自动补发"
+            }
+            // Reconcile an interrupted optional timeline projection from the
+            // same native row; never post this card again.
+            if (!SharedExperienceTimeline.hasRecordedOrWithdrawnEvent(messageId))
+                runCatching { repairTimelineIfCurrent(room, existing) }
+            return@synchronized existing to false
+        }
+        require(!SharedExperienceTimeline.hasRecordedOrWithdrawnEvent(messageId)) {
+            "本轮卡片已有记录或已撤回，不自动补发"
+        }
+        val delivered = try {
+            appendAuthoredRoleMessage(
+                room.id, "[作品|${ref.id}|${ref.version}]", role, null, messageId,
+                voiceNote = false, voiceSpeechText = "", onBehalfByOwner = false, messageId = messageId,
+                requiredPublication = ref,
+            )
+        } catch (failure: Exception) {
+            // A failed native commit restores the live chat projection before
+            // throwing. Only a genuinely committed card can still be here
+            // after a later timeline/notification/online callback fails.
+            val committed = recordedMessage(room.id, messageId)?.takeIf(::ownsCard) ?: throw failure
+            android.util.Log.w("LuluMessages", "Workshop resend saved; post-delivery projection failed")
+            runCatching { repairTimelineIfCurrent(room, committed) }
+            committed
+        }
+        delivered to true
     }
 
     internal fun appendSystemReceipt(conversationId: String, eventId: String, content: String): LuluChatMessage = synchronized(lock) {
@@ -1094,7 +1161,10 @@ class InMemoryLuluChatStore(private val incrementalStorage: Boolean = false) : L
         true
     }
 
-    private fun append(conversationId: String, message: LuluChatMessage, incrementUnread: Boolean, durable: Boolean = false) {
+    private fun append(
+        conversationId: String, message: LuluChatMessage, incrementUnread: Boolean, durable: Boolean = false,
+        requiredPublication: WorkshopHtmlWorks.GiftRef? = null,
+    ) {
         lateinit var appendedConversation: LuluConversation
         synchronized(lock) {
             val current = conversationState.value.firstOrNull { conversation -> conversation.id == conversationId }
@@ -1107,22 +1177,35 @@ class InMemoryLuluChatStore(private val incrementalStorage: Boolean = false) : L
             val state = messageStates.getOrPut(conversationId) { MutableStateFlow(emptyList()) }
             val previousMessages = state.value
             val previousConversations = conversationState.value
-            state.value = previousMessages + message
-            val updated = current.copy(
-                lastMessage = message.content,
-                updatedAt = message.createdAt,
-                unreadCount = if (incrementUnread) current.unreadCount + 1 else current.unreadCount,
-            )
-            conversationState.value = (listOf(updated) + conversationState.value.filterNot { it.id == conversationId })
-                .sortedWith(conversationOrdering())
-            try {
-                persistLocked(durable)
-            } catch (failure: Throwable) {
-                // A rejected durable write is not a delivered message. Roll back
-                // both projections before any timeline, notification or online side effect.
-                state.value = previousMessages
-                conversationState.value = previousConversations
-                throw failure
+            fun persistChat() {
+                state.value = previousMessages + message
+                val updated = current.copy(
+                    lastMessage = message.content,
+                    updatedAt = message.createdAt,
+                    unreadCount = if (incrementUnread) current.unreadCount + 1 else current.unreadCount,
+                )
+                conversationState.value = (listOf(updated) + conversationState.value.filterNot { it.id == conversationId })
+                    .sortedWith(conversationOrdering())
+                try {
+                    persistLocked(durable)
+                } catch (failure: Throwable) {
+                    // A rejected durable write is not a delivered message. Roll back
+                    // both projections before any timeline, notification or online side effect.
+                    state.value = previousMessages
+                    conversationState.value = previousConversations
+                    throw failure
+                }
+            }
+            if (requiredPublication == null) persistChat()
+            else synchronized(CharacterLifeStore) {
+                // Serialize just the native chat write with publication/withdrawal.
+                // Release the publication monitor before the timeline or notification
+                // paths, which may themselves read/write the same life store.
+                val author = requireNotNull(message.authorCharacterId)
+                require(WorkshopHtmlWorks.isPublished(CharacterLifeStore.state(author), requiredPublication)) {
+                    "此作品或指定版本未发布、已撤下或已替换，未发送卡片"
+                }
+                persistChat()
             }
             if (message.sender == LuluChatMessage.Sender.System) {
                 com.jiacimu.lulu.recalledMessageIdFromReceipt(message.content)?.let { recalled ->

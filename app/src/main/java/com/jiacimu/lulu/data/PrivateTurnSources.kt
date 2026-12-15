@@ -51,6 +51,14 @@ internal class PrivateTurnSources(
     private class Checked(val version: Long, val histories: Map<String, List<LuluChatMessage>>)
     @Volatile private var checked = Checked(atCapture, emptyMap())
 
+    /** Only a real owner row included in this turn may authorize an addressed delivery. */
+    fun ownsOwnerEvidence(event: SharedTimelineEvent): Boolean =
+        event.characterId == role && indexed[event.id] == event &&
+            originals.any { row ->
+                row.id == event.id && row.conversationId == event.sessionId &&
+                    row.sender == LuluChatMessage.Sender.User && row.status == LuluChatMessage.Status.Sent
+            }
+
     fun isCurrent(): Boolean {
         if (rooms.isEmpty()) return true
         if (!validAudience) return false

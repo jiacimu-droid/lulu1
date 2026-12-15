@@ -1851,7 +1851,8 @@ internal object SearchReceiptFeedback {
     // false opts out of the immediate chat report; receipts still reach the role.
     fun requestsPrivateReply(args: JSONObject?): Boolean = args?.opt("reportToUser") != false
     fun requestsPrivateReply(tool: String, args: JSONObject?): Boolean =
-        if (tool == "self_workshop" && args?.opt("reportToUser") != false &&
+        if (WorkshopResend.matches(tool, args)) false
+        else if (tool == "self_workshop" && args?.opt("reportToUser") != false &&
             (args?.optString("op") == "work_publish" ||
                 (args?.optString("op") in setOf("work_create","work_revise") && args?.opt("publish") == true))) true
         else if (tool in setOf("read_self_preface","self_workshop")) args?.opt("reportToUser") == true else requestsPrivateReply(args)
@@ -1885,9 +1886,10 @@ internal object SearchReceiptFeedback {
 
     /** Successful housekeeping keeps a receipt without another immediate paid perception. */
     internal fun workshopNeedsImmediateFeedback(args: JSONObject?, success: Boolean): Boolean =
-        !success || args?.opt("reportToUser") == true ||
-            args?.optString("op") !in setOf("link","unlink","memory_cue_set","memory_cue_clear",
-                "rule_create","rule_retire","retire")
+        !WorkshopResend.matches("self_workshop", args) && (
+            !success || args?.opt("reportToUser") == true ||
+                args?.optString("op") !in setOf("link","unlink","memory_cue_set","memory_cue_clear",
+                    "rule_create","rule_retire","retire"))
 
     fun completedEvidence(event: SharedTimelineEvent): Boolean {
         if (event.evidenceKind != EventEvidenceKind.ToolResult ||
@@ -1918,7 +1920,13 @@ internal object SearchReceiptFeedback {
         // A verified failure of a chosen action must reach the same bounded
         // feedback scheduler even when the tool does not return search material.
         if (!receipt.success && receipt.tool in criticalActionFailureTools &&
-            receipt.status in setOf("failed", "denied")) return true
+            receipt.status in setOf("failed", "denied")) {
+            if (receipt.tool != "self_workshop") return true
+            val args = runCatching {
+                JSONObject(JSONObject(event.content).optString("fingerprint").substringAfter(':'))
+            }.getOrNull()
+            return !WorkshopResend.matches(receipt.tool, args)
+        }
         if (!completedEvidence(event)) return false
         if (receipt.tool != "web_search" || receipt.success) return true
         val execution = runCatching { JSONObject(event.content) }.getOrNull()
@@ -1970,7 +1978,7 @@ internal object SearchReceiptFeedback {
      * is returned to the character. Image sends already deliver the image.
      * Pending tools have no content yet; never synthesize a finished read. */
     fun from(tool: String, args: JSONObject, result: JSONObject): VerifiedSearchReceipt? {
-        if (tool !in resultTools) return null
+        if (tool !in resultTools || WorkshopResend.matches(tool, args)) return null
         val op = if (tool == "read_xiaohongshu") when {
             args.optString("url").isNotBlank() -> "shared_link"
             args.optString("keyword").isNotBlank() -> "search_read"
