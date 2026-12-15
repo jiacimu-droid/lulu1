@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`5ec1acf9de54bd2cee3d4c9ad44a9c4176346c50`
+- 基准提交：`33209b8f639f0aab1c7bd15e2e38b8be82489881`
 - 分支：`main`
-- 已索引文件：1671
-- 已索引代码/文本行：381029
-- 已发现符号：5912
+- 已索引文件：1673
+- 已索引代码/文本行：381488
+- 已发现符号：5918
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -469,7 +469,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStatus.kt` | 13 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt` | 966 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTurnAutomation.kt` | 497 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt` | 2420 | 16 |
+| `app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt` | 2428 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/data/CompanionContactClock.kt` | 65 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt` | 1306 | 25 |
 | `app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceMood.kt` | 51 | 2 |
@@ -574,7 +574,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryVectorCalibrationStore.kt` | 84 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryWorkingSet.kt` | 283 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryWorkingSetPolicy.kt` | 141 | 5 |
-| `app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt` | 1735 | 49 |
+| `app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt` | 1818 | 51 |
 | `app/src/main/java/com/jiacimu/lulu/data/ModelStructuredOutput.kt` | 383 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/data/MomentFriendAccess.kt` | 150 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/MomentOwnerUnread.kt` | 67 | 3 |
@@ -598,7 +598,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/PrivateChatExpressionContext.kt` | 95 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/PrivateChatModelFailurePolicy.kt` | 15 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/PrivateLifeChatReceipt.kt` | 50 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/data/PrivateTurnSources.kt` | 95 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/data/PrivateTurnSources.kt` | 103 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt` | 330 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveIncomingCallStore.kt` | 323 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveMessageGate.kt` | 125 | 12 |
@@ -638,7 +638,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/TimelineEvidence.kt` | 28 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/TimelineStatementOwnership.kt` | 92 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/TokenConsolePresentation.kt` | 234 | 5 |
-| `app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt` | 936 | 9 |
+| `app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt` | 948 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/TransientConversationStyle.kt` | 90 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt` | 550 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/UnifiedReplyAndActionPolicy.kt` | 50 | 2 |
@@ -656,7 +656,8 @@
 | `app/src/main/java/com/jiacimu/lulu/data/WakeMusicCoordinator.kt` | 124 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/WebSearchProvider.kt` | 349 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorkshopDelivery.kt` | 205 | 8 |
-| `app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt` | 416 | 15 |
+| `app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt` | 420 | 16 |
+| `app/src/main/java/com/jiacimu/lulu/data/WorkshopResend.kt` | 67 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldBookJsonImporter.kt` | 139 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldEconomyChatReceipt.kt` | 25 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldFirstExplorationMemory.kt` | 154 | 9 |
@@ -1494,6 +1495,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/WorkshopCardBubbleDeliveryTest.kt` | 188 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorkshopDeliveryTest.kt` | 370 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorkshopHtmlWorksTest.kt` | 438 | 5 |
+| `app/src/test/java/com/jiacimu/lulu/data/WorkshopResendTest.kt` | 277 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorldBookFolderRepositoryTest.kt` | 366 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorldBookJsonImporterTest.kt` | 141 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorldInteractionRegressionTest.kt` | 190 | 1 |
