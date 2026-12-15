@@ -1,6 +1,7 @@
 package com.jiacimu.lulu.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import com.jiacimu.lulu.CallPhase
 import com.jiacimu.lulu.LuluRepositories
 import com.jiacimu.lulu.LuluVoiceCallSession
@@ -10,6 +11,7 @@ import com.jiacimu.lulu.system.LuluRolePhoneAuthorization
 import com.jiacimu.lulu.system.LuluScreenAwareness
 import com.jiacimu.lulu.system.PendingScreenResult
 import com.jiacimu.lulu.system.ScreenDeliveryStopped
+import com.jiacimu.lulu.system.ScreenDisclosureHistory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
@@ -107,6 +109,68 @@ class PendingScreenResultTest {
         assertEquals("turn", SharedExperienceTimeline.eventsByIds(role, listOf("tool-$role-turn")).single().taskId)
         LuluRolePhoneAuthorization.setGranted(app, role, true)
         assertFalse(gate())
+    }
+
+    private fun switch(key: String, value: Boolean) {
+        assertTrue(ScreenDisclosureHistory.commit(LuluScreenAwareness.preferences(app), key, value))
+    }
+
+    @Test fun regrantBetweenTwoChecksDoesNotRescueAnOldFrame() {
+        val old = observed()
+        val reply = submit(old, before = {
+            assertTrue(LuluRolePhoneAuthorization.setGranted(app, role, false))
+            assertTrue(LuluRolePhoneAuthorization.setGranted(app, role, true))
+        })
+        assertTrue(reply.exceptionOrNull() is ScreenDeliveryStopped)
+        assertEquals(0L, sink.size)
+        assertTrue(LuluScreenAwareness.autonomousAllowed(app, role))
+        assertEquals(200, submit(observed()).getOrThrow())
+        assertEquals("fixture", sink.readUtf8())
+    }
+
+    @Test fun oneOriginalPathCanSurviveButTwoInterruptedPathsNeverCombine() {
+        switch(LuluScreenAwareness.CONSENT, true)
+        val old = observed()
+        val inspect = ScreenDisclosureHistory.observe(app, role, requested = false, roleOnly = true)
+        assertTrue(LuluRolePhoneAuthorization.setGranted(app, role, false))
+        assertTrue(LuluRolePhoneAuthorization.setGranted(app, role, true))
+        assertTrue(old()) // this capture retained global consent throughout
+        assertFalse(inspect()) // phone_ui.inspect requires the original role grant
+        switch(LuluScreenAwareness.CONSENT, false)
+        switch(LuluScreenAwareness.CONSENT, true)
+        assertFalse(old()) // at no point were both grants off together
+        assertTrue(observed()())
+    }
+
+    @Test fun directRequestsDoNotDependOnAutonomyButStillNeedOnDemand() {
+        val automatic = observed()
+        val direct = ScreenDisclosureHistory.observe(app, role, requested = true, roleOnly = false)
+        switch(LuluScreenAwareness.AUTONOMOUS, false)
+        switch(LuluScreenAwareness.AUTONOMOUS, true)
+        assertFalse(automatic())
+        assertTrue(direct())
+        switch(LuluScreenAwareness.ON_DEMAND, false)
+        switch(LuluScreenAwareness.ON_DEMAND, true)
+        assertFalse(direct())
+        assertTrue(observed()())
+    }
+
+    @Test fun nestedReenableIsStillANewGrant() {
+        val preferences = LuluScreenAwareness.preferences(app)
+        val old = observed()
+        val key = LuluScreenAwareness.ON_DEMAND
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, changed ->
+            if (changed == key && !prefs.getBoolean(key, true)) switch(key, true)
+        }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        try {
+            switch(key, false)
+            assertTrue(preferences.getBoolean(key, true))
+            assertFalse(old())
+            assertTrue(observed()())
+        } finally {
+            preferences.unregisterOnSharedPreferenceChangeListener(listener)
+        }
     }
 
     @Test fun replacementCallCannotInheritPendingBodyButUnrelatedBodyIsUnaffected() {

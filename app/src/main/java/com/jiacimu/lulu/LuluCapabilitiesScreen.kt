@@ -637,11 +637,11 @@ private fun LuluScreenAwarenessSettings() {
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("按需屏幕识图", Modifier.weight(1f), color = CapabilityInk)
-                Switch(onDemand, { onDemand = it; prefs.edit().putBoolean(LuluScreenAwareness.ON_DEMAND, it).commit() })
+                Switch(onDemand, { onDemand = it; com.jiacimu.lulu.system.ScreenDisclosureHistory.commit(prefs, LuluScreenAwareness.ON_DEMAND, it) })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("自主观察 · 单帧识图", Modifier.weight(1f), color = CapabilityInk)
-                Switch(autonomy, { autonomy = it; prefs.edit().putBoolean(LuluScreenAwareness.AUTONOMOUS, it).commit() })
+                Switch(autonomy, { autonomy = it; com.jiacimu.lulu.system.ScreenDisclosureHistory.commit(prefs, LuluScreenAwareness.AUTONOMOUS, it) })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("允许邀请返回露露机", Modifier.weight(1f), color = CapabilityInk)
@@ -688,10 +688,10 @@ private fun LuluScreenAwarenessSettings() {
                 OutlinedButton(onClick = {
                     if (consent) {
                         LuluStrictMode.ownerStop(context, reason = "主人撤销屏幕授权")
-                        prefs.edit()
-                            .putBoolean(LuluStrictMode.GRANT, false)
-                            .putBoolean(LuluScreenAwareness.CONSENT, false)
-                            .putBoolean(LuluScreenAwareness.DIRECT_RETURN, false).commit()
+                        com.jiacimu.lulu.system.ScreenDisclosureHistory.commit(
+                            prefs, LuluScreenAwareness.CONSENT, false, prefs.edit()
+                                .putBoolean(LuluStrictMode.GRANT, false)
+                                .putBoolean(LuluScreenAwareness.DIRECT_RETURN, false))
                         consent = false
                         directReturn = false
                         strictGrant = false
@@ -707,7 +707,7 @@ private fun LuluScreenAwarenessSettings() {
         AlertDialog(onDismissRequest = { showConsent = false }, title = { Text("允许角色看见手机屏幕？") },
             text = { Text("同意后，若启用自主观察，角色可以自行获取当前单帧屏幕，无需逐次确认，也不会持续录像。画面可能包含个人信息，获准后会发送给你选择的识图模型，并非全程只在本机处理；锁屏、Android 自身保护的画面和你亲自排除的 App 可能无法截图。每次查看时会显示通知或状态提示，关闭自主观察或撤销授权后不再读取。返回邀请默认只等你点击；只有再单独开启「允许角色直接切回露露机」，角色才能主动把露露机带到前台，可随时关闭。") },
             confirmButton = { TextButton(onClick = {
-                prefs.edit().putBoolean(LuluScreenAwareness.CONSENT, true).commit()
+                com.jiacimu.lulu.system.ScreenDisclosureHistory.commit(prefs, LuluScreenAwareness.CONSENT, true)
                 consent = true
                 showConsent = false
             }) { Text("同意开启") } },
