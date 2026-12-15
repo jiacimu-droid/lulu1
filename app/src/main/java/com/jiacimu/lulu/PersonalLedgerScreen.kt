@@ -100,21 +100,23 @@ internal class LedgerStore(context: Context) {
         merged
     }
     fun autoEnabled(): Boolean = prefs.getBoolean("auto_enabled", false)
-    fun setAutoEnabled(enabled: Boolean, now: Long = System.currentTimeMillis()) {
+    fun setAutoEnabled(enabled: Boolean, now: Long = System.currentTimeMillis()) = synchronized(lock) {
+        val before = autoEnabled()
         val edit = prefs.edit().putBoolean("auto_enabled", enabled)
         if (!enabled) edit.remove("auto_enabled_since")
-        else if (!autoEnabled() || !prefs.contains("auto_enabled_since")) edit.putLong("auto_enabled_since", now)
+        else if (!before || !prefs.contains("auto_enabled_since")) edit.putLong("auto_enabled_since", now)
         edit.apply()
+        if (before != enabled) autoEpoch = AutoEpoch()
     }
 
     // Never infer an activation date for an existing installation. The first
     // connection starts its recovery window; it cannot import older notices.
-    fun recoveryStart(now: Long): Long? {
-        if (!autoEnabled()) return null
+    fun recoveryStart(now: Long, epoch: AutoEpoch = autoEpoch): Long? = synchronized(lock) {
+        if (epoch !== autoEpoch || !autoEnabled()) return@synchronized null
         val start = prefs.getLong("auto_enabled_since", 0L)
-        if (start in 1L..now) return start
+        if (start in 1L..now) return@synchronized start
         prefs.edit().putLong("auto_enabled_since", now).apply()
-        return null
+        null
     }
 
     fun activeSince(start: Long) = autoEnabled() && prefs.getLong("auto_enabled_since", 0L) == start
@@ -129,8 +131,8 @@ internal class LedgerStore(context: Context) {
     // parsed receipt with a hard conflict against ANOTHER linked source can prove
     // a distinct payment. Never split old evidence or revive a removed row.
     fun completeScreenEvidence(receipt: AutoLedgerReceipt, key: String, at: Long,
-                               liveFrame: Boolean = false): Boolean = synchronized(lock) {
-        if (!autoEnabled() || !key.startsWith("s:")) return@synchronized false
+                               liveFrame: Boolean = false, epoch: AutoEpoch = autoEpoch): Boolean = synchronized(lock) {
+        if (epoch !== autoEpoch || !autoEnabled() || !key.startsWith("s:")) return@synchronized false
         val rows = JSONArray(prefs.getString("auto_receipts", "[]") ?: "[]")
         val records = (0 until rows.length()).map { rows.getJSONObject(it) }
         val distinctKey = "$key:confirmed"
@@ -147,7 +149,7 @@ internal class LedgerStore(context: Context) {
         val linked = groups.getValue(entryId)
         if (liveFrame && row.optString("key") == key &&
             linked.any { AutoLedgerMergePolicy.distinctIdentity(readEvidence(it), next) }) {
-            return@synchronized recordAuto(receipt, "screen", distinctKey, at)
+            return@synchronized recordAuto(receipt, "screen", distinctKey, at, epoch = epoch)
         }
         completeEvidence(data, rows, groups, row, old, next)
         false
@@ -254,8 +256,9 @@ internal class LedgerStore(context: Context) {
     }
 
     fun recordAuto(receipt: AutoLedgerReceipt, source: String, key: String, at: Long,
-                   noticeId: String = "", recoveryStart: Long? = null): Boolean = synchronized(lock) {
-        if (!autoEnabled() || (recoveryStart != null && !activeSince(recoveryStart))) return@synchronized false
+                   noticeId: String = "", recoveryStart: Long? = null, epoch: AutoEpoch = autoEpoch): Boolean = synchronized(lock) {
+        if (epoch !== autoEpoch || !autoEnabled() || (recoveryStart != null && !activeSince(recoveryStart)))
+            return@synchronized false
         val data = read()
         val old = JSONArray(prefs.getString("auto_receipts", "[]") ?: "[]")
         val records = (0 until old.length()).map { old.getJSONObject(it) }.toMutableList()
@@ -362,8 +365,14 @@ internal class LedgerStore(context: Context) {
         write(updated, bounded)
         match == null
     }
+    // Pending callbacks and screen state exist only in this process. A wall-clock
+    // timestamp cannot distinguish two opt-ins in the same tick. Keep recovery
+    // timestamps for their original purpose; never persist or infer a live epoch.
+    class AutoEpoch
     companion object {
         private val lock = Any()
+        @Volatile var autoEpoch = AutoEpoch()
+            private set
         val revision = kotlinx.coroutines.flow.MutableStateFlow(0L)
     }
 }

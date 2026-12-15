@@ -27,11 +27,12 @@ class LuluNotificationListenerService : NotificationListenerService() {
     private var recovery: Job? = null
 
     override fun onListenerConnected() {
+        val epoch = LedgerStore.autoEpoch
         connected.value = true
         recovery?.cancel()
         val now = System.currentTimeMillis()
         val store = LedgerStore(applicationContext)
-        val start = store.recoveryStart(now) ?: return
+        val start = store.recoveryStart(now, epoch) ?: return
         val cutoff = maxOf(start, now - RECOVERY_MS)
         // Only still-active wallet/bank receipts, never the SMS inbox, old
         // notifications or other profiles. Check metadata before any extras.
@@ -49,9 +50,9 @@ class LuluNotificationListenerService : NotificationListenerService() {
         if (active.isEmpty()) return
         recovery = CoroutineScope(Dispatchers.IO).launch {
             for (item in active) {
-                if (!isActive || !store.activeSince(start)) break
+                if (!isActive || epoch !== LedgerStore.autoEpoch || !store.activeSince(start)) break
                 // Same delivery keys, same checks, and no replay into perception.
-                consumeLedger(item, start)
+                consumeLedger(item, epoch, start)
             }
         }
     }
@@ -78,7 +79,8 @@ class LuluNotificationListenerService : NotificationListenerService() {
         super.onDestroy()
     }
 
-    private fun consumeLedger(item: StatusBarNotification, recoveryStart: Long? = null): Boolean {
+    private fun consumeLedger(item: StatusBarNotification, epoch: LedgerStore.AutoEpoch,
+                              recoveryStart: Long? = null): Boolean {
         if (AutoLedgerParser.app(item.packageName) == null && !BankLedgerParser.mayRead(item.packageName)) return false
         return try {
             val n = item.notification
@@ -90,7 +92,7 @@ class LuluNotificationListenerService : NotificationListenerService() {
                 field(Notification.EXTRA_TITLE), field(Notification.EXTRA_TEXT), item.key, item.postTime,
                 field(Notification.EXTRA_BIG_TEXT), inbox?.lastOrNull()?.take(3001)?.toString().orEmpty(),
                 n.`when`, summary = n.flags and Notification.FLAG_GROUP_SUMMARY != 0,
-                multiple = (inbox?.size ?: 0) > 1, recoveryStart = recoveryStart)
+                multiple = (inbox?.size ?: 0) > 1, recoveryStart = recoveryStart, epoch = epoch)
         } catch (_: RuntimeException) {
             if (AutoLedger.enabled(applicationContext)) AutoLedger.lastStatus.value = "通知字段无法读取，未记账"
             true // Malformed payment content is not input for other consumers.
@@ -99,7 +101,7 @@ class LuluNotificationListenerService : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         val item = sbn ?: return
-        if (item.packageName == packageName || consumeLedger(item)) return
+        if (item.packageName == packageName || consumeLedger(item, LedgerStore.autoEpoch)) return
         val extras = item.notification.extras
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
         val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()

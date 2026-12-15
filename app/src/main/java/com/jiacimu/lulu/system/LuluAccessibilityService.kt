@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
 import androidx.core.content.ContextCompat
+import com.jiacimu.lulu.LedgerStore
 import android.graphics.Bitmap
 import android.graphics.Path
 import android.graphics.Rect
@@ -44,15 +45,18 @@ class LuluAccessibilityService : AccessibilityService() {
     private val ledgerContentBudget = LuluLedgerSampleBudget()
     private var ledgerSampleTarget: LuluLedgerSampleBudget.Target? = null
     private val ledgerReadCycle = LuluLedgerReadCycle()
-    private val ledgerSample: Runnable = object : Runnable {
+    private var ledgerSample = LedgerSample(LedgerStore.autoEpoch)
+    private inner class LedgerSample(val epoch: LedgerStore.AutoEpoch) : Runnable {
         override fun run() {
+            // A delayed old callback must not consume a new read cycle.
+            if (epoch !== LedgerStore.autoEpoch) return
             val followup = ledgerReadCycle.begin() ?: return
             val target = ledgerSampleTarget ?: return
             if (instance !== this@LuluAccessibilityService || !com.jiacimu.lulu.AutoLedger.enabled(applicationContext)) return
-            readLedgerScreen(target)
+            readLedgerScreen(target, epoch)
             // Keep a single tail for late settlement text, even if the
             // leading read raced with a window transition.
-            if (!followup) scheduleLedgerSample(followup = true)
+            if (!followup && epoch === LedgerStore.autoEpoch) scheduleLedgerSample(followup = true)
         }
     }
 
@@ -79,7 +83,8 @@ class LuluAccessibilityService : AccessibilityService() {
         return root
     }
 
-    private fun readLedgerScreen(target: LuluLedgerSampleBudget.Target, root: AccessibilityNodeInfo? = null): Boolean {
+    private fun readLedgerScreen(target: LuluLedgerSampleBudget.Target, epoch: LedgerStore.AutoEpoch,
+                                 root: AccessibilityNodeInfo? = null): Boolean {
         // A metadata fallback needs a verified event window; payment reads
         // additionally require a positively identified owner-display root.
         val verified = root?.takeIf {
@@ -92,7 +97,7 @@ class LuluAccessibilityService : AccessibilityService() {
         val now = System.currentTimeMillis()
         val duplicate = ledgerContentBudget.recentDuplicate(window, text, uptime)
         if (duplicate != null && com.jiacimu.lulu.AutoLedger.repeatScreen(duplicate, now)) return true
-        when (com.jiacimu.lulu.AutoLedger.screen(applicationContext, target.pkg, text, now)) {
+        when (com.jiacimu.lulu.AutoLedger.screen(applicationContext, target.pkg, text, now, epoch)) {
             com.jiacimu.lulu.AutoLedger.ScreenRead.Receipt ->
                 ledgerContentBudget.acknowledge(window, text, uptime, receipt = true)
             com.jiacimu.lulu.AutoLedger.ScreenRead.Incomplete ->
@@ -223,6 +228,7 @@ class LuluAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val source = event ?: return
         if (instance !== this) return
+        val ledgerEpoch = LedgerStore.autoEpoch
         // AccessibilityService callbacks run on the application's MAIN
         // thread. Virtual apps can emit dozens of scroll/text/content events
         // per second; traversing the entire tree for every one causes ANRs.
@@ -271,7 +277,11 @@ class LuluAccessibilityService : AccessibilityService() {
         }
 
         if (com.jiacimu.lulu.AutoLedgerParser.app(packageName) != null &&
-            com.jiacimu.lulu.AutoLedger.enabled(applicationContext)) {
+            ledgerEpoch === LedgerStore.autoEpoch && com.jiacimu.lulu.AutoLedger.enabled(applicationContext)) {
+            if (ledgerSample.epoch !== ledgerEpoch) {
+                cancelLedgerSamples()
+                ledgerSample = LedgerSample(ledgerEpoch)
+            }
             val current = ledgerSampleTarget
             // Secondary windows can emit different event IDs continuously
             // while the owner stays on the same payment page. Only a verified
@@ -285,7 +295,7 @@ class LuluAccessibilityService : AccessibilityService() {
             // sample. The settled tail still catches inaccessible/late text.
             if (!ledgerReadCycle.busy()) {
                 if (ledgerEventBudget.shouldRead(packageName, SystemClock.uptimeMillis()) &&
-                    readLedgerScreen(target, root)) {
+                    readLedgerScreen(target, ledgerEpoch, root)) {
                     scheduleLedgerSample(followup = true)
                 } else {
                     scheduleLedgerSample(followup = false)
