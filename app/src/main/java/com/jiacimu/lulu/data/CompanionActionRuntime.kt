@@ -657,18 +657,33 @@ internal object CompanionActionRuntime {
         requestPeerReview: Boolean = true,
         unavailableEventIds: Set<String> = emptySet(),
         claimedCallTask: CommitmentTask? = null,
+    ): CompanionActionResult = executeBound(context, characterId, action, args, now,
+        selfInitiatedLifeTurn, requestPeerReview, unavailableEventIds, claimedCallTask, null)
+
+    /** Router preflight may have preceded this local effect. Never rebind it to an edited slot. */
+    internal suspend fun executeBound(
+        context: Context,
+        characterId: String,
+        action: String,
+        args: JSONObject,
+        now: Instant = Instant.now(),
+        selfInitiatedLifeTurn: Boolean,
+        requestPeerReview: Boolean,
+        unavailableEventIds: Set<String>,
+        claimedCallTask: CommitmentTask? = null,
+        planExecution: JSONObject?,
     ): CompanionActionResult = runCatching {
         val privateTurn = currentCoroutineContext()[PrivateTurnSources]
         require(privateTurn?.isCurrent() != false) { "本轮私聊来源已更改，旧动作未执行" }
         val character = MigratedDomainStores.characters.get(characterId)
         val normalizedAction = action.trim().lowercase()
-        if (args.optString("planId").isNotBlank() &&
+        val activePlan = if (args.optString("planId").isNotBlank() &&
             normalizedAction in RoleDayScheduleStore.verifiableActions) {
-            require(RoleDayScheduleStore.canBegin(context, characterId,
-                args.optString("planId"), normalizedAction, args, now)) {
+            requireNotNull(RoleDayScheduleStore.planForExecution(context, characterId,
+                args.optString("planId"), normalizedAction, args, now, previousExecution = planExecution)) {
                 "原日程尚未到期、已取消、关联意愿已暂停，或真实执行对象不匹配；请重新考虑或改期"
             }
-        }
+        } else null
         if (characterId.startsWith("resident:")) {
             require(normalizedAction in setOf(
                 "digital_world_action", "publish_moment", "set_social_notifications", "set_phone_moments_cover", "like_moment", "comment_moment",
@@ -1541,11 +1556,12 @@ internal object CompanionActionRuntime {
         }
         // A scheduled activity is resolved ONLY by the real executor's verified receipt.
         // Failure, a chat message or an unverified intention must leave it pending.
-        if (result.success && normalizedAction in RoleDayScheduleStore.verifiableActions &&
-            args.optString("planId").isNotBlank() && result.evidenceId.isNotBlank()) {
+        if (result.success && activePlan != null && result.evidenceId.isNotBlank()) {
             runCatching {
-                RoleDayScheduleStore.completeFromReceipt(context, characterId, args.optString("planId"),
-                    normalizedAction, result.evidenceId, result.summary, now, args)
+                val original = planExecution ?: JSONObject().put("characterId", characterId)
+                    .put("planId", activePlan.id).also { RoleDayScheduleStore.stampOccurrence(it, activePlan) }
+                RoleDayScheduleStore.completeFromReceipt(context, characterId, activePlan.id,
+                    normalizedAction, result.evidenceId, result.summary, now, args, original)
             }.onFailure {
                 android.util.Log.w("RoleDaySchedule", "Real action succeeded; plan closure pending", it)
             }
