@@ -1,5 +1,8 @@
 package com.jiacimu.lulu.data
 
+import com.jiacimu.lulu.system.LuluScreenFrameHandoff
+import com.jiacimu.lulu.system.PendingScreenResult
+import com.jiacimu.lulu.system.ScreenDeliveryStopped
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -382,6 +385,7 @@ object ProactivePerceptionRuntime {
         val sideDeliveredMessages: List<DeliveredRoleMessageRef> = emptyList(),
         val primaryPrivateDelivery: List<DeliveredRoleMessageRef> = emptyList(),
         val incompleteMailTargets: Set<String> = emptySet(),
+        val withheldFeedback: Set<String> = emptySet(),
         val readHandedOff: Boolean = false)
 
     fun initialize(context: Context) {
@@ -591,6 +595,7 @@ object ProactivePerceptionRuntime {
                 // chat or tool-result turn while this coroutine waited for the lock.
                 if (PerceptionStimulusLedger.hasSeen(context, targetCharacterId,
                         requiredToolReceipt.id, requiredToolReceipt.revision) ||
+                    PerceptionStimulusLedger.immediateFeedbackClosed(context, requiredToolReceipt, stoppedOnly = true) ||
                     requiredToolReceipt.id !in CharacterPerceptionContext.liveEvidenceIds(
                         targetCharacterId, listOf(requiredToolReceipt.id)) ||
                     OnlineChatBatchStore.shouldDeferBackgroundWake(context, targetCharacterId)) return@withLock 0
@@ -1540,6 +1545,13 @@ object ProactivePerceptionRuntime {
             com.jiacimu.lulu.system.LuluScreenFrameHandoff.takeForReceipt(appContext, characterId, event)
                 ?.let { event.id to it }
         }
+        // At most one pending image exists for this role. Its own gate
+        // follows this model request through the queue to the first byte.
+        val screenGate = com.jiacimu.lulu.system.LuluScreenFrameHandoff.Delivery.gateFor(screenFrames)
+        if (screenGate?.invoke() == false) {
+            endScreenFeedback(appContext, screenFrames)
+            return null
+        }
         if (requiredInteractionEvidenceId != null &&
             (requiredInteractionEvidenceId.startsWith("study-watch-observation-") ||
                 requiredInteractionEvidenceId.startsWith(com.jiacimu.lulu.LuluCameraLook.SOURCE + "-")) &&
@@ -1599,7 +1611,8 @@ object ProactivePerceptionRuntime {
                 taskIntent = "只依据程序已记录的真实状态选择可执行动作；可对本轮权威事件产生反应，但不得生成新的事实",
             )
         var proofView = CommitmentProofView(emptyList(), emptyList())
-        suspend fun generateDecision(selectedTools: Set<String>?, expansionInstruction: String = "") = LuluAiServices.gateway.generate(
+        suspend fun generateDecision(selectedTools: Set<String>?, expansionInstruction: String = "") =
+            PendingScreenResult.submit(screenGate) { LuluAiServices.gateway.generate(
             characterId = characterId,
             turnTraceId = turnTraceId,
             decisionAttention = decisionAttention,
@@ -2065,10 +2078,11 @@ object ProactivePerceptionRuntime {
             streamResponse = true,
             conversation = privateDialogue,
             memoryRequest = perceptionMemoryRequest,
-            imageDataUrls = unreadPhotos.urls + stickerVisuals.urls + screenFrames.map { it.second },
+            imageDataUrls = unreadPhotos.urls + stickerVisuals.urls + screenFrames.map { it.second.dataUrl },
             requestStillAllowed = studyFrame?.let { event ->
-                { com.jiacimu.lulu.system.LuluScreenFrameHandoff.studyFrameAllowed(appContext, characterId, event) }
-            },
+                { screenGate?.invoke() != false &&
+                    com.jiacimu.lulu.system.LuluScreenFrameHandoff.studyFrameAllowed(appContext, characterId, event) }
+            } ?: screenGate,
             unmatchedHistoricalDialogue = if (privateDialogue.isEmpty()) witnessedDialogueRows else emptyList(),
             observedSocialContext = if (digital && (
                 privateDialogue.isEmpty() ||
@@ -2084,7 +2098,7 @@ object ProactivePerceptionRuntime {
                     )
                 }
             )) CharacterEverydaySocialContext.render(characterId, now, pendingMail) else null,
-        )
+        ) }
         // Timing logs are not an execution boundary. Buffer this attempt's
         // metadata until actions/first delivery finish (including cancellation),
         // instead of repeatedly serializing the performance store on this path.
@@ -2164,6 +2178,10 @@ object ProactivePerceptionRuntime {
                 appContext, characterId, studyFrame)) return null
         if (OnlineChatBatchStore.userBubbleVersion(characterId) != initialModelBubbleVersion)
             return deferSupersededDecision()
+        if (modelOutcome.exceptionOrNull() is ScreenDeliveryStopped) {
+            endScreenFeedback(appContext, screenFrames)
+            return null
+        }
         val result = modelOutcome.getOrElse { error ->
             CompanionPresenceStore.recordPerceptionAttempt(
                 characterId,
@@ -4054,7 +4072,8 @@ object ProactivePerceptionRuntime {
         // already-delivered inline feedback cannot purchase another turn.
         if (!continuation.resuming) {
             continuation.receipt = SharedExperienceTimeline.eventsByIds(characterId, possibleReceiptIds)
-                .filter { it.id !in priorEvidence && SearchReceiptFeedback.completedEvidence(it) }
+                .filter { it.id !in priorEvidence && it.id !in execution.withheldFeedback &&
+                    SearchReceiptFeedback.completedEvidence(it) }
                 .filter { ProactivePerceptionScheduler.inlineToolResultAllowed(appContext, characterId, it) }
                 .minByOrNull { it.occurredAt }
         }
@@ -4605,6 +4624,7 @@ object ProactivePerceptionRuntime {
             // stale final answer into a newer user's conversational turn.
             effectNotes += "搜索回执已保存；有更新的用户消息，结果交由统一感知继续处理"
         }
+        var withheldFeedback = emptySet<String>()
         if (hasFreshUserMessage && verifiedSearch.isNotEmpty() &&
             replyConversationIds.isNotEmpty() && !supersededByNewMessage()) {
             val destination = MigratedDomainStores.chat.conversations.value.firstOrNull {
@@ -4612,18 +4632,27 @@ object ProactivePerceptionRuntime {
                     it.characterId == character.characterId
             }
             if (destination != null) {
-                val delivered = withContext(NonCancellable) {
-                    deliverVerifiedSearchFeedback(
-                        appContext, character, destination.id, verifiedSearch,
-                        decision.text, requestId, responseEvidenceIds,
-                        acceptedTurnSignalVersion, supersededByNewMessage,
-                    )
+                val delivered = try {
+                    withContext(NonCancellable) {
+                        deliverVerifiedSearchFeedback(
+                            appContext, character, destination.id, verifiedSearch,
+                            decision.text, requestId, responseEvidenceIds,
+                            acceptedTurnSignalVersion, supersededByNewMessage,
+                        )
+                    }
+                } catch (stopped: ScreenDeliveryStopped) {
+                    // These receipts shared ONE attempted response. Do not
+                    // let a sibling repurchase it after withdrawal. This
+                    // neither marks the records seen nor cancels other work.
+                    withheldFeedback = verifiedSearch.map { it.receiptEvidenceId }.toSet()
+                    effectNotes += stopped.message.orEmpty()
+                    false
                 }
                 deliveredExtra = delivered || deliveredExtra
                 if (delivered) extraConversationId = destination.id
-                else if (supersededByNewMessage())
-                    effectNotes += "真实搜索回执已保存；新消息优先，旧反馈未发送"
-                else effectNotes += "已取得搜索回执，但最终回复未送达"
+                else if (withheldFeedback.isEmpty()) effectNotes += if (supersededByNewMessage())
+                    "真实搜索回执已保存；新消息优先，旧反馈未发送"
+                else "已取得搜索回执，但最终回复未送达"
             }
         }
         // A phone task is not finished when its initial "start" was accepted.
@@ -4746,7 +4775,7 @@ object ProactivePerceptionRuntime {
                 evidenceId = result.evidenceId,
                 deliveredMessageIds = (primaryDeliveredIds + extraDeliveredIds).distinct(),
                 sideDeliveredMessages = stepReport.deliveredMessageRefs,
-                incompleteMailTargets = incompleteMailTargets)
+                incompleteMailTargets = incompleteMailTargets, withheldFeedback = withheldFeedback)
         // start_call itself owns the persisted offer AND notification now.
         // Do not post a second invitation here for primary actions while
         // sideActions and scheduled calls take a different route.
@@ -4763,7 +4792,24 @@ object ProactivePerceptionRuntime {
                 result.conversationId?.takeIf(String::isNotBlank)?.let { destination ->
                     primaryDeliveredIds.map { DeliveredRoleMessageRef(destination, it) }
                 }.orEmpty() else emptyList(),
-            incompleteMailTargets = incompleteMailTargets)
+            incompleteMailTargets = incompleteMailTargets, withheldFeedback = withheldFeedback)
+    }
+
+    /** Bind the stop only to the sealed revision and the same pending
+     * answer. Later facts, unrelated duties and ordinary perception are not
+     * acknowledged. A concurrent edit never inherits the stopped revision. */
+    private fun endScreenFeedback(context: Context,
+        frames: List<Pair<String, LuluScreenFrameHandoff.Delivery>>,
+        sameAnswer: List<SharedTimelineEvent> = emptyList(),
+    ) {
+        val original = frames.mapNotNull { it.second.original }
+        if (original.isEmpty()) return
+        val included = sameAnswer.filter { item ->
+            original.any { it.characterId == item.characterId } &&
+                original.none { it.id == item.id } &&
+                CharacterExperienceLearning.receipt(item)?.success == true
+        }
+        (original + included).forEach { PerceptionStimulusLedger.stopImmediateFeedback(context, it) }
     }
 
     /**
@@ -4791,6 +4837,11 @@ object ProactivePerceptionRuntime {
         val screenFrames = feedbackEvidence.mapNotNull { event ->
             com.jiacimu.lulu.system.LuluScreenFrameHandoff.takeForReceipt(context, character.characterId, event)
                 ?.let { event.id to it }
+        }
+        val screenGate = com.jiacimu.lulu.system.LuluScreenFrameHandoff.Delivery.gateFor(screenFrames)
+        if (screenGate != null && !screenGate()) {
+            endScreenFeedback(context, screenFrames, feedbackEvidence)
+            throw screenGate.terminal()
         }
         val evidence = receipts.joinToString("\n\n") { entry ->
             val outcome = if (entry.success) "成功" else "失败"
@@ -4867,7 +4918,7 @@ object ProactivePerceptionRuntime {
             不执行新的工具，也不继续决定别人的事；这次只完成已选择行动的结果反馈。
             直接输出 JSON {"text":"你自己想发出的自然中文回复"}，可自然使用段落。
         """.trimIndent()
-        suspend fun generateFeedback(): String = LuluAiServices.gateway.generate(
+        suspend fun generateFeedback(): String = PendingScreenResult.submit(screenGate) { LuluAiServices.gateway.generate(
                 characterId = character.characterId,
                 facts = """
                     $resultHeader
@@ -4891,8 +4942,9 @@ object ProactivePerceptionRuntime {
                 },
                 contextMode = CompanionContextMode.CharacterAndScenario,
                 maxTokens = 1_100,
-                imageDataUrls = screenFrames.map { it.second },
-            ).getOrThrow().text
+                imageDataUrls = screenFrames.map { it.second.dataUrl },
+                requestStillAllowed = screenGate,
+            ) }.getOrThrow().text
         // The actual tool and its durable receipt are already complete. Only
         // the unsent synthesis can be abandoned. A single-use screen frame
         // is intentionally kept on the existing protected path: it cannot
@@ -4904,6 +4956,9 @@ object ProactivePerceptionRuntime {
             }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
+        } catch (stopped: ScreenDeliveryStopped) {
+            endScreenFeedback(context, screenFrames, feedbackEvidence)
+            throw stopped
         } catch (failure: Exception) {
             null
         }

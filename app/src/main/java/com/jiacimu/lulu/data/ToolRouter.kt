@@ -294,6 +294,10 @@ object ToolRouter {
                         // A verified search result is a real, role-owned cause
                         // for its subsequent spoken feedback, not a model guess.
                         SearchReceiptFeedback.completedEvidence(it) }
+            val screenProof = if (handoffScreenToPerception && screenObservation &&
+                    !args.optBoolean("sendToChat") && !args.optBoolean("saveToAlbum"))
+                PerceptionScreenProof(context.applicationContext, characterId, requestId, name, fingerprint,
+                    requested, claim, verifiedCause, scheduledPlanId) else null
             val execution = JSONObject().put("characterId", characterId).put("requestId", requestId)
                 .put("tool", name).put("fingerprint", fingerprint).put("status", "running")
                 .put("planId", scheduledPlanId).put("startedAt", Instant.now().toString())
@@ -711,6 +715,7 @@ object ToolRouter {
                     // Failures must inform the next perception, not increase
                     // the gauge for pleasant/share-worthy lived experiences.
                     triggerExtraction = parsed.optBoolean("success") && name !in setOf("self_workshop", "recall_memory"))
+                screenProof?.seal(execution, parsed)
                 projectReceipt(context, characterId, receiptId, execution, intentionId)
                 // Group delivery is an actual persisted event, not a character
                 // saying it happened. Give peers a bounded independent choice

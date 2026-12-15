@@ -69,6 +69,29 @@ internal object PerceptionStimulusLedger {
     private fun methodKey(evidenceId: String) = "method-review:$evidenceId"
     private fun inlineFeedbackKey(evidenceId: String) = "inline-feedback:$evidenceId"
 
+    // This only closes one immediate, already attempted handoff. It is
+    // neither evidence of human delivery nor a claim that the role saw it.
+    private fun stoppedFeedbackKey(id: String) = "stopped-feedback:$id"
+
+    @Synchronized fun stopImmediateFeedback(context: Context, event: SharedTimelineEvent) {
+        if (event.source != "tool-router" || event.evidenceKind != EventEvidenceKind.ToolResult) return
+        initialize(context)
+        insert(event.characterId, stoppedFeedbackKey(event.id), event.revision)
+    }
+
+    @Synchronized fun immediateFeedbackClosed(context: Context, event: SharedTimelineEvent,
+        stoppedOnly: Boolean = false): Boolean {
+        initialize(context)
+        if (stoppedOnly) return contains(event.characterId, stoppedFeedbackKey(event.id), event.revision)
+        // Keep the queue path at one indexed lookup. The two reasons
+        // stay distinct: hasInlineFeedbackDelivered still proves delivery.
+        return checkNotNull(helper).readableDatabase.rawQuery(
+            "SELECT 1 FROM observed_stimuli WHERE character_id=? AND evidence_id IN (?,?) AND revision=? LIMIT 1",
+            arrayOf(event.characterId, inlineFeedbackKey(event.id),
+                stoppedFeedbackKey(event.id), event.revision.toString())
+        ).use { it.moveToFirst() }
+    }
+
     /** The role has delivered a result-based reply. Do not buy another immediate
      * full perception just to report it; ordinary cognition and method review
      * retain their own independent checkpoints and the original receipt. */
@@ -156,11 +179,12 @@ internal object PerceptionStimulusLedger {
         initialize(context)
         val tokens = if (events.any { it.revision == 1L }) legacyTokens(role) else emptySet()
         return events.chunked(128).flatMap { page ->
-            val keys = page.flatMap { listOf(it.id, inlineFeedbackKey(it.id)) }.distinct()
+            val keys = page.flatMap { listOf(it.id, inlineFeedbackKey(it.id), stoppedFeedbackKey(it.id)) }.distinct()
             val known = checkpointPairs(role, keys)
             page.filterNot { event ->
                 (event.id to event.revision) in known ||
                     (inlineFeedbackKey(event.id) to event.revision) in known ||
+                    (stoppedFeedbackKey(event.id) to event.revision) in known ||
                     (event.revision == 1L && event.id.hashCode().toString() in tokens)
             }
         }
@@ -213,7 +237,8 @@ internal object PerceptionStimulusLedger {
         val ids = setOf(eventId, eventId.substringBefore(":group:"))
         helper?.writableDatabase?.let { db ->
             ids.forEach { id ->
-                db.delete("observed_stimuli", "evidence_id IN (?,?,?)", arrayOf(id, methodKey(id), inlineFeedbackKey(id)))
+                db.delete("observed_stimuli", "evidence_id IN (?,?,?,?)",
+                    arrayOf(id, methodKey(id), inlineFeedbackKey(id), stoppedFeedbackKey(id)))
             }
         }
         // Clear the old hashed entries too; deleting a source must not let the

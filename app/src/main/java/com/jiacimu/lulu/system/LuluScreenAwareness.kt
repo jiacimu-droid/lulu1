@@ -469,7 +469,9 @@ object LuluScreenAwareness {
                         VisionModelService.screenFrameDataUrl(bitmap)
                     }
                     if (!studySessionValid()) return rejected(context, "专注期间的看屏授权已结束")
-                    LuluScreenFrameHandoff.put(characterId, requestId, dataUrl)
+                    if (handoffToPerception && sessionId.isBlank())
+                        LuluScreenFrameHandoff.putObservation(characterId, requestId, dataUrl, capturedAt.toString())
+                    else LuluScreenFrameHandoff.put(characterId, requestId, dataUrl)
                     report(context, "已取得截图；交给同一角色的下一轮模型直接理解")
                     return withScreenRecord(JSONObject().put("success", true).put("status", "observed")
                         .put("summary", "已取得真实单帧，等待同一角色直接理解；尚无视觉理解结论")
