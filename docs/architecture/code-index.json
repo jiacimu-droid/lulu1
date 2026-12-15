@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T03:00:36.773413+00:00",
-  "commit": "7678ad0ff8561600ba659039813774a4a7439c65",
+  "generatedAt": "2026-12-15T03:43:39.360207+00:00",
+  "commit": "923e31ca806b6e273587ae669b4d32f2833a15fe",
   "branch": "main",
-  "sourceFingerprint": "aa858acd4f05855fa01e8d9a6f8fe04760ae381e1f34aa0331f2f7c024a08a10",
+  "sourceFingerprint": "aacbe6a3659c8ddceb40d187c41995f93bb16719ca26807a77c71d75213d14cc",
   "summary": {
-    "files": 1652,
-    "lines": 375574,
-    "symbols": 5829
+    "files": 1653,
+    "lines": 375864,
+    "symbols": 5831
   },
   "symbolIndex": {
     "digest": [
@@ -6256,6 +6256,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeDiagnostics.kt",
         "line": 14
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/PrivateReplyAudienceTest.kt",
+        "line": 95
       }
     ],
     "time": [
@@ -8635,7 +8639,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousActionWireProtocol.kt",
-        "line": 517
+        "line": 518
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterStateHistory.kt",
@@ -17893,19 +17897,19 @@
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4300
+        "line": 4305
       }
     ],
     "finishOriginalReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4349
+        "line": 4354
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 5270
+        "line": 5282
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -30006,6 +30010,12 @@
         "line": 10
       }
     ],
+    "PrivateReplyAudienceTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/PrivateReplyAudienceTest.kt",
+        "line": 55
+      }
+    ],
     "ProactiveIncomingCallHistoryTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ProactiveIncomingCallHistoryTest.kt",
@@ -39397,8 +39407,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousActionWireProtocol.kt",
-      "lines": 655,
-      "sha256": "8a96b6732994bdf2b7a1cf0b75036de4b39ba7f8133f87e5b62a7358f204ad56",
+      "lines": 673,
+      "sha256": "69122554d6ac7e588494749a4d32e6c23b26a0fe22ea11c6a22e92891075d6b7",
       "symbols": [
         {
           "name": "normalizePrivateStickerReply",
@@ -39414,7 +39424,7 @@
         },
         {
           "name": "normalize",
-          "line": 517
+          "line": 518
         }
       ]
     },
@@ -42669,8 +42679,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-      "lines": 2387,
-      "sha256": "423d63dc18293829ec2436abb614007534494b035dcedea639ab8476ee724842",
+      "lines": 2405,
+      "sha256": "adc58a618bdab438fb31a56edaf846fd56ac5dedcb92819864533f5a59d62f6b",
       "symbols": [
         {
           "name": "asJson",
@@ -47221,8 +47231,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 5353,
-      "sha256": "048eea92eab6bc6a3fdfffee563538992279ca617c7d4a1c828b6049c463398a",
+      "lines": 5365,
+      "sha256": "8dec78f26781680ef518bd83bc924ebb380f7aa2612182aa1b914214c1e023d5",
       "symbols": [
         {
           "name": "start",
@@ -47302,15 +47312,15 @@
         },
         {
           "name": "awaitsReadReply",
-          "line": 4300
+          "line": 4305
         },
         {
           "name": "finishOriginalReceipt",
-          "line": 4349
+          "line": 4354
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 5270
+          "line": 5282
         }
       ]
     },
@@ -63279,6 +63289,21 @@
       ]
     },
     {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/PrivateReplyAudienceTest.kt",
+      "lines": 201,
+      "sha256": "aed703498dfb7b83b2d812f19249a01f7e0077d05d043db2c04a965f3dfcc094",
+      "symbols": [
+        {
+          "name": "PrivateReplyAudienceTest",
+          "line": 55
+        },
+        {
+          "name": "lines",
+          "line": 95
+        }
+      ]
+    },
+    {
       "path": "app/src/test/java/com/jiacimu/lulu/data/ProactiveIncomingCallHistoryTest.kt",
       "lines": 94,
       "sha256": "5fe1046df6203e0d6f28c8aab4d49cdb62f7ae8d2c175fa21cd02addc0a15e6c",
@@ -64562,8 +64587,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/WorkshopDeliveryTest.kt",
-      "lines": 329,
-      "sha256": "8a968e82136dd2ab57f869bf5260edb22322627cd0f080ae81e5e0d9765b86e0",
+      "lines": 370,
+      "sha256": "eaacd6e084d264b597f01e42bcf5a5699d8ae40fc43d092defcbd20bffbc0d32",
       "symbols": [
         {
           "name": "WorkshopDeliveryTest",
