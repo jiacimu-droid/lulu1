@@ -44,16 +44,20 @@ class ForegroundInputCaptureDialogTest {
         if (runCatching { androidx.work.WorkManager.getInstance(app) }.isFailure)
             androidx.work.WorkManager.initialize(app, androidx.work.Configuration.Builder().build())
         initializeBackgroundRuntime(app)
+        val original = System.getProperty("lulu.capture.original") == "true"
+        val hostSecure = System.getProperty("lulu.capture.host-secure") == "true"
         val role = "dialog-fixture-role"
         MigratedDomainStores.characters.update(CharacterSettings(role, "合成角色"))
         val room = MigratedDomainStores.chat.ensureConversation(role, "合成私聊")
-        UserInteractionPresenceStore.setAppVisible(true)
-        UserInteractionPresenceStore.setConversation(room.id)
+        UserInteractionPresenceStore.setAppVisible(false)
+        UserInteractionPresenceStore.setConversation("stale-unrelated-room")
         val target = OneShotPromptCapture.Target(role, room.id)
         val capture = LuluForegroundInputCapture.capture
         assertEquals(OneShotPromptCapture.Status.Off, capture.status.value)
-        val ctl = Robolectric.buildActivity(PresenceFixtureActivity::class.java).setup()
+        val ctl = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val activity = ctl.get()
+        if (hostSecure) activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        val binding = if (original) null else LuluForegroundInputCapture.bindPrivateScreen(target, activity.lifecycle)
         val view = ComposeView(activity)
         var closeCount = 0
         view.setContent { MaterialTheme { ForegroundInputCaptureDialog(target, onDismiss = { closeCount++ }) } }
@@ -83,14 +87,24 @@ class ForegroundInputCaptureDialogTest {
             activity.setContentView(view)
             frame()
             val dialog = checkNotNull(ShadowDialog.getLatestDialog())
-            assertNotEquals(0, checkNotNull(dialog.window).attributes.flags and WindowManager.LayoutParams.FLAG_SECURE)
-            assertTrue(UserInteractionPresenceStore.state.value.appVisible == true)
-            assertEquals(room.id, UserInteractionPresenceStore.state.value.conversationId)
+            assertEquals(original || hostSecure,
+                checkNotNull(dialog.window).attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
+            assertEquals(false, UserInteractionPresenceStore.state.value.appVisible)
+            assertEquals("stale-unrelated-room", UserInteractionPresenceStore.state.value.conversationId)
             assertNull(capture.localSnapshot(target))
             click("开启一次")
+            if (original) {
+                assertEquals(0, closeCount)
+                assertEquals(OneShotPromptCapture.Status.Off, capture.status.value)
+                assertTrue(texts(root()).any { it.contains("无法确认这是当前前台私聊") })
+                return
+            }
             assertEquals(1, closeCount)
-            assertTrue(UserInteractionPresenceStore.state.value.appVisible == true)
+            assertEquals(false, UserInteractionPresenceStore.state.value.appVisible)
+            assertEquals("stale-unrelated-room", UserInteractionPresenceStore.state.value.conversationId)
             assertEquals(OneShotPromptCapture.Status.Armed, capture.status.value)
+            val origin = checkNotNull(capture.composerOrigin(target))
+            capture.recordComposerOwnerMessage(origin, "synthetic-fresh")
             val ticket = checkNotNull(capture.ticket(target,
                 OnlineChatBatchStore.userBubbleVersion(role) + 1, "synthetic-fresh", initialOwnerChat = true))
             capture.onFlushed(ticket) {
@@ -104,28 +118,17 @@ class ForegroundInputCaptureDialogTest {
             assertNull(clickable(root(), "保存到本机"))
             click("预览原文")
             assertTrue(matches(root(), "未经点开不能显示的合成原文"))
+            assertEquals(hostSecure, checkNotNull(ShadowDialog.getLatestDialog()?.window)
+                .attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
             click("保存到本机")
             assertNotNull(clickable(root(), "确认只存本机"))
             click("取消")
             // The confirmed confirmation dialog was cancelled, not sent to any destination.
             // Revoking the visible chat still drops the in-memory scratch document.
-            UserInteractionPresenceStore.setConversation(null)
-            capture.onVisibilityChanged()
+            binding?.close()
             assertNull(capture.localSnapshot(target))
             assertEquals(OneShotPromptCapture.Status.Off, capture.status.value)
-        } finally { capture.clear(); ctl.pause().stop().destroy() }
-    }
-
-    /** Same Android onResume/onPause edges as MigrationActivity, without boot side effects. */
-    class PresenceFixtureActivity : ComponentActivity() {
-        override fun onResume() {
-            super.onResume()
-            UserInteractionPresenceStore.setAppVisible(true)
-        }
-        override fun onPause() {
-            UserInteractionPresenceStore.setAppVisible(false)
-            super.onPause()
-        }
+        } finally { binding?.close(); capture.clear(); ctl.pause().stop().destroy() }
     }
 
     private fun texts(node: SemanticsNode): List<String> =

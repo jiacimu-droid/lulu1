@@ -50,6 +50,8 @@ class PromptCaptureWireTest {
             assertNull(capture.ticket(wrongRole, 4, "after-arm", initialOwnerChat = true))
             assertNull(capture.ticket(wrongRoom, 4, "after-arm", initialOwnerChat = true))
             assertNull(capture.ticket(target, 4, "after-arm", initialOwnerChat = false))
+            assertNull(capture.ticket(target, 4, "after-arm", initialOwnerChat = true))
+            capture.recordComposerOwnerMessage(checkNotNull(capture.composerOrigin(target)), "after-arm")
             val ticket = checkNotNull(capture.ticket(target, 4, "after-arm", initialOwnerChat = true))
 
             // First really written request gets captured even though the mock reply
@@ -110,6 +112,7 @@ class PromptCaptureWireTest {
         server.start()
         try {
             assertTrue(capture.arm(target, 1, setOf("before-arm")))
+            capture.recordComposerOwnerMessage(checkNotNull(capture.composerOrigin(target)), "after-arm")
             val ticket = checkNotNull(capture.ticket(target, 2, "after-arm", initialOwnerChat = true))
             server.enqueue(MockResponse().setResponseCode(200).setBody("{}"))
             ModelPostTransport.executeCancellable(server.url("/v1beta/decisions").toString(),
@@ -166,6 +169,7 @@ class PromptCaptureWireTest {
         val capture = OneShotPromptCapture(timer, { it == target && visible }, { now }, ttlMillis = 2000L, visibilityEpoch = { epoch })
         try {
             assertTrue(capture.arm(target, 1, setOf("before-arm")))
+            capture.recordComposerOwnerMessage(checkNotNull(capture.composerOrigin(target)), "after-arm")
             val queued = checkNotNull(capture.ticket(target, 2, "after-arm", initialOwnerChat = true))
             // Both app lifecycle transitions can happen before a collector gets
             // scheduled. An old ticket must not revive when visibility is true again.
@@ -181,6 +185,7 @@ class PromptCaptureWireTest {
             visible = true
             assertTrue(capture.arm(target, 2, setOf("before-arm")))
             assertFalse(capture.isEligible(queued))
+            capture.recordComposerOwnerMessage(checkNotNull(capture.composerOrigin(target)), "after-arm")
             val second = checkNotNull(capture.ticket(target, 3, "after-arm", initialOwnerChat = true))
             capture.onFlushed(second) { emit(sample()) }
             assertNotNull(capture.localSnapshot(target))

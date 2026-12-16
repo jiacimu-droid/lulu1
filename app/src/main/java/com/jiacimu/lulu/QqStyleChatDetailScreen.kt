@@ -179,6 +179,17 @@ fun QqStyleChatDetailScreen(
     val conversation = conversations.firstOrNull { it.id == conversationId }
     val groupChat = conversation?.groupChat
     val characterId = conversation?.characterId ?: "lulu"
+    val captureTarget = conversation?.takeIf { it.groupChat == null }?.let {
+        com.jiacimu.lulu.ai.OneShotPromptCapture.Target(it.characterId, it.id)
+    }
+    val captureLifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val captureRouteVisible = routeVisible && !showPhoneInspection && !showPersonalTheater && !showWorks
+    DisposableEffect(captureTarget, captureRouteVisible, captureLifecycle) {
+        val binding = captureTarget?.takeIf { captureRouteVisible }?.let {
+            com.jiacimu.lulu.ai.LuluForegroundInputCapture.bindPrivateScreen(it, captureLifecycle)
+        }
+        onDispose { binding?.close() }
+    }
     val backgroundPhoneWork by com.jiacimu.lulu.system.LuluBackgroundPhoneSession.runningWork.collectAsState()
     val checkingPhone = groupChat == null && characterId in backgroundPhoneWork
     // Do not show "typing" while the user is sending more bubbles this turn.
@@ -459,12 +470,15 @@ fun QqStyleChatDetailScreen(
                        photo: QqPhotoDraft.Send? = null, description: String = "") {
         // Start before returning to the composer. The accepted local write
         // survives navigation; all ordinary text writes retain their order.
+        val ownerPostStore = com.jiacimu.lulu.ai.LuluForegroundInputCapture.ownerComposer(
+            captureTarget, MigratedDomainStores.chat,
+        )
         scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
             val failure = withContext(kotlinx.coroutines.NonCancellable + ownerChatWriteDispatcher) {
                 try {
                     if (photo == null) {
-                        MigratedDomainStores.chat.sendUserMessage(conversationId, content, quoteId)
-                    } else if (photo.deliver(MigratedDomainStores.chat, content, description, quoteId)) {
+                        ownerPostStore.sendUserMessage(conversationId, content, quoteId)
+                    } else if (photo.deliver(ownerPostStore, content, description, quoteId)) {
                         runCatching { LuluRepositories.performance.recordChatReplyError("图片已保存，后续通知未完成") }
                     }
                     null
@@ -709,9 +723,9 @@ fun QqStyleChatDetailScreen(
         return
     }
 
-    if (showInputCapture && routeVisible && groupChat == null) {
+    if (showInputCapture && captureRouteVisible && captureTarget != null) {
         ForegroundInputCaptureDialog(
-            com.jiacimu.lulu.ai.OneShotPromptCapture.Target(characterId, conversationId),
+            captureTarget,
             onDismiss = { showInputCapture = false },
         )
     }
@@ -833,7 +847,7 @@ fun QqStyleChatDetailScreen(
                                     DropdownMenuItem(text = { Text("心事") }, onClick = { moreExpanded = false; onLexicon() })
                                     DropdownMenuItem(text = { Text("日程") }, onClick = { moreExpanded = false; onSchedule() })
                                     DropdownMenuItem(text = { Text("角色设置") }, onClick = { moreExpanded = false; onCharacterSettings() })
-                                    if (groupChat == null) DropdownMenuItem(
+                                    if (captureTarget != null && captureRouteVisible) DropdownMenuItem(
                                         text = { Text("下一次输入原文（仅本机）") },
                                         onClick = { moreExpanded = false; showInputCapture = true },
                                     )
@@ -972,8 +986,9 @@ fun QqStyleChatDetailScreen(
                             onSendOnly = { payload -> appendDraft(payload) },
                             onSendVoice = { transcript, pcm ->
                                 runCatching {
-                                    MigratedDomainStores.chat.sendUserVoiceNote(
-                                        conversationId, transcript, pcm, replyingTo?.id)
+                                    com.jiacimu.lulu.ai.LuluForegroundInputCapture.ownerComposer(
+                                        captureTarget, MigratedDomainStores.chat,
+                                    ).sendUserVoiceNote(conversationId, transcript, pcm, replyingTo?.id)
                                 }.isSuccess.also { sent ->
                                     if (sent) {
                                         ChatReplyTaskManager.clearError(conversationId)

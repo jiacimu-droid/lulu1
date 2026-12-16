@@ -6,6 +6,9 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
 import com.jiacimu.lulu.ai.*
 import com.jiacimu.lulu.saveLocalInputAudit
 import kotlinx.coroutines.runBlocking
@@ -42,9 +45,14 @@ class ActualForegroundPromptCaptureTest {
         MigratedDomainStores.characters.update(CharacterSettings(role, "合成陪聊角色", persona = persona))
         val store = MigratedDomainStores.chat
         val room = store.ensureConversation(role, "合成测试私聊")
-        UserInteractionPresenceStore.setAppVisible(true)
-        UserInteractionPresenceStore.setConversation(room.id)
+        UserInteractionPresenceStore.setAppVisible(false)
+        UserInteractionPresenceStore.setConversation("stale-unrelated-room")
         val target = OneShotPromptCapture.Target(role, room.id)
+        val owner = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry.createUnsafe(this)
+        }
+        owner.lifecycle.currentState = Lifecycle.State.RESUMED
+        val binding = LuluForegroundInputCapture.bindPrivateScreen(target, owner.lifecycle)
         val capture = LuluForegroundInputCapture.capture
         assertEquals(OneShotPromptCapture.Status.Off, capture.status.value)
         assertTrue(LuluForegroundInputCapture.arm(target))
@@ -61,14 +69,18 @@ class ActualForegroundPromptCaptureTest {
             val response = JSONObject().put("choices", JSONArray().put(JSONObject()
                 .put("message", JSONObject().put("content", choice.toString())).put("finish_reason", "stop")))
             repeat(3) { mock.enqueue(MockResponse().setBody(response.toString())) }
-            store.sendUserMessage(room.id, userText)
+            val composer = if (variant == "unrelated-origin") store else
+                LuluForegroundInputCapture.ownerComposer(target, store)
+            composer.sendUserMessage(room.id, userText)
+            assertEquals(false, UserInteractionPresenceStore.state.value.appVisible)
+            assertEquals("stale-unrelated-room", UserInteractionPresenceStore.state.value.conversationId)
             assertTrue(OnlineChatBatchStore.userBubbleVersion(role) > 0L)
             val batch = OnlineChatBatchStore.next(app, role, collectMessages = true)
-            if (variant == "background") UserInteractionPresenceStore.setAppVisible(false)
-            if (variant == "left-chat") UserInteractionPresenceStore.setConversation(null)
+            if (variant == "background") owner.lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+            if (variant == "left-chat") binding.close()
             if (variant == "bounce") {
-                UserInteractionPresenceStore.setAppVisible(false)
-                UserInteractionPresenceStore.setAppVisible(true)
+                owner.lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+                owner.lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
             }
             // The real worker claims the durable wall-clock deadline, not its
             // injected evidence timestamp. Make only this synthetic deadline
@@ -115,12 +127,11 @@ class ActualForegroundPromptCaptureTest {
                 assertTrue(saved.contains(persona) && saved.contains(userText))
                 assertFalse(saved.contains("FAKE_LOCAL_KEY_ONLY") || saved.contains("fixture-local-model") ||
                     saved.contains("http://127.0.0.1"))
-                UserInteractionPresenceStore.setAppVisible(false)
-                capture.onVisibilityChanged()
+                owner.lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
                 assertNull(capture.localSnapshot(target))
                 assertFalse(saveLocalInputAudit(app, target, snapshot))
                 localFile.delete()
-                UserInteractionPresenceStore.setAppVisible(true)
+                owner.lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
                 assertTrue(LuluForegroundInputCapture.arm(target))
                 assertTrue(MigratedDomainStores.characters.deleteUserCharacter(role))
                 capture.onVisibilityChanged()
@@ -128,9 +139,10 @@ class ActualForegroundPromptCaptureTest {
                 assertNull(capture.localSnapshot(target))
             } else {
                 assertNull(capture.localSnapshot(target))
-                assertEquals(OneShotPromptCapture.Status.Off, capture.status.value)
+                assertEquals(if (variant == "unrelated-origin") OneShotPromptCapture.Status.Armed
+                    else OneShotPromptCapture.Status.Off, capture.status.value)
             }
-        } finally { capture.clear(); mock.close() }
+        } finally { binding.close(); capture.clear(); mock.close() }
     }
 
     private class FakeDownloads(private val localFile: File) : ContentProvider() {

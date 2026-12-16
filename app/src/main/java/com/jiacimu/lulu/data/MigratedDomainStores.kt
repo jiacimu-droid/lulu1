@@ -592,6 +592,11 @@ class InMemoryLuluChatStore(private val incrementalStorage: Boolean = false) : L
         conversationId: String,
         content: String,
         replyToMessageId: String?,
+    ): LuluChatMessage = sendOwnerMessageObserved(conversationId, content, replyToMessageId, null)
+
+    internal fun sendOwnerMessageObserved(
+        conversationId: String, content: String, replyToMessageId: String?,
+        afterWrite: ((LuluChatMessage) -> Unit)?,
     ): LuluChatMessage {
         val clean = content.trim()
         require(clean.isNotEmpty()) { "Message content cannot be blank" }
@@ -601,7 +606,7 @@ class InMemoryLuluChatStore(private val incrementalStorage: Boolean = false) : L
             content = clean,
             replyToMessageId = replyToMessageId,
         ).also { message ->
-            append(conversationId, message, incrementUnread = false)
+            append(conversationId, message, incrementUnread = false, ownerWriteObserver = afterWrite)
             com.jiacimu.lulu.LuluVoiceCallSession.onTextChatMessage(conversationId, message.content, message.id)
         }
     }
@@ -611,6 +616,11 @@ class InMemoryLuluChatStore(private val incrementalStorage: Boolean = false) : L
     override fun sendUserVoiceNote(
         conversationId: String, transcript: String, pcm: ByteArray,
         replyToMessageId: String?,
+    ): LuluChatMessage = sendOwnerVoiceNoteObserved(conversationId, transcript, pcm, replyToMessageId, null)
+
+    internal fun sendOwnerVoiceNoteObserved(
+        conversationId: String, transcript: String, pcm: ByteArray, replyToMessageId: String?,
+        afterWrite: ((LuluChatMessage) -> Unit)?,
     ): LuluChatMessage {
         val words = transcript.trim()
         require(words.isNotBlank()) { "语音转写为空，不能冒充已识别的发言" }
@@ -625,7 +635,8 @@ class InMemoryLuluChatStore(private val incrementalStorage: Boolean = false) : L
         val savedAudio = com.jiacimu.lulu.ChatAutoVoicePlayback
             .saveOwnerVoiceNote(context, message.id, pcm)
         try {
-            append(conversationId, message, incrementUnread = false, durable = true)
+            append(conversationId, message, incrementUnread = false, durable = true,
+                ownerWriteObserver = afterWrite)
         } catch (error: Exception) {
             // An uncommitted message must never leave orphaned private audio.
             savedAudio.delete()
@@ -1164,6 +1175,7 @@ class InMemoryLuluChatStore(private val incrementalStorage: Boolean = false) : L
     private fun append(
         conversationId: String, message: LuluChatMessage, incrementUnread: Boolean, durable: Boolean = false,
         requiredPublication: WorkshopHtmlWorks.GiftRef? = null,
+        ownerWriteObserver: ((LuluChatMessage) -> Unit)? = null,
     ) {
         lateinit var appendedConversation: LuluConversation
         synchronized(lock) {
@@ -1216,6 +1228,10 @@ class InMemoryLuluChatStore(private val incrementalStorage: Boolean = false) : L
             }
             SharedExperienceTimeline.recordConversationMessage(current, message)
         }
+        // Bind only the explicitly observed owner write, after the existing
+        // successful append/timeline and before the online worker can be woken.
+        // A local diagnostic failure must never change the actual message send.
+        if (ownerWriteObserver != null) runCatching { ownerWriteObserver(message) }
         CompanionOnlineStore.onConversationMessage(appendedConversation, message)
     }
 
