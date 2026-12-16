@@ -98,13 +98,13 @@ internal object AndroidEnvironmentPerception {
     private fun observe(context: Context, now: Instant, compact: Boolean, characterId: String): Reading {
         val sensors = if (enabled(context, SENSORS)) runCatching { sensorContext(context, characterId) }
             .getOrDefault("手机传感器＝读取失败，状态未知") else null
-        val other = scheduleAndCalendar(context, now, compact)
+        val other = scheduleAndCalendar(context, now, compact, ownerPreview = characterId.isBlank())
         return Reading(sensors?.takeIf { enabled(context, SENSORS) } ?: "手机传感器＝姿态与运动感知开关已关闭", other)
     }
 
-    private fun scheduleAndCalendar(context: Context, now: Instant, compact: Boolean): String = buildList {
+    private fun scheduleAndCalendar(context: Context, now: Instant, compact: Boolean, ownerPreview: Boolean): String = buildList {
         if (enabled(context, SCHEDULE)) {
-            val state = runCatching { scheduleContext(context, now) }.getOrDefault("系统模式/闹钟暂不可读")
+            val state = runCatching { scheduleContext(context, ownerPreview) }.getOrDefault("系统模式/闹钟读取失败；当前状态未知，不以旧记录代替")
             if (enabled(context, SCHEDULE)) add(state)
         }
         if (!compact && enabled(context, CALENDAR)) {
@@ -240,7 +240,7 @@ internal object AndroidEnvironmentPerception {
         return if (value < maxRange) "近物，读数${decimal(value)} cm" else "未检测到近物"
     }
 
-    private fun scheduleContext(context: Context, now: Instant): String {
+    private fun scheduleContext(context: Context, ownerPreview: Boolean): String {
         val manager = context.getSystemService(NotificationManager::class.java)
         val dnd = when (manager?.currentInterruptionFilter) {
             NotificationManager.INTERRUPTION_FILTER_ALL -> "全部通知"
@@ -256,22 +256,30 @@ internal object AndroidEnvironmentPerception {
             AudioManager.RINGER_MODE_SILENT -> "静音"
             else -> "未知"
         }
-        val next = context.getSystemService(AlarmManager::class.java)?.nextAlarmClock
-        val description = nextAlarmDescription(next?.triggerTime, next?.showIntent?.creatorPackage,
-            context.packageName, now)
-        return "系统勿扰=$dnd；铃声=$ringer；Android公开的下一次闹钟=$description（不是全部闹钟，也不证明一定响铃）"
+        val alarmManager = context.getSystemService(AlarmManager::class.java)
+        val next = alarmManager?.nextAlarmClock
+        val observedAt = Instant.now()
+        val description = if (alarmManager == null) "系统服务不可用；状态未知"
+            else nextAlarmDescription(next?.triggerTime, next?.showIntent?.creatorPackage,
+                context.packageName, observedAt, ownerPreview)
+        return "系统勿扰=$dnd；铃声=$ringer；Android闹钟登记观测（采集=$observedAt）=$description。" +
+            "此接口不读取时钟App开关或全部闹钟。当前用户明确反馈优先于历史设备观测；" +
+            "设备登记不是用户安排或角色履约证据，不改变已承担的叫醒责任。"
     }
 
     /** Android exposes app-registered alarm clocks too; a time alone is not user intent.
      * Do not expose another role's private schedule through the device observation. */
     internal fun nextAlarmDescription(triggerTime: Long?, creatorPackage: String?,
-        ownPackage: String, now: Instant): String {
-        if (triggerTime == null || triggerTime < now.toEpochMilli()) return "无可读记录"
+        ownPackage: String, now: Instant, ownerPreview: Boolean = false): String {
+        if (triggerTime == null || triggerTime <= now.toEpochMilli()) return "无未来公开登记；时钟App启用状态未知"
         if (!creatorPackage.isNullOrBlank() && creatorPackage == ownPackage) {
             return "本应用注册的角色提醒/复查或闹钟；不是用户自行设置闹钟的证据；具体归属和时间以本人可见的角色日程、复查计划及闹钟记录为准"
         }
-        val source = if (creatorPackage.isNullOrBlank()) "创建来源未知" else "其他应用提供的闹钟记录"
-        return "${localTime(triggerTime)}（$source；不能确认是否由用户亲自设置，也不能据此推断用户意图）"
+        val source = if (creatorPackage.isNullOrBlank()) "来源未知" else "其他应用的显示入口"
+        // The show intent identifies its creator, not necessarily the alarm's registering app.
+        // Keep unverified times out of automatic actor context; the owner can inspect raw diagnostics.
+        val raw = if (ownerPreview) "；公开登记时间=${localTime(triggerTime)}；显示入口包名=${creatorPackage.orEmpty().ifBlank { "未知" }}" else ""
+        return "$source；存在公开登记；时钟App启用状态未知；不能确认是否由用户亲自设置或会响铃$raw"
     }
 
     private fun calendarGranted(context: Context): Boolean =
