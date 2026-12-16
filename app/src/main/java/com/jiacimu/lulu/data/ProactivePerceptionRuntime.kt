@@ -1139,6 +1139,13 @@ object ProactivePerceptionRuntime {
         val userBubbleVersion = initialModelBubbleVersion
             .takeIf { onlineRevision != null || deferToNewUserBubble }
         val unread = CompanionOnlineStore.unreadChatSnapshot(characterId)
+        val localAcpNotice = if (conversation.groupChat == null && conversation.id in unread.conversationIds) {
+            val privateIds = MigratedDomainStores.chat.messages(conversation.id).value
+                .asSequence().filter { it.id in unread.messageIds }.map { it.id }.toSet()
+            com.jiacimu.lulu.captureReplySourceWatermark(conversation.id, characterId, privateIds)?.let {
+                com.jiacimu.lulu.ChatReplyTaskManager.beginLocalAcpNoticeAttempt(it, initialModelBubbleVersion)
+            }
+        } else null
         // ALL genuine role decision/tool work must have an execution lease,
         // including self-initiated phone browsing with no unread chat. A busy
         // character cannot simultaneously be sleeping because the five-minute
@@ -1191,7 +1198,19 @@ object ProactivePerceptionRuntime {
             } catch (error: Throwable) {
                 currentCoroutineContext().ensureActive()
                 if (error is kotlinx.coroutines.CancellationException) throw error
-                if (unread.text.isNotBlank()) {
+                val localAcpFailure = (error as? com.jiacimu.lulu.ai.ModelHttpException)
+                    ?.takeIf { it.verifiedLocalAcpPreparationFailure }
+                if (localAcpFailure != null && conversation.groupChat == null) {
+                    if (localAcpNotice != null) {
+                        com.jiacimu.lulu.ChatReplyTaskManager.TaskContext(conversation.id)
+                            .reportVerifiedLocalAcpPreparation(localAcpFailure, localAcpNotice)
+                    } else if (unread.text.isNotBlank()) {
+                        // Never infer a chat notice from unavailable provenance.
+                        // Retain a useful diagnosis without exposing role/turn identity or raw content.
+                        runCatching { LuluRepositories.performance.recordChatReplyError(
+                            "反重力回复未完成：首段未确认，未发正式回复；未绑定到具体私聊轮次。") }
+                    }
+                } else if (unread.text.isNotBlank()) {
                     (unread.conversationIds + conversation.id).forEach { id ->
                         // Surface the phase-specific transport diagnosis in chat as
                         // well as the performance log. A bare "timeout" hides
