@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`03f24687e80ed4c01cfcf538b8e3580372a04073`
+- 基准提交：`b160fe05138b505cc626892fe3eedc5df3fe8895`
 - 分支：`main`
 - 已索引文件：1690
-- 已索引代码/文本行：384763
+- 已索引代码/文本行：384786
 - 已发现符号：6001
 
 | 文件 | 行数 | 符号数 |
@@ -353,7 +353,7 @@
 | `app/src/main/java/com/jiacimu/lulu/core/LuluContracts.kt` | 177 | 32 |
 | `app/src/main/java/com/jiacimu/lulu/data/AcpReplyDiagnostics.kt` | 36 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/ActorTurnProtocol.kt` | 72 | 5 |
-| `app/src/main/java/com/jiacimu/lulu/data/AndroidEnvironmentPerception.kt` | 320 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/data/AndroidEnvironmentPerception.kt` | 328 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/AppointmentClock.kt` | 29 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/AutonomousActionTrace.kt` | 140 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/AutonomousActionWireProtocol.kt` | 673 | 4 |
@@ -1200,7 +1200,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/ActionFailureDiagnosticsTest.kt` | 147 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ActorRecallSessionTest.kt` | 102 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/ActualForegroundPromptCaptureTest.kt` | 169 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/AndroidEnvironmentPerceptionTest.kt` | 64 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/AndroidEnvironmentPerceptionTest.kt` | 79 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/AppointmentClockTest.kt` | 28 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/AutonomousActionBoundaryIntegrationTest.kt` | 890 | 5 |
 | `app/src/test/java/com/jiacimu/lulu/data/AutonomousActionTraceTest.kt` | 150 | 2 |
