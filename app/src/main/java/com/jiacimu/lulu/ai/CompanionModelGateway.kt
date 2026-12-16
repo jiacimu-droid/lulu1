@@ -1212,8 +1212,9 @@ class CompanionModelGateway(
             val deliveredCore = when (effectiveMode) {
                 CompanionContextMode.Full -> unifiedMemory.coreMemories
                 CompanionContextMode.CharacterAndScenario ->
-                    com.jiacimu.lulu.data.CoreMemoryDelivery.active(characterId)
-                        .filterNot { memory -> memory.sourceIds().any { it in request.hiddenEventIds } }
+                    com.jiacimu.lulu.data.CoreMemoryDelivery.activeProjection(characterId) { memory ->
+                        memory.sourceIds().any { it in request.hiddenEventIds }
+                    }.entries
                 else -> emptyList()
             }
             val sceneFacts = if (fullContext && unmatchedHistoricalDialogue.isNotEmpty()) {

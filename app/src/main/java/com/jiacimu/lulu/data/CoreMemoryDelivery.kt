@@ -40,12 +40,27 @@ internal object CoreMemoryDelivery {
         return memories.filter { it.id !in hidden }
     }
 
-    fun active(characterId: String): List<MemoryEntry> =
-        if (characterId.isBlank()) emptyList() else distinctCore(memoriesWithLiveSources(
-            LuluRepositories.memory.snapshot(characterId)
-                .filter { eligible(it) && MemoryValidityStore.isActive(it.id) },
-            characterId,
-        ))
+    /** One request's canonical core and the exact equivalent rows represented
+     * by it. Filter unavailable sources BEFORE picking a representative.
+     * This is a wire projection only; no memory or evidence is rewritten. */
+    internal data class Projection(
+        val entries: List<MemoryEntry>,
+        val representedIds: Set<String>,
+    )
+
+    internal fun project(memories: List<MemoryEntry>): Projection =
+        Projection(distinctCore(memories), memories.mapTo(linkedSetOf()) { it.id })
+
+    internal fun activeProjection(
+        characterId: String,
+        excluded: (MemoryEntry) -> Boolean = { false },
+    ): Projection = project(if (characterId.isBlank()) emptyList() else memoriesWithLiveSources(
+        LuluRepositories.memory.snapshot(characterId)
+            .filter { eligible(it) && MemoryValidityStore.isActive(it.id) && !excluded(it) },
+        characterId,
+    ))
+
+    fun active(characterId: String): List<MemoryEntry> = activeProjection(characterId).entries
 
     fun render(memories: List<MemoryEntry>): String =
         if (memories.isEmpty()) "" else buildString {
