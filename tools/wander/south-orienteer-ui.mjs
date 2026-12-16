@@ -14,6 +14,23 @@ export function mountOrienteer({doc,plan,runtime,read,walk,hold,lead,hideRoutes,
  #orientPanel{background:#203238ef;color:#ffe7b9;border:1px solid #b69a68;border-radius:9px;padding:5px 7px;max-width:min(219px,42vw);text-align:right}
  #orientPanel p{margin:0 0 5px;font-size:12px}
  #orientPanel div{display:flex;justify-content:flex-end;gap:5px;flex-wrap:wrap}#orientPanel button{min-height:28px;padding:4px 7px}#orientNext{background:#e9c888;color:#30271c;font-weight:700}
+
+ /* Keep the route directions out of the chase camera and off the controls
+    on landscape phones. Keep focus order and the same existing buttons. */
+ @media(orientation:landscape) and (min-width:360px) and (min-height:200px){
+  #orientPanel{position:fixed;top:calc(var(--top) + 87px);right:var(--right);
+   width:min(210px,36vw);max-width:none;max-height:calc(100dvh - var(--top) - var(--bottom) - 145px);
+   box-sizing:border-box;overflow:auto;overscroll-behavior:contain;pointer-events:auto;z-index:2}
+  #orientPanel button{max-width:100%;overflow-wrap:anywhere}
+ }
+
+ @media(orientation:landscape) and (min-width:360px) and (max-width:480px) and (min-height:200px){
+  #orientPanel{width:43.5vw;top:calc(var(--top) + 76px);
+   max-height:calc(100dvh - var(--top) - var(--bottom) - 134px)}
+  #orientPanel p{font-size:11px;margin-bottom:3px}
+  #orientPanel div{gap:4px}
+  #orientPanel button{font-size:11px;padding:3px 4px}
+ }
  `,doc.head);
  let active=false,mark=null,dynamicGoal=null,currentButton=null,checked=false;
  let storage;try{storage=localStorage;}catch{}
