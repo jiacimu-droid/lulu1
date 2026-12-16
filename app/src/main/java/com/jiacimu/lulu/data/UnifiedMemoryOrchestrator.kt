@@ -428,6 +428,11 @@ private fun renderActiveCommitmentTasks(characterId: String): String {
             append("当前没有未完成责任。")
             return@buildString
         }
+        // Shared instructions are rendered once, not multiplied by the number
+        // of outstanding responsibilities. Every row still carries its own
+        // complete goal, condition, status, clock and real result.
+        appendLine("责任行解释：当次结果目标=未立时，若本人真要促成结果，可用 innerLife.motives.start 并填该行原 taskId 为 commitmentTaskId，以及 targetAt/successCondition。")
+        appendLine("下一步依状态自主判断：NeedsClarification=区分须用户确认的条件与可自行制定的步骤，必要时询问或安排不依赖该条件的行动，不编造用户决定；WaitingForFeedback=可自主跟进或选以后具体时间，按真实结果核验，沉默不算完成；Blocked=说明受阻事实或等待可执行条件，不假装成功。")
         appendLine("以下是当前全部未完成责任，直接来自任务 Store，不依赖语义召回或生活记录条目数量：")
         val observationAt = Instant.now()
         val activeMotives = CharacterMotiveState.active(
@@ -451,7 +456,7 @@ private fun renderActiveCommitmentTasks(characterId: String): String {
                 append("；已落当次目标motiveId=${first.optString("id")}")
                 first.optString("targetAt").trim().takeIf(String::isNotBlank)?.let { append("(targetAt=$it)") }
             } else if (task.status != CommitmentTaskStatus.Running) {
-                append("；当次结果目标=未立（若本次真要促成结果而非仅停在抽象义务，可在innerLife.motives.start填commitmentTaskId=${task.id}与targetAt/successCondition）")
+                append("；当次结果目标=未立")
             }
             if (task.attemptCount >= 2 && task.status != CommitmentTaskStatus.Completed) {
                 append("；策略提示=已以相近方式尝试${task.attemptCount}次仍未证实结果，可在已获授权能力内自主换办法而非原地重复")
@@ -464,12 +469,6 @@ private fun renderActiveCommitmentTasks(characterId: String): String {
             if (task.lastActionResult.isNotBlank()) append("；最近结果=${task.readableLastResult()}")
             CommitmentClockFacts.render(task, observationAt)
                 .takeIf(String::isNotBlank)?.let { append("；时限进度=$it") }
-            when (task.status) {
-                CommitmentTaskStatus.NeedsClarification -> append("；下一步=由本人区分用户必须确认的条件与自己可以制定的监督步骤；必要时自然询问，也可自主安排不依赖该条件的后续行动；不能编造用户决定")
-                CommitmentTaskStatus.WaitingForFeedback -> append("；下一步=仍可自主选择可执行的跟进步骤或以后具体时间；按真实结果核验，不得把沉默当作完成")
-                CommitmentTaskStatus.Blocked -> append("；下一步=说明受阻事实或等待可执行条件，不得假装执行成功")
-                else -> Unit
-            }
             appendLine()
         }
     }.trim()

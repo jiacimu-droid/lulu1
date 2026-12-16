@@ -237,11 +237,27 @@ internal object CommitmentOutcomeVerification {
         }
         return buildString {
             appendLine("【责任证据索引｜仅候选，完整条件见未完成责任】")
-            byTask.forEach { (task, candidates) ->
-                val visible = candidates.map { it.id }.filter(lines::containsKey)
-                val ids = visible.joinToString("、").ifBlank { "本轮未展示" }
+            // Only share identical ordered candidate-ID lists, never the proof
+            // eligibility, task identity, verification mode or workshop target.
+            val visibleByTask = byTask.mapValues { (_, candidates) ->
+                candidates.map { it.id }.filter(lines::containsKey)
+            }
+            val sharedLists = visibleByTask.values.groupingBy { it }.eachCount()
+                .filter { (ids, count) -> ids.isNotEmpty() && count > 1 &&
+                    ids.joinToString("、").length * (count - 1) > 48 + count * 12 }
+                .keys.withIndex().associate { (index, ids) -> ids to "E${index + 1}" }
+            if (sharedLists.isNotEmpty()) {
+                appendLine("候选组仅为本轮重复ID列表的引用；核验时必须填组内真实证据ID，不能填组名。")
+                sharedLists.forEach { (ids, group) ->
+                    appendLine("候选组=$group；候选ID=${ids.joinToString("、")}")
+                }
+            }
+            visibleByTask.forEach { (task, visible) ->
+                val group = sharedLists[visible]
+                val ids = if (group != null) "引用候选组=$group"
+                    else "候选ID=${visible.joinToString("、").ifBlank { "本轮未展示" }}"
                 val target = task.workshopTarget?.hint().orEmpty()
-                appendLine("taskId=${task.id}；模式=${task.verificationMode}；候选ID=$ids" +
+                appendLine("taskId=${task.id}；模式=${task.verificationMode}；$ids" +
                     if (target.isBlank()) "" else "；$target")
             }
             if (byTask.values.flatten().any { it.id !in lines })
