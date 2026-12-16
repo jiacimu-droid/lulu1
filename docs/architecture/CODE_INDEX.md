@@ -289,7 +289,7 @@
 | `app/src/main/java/com/jiacimu/lulu/SelfThoughtNotebookArtwork.kt` | 180 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/SelfTodoArtwork.kt` | 381 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SelfTodoEditor.kt` | 385 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt` | 431 | 11 |
+| `app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt` | 441 | 11 |
 | `app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt` | 732 | 25 |
 | `app/src/main/java/com/jiacimu/lulu/SelfWishFolderUi.kt` | 177 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SelfWishFolders.kt` | 103 | 7 |
@@ -1321,7 +1321,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/ConversationNaturalnessGateTest.kt` | 365 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ConversationTurnEconomyTest.kt` | 55 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ConversationTurnEvidenceTest.kt` | 67 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/CoreMemoryDeliveryIntegrationTest.kt` | 109 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/CoreMemoryDeliveryIntegrationTest.kt` | 132 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CrossSceneTurnShadowTest.kt` | 279 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/CustomCharacterDeletionTest.kt` | 71 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/DailyCommitmentProjectionTest.kt` | 106 | 1 |

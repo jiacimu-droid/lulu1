@@ -6027,11 +6027,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
-        "line": 87
+        "line": 95
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
-        "line": 362
+        "line": 372
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/GigWorkLedger.kt",
@@ -6429,7 +6429,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
-        "line": 112
+        "line": 120
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatTimingTrace.kt",
@@ -6971,7 +6971,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
-        "line": 330
+        "line": 340
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTask.kt",
@@ -7703,7 +7703,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
-        "line": 324
+        "line": 334
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/PersonalLedgerTest.kt",
@@ -7755,7 +7755,7 @@
     "summary": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
-        "line": 69
+        "line": 77
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoiceUsageAudit.kt",
@@ -7781,13 +7781,13 @@
     "localTime": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
-        "line": 111
+        "line": 119
       }
     ],
     "opportunity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
-        "line": 297
+        "line": 307
       }
     ],
     "timeLabel": [
@@ -38265,8 +38265,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
-      "lines": 431,
-      "sha256": "4706288a7bea9e09879dca5f68df4d45fd4eb5f5d74a9dd80ad7e6eae0f8e263",
+      "lines": 441,
+      "sha256": "d5f116484567156282fbbfbe2d936a045cdb26004bea98a5052872fd3061ef5c",
       "symbols": [
         {
           "name": "isContinuousWatchEnabled",
@@ -38282,35 +38282,35 @@
         },
         {
           "name": "summary",
-          "line": 69
+          "line": 77
         },
         {
           "name": "execute",
-          "line": 87
+          "line": 95
         },
         {
           "name": "localTime",
-          "line": 111
+          "line": 119
         },
         {
           "name": "duration",
-          "line": 112
+          "line": 120
         },
         {
           "name": "opportunity",
-          "line": 297
+          "line": 307
         },
         {
           "name": "day",
-          "line": 324
+          "line": 334
         },
         {
           "name": "clock",
-          "line": 330
+          "line": 340
         },
         {
           "name": "execute",
-          "line": 362
+          "line": 372
         }
       ]
     },
@@ -63359,8 +63359,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CoreMemoryDeliveryIntegrationTest.kt",
-      "lines": 109,
-      "sha256": "0ce71251df020c1119bcaaab3c80b67e4fc1af8be4cbbac2260c7649c3745ccc",
+      "lines": 132,
+      "sha256": "cb327d285c7d06838b8f776152cefb2cd6666bb7e3f123675c498040a68a8eeb",
       "symbols": [
         {
           "name": "CoreMemoryDeliveryIntegrationTest",
