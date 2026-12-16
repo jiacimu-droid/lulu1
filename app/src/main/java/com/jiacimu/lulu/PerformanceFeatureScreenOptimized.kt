@@ -1,5 +1,9 @@
 package com.jiacimu.lulu
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.os.PersistableBundle
+import android.widget.Toast
 import com.jiacimu.lulu.design.LuluCssScaffold
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -25,6 +29,7 @@ import com.jiacimu.lulu.data.ApiUsageRecord
 import com.jiacimu.lulu.data.PerformanceErrorRecord
 import com.jiacimu.lulu.data.PerformanceTimingRecord
 import com.jiacimu.lulu.data.TokenConsoleRecord
+import com.jiacimu.lulu.data.TokenInputAuditExport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -190,7 +195,7 @@ private fun FastUsageTab(onClear: () -> Unit) {
 }
 
 @Composable
-private fun FastConsoleTab(onClear: () -> Unit) {
+internal fun FastConsoleTab(onClear: () -> Unit) {
     val records by LuluRepositories.performance.consoleRecords.collectAsState(initial = emptyList())
     val dailyCounts by LuluRepositories.performance.dailyRequestCounts.collectAsState(initial = emptyList())
     val today = java.time.LocalDate.now(java.time.ZoneId.systemDefault()).toString()
@@ -253,6 +258,7 @@ private fun FastConsoleTab(onClear: () -> Unit) {
                     acp.submittedBytes?.let { FastMetric("桥接选中的提交文本", "$it B") }
                     acp.sessionReplies?.let { FastMetric("本地会话已完成轮次", it.toString()) }
                 }
+                TokenInputAuditCopyButton(record)
                 if (record.modelOutputCharacters > 0) {
                     FastMetric("模型返回正文（含结构化 JSON）", "${record.modelOutputCharacters} 字符")
                     Text("这里计入 action、工具参数、心声和其他未发送的 JSON 字段，并非仅聊天气泡文字。",
@@ -361,6 +367,25 @@ private fun FastConsoleTab(onClear: () -> Unit) {
             }
         }
     }
+}
+
+@Composable
+private fun TokenInputAuditCopyButton(record: TokenConsoleRecord) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    TextButton(onClick = {
+        val copied = runCatching {
+            val clipboard = checkNotNull(context.getSystemService(ClipboardManager::class.java))
+            val clip = ClipData.newPlainText("脱敏输入审计", TokenInputAuditExport.format(record))
+            // The literal preserves the sensitive flag on OS versions below SDK 33.
+            clip.description.extras = PersistableBundle().apply {
+                putBoolean("android.content.extra.IS_SENSITIVE", true)
+            }
+            clipboard.setPrimaryClip(clip)
+        }.isSuccess
+        Toast.makeText(
+            context, if (copied) "已复制这条脱敏输入审计" else "复制失败，请重试", Toast.LENGTH_SHORT,
+        ).show()
+    }) { Text("复制脱敏输入审计") }
 }
 
 @Composable
