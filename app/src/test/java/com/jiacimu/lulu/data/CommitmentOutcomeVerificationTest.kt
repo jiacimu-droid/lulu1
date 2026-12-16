@@ -28,7 +28,7 @@ class CommitmentOutcomeVerificationTest {
             task.copy(id = "duty-$index", goal = "事项 $index", completionCondition = "核实事项 $index",
                 verificationMode = "subjective_report")
         }
-        val later = duties.first().copy(id = "late-duty", createdAt = at.plusSeconds(7))
+        val later = duties.first().copy(id = "late-duty", createdAt = at.plusSeconds(10))
         val otherRole = duties.first().copy(id = "foreign-duty", characterId = "roleB")
         val context = CommitmentOutcomeVerification.sharedCandidateContext(duties + later + otherRole, common)
         assertTrue(context.contains("候选组=E1；候选ID="))
