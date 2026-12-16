@@ -106,5 +106,10 @@ export function recordLayout(layout){
   [q.foyer.id,q.guest.id],[q.deck.id,q.guest.id],[q.porch.id,q.mateExit.id]];
  if(Object.values(q).some(p=>!surface.allowed(p.x,p.z))||
     edges.some(([a,c])=>!surface.clearLine(all.get(a),all.get(c))||!surface.clearLine(all.get(c),all.get(a))))return layout;
- return {...layout,terrain,recordShop:true,nodes:[...layout.nodes,...Object.values(q)],edges:[...layout.edges,...edges]};
+ const regroup=point('regroup',-43,34.30),view=all.get('river_view');
+ // Optional single-leaf station: never shorten or replace an old path.
+ const hasRegroup=!all.has(regroup.id)&&view&&Math.hypot(view.x+42,view.y-.05,view.z-36)<.011&&
+  surface.allowed(regroup.x,regroup.z)&&surface.clearLine(anchor,regroup)&&surface.clearLine(regroup,anchor);
+ const base={...layout,terrain,recordShop:true,nodes:[...layout.nodes,...Object.values(q)],edges:[...layout.edges,...edges]};
+ return hasRegroup?{...base,recordRegroup:regroup.id,nodes:[...base.nodes,regroup],edges:[...base.edges,[anchor.id,regroup.id]]}:base;
 }

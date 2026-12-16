@@ -34,6 +34,17 @@ test('the new layout only joins an eligible promenade, preserves its graph, and 
  const incumbent={...old,nodes:[...old.nodes,{id:'through',x:-46.88,y:.05,z:41}],edges:[...old.edges,['river_turn','through']]};
  assert.equal(recordLayout(incumbent),incumbent,'do not obstruct a pre-existing route');
 });
+test('record exit regroup is one backward-compatible surveyed leaf, not a replacement route',()=>{
+ const old={riverWalk:true,nodes:[{id:'river_turn',x:-46.7,y:.05,z:34},{id:'river_view',x:-42,y:.05,z:36}],
+  edges:[['river_turn','river_view']],terrain:{walkable:[[-51,-39,31,42.5]]},chunks:[{id:'tea_outside',url:'models/tea-outside.glb'}]};
+ const next=recordLayout(old);
+ assert.equal(next.recordRegroup,'record_regroup');
+ assert.deepEqual(next.nodes.slice(0,old.nodes.length),old.nodes);
+ assert.deepEqual(next.edges[0],old.edges[0]);
+ assert.deepEqual(next.edges.filter(e=>e.includes(next.recordRegroup)),[['river_turn','record_regroup']]);
+ const blocked=recordLayout({...old,terrain:{...old.terrain,obstacles:[[-44.5,-44.3,34,34.3]]}});
+ assert.equal(blocked.recordRegroup,undefined);
+});
 const param=()=>({setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}});
 test('audio is lazy; a suspended or canceled play does not yield a completed clock',async()=>{
  let made=0,instance,resume,sent=0,disconnected=0;

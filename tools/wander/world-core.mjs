@@ -840,6 +840,12 @@ export function createWanderWorld(layout,{arcadeUnlocked=false,savedCheckpoint=n
     }
     return false;
   }
+  const recordRegroup=nodes.get(layout.recordRegroup);
+  const recordView=recordRegroup&&nodes.get("river_view");
+  function recordRegroupGoal(p,c){
+    return recordView&&distance(p,recordView)<.16&&!p.drive&&!p.route.length&&
+      (c.node.startsWith("record_")||c.route.at(-1)===recordRegroup.id)?recordRegroup.id:null;
+  }
   function tick(seconds){
     if(!finite(seconds)||seconds<0)throw new Error("Invalid frame time");
     // A suspended WebView must not simulate hours of missed frames.
@@ -878,8 +884,10 @@ export function createWanderWorld(layout,{arcadeUnlocked=false,savedCheckpoint=n
         if(spacing){
           const forwardX=Math.sin(p.yaw),forwardZ=Math.cos(p.yaw);
           let score=Infinity,rank=Infinity;goal=null;
+          const regroupGoal=recordRegroupGoal(p,c);
           nearestWaypoint.within(p,4.25,(n,order,dx,dz,d)=>{
            if(d<1.05||sharedStop&&(!sideOf(p,n.id)||!allowed(n.x,n.z)))return;
+           if(regroupGoal&&n.id!==regroupGoal||!regroupGoal&&n.id===recordRegroup?.id)return;
            const fit=Math.abs(d-2.15)+Math.abs(dx*forwardX+dz*forwardZ)*.55+.04*distance(c,n);
            if(fit<score||fit===score&&order<rank){score=fit;goal=n.id;rank=order;}
           });
