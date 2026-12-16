@@ -312,9 +312,10 @@ object UnifiedMemoryOrchestrator {
         val promptRecentEvents = recentEvents
         val seenIds = emptySet<String>()
         val query = request.retrievalQuery()
-        val core = CoreMemoryDelivery.active(characterId).filterNot { memory ->
+        val coreProjection = CoreMemoryDelivery.activeProjection(characterId) { memory ->
             shouldExcludeReplyDerivedMemory(memory.source, excluded)
         }
+        val core = coreProjection.entries
         val coreIds = core.mapTo(mutableSetOf(), MemoryEntry::id)
         val recallKey = if (localOnly || recallSession == null) null else ActorRecallSession.RecallKey.of(
             characterId, query, excluded, recallLimit, evidenceLimit, evidenceCharacterBudget,
@@ -328,6 +329,10 @@ object UnifiedMemoryOrchestrator {
         } ?: (if (localOnly) null else recallSession?.takeRanked(characterId, request, paidRanking, recallLimit))
             ?: RelevantMemoryRecall.recallDetailed(characterId, query, recallLimit, localOnly = localOnly, paidRanking = paidRanking, excludedEvidence = excluded)
         val historical = historicalMemoryQuery(RelevantMemoryRecall.focusQuery(query))
+        // An equivalent core fact must not return through the summary channel
+        // on ordinary turns. Explicit historical queries can still retrieve
+        // the individual dated record and its original sources.
+        val representedCoreIds = if (historical) coreIds else coreProjection.representedIds
         val current = if (recall.memories.isEmpty()) emptyMap() else
             LuluRepositories.memory.snapshot(characterId).associateBy(MemoryEntry::id)
         val recalled = memoriesWithLiveSources(
@@ -337,7 +342,7 @@ object UnifiedMemoryOrchestrator {
             characterId,
         )
             .filterNot { memory -> shouldExcludeReplyDerivedMemory(memory.source, excluded) }
-        val memories = selectMemoryWithinBudget(recalled.filterNot { it.id in coreIds }.filter { memory ->
+        val memories = selectMemoryWithinBudget(recalled.filterNot { it.id in representedCoreIds }.filter { memory ->
             val sourceIds = memory.sourceEventIds()
             sourceIds.isEmpty() || sourceIds.any { sourceId -> sourceId !in seenIds }
         }, characterBudget = memoryCharacterBudget.coerceAtLeast(0), safetyLimit = recallLimit,
@@ -370,7 +375,7 @@ object UnifiedMemoryOrchestrator {
         val eligibleIds = recalled.mapTo(mutableSetOf(), MemoryEntry::id)
         val omissions = recall.excluded + recall.candidates.filterNot { it.id in retained }.associate { memory -> memory.id to when {
             memory.id !in eligibleIds -> "来源无效/召回名额上限"
-            memory.id in coreIds -> "已在独立核心通道"
+            memory.id in representedCoreIds -> "已在独立核心通道（含同范围等价事实）"
             memory.sourceIds().isNotEmpty() && memory.sourceIds().all { it in seenIds } -> "原话已在本轮聊天素材，不重复注入摘要"
             else -> "摘要字数预算"
         } }
