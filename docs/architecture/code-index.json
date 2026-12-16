@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T23:58:48.750668+00:00",
-  "commit": "c0f2b1fde268695a24eeeea97ddcfd49dcce7984",
+  "generatedAt": "2026-12-16T01:55:07.152403+00:00",
+  "commit": "711bda1e52ac1eb00e45c6dbec6c3475f7162d62",
   "branch": "main",
-  "sourceFingerprint": "bc01834b87bca09bf55d58a4c465c0cbb946054022ae4d195cad40df5528132e",
+  "sourceFingerprint": "e1a05ce49c8966fd65f38c7c9bfbb4912f1a4c10345d38cbe737463a991707d8",
   "summary": {
-    "files": 1676,
-    "lines": 382178,
-    "symbols": 5931
+    "files": 1677,
+    "lines": 382373,
+    "symbols": 5932
   },
   "symbolIndex": {
     "digest": [
@@ -465,7 +465,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt",
-        "line": 346
+        "line": 351
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/MiniMaxStreamingSpeech.kt",
@@ -4903,7 +4903,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt",
-        "line": 370
+        "line": 386
       }
     ],
     "Delivery": [
@@ -5515,7 +5515,7 @@
     "speak": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt",
-        "line": 97
+        "line": 102
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GamePlatformHelpers.kt",
@@ -5525,27 +5525,57 @@
     "speakAndCache": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt",
-        "line": 162
+        "line": 167
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt",
-        "line": 172
+        "line": 177
       }
     ],
     "playCached": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt",
-        "line": 294
+        "line": 299
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt",
-        "line": 296
+        "line": 301
       }
     ],
     "cachedAudioFile": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt",
-        "line": 308
+        "line": 313
+      }
+    ],
+    "complete": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt",
+        "line": 601
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
+        "line": 247
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/WatchRoomSession.kt",
+        "line": 146
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
+        "line": 114
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
+        "line": 118
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCollectionGoals.kt",
+        "line": 12
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentSemanticPersistenceTest.kt",
+        "line": 391
       }
     ],
     "LuluStrictModeSettingsScreen": [
@@ -7812,32 +7842,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
         "line": 241
-      }
-    ],
-    "complete": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 247
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/WatchRoomSession.kt",
-        "line": 146
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
-        "line": 114
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
-        "line": 118
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCollectionGoals.kt",
-        "line": 12
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentSemanticPersistenceTest.kt",
-        "line": 391
       }
     ],
     "undo": [
@@ -35859,40 +35863,44 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt",
-      "lines": 689,
-      "sha256": "cf7b6e48bc6ad86e2eddf040db113a5e83f51e951f1d13a2aa56151180fe197c",
+      "lines": 721,
+      "sha256": "c36173e5dd4542c0812c292a5b160e30dcb5e3a2542f5f64d6d18c8c96208d27",
       "symbols": [
         {
           "name": "speak",
-          "line": 97
+          "line": 102
         },
         {
           "name": "speakAndCache",
-          "line": 162
+          "line": 167
         },
         {
           "name": "speakAndCache",
-          "line": 172
+          "line": 177
         },
         {
           "name": "playCached",
-          "line": 294
+          "line": 299
         },
         {
           "name": "playCached",
-          "line": 296
+          "line": 301
         },
         {
           "name": "cachedAudioFile",
-          "line": 308
+          "line": 313
         },
         {
           "name": "stop",
-          "line": 346
+          "line": 351
         },
         {
           "name": "shutdown",
-          "line": 370
+          "line": 386
+        },
+        {
+          "name": "complete",
+          "line": 601
         }
       ]
     },
@@ -59219,6 +59227,12 @@
           "line": 7
         }
       ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/LuluSpeechEngineStopRaceTest.java",
+      "lines": 163,
+      "sha256": "948420ae7d56b3b7c3dd39088a13a9f5237e5375a21809156a242e088f02f1c7",
+      "symbols": []
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/LuluSystemWidgetProjectionTest.kt",

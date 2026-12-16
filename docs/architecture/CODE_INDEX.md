@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`c0f2b1fde268695a24eeeea97ddcfd49dcce7984`
+- 基准提交：`711bda1e52ac1eb00e45c6dbec6c3475f7162d62`
 - 分支：`main`
-- 已索引文件：1676
-- 已索引代码/文本行：382178
-- 已发现符号：5931
+- 已索引文件：1677
+- 已索引代码/文本行：382373
+- 已发现符号：5932
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -171,7 +171,7 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluResidentManagementScreen.kt` | 228 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluSettingsHomeScreen.kt` | 329 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluSettingsScreen.kt` | 514 | 6 |
-| `app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt` | 689 | 8 |
+| `app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt` | 721 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/LuluStrictModeSettingsScreen.kt` | 157 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluStyledDropdownCompat.kt` | 98 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetConfigActivity.kt` | 196 | 4 |
@@ -1075,6 +1075,7 @@
 | `app/src/test/java/com/jiacimu/lulu/LuluDesktopWidgetTest.kt` | 148 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/LuluFirstRunAgreementTest.kt` | 30 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/LuluOnboardingGuideContentTest.kt` | 207 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/LuluSpeechEngineStopRaceTest.java` | 163 | 0 |
 | `app/src/test/java/com/jiacimu/lulu/LuluSystemWidgetProjectionTest.kt` | 51 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/LuluVoiceCallReplyActivityTest.kt` | 95 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/LuluWidgetLiveIntegrationTest.kt` | 201 | 1 |
