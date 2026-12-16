@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T16:57:37.449230+00:00",
-  "commit": "3883499ad03381096c87c548882bc7b7141bf613",
+  "generatedAt": "2026-12-16T16:58:20.395664+00:00",
+  "commit": "a3340f3884ca761e4c0f29551232db1f9235ce7e",
   "branch": "main",
-  "sourceFingerprint": "8b6b9a962c50999fccc2aee07dcb62463a241a1680385fc10aa6b383aa5f5816",
+  "sourceFingerprint": "c791973408b4a717360489c9426df48b7c621417d4387205954a2793f8478b44",
   "summary": {
     "files": 1691,
-    "lines": 384993,
+    "lines": 384996,
     "symbols": 6007
   },
   "symbolIndex": {
@@ -28041,17 +28041,17 @@
     "task": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt",
-        "line": 86
+        "line": 89
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt",
-        "line": 319
+        "line": 322
       }
     ],
     "item": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt",
-        "line": 292
+        "line": 295
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStoreTest.kt",
@@ -60645,8 +60645,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt",
-      "lines": 530,
-      "sha256": "a2d4c9d56caca2b59ada61d1a17c0568c6ab214a04eb2f1ad5ff332e4af07dfe",
+      "lines": 533,
+      "sha256": "f0bea851f2d72625f42f51b55737532ef371408a2fdd2894655fd8b1755e5d24",
       "symbols": [
         {
           "name": "SelfTodoRoleReadTest",
@@ -60658,15 +60658,15 @@
         },
         {
           "name": "task",
-          "line": 86
+          "line": 89
         },
         {
           "name": "item",
-          "line": 292
+          "line": 295
         },
         {
           "name": "task",
-          "line": 319
+          "line": 322
         }
       ]
     },

@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`3883499ad03381096c87c548882bc7b7141bf613`
+- 基准提交：`a3340f3884ca761e4c0f29551232db1f9235ce7e`
 - 分支：`main`
 - 已索引文件：1691
-- 已索引代码/文本行：384993
+- 已索引代码/文本行：384996
 - 已发现符号：6007
 
 | 文件 | 行数 | 符号数 |
@@ -1139,7 +1139,7 @@
 | `app/src/test/java/com/jiacimu/lulu/SelfThoughtNotebookTest.kt` | 41 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/SelfTodoCalendarTest.kt` | 179 | 15 |
 | `app/src/test/java/com/jiacimu/lulu/SelfTodoOvernightTest.kt` | 205 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt` | 530 | 5 |
+| `app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt` | 533 | 5 |
 | `app/src/test/java/com/jiacimu/lulu/SelfTodoScheduleTest.kt` | 296 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/SelfWishFoldersTest.kt` | 67 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/SemanticDialogueWindowRegressionTest.kt` | 80 | 1 |
