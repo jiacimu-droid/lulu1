@@ -19,6 +19,30 @@ class CommitmentOutcomeVerificationTest {
         SharedTimelineEvent(id, role, "私聊", "主人", "我已经睡了", occurredAt,
             source = source, evidenceKind = kind)
 
+    @Test fun repeatedCandidateListsShareWireReferencesWithoutMixingTasks() {
+        val common = (1..5).map { index ->
+            event("long-original-evidence-id-for-test-$index", EventEvidenceKind.UserStatement,
+                occurredAt = at.plusSeconds(index.toLong())).copy(content = "真实结果反馈 $index")
+        }
+        val duties = (1..4).map { index ->
+            task.copy(id = "duty-$index", goal = "事项 $index", completionCondition = "核实事项 $index",
+                verificationMode = "subjective_report")
+        }
+        val later = duties.first().copy(id = "late-duty", createdAt = at.plusSeconds(7))
+        val otherRole = duties.first().copy(id = "foreign-duty", characterId = "roleB")
+        val context = CommitmentOutcomeVerification.sharedCandidateContext(duties + later + otherRole, common)
+        assertTrue(context.contains("候选组=E1；候选ID="))
+        duties.forEach { duty ->
+            assertTrue(context.contains("taskId=${duty.id}；模式=subjective_report；引用候选组=E1"))
+        }
+        assertTrue(context.contains("taskId=late-duty；模式=subjective_report；候选ID=本轮未展示"))
+        assertTrue(context.contains("taskId=foreign-duty；模式=subjective_report；候选ID=本轮未展示"))
+        common.forEach { evidence ->
+            assertEquals(2, context.split(evidence.id).size - 1) // group + original evidence row
+            assertTrue(context.contains(evidence.content))
+        }
+    }
+
     @Test fun claimedSleepAndSilenceAreNotProof() {
         assertFalse(CommitmentOutcomeVerification.evaluate(task, listOf("s"), "主人说睡了没有再回复",
             listOf(event("s", EventEvidenceKind.UserStatement))).accepted)
