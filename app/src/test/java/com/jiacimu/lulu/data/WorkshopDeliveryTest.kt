@@ -93,6 +93,46 @@ class WorkshopDeliveryTest {
             CommitmentProofView(listOf(fresh), listOf(e), blocked)).accepted
     }
 
+    @Test fun resultModeAcceptsRealCardButNotDraftOrAnotherTypedDuty() = runBlocking {
+        val task = CommitmentTaskStore.save(CommitmentTask(characterId = role,
+            goal = "制作并发送一份作品", verificationMode = "outcome",
+            status = CommitmentTaskStatus.WaitingForFeedback))
+        val draft = work(creation("只保存草稿。"))
+        assertFalse(eligible(task, draft))
+        val other = duty(JSONObject().put("kind", "any"), "另一个明确绑定的作品")
+        val bound = work(creation("另一项责任的作品。", true), other)
+        assertFalse(eligible(task, bound))
+        val delivered = work(creation("这项责任的实际作品。", true))
+        assertTrue(eligible(task, delivered))
+        assertTrue(settle(task, delivered))
+        assertEquals(listOf(delivered.id, card(delivered)), now(task).completionEvidenceIds)
+    }
+
+    @Test fun originalGiftLedgerTimeAndRecipientAreRequiredForOutcome() {
+        DigitalWorldStore.initialize(app)
+        val ledger = com.jiacimu.lulu.games.SkyfallLedger(app)
+        val task = CommitmentTask(characterId = role, goal = "给佳辞买毛绒玩偶",
+            completionCondition = "数字币礼物实际到账", verificationMode = "outcome",
+            createdAt = Instant.now().minusSeconds(30))
+        val key = ledger.buy("role:$role", "灯塔", "user", "毛绒玩偶", 150, UUID.randomUUID().toString())
+        val request = UUID.randomUUID().toString()
+        fun receipt(id: String, success: Boolean = true): SharedTimelineEvent =
+            SharedTimelineEvent("tool-$role-$request", role, "实际工具执行", "执行器",
+                JSONObject().put("characterId", role).put("requestId", request)
+                    .put("tool", "digital_world_action").put("status", if (success) "succeeded" else "failed")
+                    .put("result", JSONObject().put("success", success).put("evidenceId", id).toString())
+                    .toString(), Instant.now(), source = "tool-router", taskId = request,
+                evidenceKind = EventEvidenceKind.ToolResult)
+        val actual = receipt(key)
+        assertTrue(CommitmentOutcomeVerification.eligibleEvidence(task, actual))
+        assertFalse(CommitmentOutcomeVerification.eligibleEvidence(task, receipt(key, false)))
+        assertFalse(CommitmentOutcomeVerification.eligibleEvidence(task, receipt("purchase-role:$role-missing")))
+        assertFalse(CommitmentOutcomeVerification.eligibleEvidence(task.copy(
+            createdAt = Instant.now().plusSeconds(30)), actual.copy(occurredAt = Instant.now().plusSeconds(60))))
+        assertFalse(CommitmentOutcomeVerification.eligibleEvidence(task.copy(
+            goal = "监督按时入睡", completionCondition = "确认已经睡着"), actual))
+    }
+
     @Test fun sameTitleDifferentVersionAndRevisionNeverBorrowTheOldCard() = runBlocking {
         val id = result(work(creation("暖红色的河岸。"))).getString("id")
         val first = duty(ref(id, 1), "把作品送给我")

@@ -83,7 +83,8 @@ internal object CommitmentOutcomeVerification {
         SharedExperienceTimeline.commitIfEvidenceUnchanged(task.characterId, events) {
             if (task.standingWake(resolveLegacy = true)) return@commitIfEvidenceUnchanged
             // Recheck the exact card under the same timeline lock as edits and deletes.
-            if (task.workshopTarget?.bound == true && events.none { eligibleEvidence(task, it) })
+            if ((task.workshopTarget?.bound == true || task.verificationMode == "outcome") &&
+                events.none { eligibleEvidence(task, it) })
                 return@commitIfEvidenceUnchanged
             // Older direct timeline rows have no session foreign key. For new
             // rows verify the sent original, not just its projected speaker.
@@ -126,7 +127,8 @@ internal object CommitmentOutcomeVerification {
         // A later card recall/edit must reopen only this bound promise. Keep the
         // original action receipt for audit; never derive acceptance from a title.
         val carrier = if (task.verificationMode == "delivery" && task.workshopTarget?.bound == true)
-            workshopResult(credible)?.optJSONArray("deliveredMessageIds")?.optString(0) else null
+            workshopResult(credible)?.optJSONArray("deliveredMessageIds")?.optString(0)
+            else if (task.verificationMode == "outcome") actualWorkshopOutcome(task, credible)?.id else null
         return Result(true, "已核对来源和时序，角色仍须对证据相关性负责",
             if (carrier.isNullOrBlank()) witnesses.filterNot(::isStudyWatchLifecycle).map { it.id }
             else listOf(credible.id, carrier))
@@ -167,7 +169,7 @@ internal object CommitmentOutcomeVerification {
                 isObservedOutcome(e)
             "delivery" -> deliveredProof(task, e) != null
             "link_delivery" -> deliveredProof(task, e)?.optBoolean("linkSent") == true
-            else -> isObservedOutcome(e) || actualGiftOutcome(task, e)
+            else -> isObservedOutcome(e) || actualGiftOutcome(task, e) || actualWorkshopOutcome(task, e) != null
         }
     }
 
@@ -278,6 +280,21 @@ internal object CommitmentOutcomeVerification {
             if (purchasedAt.atZone(zone).toLocalDate() != task.dueAt.atZone(zone).toLocalDate()) return false
         }
         return true
+    }
+
+    private fun actualWorkshopOutcome(task: CommitmentTask, event: SharedTimelineEvent): SharedTimelineEvent? {
+        if (task.isWakeResponsibility() || task.isBedtimeResponsibility() ||
+            task.workshopTarget != null || task.promiseKind == "long_term_supervision") return null
+        val result = deliveredProof(task, event) ?: return null
+        val wrapper = runCatching { JSONObject(event.content) }.getOrNull() ?: return null
+        val card = WorkshopDelivery.unboundOutcomeCard(task, event, wrapper, result) ?: return null
+        if (card.occurredAt.isBefore(proofFloor(task)) || card.occurredAt.isAfter(event.occurredAt)) return null
+        if (task.repeat == "daily" && task.dueAt != null) {
+            val zone = task.timezone?.let { runCatching { java.time.ZoneId.of(it) }.getOrNull() }
+                ?: java.time.ZoneId.systemDefault()
+            if (card.occurredAt.atZone(zone).toLocalDate() != task.dueAt.atZone(zone).toLocalDate()) return null
+        }
+        return card
     }
 
     private fun deliveredProof(task: CommitmentTask, event: SharedTimelineEvent): JSONObject? {
