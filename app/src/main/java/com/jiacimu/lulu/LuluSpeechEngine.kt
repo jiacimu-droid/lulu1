@@ -47,7 +47,9 @@ internal class LuluSpeechEngine(context: Context) {
     private val minimaxStream = MiniMaxStreamingSpeech(appContext)
     private val elevenSpeech = ElevenLabsSpeech(appContext)
     private val mossSpeech = MossSpeech(appContext)
-    private var player: MediaPlayer? = null
+    private val filePlaybackLock = Any()
+    @Volatile private var player: MediaPlayer? = null
+    private var activePlaybackTemp: File? = null
     private var playbackWavLevel: CallSpeechWavLevel? = null
     private var synthesisJob: Job? = null
     @Volatile private var audioConnection: HttpURLConnection? = null
@@ -72,7 +74,10 @@ internal class LuluSpeechEngine(context: Context) {
                         completeChatSynthesis(synthesis, failed = false)
                         return
                     }
-                    pendingSynthesis = null
+                    synchronized(filePlaybackLock) {
+                        if (pendingSynthesis !== synthesis) return
+                        pendingSynthesis = null
+                    }
                     if (synthesis.generation == playbackGeneration && synthesis.file.exists() && synthesis.file.length() > 0L) {
                         playAudioFile(synthesis.file, synthesis.generation, deleteAfterPlayback = false,
                             onPcmLevel = synthesis.onPcmLevel)
@@ -345,7 +350,20 @@ internal class LuluSpeechEngine(context: Context) {
     }
 
     fun stop() {
-        playbackGeneration++
+        val (stoppedPlayer, stoppedLevel, stoppedTemp) = synchronized(filePlaybackLock) {
+            playbackGeneration++
+            Triple(player, playbackWavLevel, activePlaybackTemp).also {
+                player = null
+                playbackWavLevel = null
+                activePlaybackTemp = null
+            }
+        }
+        try {
+            stoppedPlayer?.release()
+        } finally {
+            stoppedLevel?.close()
+            stoppedTemp?.delete()
+        }
         positionHandler.removeCallbacksAndMessages(null)
         synthesisJob?.cancel()
         synthesisJob = null
@@ -355,13 +373,11 @@ internal class LuluSpeechEngine(context: Context) {
         elevenSpeech.stop()
         mossSpeech.stop()
         activeUtteranceId = null
-        pendingSynthesis?.file?.delete()
-        pendingSynthesis = null
+        val stoppedSynthesis = synchronized(filePlaybackLock) {
+            pendingSynthesis.also { pendingSynthesis = null }
+        }
+        stoppedSynthesis?.file?.delete()
         systemTts.stop()
-        player?.release()
-        player = null
-        playbackWavLevel?.close()
-        playbackWavLevel = null
         onPlaybackState?.invoke(false)
         val callback = completionCallback
         completionCallback = null
@@ -575,71 +591,87 @@ internal class LuluSpeechEngine(context: Context) {
 
     private fun playAudioFile(file: File, generation: Long, deleteAfterPlayback: Boolean,
         onPcmLevel: ((Float) -> Unit)? = null, ticket: ChatVoiceTicket? = null) {
-        if (ticket?.withdrawn == true) {
+        if (generation != playbackGeneration || ticket?.withdrawn == true) {
+            if (deleteAfterPlayback) file.delete()
             if (generation == playbackGeneration) finishPlayback()
             return
         }
-        playbackWavLevel?.close()
-        playbackWavLevel = null
-        player?.release()
-        player = null
-        val next = MediaPlayer()
-        player = next
+        val target = MediaPlayer()
+        var level: CallSpeechWavLevel? = null
+        fun complete(error: Exception?) {
+            val owned = synchronized(filePlaybackLock) {
+                if (player !== target) false else {
+                    player = null
+                    playbackWavLevel = null
+                    activePlaybackTemp = null
+                    true
+                }
+            }
+            if (!owned) return
+            runCatching { target.release() }
+            level?.close()
+            if (deleteAfterPlayback) file.delete()
+            if (generation == playbackGeneration) {
+                if (error == null) finishPlayback(true) else reportVoiceFailure(error)
+            }
+        }
+        var started = false
+        var failure: Exception? = null
         try {
-            next.apply {
-            setAudioAttributes(android.media.AudioAttributes.Builder()
-                .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
-            if (android.os.Build.VERSION.SDK_INT >= 28) CallAudioRoute.preferredOutput?.let {
-                check(setPreferredDevice(it)) { "系统未接受电话声音输出设备" }
-            }
-            setDataSource(file.absolutePath)
-            setOnCompletionListener {
-                it.release()
-                if (player === it) {
-                    player = null
-                    playbackWavLevel?.close()
-                    playbackWavLevel = null
+            target.apply {
+                setAudioAttributes(android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                if (android.os.Build.VERSION.SDK_INT >= 28) CallAudioRoute.preferredOutput?.let {
+                    check(setPreferredDevice(it)) { "系统未接受电话声音输出设备" }
                 }
-                if (deleteAfterPlayback) file.delete()
-                if (generation == playbackGeneration) finishPlayback(true)
-            }
-            setOnErrorListener { mediaPlayer, what, extra ->
-                mediaPlayer.release()
-                if (player === mediaPlayer) {
-                    player = null
-                    playbackWavLevel?.close()
-                    playbackWavLevel = null
+                setDataSource(file.absolutePath)
+                setOnCompletionListener { complete(null) }
+                setOnErrorListener { _, what, extra ->
+                    complete(IllegalStateException("音频播放失败（$what/$extra），请重试"))
+                    true
                 }
-                if (deleteAfterPlayback) file.delete()
-                if (generation == playbackGeneration) reportVoiceFailure(
-                    IllegalStateException("音频播放失败（$what/$extra），请重试"))
-                true
+                prepare()
             }
-            prepare()
-            if (ticket != null && (ticket.withdrawn || playbackGeneration != generation)) {
-                release()
-                if (player === next) player = null
-                if (generation == playbackGeneration) finishPlayback()
-                return
+            if (onPcmLevel != null) level = CallSpeechWavLevel.open(file)
+            // Only the generation that still owns the engine may start a prepared player.
+            // Preparing and notifying external callbacks must not hold this lock.
+            val previous = synchronized(filePlaybackLock) {
+                if (generation != playbackGeneration || ticket?.withdrawn == true) null
+                else {
+                    target.start()
+                    started = true
+                    Triple(player, playbackWavLevel, activePlaybackTemp).also {
+                        player = target
+                        playbackWavLevel = level
+                        // Preview callers allocate exclusive paths with File.createTempFile.
+                        activePlaybackTemp = file.takeIf { deleteAfterPlayback }
+                    }
+                }
             }
-            start()
-            onPlaybackState?.invoke(true)
+            try {
+                previous?.first?.release()
+            } finally {
+                previous?.second?.close()
+                previous?.third?.delete()
             }
         } catch (error: Exception) {
-            runCatching { next.release() }
-            if (player === next) player = null
-            if (deleteAfterPlayback) file.delete()
-            if (generation == playbackGeneration) reportVoiceFailure(error)
+            failure = error
+        } finally {
+            if (!started) {
+                runCatching { target.release() }
+                level?.close()
+                if (deleteAfterPlayback) file.delete()
+            }
+        }
+        if (!started) {
+            if (generation == playbackGeneration) {
+                if (failure != null) reportVoiceFailure(failure) else finishPlayback()
+            }
             return
         }
-        // Publish the actual player before a main-thread progress callback
-        // can run (synthesis completion may arrive on a Binder thread).
-        val target = player ?: return
-        // The synthesized WAV contains exactly what MediaPlayer is playing.
-        // Sample its amplitude at the real playback position, not while TTS
-        // is still downloading/synthesizing (or from the microphone).
-        if (onPcmLevel != null) playbackWavLevel = CallSpeechWavLevel.open(file)
+        if (generation != playbackGeneration || player !== target) return
+        onPlaybackState?.invoke(true)
         if (onPlaybackPosition != null || (onPcmLevel != null && playbackWavLevel != null)) {
             positionHandler.post(object : Runnable {
                 override fun run() {

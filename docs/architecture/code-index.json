@@ -1139,7 +1139,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 818
+        "line": 851
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDeliberation.kt",
@@ -1203,7 +1203,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 297
+        "line": 335
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldSceneParticipantProfile.kt",
@@ -1993,7 +1993,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 59
+        "line": 84
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseGenerationTaskManagerV5.kt",
@@ -5979,7 +5979,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 328
+        "line": 366
       }
     ],
     "PendingTouch": [
@@ -6477,7 +6477,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 224
+        "line": 257
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryRecallProjection.kt",
@@ -7334,6 +7334,10 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
         "line": 1641
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/WorkshopGiftPublicationTest.kt",
+        "line": 30
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/system/LuluVisualChatDraftPolicyTest.kt",
@@ -11837,7 +11841,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 778
+        "line": 811
       }
     ],
     "cue": [
@@ -11985,61 +11989,61 @@
     "bodyStorageReady": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 69
+        "line": 94
       }
     ],
     "bodyState": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 70
+        "line": 95
       }
     ],
     "lastBodyChange": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 72
+        "line": 97
       }
     ],
     "phoneMemos": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 126
+        "line": 151
       }
     ],
     "recentPhoneMemos": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 131
+        "line": 156
       }
     ],
     "phoneMemoContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 234
+        "line": 267
       }
     ],
     "mergeLegacyProfileIntoPersona": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 303
+        "line": 336
       }
     ],
     "setProfile": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 349
+        "line": 382
       }
     ],
     "afterglowContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 459
+        "line": 492
       }
     ],
     "profileContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 746
+        "line": 779
       }
     ],
     "current": [
@@ -12074,6 +12078,10 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentSemanticPersistenceTest.kt",
         "line": 251
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/WorkshopGiftPublicationTest.kt",
+        "line": 69
       }
     ],
     "matters": [
@@ -18451,7 +18459,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 261
+        "line": 299
       }
     ],
     "excluded": [
@@ -19807,25 +19815,25 @@
     "isPublished": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 259
+        "line": 297
       }
     ],
     "deliveredForRole": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 266
+        "line": 304
       }
     ],
     "deliveryLabel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 272
+        "line": 310
       }
     ],
     "addDeliveryFacts": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 280
+        "line": 318
       }
     ],
     "annotate": [
@@ -19841,25 +19849,25 @@
     "boundary": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 312
+        "line": 350
       }
     ],
     "readFeedback": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 319
+        "line": 357
       }
     ],
     "ok": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 337
+        "line": 375
       }
     ],
     "meta": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 338
+        "line": 376
       }
     ],
     "marker": [
@@ -31290,6 +31298,30 @@
         "line": 24
       }
     ],
+    "WorkshopGiftPublicationTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/WorkshopGiftPublicationTest.kt",
+        "line": 13
+      }
+    ],
+    "op": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/WorkshopGiftPublicationTest.kt",
+        "line": 62
+      }
+    ],
+    "wrapper": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/WorkshopGiftPublicationTest.kt",
+        "line": 89
+      }
+    ],
+    "work": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/WorkshopGiftPublicationTest.kt",
+        "line": 113
+      }
+    ],
     "WorkshopHtmlWorksTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/WorkshopHtmlWorksTest.kt",
@@ -37643,8 +37675,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/RoleWorkshopWorks.kt",
-      "lines": 349,
-      "sha256": "de7a01b14181adbdf42be1bb2109fa45ced647391973c6f8709f30097d7ee5e6",
+      "lines": 357,
+      "sha256": "462664a0452f0942a0cf70ff89a26b501a32613675617d5bbad4435ce5bd1911",
       "symbols": []
     },
     {
@@ -41494,8 +41526,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-      "lines": 867,
-      "sha256": "2747ed380d2ea700d478279f14de884170bc6ef87c6ed6a1ee7cad01c4cf5f7b",
+      "lines": 900,
+      "sha256": "b70ff425520a63a3864e45da4a4db89b60b089a89c2c848d065ba450d9719039",
       "symbols": [
         {
           "name": "CharacterLifeStore",
@@ -41503,59 +41535,59 @@
         },
         {
           "name": "state",
-          "line": 59
+          "line": 84
         },
         {
           "name": "bodyStorageReady",
-          "line": 69
+          "line": 94
         },
         {
           "name": "bodyState",
-          "line": 70
+          "line": 95
         },
         {
           "name": "lastBodyChange",
-          "line": 72
+          "line": 97
         },
         {
           "name": "phoneMemos",
-          "line": 126
+          "line": 151
         },
         {
           "name": "recentPhoneMemos",
-          "line": 131
+          "line": 156
         },
         {
           "name": "field",
-          "line": 224
+          "line": 257
         },
         {
           "name": "phoneMemoContext",
-          "line": 234
+          "line": 267
         },
         {
           "name": "mergeLegacyProfileIntoPersona",
-          "line": 303
+          "line": 336
         },
         {
           "name": "setProfile",
-          "line": 349
+          "line": 382
         },
         {
           "name": "afterglowContext",
-          "line": 459
+          "line": 492
         },
         {
           "name": "profileContext",
-          "line": 746
+          "line": 779
         },
         {
           "name": "compactContext",
-          "line": 778
+          "line": 811
         },
         {
           "name": "context",
-          "line": 818
+          "line": 851
         }
       ]
     },
@@ -49637,8 +49669,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-      "lines": 420,
-      "sha256": "9a06a054b621b44b59d027483f3b054b6724db311027f36ae75cad214f364ca9",
+      "lines": 458,
+      "sha256": "75bd3c5c9a0bd6eb911df048a12244b5ba5924a8219a70e500001e9c426317da",
       "symbols": [
         {
           "name": "formatDraftModificationTime",
@@ -49658,51 +49690,51 @@
         },
         {
           "name": "isPublished",
-          "line": 259
-        },
-        {
-          "name": "published",
-          "line": 261
-        },
-        {
-          "name": "deliveredForRole",
-          "line": 266
-        },
-        {
-          "name": "deliveryLabel",
-          "line": 272
-        },
-        {
-          "name": "addDeliveryFacts",
-          "line": 280
-        },
-        {
-          "name": "annotate",
-          "line": 282
-        },
-        {
-          "name": "context",
           "line": 297
         },
         {
+          "name": "published",
+          "line": 299
+        },
+        {
+          "name": "deliveredForRole",
+          "line": 304
+        },
+        {
+          "name": "deliveryLabel",
+          "line": 310
+        },
+        {
+          "name": "addDeliveryFacts",
+          "line": 318
+        },
+        {
+          "name": "annotate",
+          "line": 320
+        },
+        {
+          "name": "context",
+          "line": 335
+        },
+        {
           "name": "boundary",
-          "line": 312
+          "line": 350
         },
         {
           "name": "readFeedback",
-          "line": 319
+          "line": 357
         },
         {
           "name": "execute",
-          "line": 328
+          "line": 366
         },
         {
           "name": "ok",
-          "line": 337
+          "line": 375
         },
         {
           "name": "meta",
-          "line": 338
+          "line": 376
         }
       ]
     },
@@ -65404,6 +65436,37 @@
         {
           "name": "WorkshopDeliveryTest",
           "line": 24
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/WorkshopGiftPublicationTest.kt",
+      "lines": 140,
+      "sha256": "067434171225afcaf5e6d18dbc390ed2e01e404ecd1ff65c063f80f723a091a0",
+      "symbols": [
+        {
+          "name": "WorkshopGiftPublicationTest",
+          "line": 13
+        },
+        {
+          "name": "row",
+          "line": 30
+        },
+        {
+          "name": "op",
+          "line": 62
+        },
+        {
+          "name": "current",
+          "line": 69
+        },
+        {
+          "name": "wrapper",
+          "line": 89
+        },
+        {
+          "name": "work",
+          "line": 113
         }
       ]
     },
