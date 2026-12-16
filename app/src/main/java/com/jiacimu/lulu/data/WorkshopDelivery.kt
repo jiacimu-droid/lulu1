@@ -179,6 +179,22 @@ internal object WorkshopDelivery {
             .put("card", id).put("cardRevision", card.revision))
     }
 
+    /** Older result-mode duties have no declared work identity. Offer only an
+     * actual current sent card, never a draft, publication alone, or a receipt
+     * already attributed to another typed promise. The role judges relevance. */
+    fun unboundOutcomeCard(task: CommitmentTask, event: SharedTimelineEvent,
+        wrapper: JSONObject, result: JSONObject): SharedTimelineEvent? {
+        if (task.workshopTarget != null || wrapper.has("workshopWitness") ||
+            wrapper.optString("tool") != "self_workshop" ||
+            wrapper.optString("characterId") != task.characterId ||
+            wrapper.optString("requestId") != event.taskId ||
+            event.revision != 1L || event.taskId.isBlank() ||
+            event.id != "tool-${task.characterId}-${event.taskId}") return null
+        val ref = WorkshopHtmlWorks.giftRef(result.optString("chatCard")) ?: return null
+        val id = singleId(result) ?: return null
+        return originalCard(task.characterId, result.optString("conversationId"), id, ref, event)
+    }
+
     /** Called only after the ordinary tool success, delivery and time gates. */
     fun permitted(task: CommitmentTask, event: SharedTimelineEvent, wrapper: JSONObject, result: JSONObject): Boolean {
         val target = task.workshopTarget ?: return true
