@@ -2178,20 +2178,27 @@ object ProactivePerceptionRuntime {
                             .filter { it.name != "ring_in_call_wake" }.map { it.name }.toSet() },
                         raw = { it.text },
                     ) { tools, expansion ->
-                        val initialPrivateOwnerChat = !continuation.resuming && expansion.isBlank() &&
-                            conversation.groupChat == null && privateDialogue.isNotEmpty() &&
-                            onlineUnread.conversationIds == setOf(conversation.id) &&
-                            requiredInteractionEvidenceId.isNullOrBlank() && studyFrame == null
-                        val latestOwnerInput = if (initialPrivateOwnerChat) {
-                            val exactLastTurnSource = privateDialogue.last().sourceMessageIds
-                            privateHistory.lastOrNull {
-                                it.sender == LuluChatMessage.Sender.User && it.id in exactLastTurnSource &&
-                                    it.id in onlineUnread.messageIds
-                            }?.id
-                        } else null
+                        val initialOwnerScope = !continuation.resuming && expansion.isBlank() &&
+                            conversation.groupChat == null
+                        val isolatedConversation = onlineUnread.conversationIds == setOf(conversation.id)
+                        val initialPrivateOwnerChat = initialOwnerScope && privateDialogue.isNotEmpty() &&
+                            isolatedConversation && requiredInteractionEvidenceId.isNullOrBlank() && studyFrame == null
+                        val actualOwnerSources = if (initialPrivateOwnerChat) {
+                            // These source IDs are from the one actual user turn on the wire,
+                            // which may merge several consecutive same-room owner rows.
+                            privateDialogue.last().sourceMessageIds.intersect(onlineUnread.messageIds)
+                        } else emptySet()
+                        val mixedScopedOwnerSources = if (initialOwnerScope && !isolatedConversation &&
+                            conversation.id in onlineUnread.conversationIds) {
+                            // Report the cause to this private slot only; never project or
+                            // expose the other conversations in the mixed model payload.
+                            privateRows.asSequence().filter {
+                                it.conversationId == conversation.id && it.sender == LuluChatMessage.Sender.User
+                            }.map { it.id }.toSet()
+                        } else emptySet()
                         com.jiacimu.lulu.ai.LuluForegroundInputCapture.onInitialOwnerReply(
-                            characterId, conversation.id, initialModelBubbleVersion, latestOwnerInput,
-                            initialPrivateOwnerChat,
+                            characterId, conversation.id, initialModelBubbleVersion, actualOwnerSources,
+                            initialPrivateOwnerChat, mixedScopedOwnerSources,
                         ) { generateDecision(tools, expansion) }
                     }
                 }

@@ -33,6 +33,7 @@ internal fun ForegroundInputCaptureDialog(
 ) {
     val capture = LuluForegroundInputCapture.capture
     val state by capture.status.collectAsState()
+    val progress by capture.progress.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var preview by remember(target) { mutableStateOf(false) }
@@ -56,8 +57,20 @@ internal fun ForegroundInputCaptureDialog(
                     when (val status = state) {
                         OneShotPromptCapture.Status.Off ->
                             "默认关闭。开启后留在这里发一条新消息，只取第一笔实际写出的主模型文本。不会复制、上传或写入日志。"
-                        OneShotPromptCapture.Status.Armed ->
-                            "已开启一次。关闭此提示，在当前私聊发新消息。切走、退到后台或三分钟后自动失效。"
+                        OneShotPromptCapture.Status.Armed -> when (progress) {
+                            OneShotPromptCapture.Progress.WaitingForOwnerSend ->
+                                "已开启一次，还没收到从这段私聊发送的新消息。切走、退到后台或三分钟后自动失效。"
+                            OneShotPromptCapture.Progress.OwnerSendStored ->
+                                "已收到你在这段私聊发送的新消息，正在等这轮主模型请求。"
+                            OneShotPromptCapture.Progress.MixedBatch ->
+                                "这次与其他会话的未读消息被合到同一轮，按隐私要求没有采集原文。不会额外请求，仍等这段私聊单独生成。"
+                            OneShotPromptCapture.Progress.MainRequestPrepared ->
+                                "已找到与这条消息对应的主模型请求，正在整理发送内容。"
+                            OneShotPromptCapture.Progress.WaitingForWrite ->
+                                "主请求已到发送线路，还没完成本机写出。"
+                            OneShotPromptCapture.Progress.NotWritten ->
+                                "这次主请求未完成本机写出，没有可预览的原文。不会因抓取而重发。"
+                        }
                         OneShotPromptCapture.Status.Ready ->
                             "原文可能含聊天、人设和记忆，也可能含你手动写入的私密内容。请自行检查。这里只是露露机写出的请求文本，不是供应商收到了什么的证明。"
                         is OneShotPromptCapture.Status.NotCaptured -> when (status.cause) {

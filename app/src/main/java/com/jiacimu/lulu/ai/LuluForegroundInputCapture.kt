@@ -106,14 +106,18 @@ internal object LuluForegroundInputCapture {
         roleId: String,
         conversationId: String,
         ownerBubbleVersion: Long,
-        latestActualOwnerMessageId: String?,
+        actualOwnerMessageIds: Set<String>,
         initialOwnerChat: Boolean,
+        mixedScopedOwnerIds: Set<String>,
         generate: suspend () -> T,
     ): T {
         // Only the real online worker puts a ticket into the coroutine; the native
         // Decision request and background/second expressions are outside this scope.
-        val ticket = capture.ticket(OneShotPromptCapture.Target(roleId, conversationId),
-            ownerBubbleVersion, latestActualOwnerMessageId, initialOwnerChat) ?: return generate()
+        val target = OneShotPromptCapture.Target(roleId, conversationId)
+        if (mixedScopedOwnerIds.isNotEmpty())
+            capture.noteMixedBatch(target, ownerBubbleVersion, mixedScopedOwnerIds)
+        val ticket = capture.ticket(target,
+            ownerBubbleVersion, actualOwnerMessageIds, initialOwnerChat) ?: return generate()
         return withContext(OneShotPromptCapture.RouteLease(ticket)) { generate() }
     }
 
@@ -127,8 +131,13 @@ internal object LuluForegroundInputCapture {
         val ticket = currentCoroutineContext()[OneShotPromptCapture.RouteLease]?.ticket
             ?: return submit()
         if (!capture.isEligible(ticket)) return submit()
-        return ModelPostTransport.withBodyFlushedObserver(observed = {
-            capture.onFlushed(ticket) { PromptWireTextProjection.project(body, protocol, attempt) }
-        }) { submit() }
+        capture.notePreparingWrite(ticket)
+        return try {
+            ModelPostTransport.withBodyFlushedObserver(observed = {
+                capture.onFlushed(ticket) { PromptWireTextProjection.project(body, protocol, attempt) }
+            }) { submit() }
+        } finally {
+            capture.noteNotWritten(ticket)
+        }
     }
 }
