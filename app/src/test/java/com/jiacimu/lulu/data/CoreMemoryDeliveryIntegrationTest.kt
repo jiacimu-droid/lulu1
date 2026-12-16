@@ -73,6 +73,29 @@ class CoreMemoryDeliveryIntegrationTest {
         } finally { server.shutdown() }
     }
 
+    @Test fun coreProjectionRepresentsDuplicatesWithoutHidingDifferentFactsOrOwners() {
+        val at = Instant.parse("2026-11-01T03:00:00Z")
+        val first = MemoryEntry(
+            id = "first", characterId = "role", content = "双方的长期约定：每周日一起读书。",
+            kind = MemoryKind.Fact, source = "手动", occurredAt = at, createdAt = at,
+            strength = 5, pinned = true, canRecallProactively = true, tier = MemoryTier.Core,
+        )
+        val second = first.copy(id = "second", content = "双方有长期约定：每周日一起读书！",
+            occurredAt = at.plusSeconds(86400), createdAt = at.plusSeconds(86400))
+        val opposite = first.copy(id = "opposite", content = "双方不再每周日一起读书。")
+        val another = first.copy(id = "other", characterId = "other-role")
+        val dated = first.copy(id = "dated", content = "今晚一起读书。")
+        val datedLater = dated.copy(id = "dated-later", occurredAt = at.plusSeconds(86400))
+        val projection = CoreMemoryDelivery.project(listOf(first, second, opposite, another, dated, datedLater))
+        assertEquals(setOf("second", "opposite", "other", "dated", "dated-later"),
+            projection.entries.map { it.id }.toSet())
+        assertEquals(setOf("first", "second", "opposite", "other", "dated", "dated-later"),
+            projection.representedIds)
+        val afterExclusion = CoreMemoryDelivery.project(listOf(first, opposite))
+        assertEquals(setOf("first", "opposite"), afterExclusion.entries.map { it.id }.toSet())
+        assertFalse(afterExclusion.representedIds.contains("second"))
+    }
+
     @Test fun deletingCoreMemoryAlsoRedactsItsInjectionHistory() = runBlocking {
         val context = RuntimeEnvironment.getApplication() as Context
         LuluRepositories.initialize(context)
