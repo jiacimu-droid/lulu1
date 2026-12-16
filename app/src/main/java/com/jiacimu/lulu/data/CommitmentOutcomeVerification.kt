@@ -122,7 +122,7 @@ internal object CommitmentOutcomeVerification {
                 it.occurredAt.isBefore(proofFloor(task)) })
             return Result(false, "证据不属于当前角色或早于原约定")
         val credible = witnesses.firstOrNull { eligibleEvidence(task, it) }
-        if (credible == null) return Result(false, "尚无对应类型的可靠证据：行动成功只证明行动已执行，不能替代目标结果；声明与推测也不能单独结案")
+        if (credible == null) return Result(false, "尚无对应类型的可靠证据：普通行动成功不能替代目标结果；实际到账等最终结果须引用原执行凭证；声明与推测不能单独结案")
         // A later card recall/edit must reopen only this bound promise. Keep the
         // original action receipt for audit; never derive acceptance from a title.
         val carrier = if (task.verificationMode == "delivery" && task.workshopTarget?.bound == true)
@@ -167,7 +167,7 @@ internal object CommitmentOutcomeVerification {
                 isObservedOutcome(e)
             "delivery" -> deliveredProof(task, e) != null
             "link_delivery" -> deliveredProof(task, e)?.optBoolean("linkSent") == true
-            else -> isObservedOutcome(e)
+            else -> isObservedOutcome(e) || actualGiftOutcome(task, e)
         }
     }
 
@@ -250,6 +250,35 @@ internal object CommitmentOutcomeVerification {
 
     private fun proofFloor(task: CommitmentTask) =
         task.immediateRetryAt ?: if (task.startNow) task.createdAt else task.createdAt.minusSeconds(3)
+
+    /** A committed ledger gift is the actual transfer of the item, not merely an
+     * attempted action. Preserve the original transaction time on idempotent replay.
+     * Relevance to the original goal remains the role's judgement, like observations. */
+    private fun actualGiftOutcome(task: CommitmentTask, event: SharedTimelineEvent): Boolean {
+        if (task.isWakeResponsibility() || task.isBedtimeResponsibility() ||
+            task.workshopTarget?.declared == true ||
+            task.promiseKind == "long_term_supervision") return false
+        if (event.evidenceKind != EventEvidenceKind.ToolResult || event.source != "tool-router" ||
+            event.revision != 1L || event.taskId.isBlank() ||
+            event.id != "tool-${task.characterId}-${event.taskId}") return false
+        val wrapper = runCatching { JSONObject(event.content) }.getOrNull() ?: return false
+        if (wrapper.optString("tool") != "digital_world_action" ||
+            wrapper.optString("characterId") != task.characterId ||
+            wrapper.optString("requestId") != event.taskId ||
+            wrapper.optString("status") !in setOf("succeeded", "completed")) return false
+        val result = runCatching { JSONObject(wrapper.optString("result")) }.getOrNull() ?: return false
+        if (!result.optBoolean("success")) return false
+        val gift = DigitalWorldStore.commitmentGiftReceipt(task.characterId, result.optString("evidenceId"))
+            ?: return false
+        val purchasedAt = Instant.ofEpochMilli(gift.at)
+        if (purchasedAt.isBefore(proofFloor(task)) || purchasedAt.isAfter(event.occurredAt)) return false
+        if (task.repeat == "daily" && task.dueAt != null) {
+            val zone = task.timezone?.let { runCatching { java.time.ZoneId.of(it) }.getOrNull() }
+                ?: java.time.ZoneId.systemDefault()
+            if (purchasedAt.atZone(zone).toLocalDate() != task.dueAt.atZone(zone).toLocalDate()) return false
+        }
+        return true
+    }
 
     private fun deliveredProof(task: CommitmentTask, event: SharedTimelineEvent): JSONObject? {
         val result = executedResult(task, event) ?: return null
