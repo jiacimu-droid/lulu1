@@ -536,6 +536,45 @@ internal object WorldBookWireBoundary {
         else listOf(ModelConversationMessage(ModelConversationMessage.Role.USER, reference))
 }
 
+/** Remove only repeated, app-authored literals in one actor request. Structured
+ * facts, owner text, tool args, and every dynamic learning field stay intact. */
+internal object ActorPromptStaticCopies {
+    fun applicable(source: String, fullActorDecision: Boolean, resident: Boolean): Boolean =
+        fullActorDecision && !resident && (source == "聊天工具规划" || source == "后台主动感知")
+
+    fun system(sections: List<Pair<String, String>>): List<Pair<String, String>> {
+        val guidance = com.jiacimu.lulu.data.CharacterMotiveDrive.momentGuidance
+        val protocol = sections.singleOrNull { it.first == "统一人物协议" }?.second ?: return sections
+        if (protocol.lineSequence().count { it == guidance } != 1) return sections
+        val identity = sections.singleOrNull { it.first == "角色身份" }?.second ?: return sections
+        val lines = identity.lines()
+        val at = lines.indexOf(guidance)
+        if (at < 0 || lines.lastIndexOf(guidance) != at ||
+            lines.take(at).none { it == "【生活节奏与未展开的可能性｜软驱动力，不是任务清单】" } ||
+            lines.getOrNull(at + 1)?.startsWith("自主、胜任与联结是理解具体愿望的线索") != true
+        ) return sections
+        return sections.map { (label, value) ->
+            label to if (label == "角色身份") lines.filterIndexed { index, _ -> index != at }.joinToString("\n")
+            else value
+        }
+    }
+
+    fun scene(facts: String): String {
+        val guidance = "- learn_topic：有当前用途的结构化学习。" +
+            com.jiacimu.lulu.data.CharacterLearningAgenda.valueRule
+        val lines = facts.lines()
+        val copies = lines.indices.filter { lines[it] == guidance }
+        if (copies.size != 2) return facts
+        val (teaser, complete) = copies
+        val catalogue = lines.take(teaser).indexOfLast { it == "【候选工具调用参数】" }
+        if (catalogue < 0 || lines.subList(catalogue + 1, teaser).any { it.startsWith("【") } ||
+            lines.getOrNull(complete + 1)?.trimStart()?.startsWith("新主题 args=") != true ||
+            lines.getOrNull(complete + 2)?.let { it.contains("goalId") && it.contains("今日已用") } != true
+        ) return facts
+        return lines.filterIndexed { index, _ -> index != teaser }.joinToString("\n")
+    }
+}
+
 class CompanionModelGateway(
     private val connectionStore: ModelConnectionStore,
 ) {
@@ -1373,7 +1412,12 @@ class CompanionModelGateway(
                 autonomousCacheOrder = autonomousCacheOrder,
             )
             // Do not promote user-editable world-book data into a high-priority system role.
-            val (systemOnlySections, worldBookReference) = WorldBookWireBoundary.project(systemSections)
+            val (unreducedSystemSections, worldBookReference) = WorldBookWireBoundary.project(systemSections)
+            val coalesceStaticCopies = ActorPromptStaticCopies.applicable(
+                source, fullActorDecision, characterId.startsWith("resident:"))
+            val systemOnlySections = if (coalesceStaticCopies)
+                ActorPromptStaticCopies.system(unreducedSystemSections) else unreducedSystemSections
+            val deliveredSceneFacts = if (coalesceStaticCopies) ActorPromptStaticCopies.scene(sceneFacts) else sceneFacts
             val systemPrompt = systemOnlySections.map { it.second }.filter(String::isNotBlank).joinToString("\n\n")
             if (working == null) unifiedMemory.recordActualPrompt(renderedMemories)
             // A full actor decision always gets the SAME character context layout:
@@ -1395,7 +1439,7 @@ class CompanionModelGateway(
             fun withProgramObservation(scene: String) = if (currentProgramObservation.isBlank()) scene else
                 "$scene\n\n【本轮新观察｜程序生成】\n$currentProgramObservation"
             val wireHistory = if (fullContext) ActorSceneWirePolicy.history(
-                worldBookMessages, withProgramObservation(sceneFacts), dialogueHistory)
+                worldBookMessages, withProgramObservation(deliveredSceneFacts), dialogueHistory)
             else worldBookMessages + dialogueHistory
             // Audit only the actual successful wire projection after transport.
             // Diagnostics do not need to delay the first network request.
@@ -1417,18 +1461,21 @@ class CompanionModelGateway(
                     "transport=${if (streamResponse) "sse" else "json"};" +
                     "maxTokens=${outputLimit ?: "unset"};contextMode=${effectiveMode.name};" +
                     "largestSectionsUtf8Bytes=$largestSections;textUtf8Bytes=$originalTextBytes;" +
-                    "sceneFactsUtf8Bytes=${sceneFacts.toByteArray(Charsets.UTF_8).size};" +
+                    "sceneFactsUtf8Bytes=${deliveredSceneFacts.toByteArray(Charsets.UTF_8).size};" +
                     "taskComponentUtf8Bytes=" + instructionAudit.entries
                         .sortedByDescending { it.value }.joinToString(",") { "${it.key}:${it.value}" }
             }
             // Local interactive ACP can select the smaller wire projection before paying
             // for a model turn. The general relay still uses it only on confirmed 503.
             val reducedSceneFacts by lazy(LazyThreadSafetyMode.NONE) {
-                when {
+                val reduced = when {
                     compactBackgroundBridge -> RelayRequestPressurePolicy.compactLiveSceneFacts(sceneFacts)
                     fullContext -> RelayRequestPressurePolicy.compactActorSceneFacts(sceneFacts, phoneTurnFacts)
                     else -> ""
                 }
+                // Check the reduced wire separately: a removed canonical copy
+                // cannot stand in for the one that used to survive trimming.
+                if (coalesceStaticCopies) ActorPromptStaticCopies.scene(reduced) else reduced
             }
             val reducedHistory by lazy(LazyThreadSafetyMode.NONE) {
                 // Timeline copies of these real turns were intentionally removed.
@@ -1442,8 +1489,8 @@ class CompanionModelGateway(
             val reducedSections by lazy(LazyThreadSafetyMode.NONE) {
                 val rankedEvidence = com.jiacimu.lulu.data.MemoryWorkingSet.rankedEvidence(working)
                 val rankedOverrides = working?.rankedSectionOverrides.orEmpty()
-                val ranked = if (rankedOverrides.isEmpty()) systemOnlySections
-                    else systemOnlySections.map { (label, text) -> label to (rankedOverrides[label] ?: text) }
+                val ranked = if (rankedOverrides.isEmpty()) unreducedSystemSections
+                    else unreducedSystemSections.map { (label, text) -> label to (rankedOverrides[label] ?: text) }
                 val compacted = if (localAcp) {
                     val otherBytes = RelayRequestPressurePolicy.localAcpTextBytes("", userPrompt, reducedHistory)
                     if (localAcpPhoneInstruction != null)
@@ -1460,10 +1507,11 @@ class CompanionModelGateway(
                 } else RelayRequestPressurePolicy.compactSectionPairs(ranked, rankedEvidence)
                 // Trim the original ranked representation; render chronologically
                 // only if all of that section's original selected evidence survived.
-                if (rankedOverrides.isEmpty()) compacted else compacted.map { (label, text) ->
+                val projected = if (rankedOverrides.isEmpty()) compacted else compacted.map { (label, text) ->
                     label to if (rankedOverrides[label] == text)
                         (working?.sections?.get(label) ?: text) else text
                 }
+                if (coalesceStaticCopies) ActorPromptStaticCopies.system(projected) else projected
             }
             val reducedSystem by lazy(LazyThreadSafetyMode.NONE) {
                 reducedSections.map { it.second }.filter(String::isNotBlank).joinToString("\n\n")
@@ -1500,7 +1548,7 @@ class CompanionModelGateway(
                 fullContext && !receiptContinuation && imagesForThisTurn.isEmpty() && requestStillAllowed == null
             ) ActorBackgroundSnapshotPolicy.project(
                 initialSections, ActorSceneWirePolicy.history(worldBookMessages,
-                    if (sentReduced) reducedSceneFacts else sceneFacts, emptyList()), userPrompt,
+                    if (sentReduced) reducedSceneFacts else deliveredSceneFacts, emptyList()), userPrompt,
                 authoritativeClock, characterId,
                 unavailableEvidence,
                 (unifiedMemory.ownedRecentEvents + unifiedMemory.ownedSourceEvents)
