@@ -39,7 +39,22 @@ class AndroidEnvironmentPerceptionTest {
         assertTrue(external.contains("其他应用"))
         assertTrue(external.contains("不能确认是否由用户亲自设置"))
         assertTrue(AndroidEnvironmentPerception.nextAlarmDescription(next, null, app, now).contains("来源未知"))
-        assertEquals("无可读记录", AndroidEnvironmentPerception.nextAlarmDescription(now.minusSeconds(1).toEpochMilli(), app, app, now))
+        assertTrue(external.contains("启用状态未知"))
+        assertFalse(external.contains(":"))
+        assertFalse(external.contains("clock.app"))
+        val preview = AndroidEnvironmentPerception.nextAlarmDescription(next, "clock.app", app, now, ownerPreview = true)
+        assertTrue(preview.contains("公开登记时间="))
+        assertTrue(preview.contains("显示入口包名=clock.app"))
+        assertTrue(preview.contains("启用状态未知"))
+        val ownPreview = AndroidEnvironmentPerception.nextAlarmDescription(next, app, app, now, ownerPreview = true)
+        assertFalse(ownPreview.contains("公开登记时间="))
+        assertFalse(ownPreview.contains(":"))
+        val noFuture = "无未来公开登记；时钟App启用状态未知"
+        assertEquals(noFuture, AndroidEnvironmentPerception.nextAlarmDescription(null, null, app, now))
+        assertEquals(noFuture, AndroidEnvironmentPerception.nextAlarmDescription(now.minusSeconds(1).toEpochMilli(), app, app, now))
+        assertEquals(noFuture, AndroidEnvironmentPerception.nextAlarmDescription(now.toEpochMilli(), app, app, now))
+        // A fresh empty observation never reuses the preceding candidate time.
+        assertFalse(AndroidEnvironmentPerception.nextAlarmDescription(null, "clock.app", app, now, ownerPreview = true).contains("公开登记时间="))
     }
 
     @Test fun calendarOnlyShowsExplicitlyPublicTitles() {
