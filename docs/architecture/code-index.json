@@ -27945,17 +27945,17 @@
     "task": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt",
-        "line": 86
+        "line": 89
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt",
-        "line": 319
+        "line": 322
       }
     ],
     "item": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt",
-        "line": 292
+        "line": 295
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStoreTest.kt",
@@ -60482,8 +60482,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt",
-      "lines": 530,
-      "sha256": "a2d4c9d56caca2b59ada61d1a17c0568c6ab214a04eb2f1ad5ff332e4af07dfe",
+      "lines": 533,
+      "sha256": "f0bea851f2d72625f42f51b55737532ef371408a2fdd2894655fd8b1755e5d24",
       "symbols": [
         {
           "name": "SelfTodoRoleReadTest",
@@ -60495,15 +60495,15 @@
         },
         {
           "name": "task",
-          "line": 86
+          "line": 89
         },
         {
           "name": "item",
-          "line": 292
+          "line": 295
         },
         {
           "name": "task",
-          "line": 319
+          "line": 322
         }
       ]
     },
