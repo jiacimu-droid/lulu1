@@ -30,6 +30,9 @@ internal class OneShotPromptCapture(
         data class NotCaptured(val cause: PromptWireTextProjection.Reject) : Status
     }
 
+    /** User-facing local phases for a still-armed slot; no role, IDs or text. */
+    enum class Progress { WaitingForOwnerSend, OwnerSendStored, MixedBatch, MainRequestPrepared, WaitingForWrite, NotWritten }
+
     private var serial = 0L
     private var target: Target? = null
     private var armedAtOwnerVersion = 0L
@@ -42,6 +45,8 @@ internal class OneShotPromptCapture(
     private var material: PromptWireTextProjection.Snapshot? = null
     private val mutableStatus = MutableStateFlow<Status>(Status.Off)
     val status = mutableStatus.asStateFlow()
+    private val mutableProgress = MutableStateFlow(Progress.WaitingForOwnerSend)
+    val progress = mutableProgress.asStateFlow()
 
     @Synchronized
     fun arm(forTarget: Target, currentOwnerVersion: Long, previousOwnerMessageIds: Set<String>): Boolean {
@@ -70,21 +75,48 @@ internal class OneShotPromptCapture(
         if (origin.serial != serial || origin.target != target || mutableStatus.value != Status.Armed ||
             messageId.isBlank() || messageId in knownOwnerMessageIds || !current()) return
         exactComposerMessageIds.add(messageId)
+        mutableProgress.value = Progress.OwnerSendStored
         if (exactComposerMessageIds.size > 64) exactComposerMessageIds.remove(exactComposerMessageIds.first())
     }
 
-    /** Caller separately verifies that the recent input is the owner's unread, single private chat. */
+    /** The app may combine several source IDs in the last real owner turn.
+     * Never require the one from the explicitly armed composer to be last. */
     @Synchronized
     fun ticket(
         forTarget: Target,
         actualOwnerVersion: Long,
-        latestActualOwnerMessageId: String?,
+        actualOwnerMessageIds: Set<String>,
         initialOwnerChat: Boolean,
     ): Ticket? {
-        if (!initialOwnerChat || actualOwnerVersion <= armedAtOwnerVersion ||
-            latestActualOwnerMessageId == null || latestActualOwnerMessageId !in exactComposerMessageIds ||
-            forTarget != target || mutableStatus.value != Status.Armed || !current()) return null
+        if (!initialOwnerChat || !matchesOwner(forTarget, actualOwnerVersion, actualOwnerMessageIds)) return null
+        mutableProgress.value = Progress.MainRequestPrepared
         return Ticket(serial, forTarget)
+    }
+
+    // Convenience for diagnostics/tests passing one already-verified persisted ID.
+    fun ticket(forTarget: Target, actualOwnerVersion: Long, latestActualOwnerMessageId: String?,
+               initialOwnerChat: Boolean): Ticket? = ticket(forTarget, actualOwnerVersion,
+        latestActualOwnerMessageId?.let(::setOf).orEmpty(), initialOwnerChat)
+
+    @Synchronized
+    fun noteMixedBatch(forTarget: Target, actualOwnerVersion: Long, scopedPendingOwnerIds: Set<String>) {
+        if (matchesOwner(forTarget, actualOwnerVersion, scopedPendingOwnerIds))
+            mutableProgress.value = Progress.MixedBatch
+    }
+
+    private fun matchesOwner(forTarget: Target, actualOwnerVersion: Long, ownerIds: Set<String>): Boolean =
+        forTarget == target && mutableStatus.value == Status.Armed && actualOwnerVersion > armedAtOwnerVersion &&
+            ownerIds.any { it in exactComposerMessageIds } && current()
+
+    @Synchronized
+    fun notePreparingWrite(ticket: Ticket) {
+        if (isEligible(ticket)) mutableProgress.value = Progress.WaitingForWrite
+    }
+
+    @Synchronized
+    fun noteNotWritten(ticket: Ticket) {
+        if (isEligible(ticket) && mutableProgress.value == Progress.WaitingForWrite)
+            mutableProgress.value = Progress.NotWritten
     }
 
     @Synchronized
@@ -141,6 +173,7 @@ internal class OneShotPromptCapture(
         exactComposerMessageIds.clear()
         material = null
         deadline = 0L
+        mutableProgress.value = Progress.WaitingForOwnerSend
         mutableStatus.value = Status.Off
     }
 
