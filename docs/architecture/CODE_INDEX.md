@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`5f7dc7aa0e1c1d562659c74fe4eabd8ca4586c45`
+- 基准提交：`03f24687e80ed4c01cfcf538b8e3580372a04073`
 - 分支：`main`
 - 已索引文件：1690
-- 已索引代码/文本行：384650
-- 已发现符号：5999
+- 已索引代码/文本行：384763
+- 已发现符号：6001
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -458,11 +458,11 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentAlarmTiming.kt` | 21 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentCallFeedback.kt` | 88 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentCallRetryPolicy.kt` | 67 | 6 |
-| `app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt` | 138 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt` | 141 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionRuntime.kt` | 193 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentExecutor.kt` | 573 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentLexiconSync.kt` | 138 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/CommitmentOutcomeVerification.kt` | 310 | 2 |
+| `app/src/main/java/com/jiacimu/lulu/data/CommitmentOutcomeVerification.kt` | 356 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentReviewSchedule.kt` | 48 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTask.kt` | 511 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskApplier.kt` | 651 | 2 |
@@ -514,7 +514,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldReadingRoute.kt` | 16 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldResidentEpisodeStore.kt` | 183 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldResidentInteractionRuntime.kt` | 273 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt` | 1490 | 48 |
+| `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt` | 1498 | 48 |
 | `app/src/main/java/com/jiacimu/lulu/data/DriveState.kt` | 161 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt` | 387 | 26 |
 | `app/src/main/java/com/jiacimu/lulu/data/ExperienceApplicationPolicy.kt` | 268 | 0 |
@@ -661,7 +661,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/WakeGoalVerification.kt` | 51 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/WakeMusicCoordinator.kt` | 124 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/WebSearchProvider.kt` | 349 | 16 |
-| `app/src/main/java/com/jiacimu/lulu/data/WorkshopDelivery.kt` | 205 | 8 |
+| `app/src/main/java/com/jiacimu/lulu/data/WorkshopDelivery.kt` | 221 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt` | 458 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorkshopResend.kt` | 67 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldBookJsonImporter.kt` | 139 | 2 |
@@ -1509,7 +1509,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/WakeMusicCoordinatorTest.kt` | 23 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WanxiangCharacterContinuityTest.kt` | 197 | 5 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorkshopCardBubbleDeliveryTest.kt` | 188 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/WorkshopDeliveryTest.kt` | 370 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/WorkshopDeliveryTest.kt` | 410 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorkshopGiftPublicationTest.kt` | 140 | 6 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorkshopHtmlWorksTest.kt` | 438 | 5 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorkshopResendTest.kt` | 277 | 1 |

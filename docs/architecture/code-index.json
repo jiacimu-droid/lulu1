@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T14:33:45.997228+00:00",
-  "commit": "5f7dc7aa0e1c1d562659c74fe4eabd8ca4586c45",
+  "generatedAt": "2026-12-16T16:23:36.389901+00:00",
+  "commit": "03f24687e80ed4c01cfcf538b8e3580372a04073",
   "branch": "main",
-  "sourceFingerprint": "8a8136c56a33b2fb64baa0496606148edd1d4e83cc0cdc36097338c6a584278e",
+  "sourceFingerprint": "88cc37157f0c3b37760ba650cdfc9535836c3cb58d76a7e150d1893987e39649",
   "summary": {
     "files": 1690,
-    "lines": 384650,
-    "symbols": 5999
+    "lines": 384763,
+    "symbols": 6001
   },
   "symbolIndex": {
     "digest": [
@@ -1155,7 +1155,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt",
-        "line": 51
+        "line": 54
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionContactClock.kt",
@@ -1735,7 +1735,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 101
+        "line": 109
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/InMemoryRepositories.kt",
@@ -11342,6 +11342,10 @@
         "line": 94
       },
       {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/WorkshopDeliveryTest.kt",
+        "line": 119
+      },
+      {
         "path": "app/src/test/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuationYieldTest.kt",
         "line": 15
       }
@@ -11683,7 +11687,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 1201
+        "line": 1209
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
@@ -13735,13 +13739,13 @@
     "deliveredPrivatePromiseChanges": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt",
-        "line": 92
+        "line": 95
       }
     ],
     "drafts": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt",
-        "line": 111
+        "line": 114
       }
     ],
     "handled": [
@@ -14603,7 +14607,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 433
+        "line": 441
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RealityWorldWindow.kt",
@@ -15007,203 +15011,203 @@
     "arrangeOwnerFurniture": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 141
+        "line": 149
       }
     ],
     "setOwnerFurnitureStored": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 152
+        "line": 160
       }
     ],
     "giftFurnitureToCharacter": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 158
+        "line": 166
       }
     ],
     "buyOwnerFurniture": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 170
+        "line": 178
       }
     ],
     "giftFurnitureToOwner": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 184
+        "line": 192
       }
     ],
     "homeLocation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 222
+        "line": 230
       }
     ],
     "ensureHome": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 226
+        "line": 234
       }
     ],
     "readingShelf": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 278
+        "line": 286
       }
     ],
     "itemsAtHome": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 283
+        "line": 291
       }
     ],
     "food": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 307
+        "line": 315
       }
     ],
     "possessions": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 339
+        "line": 347
       }
     ],
     "itemsAtLocation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 400
+        "line": 408
       }
     ],
     "syncNativeResidentLocation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 411
+        "line": 419
       }
     ],
     "locationOf": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 429
+        "line": 437
       }
     ],
     "performAction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 493
+        "line": 501
       }
     ],
     "startMeeting": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 696
+        "line": 704
       }
     ],
     "appendMeetingTurn": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 749
+        "line": 757
       }
     ],
     "commitResidentEncounter": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 767
+        "line": 775
       }
     ],
     "meetingLocationOptions": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 793
+        "line": 801
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 827
+        "line": 835
       }
     ],
     "invitationLocationOptions": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 820
+        "line": 828
       }
     ],
     "moveMeeting": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 830
+        "line": 838
       }
     ],
     "endMeeting": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 886
+        "line": 894
       }
     ],
     "deleteMeeting": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 911
+        "line": 919
       }
     ],
     "deleteMeetingExchange": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 938
+        "line": 946
       }
     ],
     "rewindMeetingExchanges": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 976
+        "line": 984
       }
     ],
     "pruneEmptyMeetings": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 1045
+        "line": 1053
       }
     ],
     "meetingInputEvidenceId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 1055
+        "line": 1063
       }
     ],
     "meetingExchangeEvidenceId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 1057
+        "line": 1065
       }
     ],
     "recordMeetingOriginalInput": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 1060
+        "line": 1068
       }
     ],
     "recordMeetingExchangeObservation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 1073
+        "line": 1081
       }
     ],
     "recordMeetingTimeline": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 1087
+        "line": 1095
       }
     ],
     "meetingContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 1117
+        "line": 1125
       }
     ],
     "retireResidentPresence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 1190
+        "line": 1198
       }
     ],
     "displayValue": [
@@ -20112,10 +20116,16 @@
         "line": 118
       }
     ],
+    "unboundOutcomeCard": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopDelivery.kt",
+        "line": 185
+      }
+    ],
     "permitted": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopDelivery.kt",
-        "line": 183
+        "line": 199
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
@@ -43557,20 +43567,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt",
-      "lines": 138,
-      "sha256": "096f6421987bacfd81447f045e34c2885844588bfe5e53c5a3bdc249ea2a72ea",
+      "lines": 141,
+      "sha256": "f75bfa69fa34d7b9b675927245f556f292c1ae299873f88ab9fdb360d521b489",
       "symbols": [
         {
           "name": "context",
-          "line": 51
+          "line": 54
         },
         {
           "name": "deliveredPrivatePromiseChanges",
-          "line": 92
+          "line": 95
         },
         {
           "name": "drafts",
-          "line": 111
+          "line": 114
         }
       ]
     },
@@ -43617,8 +43627,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentOutcomeVerification.kt",
-      "lines": 310,
-      "sha256": "870ca16ec00f5aa6548d34279f6105824bb0ed888887cabac85ea40c99849834",
+      "lines": 356,
+      "sha256": "6e380fa50c5793a5864fb56399fdda8a7db4db6a549e9d303bff35efe95ad43a",
       "symbols": [
         {
           "name": "CommitmentProofView",
@@ -45023,8 +45033,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-      "lines": 1490,
-      "sha256": "32db66d9ac9500a810dadeb629fdf016cd54c1070c6ab24d2e67e298b6ef6285",
+      "lines": 1498,
+      "sha256": "e037539235116876cbe35af9a6797b1cb5cb8c732d62d00c600e8a7dbbf45f12",
       "symbols": [
         {
           "name": "MeetingReality",
@@ -45072,151 +45082,151 @@
         },
         {
           "name": "initialize",
-          "line": 101
+          "line": 109
         },
         {
           "name": "arrangeOwnerFurniture",
-          "line": 141
+          "line": 149
         },
         {
           "name": "setOwnerFurnitureStored",
-          "line": 152
+          "line": 160
         },
         {
           "name": "giftFurnitureToCharacter",
-          "line": 158
+          "line": 166
         },
         {
           "name": "buyOwnerFurniture",
-          "line": 170
+          "line": 178
         },
         {
           "name": "giftFurnitureToOwner",
-          "line": 184
+          "line": 192
         },
         {
           "name": "homeLocation",
-          "line": 222
+          "line": 230
         },
         {
           "name": "ensureHome",
-          "line": 226
+          "line": 234
         },
         {
           "name": "readingShelf",
-          "line": 278
+          "line": 286
         },
         {
           "name": "itemsAtHome",
-          "line": 283
+          "line": 291
         },
         {
           "name": "food",
-          "line": 307
+          "line": 315
         },
         {
           "name": "possessions",
-          "line": 339
+          "line": 347
         },
         {
           "name": "itemsAtLocation",
-          "line": 400
+          "line": 408
         },
         {
           "name": "syncNativeResidentLocation",
-          "line": 411
+          "line": 419
         },
         {
           "name": "locationOf",
-          "line": 429
+          "line": 437
         },
         {
           "name": "contextFor",
-          "line": 433
+          "line": 441
         },
         {
           "name": "performAction",
-          "line": 493
+          "line": 501
         },
         {
           "name": "startMeeting",
-          "line": 696
+          "line": 704
         },
         {
           "name": "appendMeetingTurn",
-          "line": 749
+          "line": 757
         },
         {
           "name": "commitResidentEncounter",
-          "line": 767
+          "line": 775
         },
         {
           "name": "meetingLocationOptions",
-          "line": 793
+          "line": 801
         },
         {
           "name": "invitationLocationOptions",
-          "line": 820
+          "line": 828
         },
         {
           "name": "meetingLocationOptions",
-          "line": 827
+          "line": 835
         },
         {
           "name": "moveMeeting",
-          "line": 830
+          "line": 838
         },
         {
           "name": "endMeeting",
-          "line": 886
+          "line": 894
         },
         {
           "name": "deleteMeeting",
-          "line": 911
+          "line": 919
         },
         {
           "name": "deleteMeetingExchange",
-          "line": 938
+          "line": 946
         },
         {
           "name": "rewindMeetingExchanges",
-          "line": 976
+          "line": 984
         },
         {
           "name": "pruneEmptyMeetings",
-          "line": 1045
+          "line": 1053
         },
         {
           "name": "meetingInputEvidenceId",
-          "line": 1055
+          "line": 1063
         },
         {
           "name": "meetingExchangeEvidenceId",
-          "line": 1057
+          "line": 1065
         },
         {
           "name": "recordMeetingOriginalInput",
-          "line": 1060
+          "line": 1068
         },
         {
           "name": "recordMeetingExchangeObservation",
-          "line": 1073
+          "line": 1081
         },
         {
           "name": "recordMeetingTimeline",
-          "line": 1087
+          "line": 1095
         },
         {
           "name": "meetingContext",
-          "line": 1117
+          "line": 1125
         },
         {
           "name": "retireResidentPresence",
-          "line": 1190
+          "line": 1198
         },
         {
           "name": "clearCharacter",
-          "line": 1201
+          "line": 1209
         }
       ]
     },
@@ -48295,7 +48305,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
       "lines": 330,
-      "sha256": "e5c92567250532241a5b10d4060a5d9074763d677dc2c52061973d716b0e1271",
+      "sha256": "66f2237f34aa71b7bc388365a5732ab25eb31bec80b06c12fb366f2c51692359",
       "symbols": [
         {
           "name": "offered",
@@ -50187,8 +50197,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopDelivery.kt",
-      "lines": 205,
-      "sha256": "5fe4b48f34dc2bacb1bf9c7798ff528737016c11d5a817f382f8839f96c727f0",
+      "lines": 221,
+      "sha256": "b1b3a9c8c4eee7233a286e9f1f8fa4821c30285b47b8eb165d8b4b0b510bbb39",
       "symbols": [
         {
           "name": "WorkshopDeliveryTarget",
@@ -50219,8 +50229,12 @@
           "line": 160
         },
         {
+          "name": "unboundOutcomeCard",
+          "line": 185
+        },
+        {
           "name": "permitted",
-          "line": 183
+          "line": 199
         }
       ]
     },
@@ -66328,12 +66342,16 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/WorkshopDeliveryTest.kt",
-      "lines": 370,
-      "sha256": "eaacd6e084d264b597f01e42bcf5a5699d8ae40fc43d092defcbd20bffbc0d32",
+      "lines": 410,
+      "sha256": "4a309d73b442cd343ab45a637274326bf1442e1c838cb45657eb5c478f226f5b",
       "symbols": [
         {
           "name": "WorkshopDeliveryTest",
           "line": 24
+        },
+        {
+          "name": "receipt",
+          "line": 119
         }
       ]
     },
