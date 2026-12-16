@@ -212,6 +212,16 @@ internal object ModelPostTransport {
     internal suspend fun <T> withBodyCheck(allowed: () -> Boolean, send: suspend () -> T): T =
         kotlinx.coroutines.withContext(BodyCheck(allowed)) { send() }
 
+    private class BodyFlushedObserver(val observed: () -> Unit) :
+        kotlin.coroutines.AbstractCoroutineContextElement(Key) {
+        companion object Key : kotlin.coroutines.CoroutineContext.Key<BodyFlushedObserver>
+    }
+
+    /** An opt-in observer for this exact POST only, after bytes have been written and flushed.
+     * This is not evidence that a server or the final model processed the request. */
+    internal suspend fun <T> withBodyFlushedObserver(observed: () -> Unit, send: suspend () -> T): T =
+        kotlinx.coroutines.withContext(BodyFlushedObserver(observed)) { send() }
+
     /** The gateway runs this on Dispatchers.IO. Cancellation closes the
      * socket immediately, including while a response body is still streaming. */
     internal suspend fun <T> executeCancellable(
@@ -226,11 +236,12 @@ internal object ModelPostTransport {
         val activeCall = java.util.concurrent.atomic.AtomicReference<Call>()
         continuation.invokeOnCancellation { activeCall.get()?.cancel() }
         val result = runCatching {
-            execute(url, headers, body, readTimeoutMillis, onCall = { call ->
+            executeObserved(url, headers, body, readTimeoutMillis, onCall = { call ->
                 activeCall.set(call)
                 if (!continuation.isActive) call.cancel()
             }, onTiming = onTiming, onBodySize = onBodySize,
-                beforeBody = continuation.context[BodyCheck]?.allowed, read = read)
+                beforeBody = continuation.context[BodyCheck]?.allowed,
+                onBodyFlushed = continuation.context[BodyFlushedObserver]?.observed, read = read)
         }
         if (continuation.isActive) continuation.resumeWith(result)
     }
@@ -247,6 +258,21 @@ internal object ModelPostTransport {
         onTiming: ((Timing) -> Unit)? = null,
         onBodySize: ((Long) -> Unit)? = null,
         beforeBody: (() -> Boolean)? = null,
+        read: (Response) -> T,
+    ): T = executeObserved(url, headers, body, readTimeoutMillis, transportClient,
+        onCall, onTiming, onBodySize, beforeBody, read = read)
+
+    private fun <T> executeObserved(
+        url: String,
+        headers: Map<String, String>,
+        body: String,
+        readTimeoutMillis: Int,
+        transportClient: OkHttpClient = client,
+        onCall: (Call) -> Unit = {},
+        onTiming: ((Timing) -> Unit)? = null,
+        onBodySize: ((Long) -> Unit)? = null,
+        beforeBody: (() -> Boolean)? = null,
+        onBodyFlushed: (() -> Unit)? = null,
         read: (Response) -> T,
     ): T {
         val bytes = body.toByteArray(Charsets.UTF_8)
@@ -275,6 +301,8 @@ internal object ModelPostTransport {
                     sink.write(bytes)
                     sink.flush()
                     phase = Phase.READ_RESPONSE
+                    // Diagnostics must never make an otherwise valid call fail or retry.
+                    if (onBodyFlushed != null) runCatching { onBodyFlushed() }
                 }
             }
             val request = Request.Builder().url(url).post(requestBody).apply {
