@@ -106,6 +106,7 @@ fun QqStyleChatDetailScreen(
     var showPhoneInspection by rememberSaveable(conversationId) { mutableStateOf(false) }
     var showPersonalTheater by rememberSaveable(conversationId) { mutableStateOf(false) }
     var showWorks by rememberSaveable(conversationId) { mutableStateOf(false) }
+    var showInputCapture by remember(conversationId) { mutableStateOf(false) }
     DisposableEffect(conversationId, routeVisible, showPhoneInspection, showPersonalTheater, showWorks) {
         if (routeVisible && !showPhoneInspection && !showPersonalTheater && !showWorks) {
             ChatAutoVoicePlayback.setVisibleConversation(conversationId)
@@ -708,6 +709,12 @@ fun QqStyleChatDetailScreen(
         return
     }
 
+    if (showInputCapture && routeVisible && groupChat == null) {
+        ForegroundInputCaptureDialog(
+            com.jiacimu.lulu.ai.OneShotPromptCapture.Target(characterId, conversationId),
+            onDismiss = { showInputCapture = false },
+        )
+    }
     if (showWorks && groupChat == null) {
         PublishedWorkshopScreen(characterId, onBack = { showWorks = false })
         return
@@ -826,6 +833,10 @@ fun QqStyleChatDetailScreen(
                                     DropdownMenuItem(text = { Text("心事") }, onClick = { moreExpanded = false; onLexicon() })
                                     DropdownMenuItem(text = { Text("日程") }, onClick = { moreExpanded = false; onSchedule() })
                                     DropdownMenuItem(text = { Text("角色设置") }, onClick = { moreExpanded = false; onCharacterSettings() })
+                                    if (groupChat == null) DropdownMenuItem(
+                                        text = { Text("下一次输入原文（仅本机）") },
+                                        onClick = { moreExpanded = false; showInputCapture = true },
+                                    )
                                     if (groupChat == null) DropdownMenuItem(
                                         text = { Text("番外") },
                                         onClick = {

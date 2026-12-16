@@ -2177,7 +2177,23 @@ object ProactivePerceptionRuntime {
                         currentTools = { CapabilityRegistry.decisionCapabilities(appContext, characterId, toolUserText.isNotBlank())
                             .filter { it.name != "ring_in_call_wake" }.map { it.name }.toSet() },
                         raw = { it.text },
-                    ) { tools, expansion -> generateDecision(tools, expansion) }
+                    ) { tools, expansion ->
+                        val initialPrivateOwnerChat = !continuation.resuming && expansion.isBlank() &&
+                            conversation.groupChat == null && privateDialogue.isNotEmpty() &&
+                            onlineUnread.conversationIds == setOf(conversation.id) &&
+                            requiredInteractionEvidenceId.isNullOrBlank() && studyFrame == null
+                        val latestOwnerInput = if (initialPrivateOwnerChat) {
+                            val exactLastTurnSource = privateDialogue.last().sourceMessageIds
+                            privateHistory.lastOrNull {
+                                it.sender == LuluChatMessage.Sender.User && it.id in exactLastTurnSource &&
+                                    it.id in onlineUnread.messageIds
+                            }?.id
+                        } else null
+                        com.jiacimu.lulu.ai.LuluForegroundInputCapture.onInitialOwnerReply(
+                            characterId, conversation.id, initialModelBubbleVersion, latestOwnerInput,
+                            initialPrivateOwnerChat,
+                        ) { generateDecision(tools, expansion) }
+                    }
                 }
                 if (shouldRoute) {
                     continuation.recall.withPrefetchedRanking(characterId, perceptionMemoryRequest, "后台主动感知") {

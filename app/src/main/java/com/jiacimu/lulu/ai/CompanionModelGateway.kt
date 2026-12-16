@@ -1658,6 +1658,7 @@ class CompanionModelGateway(
                                     connection.model.startsWith("gemini-", ignoreCase = true))
                                     (if (repairOrRendering) "low" else "medium") else null,
                                 onRequestBodyBytes = { sentRequestBodyBytes = it; failedRequestBytes = it },
+                                diagnosticUpload = PromptWireTextProjection.Attempt.REDUCED_RETRY_UPLOAD,
                                 onRequestTiming = { timing -> networkStages.addAll(timing.stages()) },
                                 onFirstVisible = { millis -> networkStages.add("响应头到首段模型正文" to millis) },
                                 onAdditionalHttpAttempt = {
@@ -1718,6 +1719,7 @@ class CompanionModelGateway(
                             connection.model.startsWith("gemini-", ignoreCase = true))
                             (if (repairOrRendering) "low" else "medium") else null,
                         onRequestBodyBytes = { sentRequestBodyBytes = it; failedRequestBytes = it },
+                        diagnosticUpload = PromptWireTextProjection.Attempt.REDUCED_RETRY_UPLOAD,
                         onRequestTiming = { timing -> networkStages.addAll(timing.stages()) },
                         onFirstVisible = { millis -> networkStages.add("响应头到首段模型正文" to millis) },
                         onAdditionalHttpAttempt = {
@@ -1966,6 +1968,7 @@ class CompanionModelGateway(
         onRequestTiming: ((ModelPostTransport.Timing) -> Unit)? = null,
         onFirstVisible: ((Long) -> Unit)? = null,
         onAdditionalHttpAttempt: (() -> Unit)? = null,
+        diagnosticUpload: PromptWireTextProjection.Attempt = PromptWireTextProjection.Attempt.FIRST_MAIN_UPLOAD,
     ): ModelReply {
         val nativeClaude = isNativeClaude(connection.baseUrl)
         val userContent = MultimodalContent.user(user, imageDataUrls, nativeClaude)
@@ -1984,9 +1987,15 @@ class CompanionModelGateway(
                 .put("messages", dialogue)
             val url = "${claudeBase(connection.baseUrl)}/messages"
             val headers = mapOf("x-api-key" to connection.apiKey, "anthropic-version" to "2023-06-01")
-            if (streamResponse) return requestPostStreamingReply(url, headers, body, readTimeoutMillis,
-                onStreamText, onRequestTiming, onRequestBodyBytes, onFirstVisible)
-            val json = requestPostJson(url, headers, body, readTimeoutMillis, onRequestTiming, onRequestBodyBytes)
+            if (streamResponse) return LuluForegroundInputCapture.observeGatewayPost(
+                body, PromptWireTextProjection.Protocol.ANTHROPIC_MESSAGES, diagnosticUpload,
+            ) {
+                requestPostStreamingReply(url, headers, body, readTimeoutMillis,
+                    onStreamText, onRequestTiming, onRequestBodyBytes, onFirstVisible)
+            }
+            val json = LuluForegroundInputCapture.observeGatewayPost(
+                body, PromptWireTextProjection.Protocol.ANTHROPIC_MESSAGES, diagnosticUpload,
+            ) { requestPostJson(url, headers, body, readTimeoutMillis, onRequestTiming, onRequestBodyBytes) }
             val blocks = json.optJSONArray("content") ?: JSONArray()
             val text = (0 until blocks.length()).mapNotNull { blocks.optJSONObject(it)?.takeIf { block -> block.optString("type") == "text" }?.optString("text") }.joinToString("")
             val usage = json.optJSONObject("usage")
@@ -2050,11 +2059,15 @@ class CompanionModelGateway(
             }
             val jsonBody = if (streamResponse) {
                 try {
-                    return@withModelKey requestPostStreamingReply(
-                        url, headers, body, readTimeoutMillis,
-                        if (localAcpTransport) null else onStreamText, onRequestTiming,
-                        onRequestBodyBytes, onFirstVisible,
-                    ).also { reply ->
+                    return@withModelKey LuluForegroundInputCapture.observeGatewayPost(
+                        body, PromptWireTextProjection.Protocol.OPENAI_MESSAGES, diagnosticUpload,
+                    ) {
+                        requestPostStreamingReply(
+                            url, headers, body, readTimeoutMillis,
+                            if (localAcpTransport) null else onStreamText, onRequestTiming,
+                            onRequestBodyBytes, onFirstVisible,
+                        )
+                    }.also { reply ->
                         if (localAcpTransport) {
                             RelayRequestPressurePolicy.rejectLocalAcpDiagnostic(reply.text)
                             onStreamText?.invoke(reply.text)
@@ -2072,8 +2085,12 @@ class CompanionModelGateway(
                 }
             } else body
             var acpReply: com.jiacimu.lulu.data.AcpReplyDiagnostics? = null
-            val json = requestPostJson(url, headers, jsonBody, readTimeoutMillis, onRequestTiming, onRequestBodyBytes,
-                onAcpReply = if (localAcpTransport) ({ acpReply = it }) else null)
+            val json = LuluForegroundInputCapture.observeGatewayPost(
+                jsonBody, PromptWireTextProjection.Protocol.OPENAI_MESSAGES, diagnosticUpload,
+            ) {
+                requestPostJson(url, headers, jsonBody, readTimeoutMillis, onRequestTiming, onRequestBodyBytes,
+                    onAcpReply = if (localAcpTransport) ({ acpReply = it }) else null)
+            }
             modelReplyFromJson(json).copy(acpReply = acpReply).also { reply ->
                 if (localAcpTransport) RelayRequestPressurePolicy.rejectLocalAcpDiagnostic(reply.text)
                 onStreamText?.invoke(reply.text)

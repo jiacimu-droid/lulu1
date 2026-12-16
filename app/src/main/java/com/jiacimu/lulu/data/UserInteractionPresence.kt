@@ -16,6 +16,11 @@ data class UserInteractionPresence(
 
 /** Only actual lifecycle/touch signals: an open page cannot prove attention or message reading. */
 object UserInteractionPresenceStore {
+    // A fast pause and return can be conflated by a StateFlow collector. Keep
+    // an in-process epoch for state that must never survive that round trip.
+    @Volatile private var routeEpoch = 0L
+    internal fun currentRouteEpoch(): Long = routeEpoch
+
     private var prefs: android.content.SharedPreferences? = null
     private val mutableState = MutableStateFlow(UserInteractionPresence())
     val state = mutableState.asStateFlow()
@@ -29,10 +34,12 @@ object UserInteractionPresenceStore {
     }
 
     @Synchronized fun setAppVisible(visible: Boolean, now: Instant = Instant.now()) {
+        if (mutableState.value.appVisible != visible) routeEpoch++
         mutableState.value = mutableState.value.copy(appVisible = visible, visibilityAt = now)
     }
 
     @Synchronized fun setConversation(conversationId: String?) {
+        if (mutableState.value.conversationId != conversationId) routeEpoch++
         mutableState.value = mutableState.value.copy(conversationId = conversationId)
     }
 
