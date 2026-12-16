@@ -69,7 +69,7 @@ internal fun onlineTurnLifeInstruction(compact: Boolean = false): String = if (c
 """.trimIndent()
 
 internal fun onlineTurnCommitmentInstruction(compact: Boolean = false): String =
-    CommitmentDecisionProtocol.standingDutyGuide + "\n" + if (compact) """
+    CommitmentDecisionProtocol.standingDutyGuide + "\n" + CommitmentDecisionProtocol.resultReceiptGuide + "\n" + if (compact) """
     【本轮约定同轮保存】commitmentChanges 无新增/修改/取消/核实写 []；确有接受的新责任填 {"action":"create","goal":"完整义务","promiseKind":"promise|responsibility|reminder|long_term_supervision","dueAt":"带时区ISO或空","repeat":"once|daily","deliveryAction":"send_private_message|start_call|alarm_only","completionCondition":"验证条件","verificationMode":"outcome|delivery|subjective_report","needsClarification":false}（睡眠委托叫醒必选 start_call）；改旧须原 targetTaskId。每日只跳这次用 skip_occurrence+原轮次 dueAt（含 dailyNextDueAt），停当次提醒/复查、不补做，之后照旧；整条才用 cancel。reschedule改原约定，review按原ID替换一次后续复查（角色自定时间、不另建日程），complete须真实证据。跨零点仍核对上晚未核实督睡和主人最新决定。
 """.trimIndent() else """
     【本轮约定同轮保存】你自己理解用户这一轮全部消息及旧任务，而不是程序按关键词判断。
