@@ -222,7 +222,7 @@
 | `app/src/main/java/com/jiacimu/lulu/OptionalModelRolesSettings.kt` | 162 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/PerceptionStatusPresentation.kt` | 101 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreen.kt` | 544 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt` | 765 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt` | 790 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/PersonalLedgerModel.kt` | 94 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 894 | 14 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneBargeInPolicy.kt` | 63 | 4 |
@@ -648,6 +648,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/TimelineEvidence.kt` | 28 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/TimelineStatementOwnership.kt` | 92 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/TokenConsolePresentation.kt` | 234 | 5 |
+| `app/src/main/java/com/jiacimu/lulu/data/TokenInputAuditExport.kt` | 92 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt` | 948 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/TransientConversationStyle.kt` | 90 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt` | 550 | 9 |
@@ -1150,6 +1151,7 @@
 | `app/src/test/java/com/jiacimu/lulu/SystemWidgetAuthorityVisibilityTest.kt` | 176 | 5 |
 | `app/src/test/java/com/jiacimu/lulu/SystemWidgetHistoryVisibilityTest.kt` | 147 | 9 |
 | `app/src/test/java/com/jiacimu/lulu/SystemWidgetHostVisibilityTest.kt` | 140 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/TokenInputAuditClipboardTest.kt` | 114 | 4 |
 | `app/src/test/java/com/jiacimu/lulu/ViduCallBudgetTest.kt` | 20 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/VoiceAcousticAnalyzerTest.kt` | 72 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/VoicePerformanceTest.kt` | 230 | 1 |
@@ -1482,6 +1484,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/TimelinePrefixDeletionTest.kt` | 93 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/TimelineStatementOwnershipTest.kt` | 313 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/TokenConsolePresentationTest.kt` | 152 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/data/TokenInputAuditExportTest.kt` | 114 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ToolExecutionStatusTest.kt` | 139 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/TransientConversationStyleTest.kt` | 89 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/UnifiedReplyAndActionPolicyTest.kt` | 93 | 1 |

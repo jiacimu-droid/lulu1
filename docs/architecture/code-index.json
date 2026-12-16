@@ -3974,6 +3974,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicSoloReplay.kt",
         "line": 14
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/TokenInputAuditClipboardTest.kt",
+        "line": 69
       }
     ],
     "toggleSelfCamera": [
@@ -6363,13 +6367,13 @@
     "OptimizedPerformanceFeatureScreen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt",
-        "line": 40
+        "line": 45
       }
     ],
     "acknowledge": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt",
-        "line": 87
+        "line": 92
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPerceptionContext.kt",
@@ -6387,13 +6391,13 @@
     "tokenCount": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt",
-        "line": 244
+        "line": 249
       }
     ],
     "duration": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt",
-        "line": 440
+        "line": 465
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
@@ -6884,6 +6888,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneSubtitleLayout.kt",
         "line": 125
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/TokenInputAuditExport.kt",
+        "line": 18
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldSceneParticipantProfile.kt",
@@ -27862,6 +27870,28 @@
         "line": 30
       }
     ],
+    "TokenInputAuditClipboardTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/TokenInputAuditClipboardTest.kt",
+        "line": 33
+      }
+    ],
+    "clickable": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/TokenInputAuditClipboardTest.kt",
+        "line": 77
+      }
+    ],
+    "click": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/TokenInputAuditClipboardTest.kt",
+        "line": 81
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionModelChoiceTest.kt",
+        "line": 263
+      }
+    ],
     "ViduCallBudgetTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ViduCallBudgetTest.kt",
@@ -27986,12 +28016,6 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionModelChoiceTest.kt",
         "line": 49
-      }
-    ],
-    "click": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionModelChoiceTest.kt",
-        "line": 263
       }
     ],
     "GeminiToolDecisionTest": [
@@ -31273,6 +31297,12 @@
     "TokenConsolePresentationTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/TokenConsolePresentationTest.kt",
+        "line": 5
+      }
+    ],
+    "TokenInputAuditExportTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/TokenInputAuditExportTest.kt",
         "line": 5
       }
     ],
@@ -36825,24 +36855,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt",
-      "lines": 765,
-      "sha256": "e9503a9c1bac3bb1124b6bde66b9bc5034d6fc676ed8dd0cefe149703cc1944a",
+      "lines": 790,
+      "sha256": "2e3dccb943cf4bd7fc84d199dc42c9cca29c10d88bbafa6788d674e8df040a8f",
       "symbols": [
         {
           "name": "OptimizedPerformanceFeatureScreen",
-          "line": 40
+          "line": 45
         },
         {
           "name": "acknowledge",
-          "line": 87
+          "line": 92
         },
         {
           "name": "tokenCount",
-          "line": 244
+          "line": 249
         },
         {
           "name": "duration",
-          "line": 440
+          "line": 465
         }
       ]
     },
@@ -49309,6 +49339,17 @@
       ]
     },
     {
+      "path": "app/src/main/java/com/jiacimu/lulu/data/TokenInputAuditExport.kt",
+      "lines": 92,
+      "sha256": "f770f7ce071572c9b0eb3a720b6abee8c9552f34eafc7cba851bc01d5b44ecfd",
+      "symbols": [
+        {
+          "name": "format",
+          "line": 18
+        }
+      ]
+    },
+    {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
       "lines": 948,
       "sha256": "f0a0d5fc62c31378d07d8bc9120f35ac5fe9fe35fa31eec3152b71ec1f41c475",
@@ -60231,6 +60272,29 @@
       ]
     },
     {
+      "path": "app/src/test/java/com/jiacimu/lulu/TokenInputAuditClipboardTest.kt",
+      "lines": 114,
+      "sha256": "8da9c8d767ff5c3ca7c4350b47cf897033f1edc4187987122b6618fa860ced0e",
+      "symbols": [
+        {
+          "name": "TokenInputAuditClipboardTest",
+          "line": 33
+        },
+        {
+          "name": "frame",
+          "line": 69
+        },
+        {
+          "name": "clickable",
+          "line": 77
+        },
+        {
+          "name": "click",
+          "line": 81
+        }
+      ]
+    },
+    {
       "path": "app/src/test/java/com/jiacimu/lulu/ViduCallBudgetTest.kt",
       "lines": 20,
       "sha256": "34903214daa82f57d152664e0a37a49aed75ede98cca4b159b40b55fcd5f2586",
@@ -65394,6 +65458,17 @@
         {
           "name": "groupFor",
           "line": 109
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/TokenInputAuditExportTest.kt",
+      "lines": 114,
+      "sha256": "612ab99dc58f4953f74fadadcbe49ec6f9e479fddfce5b4fad8af4cb66974e66",
+      "symbols": [
+        {
+          "name": "TokenInputAuditExportTest",
+          "line": 5
         }
       ]
     },
