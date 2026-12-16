@@ -40488,8 +40488,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AndroidEnvironmentPerception.kt",
-      "lines": 320,
-      "sha256": "36437204d0971d1e6010a64b1e413c629dc5bc5d6ddd25a9f9b2a0075099fb0e",
+      "lines": 328,
+      "sha256": "dcb6811d414976dd178d11879a964be7b4456b6e4b7e1a8a403770cf07a05ed0",
       "symbols": [
         {
           "name": "enabled",
@@ -61301,8 +61301,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/AndroidEnvironmentPerceptionTest.kt",
-      "lines": 64,
-      "sha256": "207f4f87b29407884a16858f7b4011bb9f2dd23b171ed93f2a6f69a798cab236",
+      "lines": 79,
+      "sha256": "274410c503e32ef48dce9bee1eef946c1cec46942c0b7e21e1a5950eb222ceae",
       "symbols": [
         {
           "name": "AndroidEnvironmentPerceptionTest",
