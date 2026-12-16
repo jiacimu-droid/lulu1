@@ -225,9 +225,11 @@ internal object CompanionActionRuntime {
         // Keep actual executable targets when the corresponding tool is offered,
         // rather than restoring the entire unrelated world catalogue.
         val deviceDetails = CapabilityRegistry.context(context, characterId, selected)
-        // Only suppress an example when the exact tool has actual parameters in
-        // another part of the same request. An index or bare name is not enough.
-        val canonicalNames = if (compactPhoneCopy)
+        // Reuse the already audited redundant-example allowlist across all
+        // companion actor requests, not only ordinary phone replies. Keep
+        // authorization, complete parameter contracts, targets and examples
+        // with unique semantics. A bare tool name is never a replacement.
+        val canonicalNames = if (compactPhoneCopy || !characterId.startsWith("resident:"))
             (appDetails.lineSequence() + deviceDetails.lineSequence()).mapNotNull { line ->
                 names.find(line.trimStart())?.groupValues?.get(1)?.takeIf {
                     line.contains("args=") && it in com.jiacimu.lulu.system.PhonePromptProjection.redundantToolExamples
