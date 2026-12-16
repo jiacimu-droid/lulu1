@@ -51,8 +51,16 @@ internal object SelfTodoRoleRead {
                 end != null -> "原时段已结束；实际结果仍未知"
                 else -> "已到原定时刻；实际结果仍未知"
             }
-            "taskId=${task.id}；日期=${occurrence.date}；${task.title}；startAt=$start" +
-                (end?.let { "；endAt=$it" } ?: "") + "；$phase"
+            // One row serves both the human-readable schedule and the actual
+            // occurrence clock. Preserve local labels, cross-day identity and
+            // precise instants without repeating the whole title elsewhere.
+            val kind = if (task.isDailyRoutine) "固定安排" else "待办"
+            val localLabel = listOfNotNull(task.dateSpanLabel(occurrence.date), task.timeLabel())
+                .filter(String::isNotBlank).joinToString("，")
+            "taskId=${task.id}；日期=${occurrence.date}；$kind；${task.title}" +
+                (if (localLabel.isBlank()) "" else "（$localLabel）") +
+                (if (occurrence.carriedOver) "；昨天开始，仍在进行的独立轮次" else "") +
+                "；startAt=$start" + (end?.let { "；endAt=$it" } ?: "") + "；$phase"
         }
         if (lines.isEmpty()) return ""
         return "【计划时效事实】\n" + lines.joinToString("\n") +
@@ -280,8 +288,10 @@ internal object SelfTodoRoleRead {
         return buildString {
             appendLine("【主人自序·所行｜本机当前已保存清单，读取日期${date}】今天未完成${dueToday.size}项，逾期${overdue.size}项，今天勾选${completedToday.size}次，未来待办${futureCount}项。")
             appendLine(todayScheduleProgress(tasks, date).summary())
-            appendOvernightItems(overnight)
-            appendTodayItems(dueToday)
+            // Timed occurrences already carry the full title and local time in
+            // the authoritative time-facts block. Only list untimed ones here.
+            appendOvernightItems(overnight.filter { it.startAt(local.zone) == null })
+            appendTodayItems(dueToday.filter { it.startAt(local.zone) == null })
             timedPlanContext(overnight + dueToday, now, local.zone).takeIf(String::isNotBlank)?.let { appendLine(it) }
             if (completedToday.isNotEmpty()) {
                 appendLine("今天在自序中勾选的事项：")
