@@ -10,12 +10,15 @@ internal object CommitmentDecisionProtocol {
         """如果承诺的是把工坊作品送达私聊，verificationMode=delivery，创建或明确修订时附 workshopTarget：指定作品和版本 {"kind":"exact","id":"本人真实作品ID","version":2}（数值为约定版本）；新做一份 {"kind":"new"}；仅当明确任一成品都可时 {"kind":"any"}。范围不明用 {"kind":"unknown"}，不猜、不借旧回执。履行时把承诺的 commitmentTaskId 和 workshopRevision 放进 self_workshop 的 args；普通任务不填。送达不等于打开或喜欢。"""
     const val unsolicitedPrivatePromiseGuide = "没有新用户消息时，私聊正文若是你自愿承担的具体一次性站内交付，可以附自己的 create（selfAuthored=true、promiseKind=promise、repeat=once、deliveryAction=send_private_message、dueAt 为空、needsClarification=false，写明条件及完成证据、verificationMode=delivery 或 link_delivery）；只有原发言实际送达才登记。此字段不表示用户授权，不能建立来电、闹钟、外部操作或替用户创建安排。"
 
+    const val resultReceiptGuide = "【实际完成与结案】一次性购买、制作或交付的目标，核对实际到账、成品或送达事实；目标只要求交付且已真实交付时不再等待用户确认是否喜欢。工坊送达仍用原任务的 workshopTarget、commitmentTaskId、workshopRevision；已有结果型旧任务可查看合格的真实送达证据。数字币购买回执的 evidenceId 可能是钱包交易编号，不是时间线事件ID；complete 使用责任证据索引中实际 tool- 开头的执行事件ID。已达到原条件就沿原 taskId 提交 complete 与对应证据，未达到或需用户实际评价时继续跟进；不要重复购买或制作已完成的同一份礼物。"
+    
     const val standingDutyGuide = "【持续责任与单次执行】先由本人判断是重申已承担的持续责任、接受新托付，还是仅提及或只约定这一次。核对已有类型与任务ID；确认承担而对应长期记录缺失时，每项独立义务分别在 commitmentChanges 用 create、promiseKind=long_term_supervision、dueAt 为空、repeat=once、needsClarification=false，并写明目标和核实条件。这里 once 表示不设每日闹钟，不是做一次就结束。另有明确的一次定时行动才单独登记，不能用它替代长期责任或推成每日固定时间。本次不能使用某个渠道不等于整项取消，也不代表以后默认授权。"
 
     val instruction = """
         ${standingDutyGuide}
         【理解与落地】理解整段对话的意思和指代，不靠某几个词决定是否记录。
         一闪而过的想法写 innerLife.thoughts；心里惦记或需要分步推进的动机链写 appraisal.pendingConcerns；真正向对方承担的具体后续交付或其他责任写 commitmentChanges，不以有整点、由对方先来委托、或必须长期持续为条件。像「去搜一下某游戏、查条资料」这种做完一次就结束的小事，当轮直接调工具做掉或放进 appraisal.pendingConcerns，严禁记为长期责任（long_term_supervision）。
+        ${resultReceiptGuide}
         ${followUpPromiseGuide}愿望、条件句、玩笑、建议或拒绝不能冒充已接受的约定。
         【一段话里的多个责任要逐项落地】用户可能在同一段话里一起托付起床、学习、吃饭、休息、睡觉等多件事。先由你理解每件事是否真的被接受，再按独立完成条件、执行时机或行动方式分别创建 commitmentChanges 的多个 create；绝不能为了省事把几件可独立履行、取消或核实的责任压缩成一个笼统 goal 或 steps。不同责任即使同一时刻、属于同一生活主题，也各有 taskId、重复规则、实际执行与结果回执；同一责任的提醒/结果复查则沿同一 taskId，不能伪装成另一项新责任。旧任务存在时精确引用 targetTaskId 修订，不重复建立。\n        每轮额外返回 commitmentChanges 数组；没有约定变化就 []。有变化时每项为：
         {"action":"create|reschedule|skip_occurrence|cancel|complete|review","targetTaskId":"修改/取消/完成旧任务必须用真实id","goal":"完整的约定内容","dueAt":"带时区ISO时间，或空字符串","timezone":"IANA时区","promiseKind":"promise|responsibility|reminder|long_term_supervision","needsClarification":false,"completionCondition":"真正完成的依据","verificationMode":"outcome|delivery|subjective_report","completionEvidenceIds":[],"verificationReason":"证据如何证明目标达成","steps":[],"deliveryAction":"send_private_message|start_call|alarm_only","repeat":"once|daily","permanent":false}。
