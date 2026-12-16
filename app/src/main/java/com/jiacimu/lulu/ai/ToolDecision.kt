@@ -44,7 +44,16 @@ internal object ToolDecision {
     private const val SETTINGS = "lulu_optional_reasoning"
     private const val ENABLED = "gemini_tool_decision_enabled"
     private const val CONFIGURATION_ID = "gemini_tool_decision_configuration_id"
-    const val MODEL = "gemini-decision-1"
+    private const val MODEL_ID_PREFIX = "gemini_tool_decision_model_for_"
+
+    internal enum class DecisionModel(val id: String, val label: String) {
+        V1("gemini-decision-1", "Gemini Decision 1"),
+        V2("gemini-decision-2", "Gemini Decision 2"),
+    }
+
+    private data class Selection(val configurationId: String, val model: DecisionModel) {
+        val providerCooldownKey get() = "$configurationId:${model.id}"
+    }
     private const val GOOGLE_HOST = "generativelanguage.googleapis.com"
     private const val ENDPOINT = "https://$GOOGLE_HOST/v1beta/decisions"
     private const val SOURCE = "工具 Decision"
@@ -152,13 +161,38 @@ internal object ToolDecision {
             .edit().putString(CONFIGURATION_ID, configurationId).apply()
     }
 
-    internal fun batch(currentState: String, capabilities: List<Capability>): JSONObject {
+    private fun readModel(settings: Map<String, *>, configId: String): DecisionModel =
+        DecisionModel.entries.firstOrNull { it.id == settings[MODEL_ID_PREFIX + configId] } ?: DecisionModel.V1
+
+    fun selectedModel(context: Context, configId: String?): DecisionModel =
+        configId?.let { readModel(context.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE).all, it) }
+            ?: DecisionModel.V1
+
+    fun setSelectedModel(context: Context, configId: String, model: DecisionModel) {
+        check(configurationId(context) == configId &&
+            availableConfigurations(LuluAiServices.connectionStore.library.value).any { it.id == configId }
+        ) { "请先选择仍有效的 Google API 配置" }
+        context.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE).edit()
+            .putString(MODEL_ID_PREFIX + configId, model.id).apply()
+    }
+
+    /** Read this pair together so a concurrent setting change cannot mix configurations and models. */
+    private fun selection(context: Context): Selection? {
+        val settings = context.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE).all
+        if (settings[ENABLED] != true) return null
+        val configId = settings[CONFIGURATION_ID] as? String ?: return null
+        return Selection(configId, readModel(settings, configId))
+    }
+
+    internal fun batch(
+        currentState: String, capabilities: List<Capability>, model: DecisionModel = DecisionModel.V1,
+    ): JSONObject {
         val questions = JSONObject()
         capabilities.forEach { tool ->
             questions.put(tool.name, JSONObject().put("type", "noul").put("instructions",
                 "按 input.scope 与本人现场，${CapabilityRegistry.decisionPurpose(tool)}（${tool.name}）的说明本轮是否有用？只筛资料，不决定行动。"))
         }
-        return JSONObject().put("model", MODEL).put("input", currentState).put("questions", questions)
+        return JSONObject().put("model", model.id).put("input", currentState).put("questions", questions)
     }
 
     // Never log or persist provider bodies or any fragments of failed answers.
@@ -640,6 +674,17 @@ internal object ToolDecision {
         }
     }
 
+    /** Internal transport dependency for offline contract tests; no user endpoint or extra probe. */
+    internal fun interface DecisionExchange {
+        suspend fun send(
+            apiKey: String, body: String, onTiming: (ModelPostTransport.Timing) -> Unit, timeoutMillis: Int,
+        ): JSONObject
+    }
+
+    private val googleExchange = DecisionExchange { apiKey, body, onTiming, timeoutMillis ->
+        exchange(apiKey, body, onTiming = onTiming, readTimeoutMillis = timeoutMillis)
+    }
+
     /**
      * null means the routing pass was unavailable; an empty set is a valid result.
      * The optional pass receives a bounded, live character prior and recent words,
@@ -668,14 +713,19 @@ internal object ToolDecision {
         compactActorFallback: Boolean = false,
         privateDialogue: List<ModelConversationMessage>? = null,
         unavailableEventIds: Set<String> = emptySet(),
+        request: DecisionExchange = googleExchange,
     ): Route? {
-        if (!enabled(context) || characterId.startsWith("resident:") && sceneAllowedTools == null) return null
-        val routeKey = configurationId(context) ?: return null
+        if (characterId.startsWith("resident:") && sceneAllowedTools == null) return null
+        val chosen = selection(context) ?: return null
+        val routeKey = chosen.configurationId
+        val providerKey = chosen.providerCooldownKey
         val routeNow = android.os.SystemClock.elapsedRealtime()
-        if (!timeoutCooldown.allows(routeKey, routeNow) || !transientProviderCooldown.allows(routeKey, routeNow) ||
+        if (!timeoutCooldown.allows(providerKey, routeNow) || !transientProviderCooldown.allows(providerKey, routeNow) ||
             !localCooldown.allows(routeKey, routeNow)) return null
         val configuration = availableConfigurations(LuluAiServices.connectionStore.library.value)
             .firstOrNull { it.id == routeKey } ?: return null
+        fun stillSelected(): Boolean =
+            selection(context) == chosen && LuluAiServices.connectionStore.library.value.configurations.contains(configuration)
         val started = System.nanoTime()
         val requestId = UUID.randomUUID().toString()
         val networkBudget = routingBudgetMillis(allowInCall || latestUserText.isNotBlank())
@@ -705,16 +755,24 @@ internal object ToolDecision {
             val now = android.os.SystemClock.elapsedRealtime()
             // No sleep, re-try or failure propagation to the role. Only skip the
             // optional router briefly on the same configuration in later turns.
-            if (providerPhase) when (providerBackoff(status, timeout, transportError != null)) {
-                ProviderBackoff.STANDARD -> timeoutCooldown.timedOut(routeKey, now)
-                ProviderBackoff.TEMPORARY -> transientProviderCooldown.timedOut(routeKey, now)
-                ProviderBackoff.NONE -> Unit
+            if (providerPhase) {
+                val backoff = if (status == 404 && chosen.model == DecisionModel.V2) ProviderBackoff.STANDARD
+                    else providerBackoff(status, timeout, transportError != null)
+                when (backoff) {
+                    ProviderBackoff.STANDARD -> timeoutCooldown.timedOut(providerKey, now)
+                    ProviderBackoff.TEMPORARY -> transientProviderCooldown.timedOut(providerKey, now)
+                    ProviderBackoff.NONE -> Unit
+                }
             }
             if (timeout && !networkStarted.get()) localCooldown.timedOut(routeKey, now)
             val reason = when {
                 timeout && !networkStarted.get() -> "Decision 本地准备或排队超时，尚未发起 Google 请求（${preparationStep.get()}）"
                 providerPhase && timeout -> "Decision Google 请求等待超时"
                 phase == "Decision·结果整理" && timeout -> "Decision 本地结果整理超时"
+                status == 401 || status == 403 -> "Decision Google HTTP $status：请检查当前配置的密钥或所选模型访问权限"
+                status == 429 -> "Decision Google HTTP 429：当前配置的模型配额或频率受限"
+                status == 404 && chosen.model == DecisionModel.V2 ->
+                    "Decision Google HTTP 404：此配置下找不到所选模型或接口"
                 status != null -> "Decision Google 返回 HTTP $status"
                 transportError != null -> "Decision Google 传输失败（${transportError.phase.name}）"
                 error is DecisionResultError -> "Decision Google ${error.problem.label}"
@@ -731,7 +789,7 @@ internal object ToolDecision {
                 runCatching {
                     LuluRepositories.performance.recordFailedGeneration(
                         source = SOURCE, title = "$reason。$fallback。",
-                        model = MODEL, provider = GOOGLE_HOST, durationMillis = elapsed,
+                        model = chosen.model.id, provider = GOOGLE_HOST, durationMillis = elapsed,
                         requestId = requestId, traceId = turnTraceId, requestBodyBytes = bodyBytes,
                         networkStages = measured, failureStatus = if (timeout) "超时" else "失败",
                     )
@@ -745,24 +803,23 @@ internal object ToolDecision {
             // so busy phone I/O never truncates a fast Google Decision request.
             val prepared = runPhase("Decision·输入准备", LOCAL_PREP_TIMEOUT_MILLIS, preparationSlot) {
                 prepareRoute(context, characterId, sceneLabel, latestUserText, allowInCall, pendingIntentions,
-                    opportunityHints, attentionCandidates, sceneAllowedTools, privateDialogue, unavailableEventIds) { preparationStep.set(it) }
+                    opportunityHints, attentionCandidates, sceneAllowedTools, privateDialogue, unavailableEventIds,
+                    chosen.model) { preparationStep.set(it) }
             } ?: return if (timedOut) recordFailure() else null
             bodyBytes = prepared.bodyBytes
             val result = runPhase("Decision·网络等待", networkBudget) {
                 currentCoroutineContext().ensureActive()
+                if (!stillSelected()) return@runPhase null
                 networkStarted.set(true)
-                exchange(configuration.apiKey, prepared.body, onTiming = transport::set,
-                    readTimeoutMillis = networkBudget.toInt())
-            } ?: return recordFailure()
+                request.send(configuration.apiKey, prepared.body, transport::set, networkBudget.toInt())
+            } ?: return if (timedOut || networkStarted.get()) recordFailure() else null
             val resolved = runPhase("Decision·结果整理", RESULT_BUDGET_MILLIS) {
                 val scores = probabilities(result, prepared.questionKeys)
                 val route = withGrantedTools(
                     routeFromScores(scores, prepared.heavyTools, prepared.cues,
                         prepared.dueTools.intersect(prepared.heavyTools)), prepared.tools,
                 )
-                val stillEnabled = enabled(context) && configurationId(context) == routeKey &&
-                    availableConfigurations(LuluAiServices.connectionStore.library.value).contains(configuration)
-                ResolvedDecision(route, scores, stillEnabled)
+                ResolvedDecision(route, scores)
             } ?: return recordFailure()
             val elapsed = (System.nanoTime() - started) / 1_000_000
             val measured = stages.drop(2) + transport.get()?.stages().orEmpty()
@@ -770,11 +827,11 @@ internal object ToolDecision {
             val requestMillis = stages[1].second
             diagnosticsScope.launch {
                 runCatching {
-                    recordSuccess(sceneLabel, turnTraceId, requestId, result, prepared, resolved,
+                    recordSuccess(sceneLabel, turnTraceId, requestId, chosen.model, result, prepared, resolved,
                         elapsed, preparationMillis, requestMillis, measured)
                 }.onFailure { if (it is CancellationException) throw it }
             }
-            resolved.route.takeIf { resolved.stillEnabled }
+            resolved.route.takeIf { stillSelected() }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -796,14 +853,14 @@ internal object ToolDecision {
     private data class ResolvedDecision(
         val route: Route,
         val scores: Map<String, Double>,
-        val stillEnabled: Boolean,
     )
 
     private suspend fun prepareRoute(
         context: Context, characterId: String, sceneLabel: String, latestUserText: String,
         allowInCall: Boolean, pendingIntentions: List<String>, opportunityHints: String,
         attentionCandidates: List<CharacterUnfinishedActionContext.Cue>?, sceneAllowedTools: Set<String>?,
-        privateDialogue: List<ModelConversationMessage>?, unavailableEventIds: Set<String>, mark: (String) -> Unit,
+        privateDialogue: List<ModelConversationMessage>?, unavailableEventIds: Set<String>,
+        model: DecisionModel, mark: (String) -> Unit,
     ): DecisionInput {
         mark("权限与工具目录")
         val tools = CapabilityRegistry.decisionCapabilities(
@@ -819,7 +876,7 @@ internal object ToolDecision {
         currentCoroutineContext().ensureActive()
         mark("筛选问题组装")
         val heavyTools = tools.filter { it.name in HEAVY_MANUAL_TOOLS }
-        val payload = batch(state.toString(), heavyTools)
+        val payload = batch(state.toString(), heavyTools, model)
         val questions = payload.getJSONObject("questions")
         attentionQuestions(cues).forEach { (key, question) ->
             questions.put(key, JSONObject().put("type", "noul").put("instructions", question))
@@ -852,7 +909,7 @@ internal object ToolDecision {
     }
 
     private suspend fun recordSuccess(
-        sceneLabel: String, turnTraceId: String, requestId: String,
+        sceneLabel: String, turnTraceId: String, requestId: String, model: DecisionModel,
         result: JSONObject, prepared: DecisionInput, resolved: ResolvedDecision,
         elapsed: Long, preparationMillis: Long, requestMillis: Long, networkStages: List<Pair<String, Long>>,
     ) {
@@ -869,7 +926,7 @@ internal object ToolDecision {
                 " · 问题 ${prepared.questionKeys.size} · 注意 ${route.attention.size}/${prepared.cues.size} · 到期资料 ${prepared.dueTools.size} · 资料 ${route.materials.joinToString("、").ifBlank { "无" }}" +
                 " · 动机 " + route.motiveScores.entries.sortedByDescending { it.value }.take(3)
                     .joinToString("、") { "${motiveQuestions.getValue(it.key).label}:${(it.value * 100).toInt()}" },
-            model = MODEL, provider = GOOGLE_HOST,
+            model = model.id, provider = GOOGLE_HOST,
             reportedInputTokens = usage.inputTokens ?: 0,
             reportedOutputTokens = usage.outputTokens ?: 0,
             outputReported = usage.outputTokens != null,

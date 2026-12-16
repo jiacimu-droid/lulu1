@@ -65,6 +65,8 @@ private fun ToolDecisionSettings() {
     val configurations = remember(library.configurations) { ToolDecision.availableConfigurations(library) }
     var selectedId by remember(context) { mutableStateOf(ToolDecision.configurationId(context)) }
     val selected = configurations.firstOrNull { it.id == selectedId }
+    var selectedModel by remember(context, selectedId) { mutableStateOf(ToolDecision.selectedModel(context, selectedId)) }
+    var choosingModelFor by remember { mutableStateOf<String?>(null) }
     var enabled by remember(context) { mutableStateOf(ToolDecision.enabled(context)) }
     var choosing by remember { mutableStateOf(false) }
     var enableAfterPick by remember { mutableStateOf(false) }
@@ -76,7 +78,7 @@ private fun ToolDecisionSettings() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("工具 Decision", style = MaterialTheme.typography.titleMedium)
-                Text("Gemini Decision 1", style = MaterialTheme.typography.bodySmall)
+                Text(selectedModel.label, style = MaterialTheme.typography.bodySmall)
             }
             Switch(checked = enabled && selected != null, onCheckedChange = {
                 if (it && selected == null) {
@@ -96,9 +98,31 @@ private fun ToolDecisionSettings() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("筛选工具与关注事项", modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(enabled = selected != null, onClick = { choosingModelFor = selected?.id }) { Text("更换模型") }
             TextButton(onClick = { showDetails = true }) { Text("说明") }
         }
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+    }
+
+    choosingModelFor?.let { configId ->
+        AlertDialog(
+            onDismissRequest = { choosingModelFor = null },
+            title = { Text("选择工具 Decision 模型") },
+            text = {
+                Column {
+                    Text("沿用这个 Google API 配置，不会更改主回复模型。Decision 2 能否使用取决于该配置的权限和配额；失败时仍由主模型处理。")
+                    ToolDecision.DecisionModel.entries.forEach { model ->
+                        TextButton(onClick = {
+                            runCatching { ToolDecision.setSelectedModel(context, configId, model) }
+                                .onSuccess { selectedModel = model; error = "" }
+                                .onFailure { error = it.message ?: "模型选择未保存" }
+                            choosingModelFor = null
+                        }) { Text(if (model == selectedModel) "${model.label}（当前）" else model.label) }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { choosingModelFor = null }) { Text("关闭") } },
+        )
     }
 
     if (showDetails) AlertDialog(
