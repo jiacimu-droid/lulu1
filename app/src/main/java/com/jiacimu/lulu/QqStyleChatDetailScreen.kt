@@ -887,14 +887,16 @@ fun QqStyleChatDetailScreen(
                         // Persist the model/relay error until dismissed or the
                         // owner sends a new message. A 3-second snackbar erased
                         // the only visible evidence of an empty billed response.
-                        replyTaskState.lastError?.takeIf { !receiving }?.let { error ->
+                        ChatReplyTaskManager.noticeText(replyTaskState, characterId,
+                            OnlineChatBatchStore.userBubbleVersion(characterId), groupChat == null)
+                            ?.takeIf { !receiving }?.let { error ->
                             Surface(color = MaterialTheme.colorScheme.errorContainer) {
                                 Row(
                                     Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
-                                        "回复未完成：${chatErrorNotice(error)}",
+                                        "回复未完成：$error",
                                         modifier = Modifier.weight(1f), fontSize = 12.sp, maxLines = 3,
                                         color = MaterialTheme.colorScheme.onErrorContainer,
                                     )

@@ -28,6 +28,11 @@ internal object RelayRequestPressurePolicy {
     fun compactBackgroundBridge(source: String, localAcp: Boolean, fullActor: Boolean): Boolean =
         source == BACKGROUND && localAcp && fullActor
 
+    fun spentLocalAcpPreparationReceipt(localAcp: Boolean, status: Int, providerCode: String): String? =
+        if (localAcp && status == 502 && providerCode == "local_acp_preparation_unacknowledged")
+            "反重力预加载已结束，但没有确认首段上下文；未发正式回复，也没有自动重发。原始消息和记忆未删除。"
+        else null
+
     fun isLocalPromptLimit(providerCode: String): Boolean = providerCode == "local_acp_prompt_too_large"
 
     fun canRecoverLocalPromptLimit(localAcp: Boolean, providerCode: String): Boolean =

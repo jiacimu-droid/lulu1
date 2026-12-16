@@ -1630,6 +1630,8 @@ class CompanionModelGateway(
                         },
                     )
                 } catch (error: ModelHttpException) {
+                    RelayRequestPressurePolicy.spentLocalAcpPreparationReceipt(localAcp, error.status, error.providerCode)
+                        ?.let { receipt -> throw error.verifiedLocalAcpPreparationFailureWithReceipt(receipt) }
                     actorSnapshot = null // Existing rejection fallback always uses the complete legacy projection.
                     if (error.status == 413) {
                         if (!sentReduced &&
