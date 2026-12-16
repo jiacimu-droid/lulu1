@@ -267,7 +267,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 129
+        "line": 138
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AndroidEnvironmentPerception.kt",
@@ -5197,7 +5197,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 132
+        "line": 141
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AndroidEnvironmentPerception.kt",
@@ -9401,7 +9401,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 196
+        "line": 230
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AcpReplyDiagnostics.kt",
@@ -9885,37 +9885,55 @@
     "availableConfigurations": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 136
+        "line": 145
       }
     ],
     "configurationId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 144
+        "line": 153
       }
     ],
     "setConfigurationId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 147
+        "line": 156
+      }
+    ],
+    "selectedModel": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
+        "line": 166
+      }
+    ],
+    "setSelectedModel": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
+        "line": 170
       }
     ],
     "intuitiveMemoryHints": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 229
+        "line": 263
       }
     ],
     "motiveContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 239
+        "line": 273
+      }
+    ],
+    "stillSelected": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
+        "line": 727
       }
     ],
     "recordFailure": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 699
+        "line": 749
       }
     ],
     "VisionModelService": [
@@ -16192,6 +16210,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualA11yTraversal.kt",
         "line": 30
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionModelChoiceTest.kt",
+        "line": 253
       }
     ],
     "validateZip": [
@@ -26494,6 +26516,10 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/AutoLedgerNotificationTest.kt",
         "line": 543
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionModelChoiceTest.kt",
+        "line": 255
       }
     ],
     "awaitReceipt": [
@@ -27906,6 +27932,18 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/CharacterClockAuthorityTest.kt",
         "line": 7
+      }
+    ],
+    "GeminiToolDecisionModelChoiceTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionModelChoiceTest.kt",
+        "line": 49
+      }
+    ],
+    "click": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionModelChoiceTest.kt",
+        "line": 263
       }
     ],
     "GeminiToolDecisionTest": [
@@ -36695,8 +36733,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/OptionalModelRolesSettings.kt",
-      "lines": 138,
-      "sha256": "f096db40beef54002aaf01f85cd4a2e662bad6e086f2e3c660b538901b0a06b9",
+      "lines": 162,
+      "sha256": "161aa791befed1cdf86502ead30eed6a91d8749cd3b6b74d440d3dca08ca7653",
       "symbols": []
     },
     {
@@ -39677,44 +39715,56 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-      "lines": 888,
-      "sha256": "4aafee9255c926fa6e541546b00e2a4a205bf59d65199c6e210bdd3f23c5d9f0",
+      "lines": 945,
+      "sha256": "e5ddbfb31f1aeb79f1c4198166e70b18415712a6881306d4071b070339fa9f8d",
       "symbols": [
         {
           "name": "enabled",
-          "line": 129
+          "line": 138
         },
         {
           "name": "setEnabled",
-          "line": 132
+          "line": 141
         },
         {
           "name": "availableConfigurations",
-          "line": 136
+          "line": 145
         },
         {
           "name": "configurationId",
-          "line": 144
+          "line": 153
         },
         {
           "name": "setConfigurationId",
-          "line": 147
+          "line": 156
+        },
+        {
+          "name": "selectedModel",
+          "line": 166
+        },
+        {
+          "name": "setSelectedModel",
+          "line": 170
         },
         {
           "name": "count",
-          "line": 196
+          "line": 230
         },
         {
           "name": "intuitiveMemoryHints",
-          "line": 229
+          "line": 263
         },
         {
           "name": "motiveContext",
-          "line": 239
+          "line": 273
+        },
+        {
+          "name": "stillSelected",
+          "line": 727
         },
         {
           "name": "recordFailure",
-          "line": 699
+          "line": 749
         }
       ]
     },
@@ -60319,6 +60369,33 @@
         {
           "name": "CharacterClockAuthorityTest",
           "line": 7
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionModelChoiceTest.kt",
+      "lines": 295,
+      "sha256": "257cded8c7f1677b7b7c3cd636b0ba7ee11d51ed82bf84a35d593825b0fafedc",
+      "symbols": [
+        {
+          "name": "GeminiToolDecisionModelChoiceTest",
+          "line": 49
+        },
+        {
+          "name": "settle",
+          "line": 247
+        },
+        {
+          "name": "walk",
+          "line": 253
+        },
+        {
+          "name": "node",
+          "line": 255
+        },
+        {
+          "name": "click",
+          "line": 263
         }
       ]
     },
