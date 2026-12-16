@@ -97,6 +97,14 @@ object DigitalWorldStore {
     private val lock = Any()
     private lateinit var economy: com.jiacimu.lulu.games.SkyfallLedger
 
+    /** Read the original committed owner-directed purchase, not a replay's tool timestamp. */
+    internal fun commitmentGiftReceipt(role: String, key: String): com.jiacimu.lulu.games.SkyfallLedger.WorldTransaction? {
+        if (!::economy.isInitialized || !key.startsWith("purchase-role:$role-")) return null
+        return economy.receiptCard(key, "role:$role", "user")?.takeIf {
+            it.kind == "gift" && it.amount < 0 && it.itemSku.isNotBlank() && it.at > 0
+        }
+    }
+
     @Synchronized
     fun initialize(context: Context) {
         if (prefs != null) return
