@@ -1627,7 +1627,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2570
+        "line": 2571
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -1703,7 +1703,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CoreMemoryDelivery.kt",
-        "line": 79
+        "line": 94
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DeterministicMemoryAutomation.kt",
@@ -3229,7 +3229,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CoreMemoryDelivery.kt",
-        "line": 49
+        "line": 64
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DeviceSituationHistory.kt",
@@ -6683,7 +6683,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CoreMemoryDelivery.kt",
-        "line": 83
+        "line": 98
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UserRoutinePatterns.kt",
@@ -9449,31 +9449,31 @@
     "withProgramObservation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1439
+        "line": 1440
       }
     ],
     "bridgeStablePrefixHash": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1532
+        "line": 1533
       }
     ],
     "publishVisibleProgress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2240
+        "line": 2241
       }
     ],
     "consumeEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2257
+        "line": 2258
       }
     ],
     "LuluAiServices": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2560
+        "line": 2561
       }
     ],
     "cachedInput": [
@@ -11533,7 +11533,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CoreMemoryDelivery.kt",
-        "line": 42
+        "line": 62
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluAppearance.kt",
@@ -39524,8 +39524,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-      "lines": 2578,
-      "sha256": "e7ff540dc42f7dbd131039f2d1c3d29cac954c95628f6fe6b409bea075461e17",
+      "lines": 2579,
+      "sha256": "ed7fa939e9775fd5fb158098fdd021726b49dbee001a4bad16a9aa72998d7113",
       "symbols": [
         {
           "name": "ApiConfiguration",
@@ -39653,27 +39653,27 @@
         },
         {
           "name": "withProgramObservation",
-          "line": 1439
+          "line": 1440
         },
         {
           "name": "bridgeStablePrefixHash",
-          "line": 1532
+          "line": 1533
         },
         {
           "name": "publishVisibleProgress",
-          "line": 2240
+          "line": 2241
         },
         {
           "name": "consumeEvent",
-          "line": 2257
+          "line": 2258
         },
         {
           "name": "LuluAiServices",
-          "line": 2560
+          "line": 2561
         },
         {
           "name": "initialize",
-          "line": 2570
+          "line": 2571
         }
       ]
     },
@@ -44311,24 +44311,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CoreMemoryDelivery.kt",
-      "lines": 144,
-      "sha256": "f9c349520af5984e85c62d12c396ae08e62bda9e4bd2d196b964881b8c04390e",
+      "lines": 159,
+      "sha256": "0ed5865fc2eb98e756059317cf13bb62244f7233ac57cf9d2f54e8b3547d2ef9",
       "symbols": [
         {
           "name": "active",
-          "line": 42
+          "line": 62
         },
         {
           "name": "render",
-          "line": 49
+          "line": 64
         },
         {
           "name": "initialize",
-          "line": 79
+          "line": 94
         },
         {
           "name": "recent",
-          "line": 83
+          "line": 98
         }
       ]
     },
@@ -49881,8 +49881,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt",
-      "lines": 549,
-      "sha256": "6a81ba27b5baee6502bac33824d927b5df44b5ca14a01c7785b2920b3c403b3e",
+      "lines": 554,
+      "sha256": "45be8efb62ae877185e1b4dfaecf9a83ec3f1485da2afab933d03431ba09559d",
       "symbols": [
         {
           "name": "UnifiedMemoryRequest",
