@@ -423,6 +423,8 @@ internal object RelicActorPlay {
             if (!ToolDecision.enabled(context)) return@withContext null
             val config = ToolDecision.availableConfigurations(LuluAiServices.connectionStore.library.value)
                 .firstOrNull { it.id == ToolDecision.configurationId(context) } ?: return@withContext null
+            // Relic tactics retain the original Decision 1 wire contract.
+            val decisionModelId = ToolDecision.DecisionModel.V1.id
             val started = System.nanoTime()
             val trace = java.util.UUID.randomUUID().toString()
             var bytes = 0L
@@ -466,7 +468,7 @@ internal object RelicActorPlay {
                     .put("instructions", "角色此刻是否有真正想主动对玩家说的话？不要仅仅因为完成一个动作就报幕；沉默很正常。"))
                 questions.put("await_arrival", JSONObject().put("type", "noul")
                     .put("instructions", "仅就玩家刚才的话与本人选择的行动而言：是否应先实际完成正在选择或继续的靠近、集合、救援、交付等行程，再和玩家交流？普通闲聊或需要立刻说明危险时选否。没有玩家新话时选否。"))
-                val body = JSONObject().put("model", ToolDecision.MODEL)
+                val body = JSONObject().put("model", decisionModelId)
                     .put("input", input.toString()).put("questions", questions).toString()
                 bytes = body.toByteArray(Charsets.UTF_8).size.toLong()
                 val requestStarted = System.nanoTime()
@@ -484,7 +486,7 @@ internal object RelicActorPlay {
                 runCatching {
                     com.jiacimu.lulu.LuluRepositories.performance.recordGeneration(
                         source = "游戏 · 迷雾摸金战术 Decision", title = action,
-                        model = ToolDecision.MODEL, provider = "generativelanguage.googleapis.com",
+                        model = decisionModelId, provider = "generativelanguage.googleapis.com",
                         reportedInputTokens = usage?.optInt("total_input_tokens") ?: 0,
                         reportedOutputTokens = usage?.optInt("total_output_tokens") ?: 0,
                         cachedTokens = usage?.optInt("total_cached_tokens") ?: 0,
@@ -506,7 +508,7 @@ internal object RelicActorPlay {
                 runCatching {
                     com.jiacimu.lulu.LuluRepositories.performance.recordFailedGeneration(
                         source = "游戏 · 迷雾摸金战术 Decision", title = "轻量决策失败 · 回退游戏模型",
-                        model = ToolDecision.MODEL, provider = "generativelanguage.googleapis.com",
+                        model = decisionModelId, provider = "generativelanguage.googleapis.com",
                         durationMillis = (System.nanoTime() - started) / 1_000_000,
                         requestId = trace, traceId = trace, requestBodyBytes = bytes,
                     )
