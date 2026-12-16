@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`0228bd81e61dbeabd2a82da77b61db812fe50b65`
+- 基准提交：`5f7dc7aa0e1c1d562659c74fe4eabd8ca4586c45`
 - 分支：`main`
 - 已索引文件：1690
-- 已索引代码/文本行：384530
-- 已发现符号：5994
+- 已索引代码/文本行：384650
+- 已发现符号：5999
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -112,7 +112,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsSpeechSegments.kt` | 51 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsVoiceCatalog.kt` | 109 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsVoicePicker.kt` | 164 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/ForegroundInputCaptureDialog.kt` | 206 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/ForegroundInputCaptureDialog.kt` | 202 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/GroupChatRoundCoordinator.kt` | 108 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/GroupChatTurnPlanner.kt` | 111 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/IncomingCallAnswerPolicy.kt` | 106 | 7 |
@@ -252,7 +252,7 @@
 | `app/src/main/java/com/jiacimu/lulu/QqShoppingProductLinkCodec.kt` | 36 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqShoppingProductLinkOpener.kt` | 83 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/QqStickerShelf.kt` | 582 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt` | 1440 | 12 |
+| `app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt` | 1455 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/QqXhsShareCodec.kt` | 120 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqXhsSharedNoteCard.kt` | 206 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/RainyConvenienceDiorama.kt` | 782 | 6 |
@@ -333,7 +333,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ai/GoogleKeyRotation.kt` | 57 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ai/JevDirections.kt` | 153 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/ai/LocalModelRequestScheduler.kt` | 89 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/ai/LuluForegroundInputCapture.kt` | 79 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/ai/LuluForegroundInputCapture.kt` | 135 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/ai/LuluMusicSensoryRuntime.kt` | 333 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ModelConversationMessage.kt` | 12 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ModelHttpException.kt` | 18 | 0 |
@@ -342,7 +342,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ai/ModelResponsePayload.kt` | 238 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/ai/MultimodalContent.kt` | 22 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ai/MusicSignalSketch.kt` | 84 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/ai/OneShotPromptCapture.kt` | 156 | 17 |
+| `app/src/main/java/com/jiacimu/lulu/ai/OneShotPromptCapture.kt` | 173 | 20 |
 | `app/src/main/java/com/jiacimu/lulu/ai/PromptCacheSectionOrder.kt` | 92 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/ai/PromptInputAudit.kt` | 287 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/ai/PromptWireTextProjection.kt` | 96 | 11 |
@@ -578,7 +578,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryVectorCalibrationStore.kt` | 84 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryWorkingSet.kt` | 283 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryWorkingSetPolicy.kt` | 141 | 5 |
-| `app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt` | 1818 | 51 |
+| `app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt` | 1834 | 51 |
 | `app/src/main/java/com/jiacimu/lulu/data/ModelStructuredOutput.kt` | 383 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/data/MomentFriendAccess.kt` | 150 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/MomentOwnerUnread.kt` | 67 | 3 |
@@ -1044,7 +1044,7 @@
 | `app/src/test/java/com/jiacimu/lulu/ElevenLabsMusicTest.kt` | 151 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ElevenLabsRoleSongPipelineTest.kt` | 147 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ElevenLabsVoiceCatalogTest.kt` | 70 | 2 |
-| `app/src/test/java/com/jiacimu/lulu/ForegroundInputCaptureDialogTest.kt` | 134 | 8 |
+| `app/src/test/java/com/jiacimu/lulu/ForegroundInputCaptureDialogTest.kt` | 137 | 7 |
 | `app/src/test/java/com/jiacimu/lulu/GameInviteMessageParserTest.kt` | 97 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/GroupCallPendingScreenTest.kt` | 296 | 4 |
 | `app/src/test/java/com/jiacimu/lulu/GroupChatTurnPlannerTest.kt` | 332 | 1 |
@@ -1192,14 +1192,14 @@
 | `app/src/test/java/com/jiacimu/lulu/ai/MultimodalContentTest.kt` | 64 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/MusicSignalSketchTest.kt` | 64 | 4 |
 | `app/src/test/java/com/jiacimu/lulu/ai/PromptCacheSectionOrderTest.kt` | 164 | 6 |
-| `app/src/test/java/com/jiacimu/lulu/ai/PromptCaptureWireTest.kt` | 197 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/ai/PromptCaptureWireTest.kt` | 202 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/PromptInputAuditTest.kt` | 206 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicyTest.kt` | 543 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/ai/ResponsesLifecycleTest.kt` | 186 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/VoiceCallModelSelectionTest.kt` | 105 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ActionFailureDiagnosticsTest.kt` | 147 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ActorRecallSessionTest.kt` | 102 | 2 |
-| `app/src/test/java/com/jiacimu/lulu/data/ActualForegroundPromptCaptureTest.kt` | 157 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/ActualForegroundPromptCaptureTest.kt` | 169 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/AndroidEnvironmentPerceptionTest.kt` | 64 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/AppointmentClockTest.kt` | 28 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/AutonomousActionBoundaryIntegrationTest.kt` | 890 | 5 |
