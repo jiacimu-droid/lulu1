@@ -22,6 +22,7 @@ internal class OneShotPromptCapture(
 ) {
     data class Target(val roleId: String, val sessionId: String)
     class Ticket internal constructor(internal val serial: Long, internal val target: Target)
+    class ComposerOrigin internal constructor(internal val serial: Long, internal val target: Target)
     sealed interface Status {
         data object Off : Status
         data object Armed : Status
@@ -34,6 +35,7 @@ internal class OneShotPromptCapture(
     private var armedAtOwnerVersion = 0L
     private var armedVisibilityEpoch = 0L
     private var knownOwnerMessageIds = emptySet<String>()
+    private val exactComposerMessageIds = linkedSetOf<String>()
     private var deadline = 0L
     private var expire: Job? = null
     private var projecting = false
@@ -43,9 +45,10 @@ internal class OneShotPromptCapture(
 
     @Synchronized
     fun arm(forTarget: Target, currentOwnerVersion: Long, previousOwnerMessageIds: Set<String>): Boolean {
+        // The owner already tapped the private-chat menu. Visibility is required
+        // only when claiming/retaining/saving the scheduled capture, not to arm.
+        if (forTarget.roleId.isBlank() || forTarget.sessionId.isBlank()) return false
         val visibleEpoch = visibilityEpoch()
-        if (forTarget.roleId.isBlank() || forTarget.sessionId.isBlank() || !visible(forTarget) ||
-            visibilityEpoch() != visibleEpoch) return false
         clear()
         serial++
         target = forTarget
@@ -57,6 +60,19 @@ internal class OneShotPromptCapture(
         return true
     }
 
+    @Synchronized
+    fun composerOrigin(forTarget: Target): ComposerOrigin? =
+        if (target == forTarget && mutableStatus.value == Status.Armed && current()) ComposerOrigin(serial, forTarget)
+        else null
+
+    @Synchronized
+    fun recordComposerOwnerMessage(origin: ComposerOrigin, messageId: String) {
+        if (origin.serial != serial || origin.target != target || mutableStatus.value != Status.Armed ||
+            messageId.isBlank() || messageId in knownOwnerMessageIds || !current()) return
+        exactComposerMessageIds.add(messageId)
+        if (exactComposerMessageIds.size > 64) exactComposerMessageIds.remove(exactComposerMessageIds.first())
+    }
+
     /** Caller separately verifies that the recent input is the owner's unread, single private chat. */
     @Synchronized
     fun ticket(
@@ -66,7 +82,7 @@ internal class OneShotPromptCapture(
         initialOwnerChat: Boolean,
     ): Ticket? {
         if (!initialOwnerChat || actualOwnerVersion <= armedAtOwnerVersion ||
-            latestActualOwnerMessageId.isNullOrBlank() || latestActualOwnerMessageId in knownOwnerMessageIds ||
+            latestActualOwnerMessageId == null || latestActualOwnerMessageId !in exactComposerMessageIds ||
             forTarget != target || mutableStatus.value != Status.Armed || !current()) return null
         return Ticket(serial, forTarget)
     }
@@ -122,6 +138,7 @@ internal class OneShotPromptCapture(
         target = null
         projecting = false
         knownOwnerMessageIds = emptySet()
+        exactComposerMessageIds.clear()
         material = null
         deadline = 0L
         mutableStatus.value = Status.Off

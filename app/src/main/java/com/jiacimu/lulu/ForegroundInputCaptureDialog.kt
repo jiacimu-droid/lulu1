@@ -17,8 +17,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.SecureFlagPolicy
 import com.jiacimu.lulu.ai.LuluForegroundInputCapture
 import com.jiacimu.lulu.ai.OneShotPromptCapture
 import com.jiacimu.lulu.ai.PromptWireTextProjection
@@ -51,7 +49,6 @@ internal fun ForegroundInputCaptureDialog(
 
     AlertDialog(
         onDismissRequest = ::dismiss,
-        properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
         title = { Text(if (preview) "仅本机 · 输入原文" else "下一次私聊输入诊断") },
         text = {
             Column {
@@ -100,7 +97,7 @@ internal fun ForegroundInputCaptureDialog(
                             preview = false
                             notice = ""
                             onDismiss()
-                        } else notice = "无法确认这是当前前台私聊，未开启。"
+                        } else notice = "这段私聊已经关闭或换了角色，未开启。"
                     }) { Text("开启一次") }
                 OneShotPromptCapture.Status.Armed -> TextButton(onClick = ::dismiss) { Text("回到私聊") }
                 OneShotPromptCapture.Status.Ready -> {
@@ -124,7 +121,6 @@ internal fun ForegroundInputCaptureDialog(
     if (confirmSave && snapshot != null) {
         AlertDialog(
             onDismissRequest = { confirmSave = false },
-            properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
             title = { Text("保存带有私密内容的原文？") },
             text = { Text("只保存到这台手机的「下载 › Lulu」。文件不会随暂存过期而消失，也不会自动发给任何人。之后如要分享，请先确认文件内容。") },
             confirmButton = {
