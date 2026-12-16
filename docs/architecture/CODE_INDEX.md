@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`57c27c26ac6e32d2e6c2260e29a72d4d6e9e1064`
+- 基准提交：`3883499ad03381096c87c548882bc7b7141bf613`
 - 分支：`main`
 - 已索引文件：1691
-- 已索引代码/文本行：384960
+- 已索引代码/文本行：384993
 - 已发现符号：6007
 
 | 文件 | 行数 | 符号数 |
@@ -280,7 +280,7 @@
 | `app/src/main/java/com/jiacimu/lulu/SelfThoughtNotebookArtwork.kt` | 180 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/SelfTodoArtwork.kt` | 381 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SelfTodoEditor.kt` | 385 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt` | 431 | 11 |
+| `app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt` | 441 | 11 |
 | `app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt` | 732 | 25 |
 | `app/src/main/java/com/jiacimu/lulu/SelfWishFolderUi.kt` | 177 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SelfWishFolders.kt` | 103 | 7 |
@@ -1322,7 +1322,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/ConversationNaturalnessGateTest.kt` | 365 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ConversationTurnEconomyTest.kt` | 55 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ConversationTurnEvidenceTest.kt` | 67 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/CoreMemoryDeliveryIntegrationTest.kt` | 109 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/CoreMemoryDeliveryIntegrationTest.kt` | 132 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CrossSceneTurnShadowTest.kt` | 279 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/CustomCharacterDeletionTest.kt` | 71 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/DailyCommitmentProjectionTest.kt` | 106 | 1 |
