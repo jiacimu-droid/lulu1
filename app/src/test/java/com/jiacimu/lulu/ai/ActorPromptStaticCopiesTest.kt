@@ -8,6 +8,26 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ActorPromptStaticCopiesTest {
+    @Test fun contextCompilerPreservesActualSourcesAndRechecksFallback() {
+        val rule = com.jiacimu.lulu.data.CharacterThoughtActionHandoff.runtimeGuidance
+        val body = listOf("【本人已有的未竟事 → 本轮可选行动】",
+            "若真想推进，选择本轮action/steps或真实未来安排，并关联准确ID；",
+            rule, "想稍后做时，在本轮steps选择tool=plan_personal_activity，args={}",
+            "真实用户信息与任务ID不得改写").joinToString("\n")
+        val sections = listOf("统一人物协议" to rule, "角色人设" to "原始人格全文",
+            "未完成责任" to "taskId=keep;status=WaitingForFeedback")
+        val compiler = ActorContextCompiler("聊天工具规划", true, false)
+        val normal = compiler.compile(sections, body)
+        assertEquals(sections, normal.sections)
+        assertEquals(body.replace("\n$rule", ""), normal.scene)
+        assertTrue(normal.removedCharacters > 0)
+        val reduced = compiler.compile(sections.drop(1), body)
+        assertEquals(body, reduced.scene)
+        assertEquals(0, reduced.removedCharacters)
+        assertEquals(body, ActorContextCompiler("电话回复", true, false).compile(sections, body).scene)
+        assertEquals(body, ActorContextCompiler("聊天工具规划", false, false).compile(sections, body).scene)
+    }
+
     @Test fun dialogueAndBatchOnly() {
         assertTrue(ActorPromptStaticCopies.applicable("聊天工具规划", true, false))
         assertTrue(ActorPromptStaticCopies.applicable("后台主动感知", true, false))

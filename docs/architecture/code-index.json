@@ -1127,7 +1127,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2655
+        "line": 2657
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -3241,7 +3241,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEvidenceSelection.kt",
-        "line": 43
+        "line": 75
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryInspectionStore.kt",
@@ -3899,7 +3899,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEvidenceSelection.kt",
-        "line": 40
+        "line": 72
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/NarrativeEvidenceChain.kt",
@@ -41924,8 +41924,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-      "lines": 2839,
-      "sha256": "18de65a7693685843d7a1b1d2cdcba4996cb5692f0e3516ba1b60d7f25ec729f",
+      "lines": 2841,
+      "sha256": "b755714c7c51ab8e5c469fb4e2571ebca29bfc61279faa6aee7e028216b21e38",
       "symbols": [
         {
           "name": "CharacterInnerLifeStore",
@@ -41981,7 +41981,7 @@
         },
         {
           "name": "context",
-          "line": 2655
+          "line": 2657
         }
       ]
     },
@@ -46988,16 +46988,16 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEvidenceSelection.kt",
-      "lines": 110,
-      "sha256": "f505f316f0ed613fdb4856bea084611c1c7b5822ed9ded5886cbba598fdf5f0f",
+      "lines": 142,
+      "sha256": "0923415b2e4b185af88a5d547bc2be666ef674afd85f2326e059199126c2e887",
       "symbols": [
         {
           "name": "expand",
-          "line": 40
+          "line": 72
         },
         {
           "name": "render",
-          "line": 43
+          "line": 75
         }
       ]
     },
@@ -47504,8 +47504,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryWorkingSet.kt",
-      "lines": 283,
-      "sha256": "d718117c72d2bcc4c93dbe08fa860af7167554ea6ee67fe0d4c8d80bff5fb46a",
+      "lines": 303,
+      "sha256": "facb93931d29f3952be7862282730ebadb81dd816467e85155a5c1c594b4bfe4",
       "symbols": [
         {
           "name": "groupScreenView",
