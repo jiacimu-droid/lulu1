@@ -204,9 +204,18 @@ internal object CompanionActionRuntime {
         val projection = ToolManualProjection.select(eligible, selected)
         val detailed = routedDecisionContext(context, characterId, projection.detailed, userRequested,
             unavailableEventIds, compactPhoneCopy)
-        val compact = ToolManualProjection.compactIndex(projection.unexpanded,
+        // Device parameters already have one complete authoritative renderer.
+        // Keep that signature even without the long operating manual.
+        val compactDevices = projection.unexpanded.intersect(CapabilityRegistry.device.map { it.name }.toSet())
+        val compact = ToolManualProjection.compactIndex(projection.unexpanded - compactDevices,
             CapabilityRegistry::compactManualSignature)
-        return listOf(detailed, compact).filter(String::isNotBlank).joinToString("\n")
+        val deviceSignatures = CapabilityRegistry.context(context, characterId, compactDevices)
+            .takeIf { compactDevices.isNotEmpty() }.orEmpty()
+        val phoneBoundary = if (compactDevices.any { it == "background_phone" || it == "phone_ui" } &&
+            !ToolManualProjection.needsPhoneManual(projection.detailed))
+            CapabilityRegistry.compactPhoneOperationContext(context, characterId) else ""
+        return listOf(detailed, compact, deviceSignatures, phoneBoundary)
+            .filter(String::isNotBlank).joinToString("\n")
     }
 
     internal fun routedDecisionContext(
