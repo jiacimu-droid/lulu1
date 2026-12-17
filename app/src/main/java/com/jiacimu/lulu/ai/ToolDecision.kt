@@ -248,6 +248,11 @@ internal object ToolDecision {
                               val cognitiveMode: CognitiveMode = CognitiveMode.BALANCED,
                               // Actual shortlist, not all always-visible capabilities.
                               val experienceFocus: Set<String> = tools) {
+        // Explicitly expanded manuals also receive their own experience budget.
+        // All always-visible tools remain candidates, not focused tools.
+        fun focusedExperienceTools(visible: Set<String>?): Set<String> =
+            visible?.let { (experienceFocus + (it - tools)).intersect(it).intersect(offeredTools) }.orEmpty()
+
         val wantsDeepMemory: Boolean
             get() = "history" in materials ||
                 (cognitionScores["deep_memory"] ?: 0.0) >= 0.60
