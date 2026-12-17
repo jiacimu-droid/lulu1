@@ -233,7 +233,7 @@ internal object CompanionActionRuntime {
         val canonicalNames = if (compactPhoneCopy || !characterId.startsWith("resident:"))
             (appDetails.lineSequence() + deviceDetails.lineSequence()).mapNotNull { line ->
                 names.find(line.trimStart())?.groupValues?.get(1)?.takeIf {
-                    line.contains("args=") && it in com.jiacimu.lulu.system.PhonePromptProjection.redundantToolExamples
+                    line.contains("args=") && it in canonicalParameterExamples
                 }
             }.toSet() else emptySet()
         val detailedDeviceReceiptTools = deviceDetails.lineSequence().mapNotNull { line ->
@@ -271,6 +271,17 @@ internal object CompanionActionRuntime {
                 appendLine(AutonomousLearningRuntime.capabilityContext(context, characterId, unavailableEventIds))
         }.trim()
     }
+
+    // Only suppress an example when its full application parameter row is
+    // present. Keep manuals whose compact examples add unique instructions.
+    internal val canonicalParameterExamples =
+        com.jiacimu.lulu.system.PhonePromptProjection.redundantToolExamples + setOf(
+            "publish_moment", "like_moment", "comment_moment", "set_social_notifications",
+            "set_phone_moments_cover", "send_character_message", "set_user_remark",
+            "set_self_nickname", "favorite_user_message", "read_self_todo",
+            "manage_self_todo", "read_self_preface", "plan_personal_activity", "read_book",
+            "play_solo_game",
+        )
 
     /** Pure projection of existing tool information, never another capability registry. */
     internal fun discoveryToolLines(catalog: String): String =
