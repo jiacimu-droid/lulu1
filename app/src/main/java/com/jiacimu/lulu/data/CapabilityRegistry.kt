@@ -179,6 +179,7 @@ object CapabilityRegistry {
         context: Context, characterId: String, selected: Set<String>? = null,
         userRequested: Boolean = false,
         suppressToolExamplesFor: Set<String> = emptySet(),
+        detailedDeviceReceiptTools: Set<String> = emptySet(),
     ): String {
         val categories = listOf(
             "聊天与联系" to listOf("send_private_message", "send_character_message",
@@ -216,7 +217,7 @@ object CapabilityRegistry {
             if (characterId.isNotBlank() && !characterId.startsWith("resident:")) {
                 val cameraBlock = com.jiacimu.lulu.LuluCameraLook.blockReason(context, characterId)
                 if (cameraBlock != null) appendLine("相机工具 look_camera 已注册，本轮受阻：$cameraBlock。")
-                else appendLine("相机工具 look_camera 已获授权且可用（独立于主屏截图）；前后摄像头、感知/发图参数见该工具详情。拍完直接感知，不提前写未见照片的配文。")
+                else appendLine("相机工具 look_camera 已获授权且可用：lens=front|back，mode=look|send|both（仅感知/发图/两者）；独立于主屏截图。拍完直接感知，不提前写未见照片的配文。")
             }
             for ((label, candidates) in categories) {
                 val offered = candidates.filter { name ->
@@ -246,7 +247,7 @@ object CapabilityRegistry {
             }
             val explained = examples.mapTo(hashSetOf()) { it.key }
             val remainingDetails = (device + application + external).filter {
-                it.name in shown && it.name !in explained
+                it.name in shown && it.name !in explained && it.name !in detailedDeviceReceiptTools
             }
             if (remainingDetails.isNotEmpty()) {
                 appendLine("其他工具成功时会有的回执：")
