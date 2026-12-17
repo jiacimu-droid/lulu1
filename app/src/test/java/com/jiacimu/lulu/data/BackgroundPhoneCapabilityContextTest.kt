@@ -21,6 +21,18 @@ class BackgroundPhoneCapabilityContextTest {
     private val context: Context = RuntimeEnvironment.getApplication()
     private val characterId = "background-phone-context-test"
 
+    @Test fun compactBackgroundSchemaRetainsOperationsAndDistinctInputModes() {
+        val schema = CapabilityRegistry.context(context, characterId, setOf("background_phone"))
+        val tokens = listOf("start|launch|adopt_app|observe|tap|long_press|tap_element|navigate|swipe|back|focus_search|type|submit|search|send_chat_message|publish_comment|stop|open_wechat_moments_composer|publish_wechat_moment",
+            "packageName", "appName", "navigationLabels", "screenSnapshotId", "elementRef", "editorRef",
+            "contextText", "target", "longPress", "startX", "startY", "endX", "endY", "durationMs",
+            "expectedText", "recipient", "composerX", "composerY", "sendToChat", "sendLinkToChat", "caption",
+            "inputX/inputY", "独立屏mode", "三种定位互斥", "type只写草稿", "search核实唯一搜索框并提交",
+            "linkSent=true", "capture_screen只看主屏", "accepted非任务完成", "发私信/朋友圈须统一手机授权")
+        tokens.forEach { assertTrue("missing $it", schema.contains(it)) }
+        assertTrue(schema.length < 1400)
+    }
+
     @Test fun previouslyUnpairedAndNotAuthorizedStillShowsRegisteredTool() {
         val rolePrefs = context.getSharedPreferences("lulu_execution_policy", Context.MODE_PRIVATE)
         val adbPrefs = context.getSharedPreferences("lulu_local_wireless_debug", Context.MODE_PRIVATE)

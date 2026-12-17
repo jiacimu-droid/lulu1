@@ -1261,7 +1261,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 494
+        "line": 495
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterActivityExpectation.kt",
@@ -28564,6 +28564,12 @@
         "line": 9
       }
     ],
+    "PhoneOperationPressureProjectionTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/ai/PhoneOperationPressureProjectionTest.kt",
+        "line": 14
+      }
+    ],
     "PromptCacheSectionOrderTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/PromptCacheSectionOrderTest.kt",
@@ -41129,8 +41135,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-      "lines": 523,
-      "sha256": "a3046e081c0a894d9a7fa892f585d0a8e0347c2f24a9f91352c9ee2347dbf28d",
+      "lines": 524,
+      "sha256": "19beab2190875ca9ce0cead3c49a0513d504ade0d4b61abb833d3ac9008a97f7",
       "symbols": [
         {
           "name": "Capability",
@@ -41170,7 +41176,7 @@
         },
         {
           "name": "context",
-          "line": 494
+          "line": 495
         }
       ]
     },
@@ -61555,6 +61561,17 @@
         {
           "name": "OneShotPromptCaptureCombinedTurnTest",
           "line": 9
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/ai/PhoneOperationPressureProjectionTest.kt",
+      "lines": 41,
+      "sha256": "89f1ea47d85d188b067d4665998ebe6706d08ef23e54a3c8589391d95fbe974e",
+      "symbols": [
+        {
+          "name": "PhoneOperationPressureProjectionTest",
+          "line": 14
         }
       ]
     },
