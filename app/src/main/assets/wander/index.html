@@ -67,6 +67,17 @@ body[data-arcade-focus=left] #arcadePanel,body[data-arcade-focus=right] #arcadeP
  body:is([data-arcade-focus=left],[data-arcade-focus=right]) #arcadePanel .arcRow:nth-child(5){grid-area:2/2}
  body:is([data-arcade-focus=left],[data-arcade-focus=right]) #arcadePanel .arcRow:nth-child(6){grid-area:3/2}
 }
+
+/* Keep both actors' shoes visible in the low B-camera frame on short landscape screens. */
+@media (orientation:landscape) and (min-width:520px) and (max-width:640px) and (max-height:380px) {
+ body[data-rehearsal="B"] #chrome:not(.clean) .chapterControls :is(#rehearsalPreview,#rehearsalClap,#rehearsalStop) {
+  position:fixed;top:var(--top);bottom:auto;
+  width:88px;min-height:44px;padding:4px 3px;z-index:3;
+ }
+ body[data-rehearsal="B"] .chapterControls #rehearsalPreview {left:calc(50% - 138px)}
+ body[data-rehearsal="B"] .chapterControls #rehearsalClap {left:calc(50% - 44px)}
+ body[data-rehearsal="B"] .chapterControls #rehearsalStop {left:calc(50% + 50px)}
+}
 </style><link rel="stylesheet" href="./wandering.css"></head>
 <body><canvas id="view" aria-label="可旋转的双人三维街区"></canvas>
 <div class="hud" id="chrome"><div id="chromeContent">
