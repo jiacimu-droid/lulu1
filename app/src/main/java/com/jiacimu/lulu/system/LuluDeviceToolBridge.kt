@@ -617,6 +617,7 @@ object LuluDeviceToolBridge {
             decisionAttention = attention,
             decisionMaterials = decisionRoute?.materials,
             decisionTools = selectedTools,
+            decisionExperienceFocus = decisionRoute?.focusedExperienceTools(selectedTools),
             decisionDeepMemory = decisionRoute?.wantsDeepMemory,
             facts = buildString {
                 decisionRoute?.motiveContext(selectedTools,
