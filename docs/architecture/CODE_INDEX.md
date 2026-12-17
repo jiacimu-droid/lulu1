@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`55d66962bc0a1dfd91502bd713e2fc6afe464002`
+- 基准提交：`7c839f63fb6a08b8326f27e3fd981de7ebef2ab4`
 - 分支：`main`
 - 已索引文件：1695
-- 已索引代码/文本行：385382
+- 已索引代码/文本行：385411
 - 已发现符号：6014
 
 | 文件 | 行数 | 符号数 |
@@ -465,7 +465,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentLexiconSync.kt` | 138 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentOutcomeVerification.kt` | 372 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentReviewSchedule.kt` | 48 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/data/CommitmentTask.kt` | 512 | 8 |
+| `app/src/main/java/com/jiacimu/lulu/data/CommitmentTask.kt` | 514 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskApplier.kt` | 651 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskDecoder.kt` | 96 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskDraft.kt` | 31 | 1 |
@@ -491,7 +491,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/DeterministicMemoryAutomation.kt` | 20 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/DevelopmentEvidence.kt` | 46 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/DevelopmentPolicy.kt` | 42 | 5 |
-| `app/src/main/java/com/jiacimu/lulu/data/DeviceSituationHistory.kt` | 113 | 2 |
+| `app/src/main/java/com/jiacimu/lulu/data/DeviceSituationHistory.kt` | 128 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalCafeMenu.kt` | 36 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalFurnitureCatalog.kt` | 231 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt` | 218 | 7 |
@@ -1335,7 +1335,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/DeferredPhoneMediaGrantTest.kt` | 168 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/DevelopmentPolicyTest.kt` | 73 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/DevelopmentReflectionGenerationTest.kt` | 82 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/DeviceSituationHistoryTest.kt` | 74 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/DeviceSituationHistoryTest.kt` | 86 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/DialogueMoveEngineTest.kt` | 109 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/DigitalWorldActionIdTest.kt` | 17 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/DigitalWorldActivityTransitionTest.kt` | 272 | 2 |
