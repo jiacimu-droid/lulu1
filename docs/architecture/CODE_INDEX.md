@@ -483,7 +483,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStatus.kt` | 13 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt` | 966 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTurnAutomation.kt` | 497 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt` | 2472 | 16 |
+| `app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt` | 2479 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/data/CompanionContactClock.kt` | 65 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt` | 1306 | 25 |
 | `app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceMood.kt` | 51 | 2 |
@@ -658,7 +658,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/ToolManualProjection.kt` | 34 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt` | 948 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/TransientConversationStyle.kt` | 90 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt` | 554 | 9 |
+| `app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt` | 588 | 11 |
 | `app/src/main/java/com/jiacimu/lulu/data/UnifiedReplyAndActionPolicy.kt` | 50 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/UserAvatarVisionWorker.kt` | 114 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/UserDataUpgradeGuard.kt` | 149 | 4 |
@@ -1315,6 +1315,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/CommitmentOutcomeVerificationTest.kt` | 335 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/CommitmentSemanticPersistenceTest.kt` | 1152 | 5 |
 | `app/src/test/java/com/jiacimu/lulu/data/CommitmentTaskCallScopeTest.kt` | 35 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/CompactDigitalWorldContractTest.kt` | 47 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/CompanionPresenceFreshnessTest.kt` | 186 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CompanionPresenceThoughtHistoryTest.kt` | 165 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/CompanionUnreadWireProjectionTest.kt` | 19 | 1 |
@@ -1442,7 +1443,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/ProductionChatDiskTestFixture.kt` | 12 | 0 |
 | `app/src/test/java/com/jiacimu/lulu/data/PromptContextPolicyTest.kt` | 303 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/PromptContextRegressionTest.kt` | 196 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt` | 293 | 11 |
+| `app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt` | 318 | 11 |
 | `app/src/test/java/com/jiacimu/lulu/data/PromptRuleAssemblyPolicyTest.kt` | 45 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/RankedEvidencePressureTest.kt` | 179 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ReadingChatReceiptFormatterTest.kt` | 49 | 1 |

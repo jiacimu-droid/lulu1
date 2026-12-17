@@ -1216,6 +1216,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
         "line": 624
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CompactDigitalWorldContractTest.kt",
+        "line": 24
       }
     ],
     "dispatch": [
@@ -3272,6 +3276,10 @@
         "line": 289
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt",
+        "line": 432
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
         "line": 44
       },
@@ -4657,7 +4665,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 2024
+        "line": 2031
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
@@ -6974,6 +6982,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CareLessonShadow.kt",
         "line": 27
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt",
+        "line": 431
       }
     ],
     "clock": [
@@ -10588,6 +10600,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVisualTargetFrame.kt",
         "line": 11
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CompactDigitalWorldContractTest.kt",
+        "line": 29
       }
     ],
     "selectedStepsSignature": [
@@ -10731,7 +10747,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 391
+        "line": 398
       }
     ],
     "BackgroundCompanionStatus": [
@@ -13919,65 +13935,65 @@
     "world": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1838
+        "line": 1845
       }
     ],
     "requestsPrivateReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1896
+        "line": 1903
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1897
+        "line": 1904
       }
     ],
     "recordedReceiptId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1923
+        "line": 1930
       }
     ],
     "completedEvidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1937
+        "line": 1944
       }
     ],
     "needsImmediatePerception": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1961
+        "line": 1968
       }
     ],
     "isStableWebReadReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1985
+        "line": 1992
       }
     ],
     "isStableImageLookupReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1992
+        "line": 1999
       }
     ],
     "firstUnacknowledged": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 2007
+        "line": 2014
       }
     ],
     "awaitsPrimaryConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 2017
+        "line": 2024
       }
     ],
     "requiresCompletion": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 2092
+        "line": 2099
       }
     ],
     "CompanionOnlineReason": [
@@ -29638,6 +29654,12 @@
         "line": 5
       }
     ],
+    "CompactDigitalWorldContractTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CompactDigitalWorldContractTest.kt",
+        "line": 15
+      }
+    ],
     "CompanionPresenceFreshnessTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CompanionPresenceFreshnessTest.kt",
@@ -44007,55 +44029,55 @@
         },
         {
           "name": "capabilityContext",
-          "line": 391
+          "line": 398
         },
         {
           "name": "world",
-          "line": 1838
+          "line": 1845
         },
         {
           "name": "requestsPrivateReply",
-          "line": 1896
+          "line": 1903
         },
         {
           "name": "requestsPrivateReply",
-          "line": 1897
+          "line": 1904
         },
         {
           "name": "recordedReceiptId",
-          "line": 1923
+          "line": 1930
         },
         {
           "name": "completedEvidence",
-          "line": 1937
+          "line": 1944
         },
         {
           "name": "needsImmediatePerception",
-          "line": 1961
+          "line": 1968
         },
         {
           "name": "isStableWebReadReceipt",
-          "line": 1985
-        },
-        {
-          "name": "isStableImageLookupReceipt",
           "line": 1992
         },
         {
+          "name": "isStableImageLookupReceipt",
+          "line": 1999
+        },
+        {
           "name": "firstUnacknowledged",
-          "line": 2007
+          "line": 2014
         },
         {
           "name": "awaitsPrimaryConversation",
-          "line": 2017
-        },
-        {
-          "name": "from",
           "line": 2024
         },
         {
+          "name": "from",
+          "line": 2031
+        },
+        {
           "name": "requiresCompletion",
-          "line": 2092
+          "line": 2099
         }
       ]
     },
@@ -50015,8 +50037,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt",
-      "lines": 554,
-      "sha256": "45be8efb62ae877185e1b4dfaecf9a83ec3f1485da2afab933d03431ba09559d",
+      "lines": 588,
+      "sha256": "208840fac609d1693b969318b5a7854f51281ee4d951818be6b701c5bc0a879a",
       "symbols": [
         {
           "name": "UnifiedMemoryRequest",
@@ -50053,6 +50075,14 @@
         {
           "name": "empty",
           "line": 284
+        },
+        {
+          "name": "View",
+          "line": 431
+        },
+        {
+          "name": "render",
+          "line": 432
         }
       ]
     },
@@ -63245,6 +63275,25 @@
       ]
     },
     {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/CompactDigitalWorldContractTest.kt",
+      "lines": 47,
+      "sha256": "82bc0cf75ff08a30f38ce60a3b60399c52800de12db093e92f13f4f5ce8fe619",
+      "symbols": [
+        {
+          "name": "CompactDigitalWorldContractTest",
+          "line": 15
+        },
+        {
+          "name": "context",
+          "line": 24
+        },
+        {
+          "name": "signature",
+          "line": 29
+        }
+      ]
+    },
+    {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CompanionPresenceFreshnessTest.kt",
       "lines": 186,
       "sha256": "0cd69be9d0b59abe919c0f44c7a0fe1494012206d5bee67a4af977221380353b",
@@ -65254,8 +65303,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt",
-      "lines": 293,
-      "sha256": "e4ddc212c1781cbde8d91214497507809ae93d944381941996384403c8485bda",
+      "lines": 318,
+      "sha256": "14c4f6e4a6025b01418a3d1be80fb3e94b00fcbb988209e0558f8dad88d9364f",
       "symbols": [
         {
           "name": "PromptLosslessSlimmingTest",

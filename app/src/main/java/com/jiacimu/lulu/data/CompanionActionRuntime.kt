@@ -189,6 +189,8 @@ internal object CompanionActionRuntime {
             .filter(String::isNotBlank).joinToString("\n")
     }
 
+    private const val DIGITAL_WORLD_ACTION_CONTRACT = "- digital_world_action，args={\"worldAction\":\"approach_user|wait_at_entrance|walk_to_spot|offer_hand|offer_hug|offer_follow|go_home|visit_cloud_meadow|visit_public_place|build_home_item|move_home_item|remove_home_item|use_home_item|use_location|observe_scene|handle_incident|visit_character_home|visit_resident_home|leave_resident_episode|interact_resident\",\"location\":\"visit_public_place 时填写公共地点准确代码；world_invite 时填写地点名\",\"itemId\":\"家具ID；interact_resident 时填写居民ID\",\"activityId\":\"家具/地点活动ID；interact_resident 时填 greet/chat/ask_place/sit_together/share_text/co_write/exchange_views/continue_episode\",\"incidentId\":\"持续事件ID\",\"approach\":\"事件允许的处理方式\",\"itemType\":\"类型\",\"name\":\"名称\",\"appearance\":\"外观\",\"position\":\"固定位置\",\"targetCharacterId\":\"对方角色ID\"}：在权威数字世界中执行真实活动。与持久居民互动时必须使用当前地点实际列出的居民ID，仅对当前清醒且确实在场的居民发起当面交流；休眠时可自己选择给可联系的居民留私信或发好友申请，不把线下见面失败直接当作已联系。不能隔空聊天，也不能凭空新增居民经历。"
+
     /**
      * One registry projection for every live actor turn. A missing Decision
      * route means every currently available capability, not an unrelated
@@ -210,6 +212,10 @@ internal object CompanionActionRuntime {
         // Device parameters already have one complete authoritative renderer.
         // Keep that signature even without the long operating manual.
         val compactDevices = projection.unexpanded.intersect(CapabilityRegistry.device.map { it.name }.toSet())
+        // The compact catalogue still needs the world action argument names.
+        // Current objects come from their original role-scoped context, not this signature.
+        val compactWorld = "digital_world_action" in projection.unexpanded &&
+            !characterId.startsWith("resident:") && DigitalLifeProfileStore.isEnabled(characterId)
         val compact = ToolManualProjection.compactIndex(projection.unexpanded - compactDevices,
             CapabilityRegistry::compactManualSignature)
         val deviceSignatures = CapabilityRegistry.context(context, characterId, compactDevices)
@@ -218,7 +224,8 @@ internal object CompanionActionRuntime {
             !ToolManualProjection.needsPhoneManual(projection.detailed))
             CapabilityRegistry.compactPhoneOperationContext(context, characterId,
                 includeBackgroundNavigation = "background_phone" in compactDevices) else ""
-        return listOf(detailed, compact, deviceSignatures, phoneBoundary)
+        return listOf(detailed, compact, deviceSignatures, phoneBoundary,
+            if (compactWorld) DIGITAL_WORLD_ACTION_CONTRACT else "")
             .filter(String::isNotBlank).joinToString("\n")
     }
 
