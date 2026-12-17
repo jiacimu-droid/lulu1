@@ -72,6 +72,27 @@ class ProactiveQuietDecisionTest {
         assertTrue(menu.contains("新回执再选择"))
     }
 
+    @Test fun catalogRetainsStandaloneExamplesAndOmitsOnlyCoveredRows() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val role = "canonical-tool-example-test"
+        val full = CapabilityRegistry.decisionCapabilityOverview(context, role)
+        val covered = setOf("read_self_preface", "manage_self_todo", "publish_moment")
+        assertTrue(CompanionActionRuntime.canonicalParameterExamples.containsAll(covered))
+        assertFalse("self_workshop" in CompanionActionRuntime.canonicalParameterExamples)
+        assertFalse("background_phone" in CompanionActionRuntime.canonicalParameterExamples)
+        val compact = CapabilityRegistry.decisionCapabilityOverview(context, role,
+            suppressToolExamplesFor = covered)
+        assertTrue(full.contains("read_self_preface(area="))
+        assertTrue(full.contains("manage_self_todo(op="))
+        assertTrue(full.contains("publish_moment(text:"))
+        assertFalse(compact.contains("read_self_preface(area="))
+        assertFalse(compact.contains("manage_self_todo(op="))
+        assertFalse(compact.contains("publish_moment(text:"))
+        covered.forEach { assertTrue(compact.contains(it)) }
+        assertTrue(compact.contains("self_workshop"))
+        assertTrue(compact.length < full.length)
+    }
+
     @Test fun foregroundAndAutonomousLifeSeeOneRoleScopedActionDirectory() {
         val context = org.robolectric.RuntimeEnvironment.getApplication()
         val role = "shared-scene-actions"
