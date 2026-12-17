@@ -189,14 +189,16 @@ internal object WorkshopHtmlWorks {
         return """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src about:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><style>html,body,iframe{margin:0;width:100%;height:100%;border:0}iframe{display:block}</style></head><body><iframe title="作品" sandbox="allow-scripts" srcdoc="$artwork"></iframe></body></html>"""
     }
 
-    const val guide = """创造工坊 self_workshop：work_create(title,html 或 text,publish=布尔值)；work_list / work_read 查看本人草稿，work_revise / work_publish 用真实 id 和 expectedVersion，work_unpublish 撤下。若在当前同角色私聊明确选择再发已发表的原件，使用 work_resend(id,expectedVersion=目录里的 publishedVersion)，只加一张指向原版本的卡，不用重新发布、写副本或手写卡标记；以本次真实送达回执为准。publish=false 仅存草稿，true 才由执行器尝试把可点击卡片交付本人私聊；别手写卡片标记。按 deliveryStatus/deliveryFact 核对当前版本，发布≠送达≠打开。工具不记录是否打开；未知不能说没打开。用户说看过就按这条真实反馈理解；作品评价不是拆封状态。未送达才核查回执，条件恢复后重试同一版本。
-履行工坊交付约定时，在实际创建、修订、发布的 args 带上该约定的 commitmentTaskId、workshopRevision；不关联普通创作。发卡不代表对方打开或喜欢。
-【送一份有心意的作品】先从本轮真实对话挑一个只有这份作品才应出现的细节，或用角色自己的当下感受；别捏造共同经历、拿通用情话填模板或替用户说话。审美与内容由角色本人决定，下面是工坊能提供的做法和成品自查，不是固定套路。
+    private const val invocationGuide = """创造工坊 self_workshop：work_create(title,html 或 text,publish=布尔值)；work_list / work_read 查看本人草稿，work_revise / work_publish 用真实 id 和 expectedVersion，work_unpublish 撤下。若在当前同角色私聊明确选择再发已发表的原件，使用 work_resend(id,expectedVersion=目录里的 publishedVersion)，只加一张指向原版本的卡，不用重新发布、写副本或手写卡标记；以本次真实送达回执为准。publish=false 仅存草稿，true 才由执行器尝试把可点击卡片交付本人私聊；别手写卡片标记。按 deliveryStatus/deliveryFact 核对当前版本，发布≠送达≠打开。工具不记录是否打开；未知不能说没打开。用户说看过就按这条真实反馈理解；作品评价不是拆封状态。未送达才核查回执，条件恢复后重试同一版本。
+履行工坊交付约定时，在实际创建、修订、发布的 args 带上该约定的 commitmentTaskId、workshopRevision；不关联普通创作。发卡不代表对方打开或喜欢。"""
+    private const val designGuide = """【送一份有心意的作品】先从本轮真实对话挑一个只有这份作品才应出现的细节，或用角色自己的当下感受；别捏造共同经历、拿通用情话填模板或替用户说话。审美与内容由角色本人决定，下面是工坊能提供的做法和成品自查，不是固定套路。
 · 看：给首屏一个明确主角和一处构图重点；标题、画面、正文有阅读顺序，一两种主色即可。留白不是空，主体不被大段说明遮住。在 360/412px 竖屏自查文字、对比、滚动和不被挤掉的操作。
 · 玩：如果设计互动，让用户的选择真的改变接下来看到的内容或状态：比如翻出一段按选项不同的寄语、点亮几处后出现一个完整结尾。不把壳翻面、粒子或只改按钮文案当作完整玩法。动作有反馈，可退出/重玩；控件好点，不依赖悬停。支持减少动态效果。
 · 听和说：有意义时提供显式播放/静音，用点按后启动的 Web Audio 或内嵌 data:audio；不自动响、不暗取麦克风、不宣称是角色真声。需要表达的话写出完整、有内容、静音也读得懂的寄语。不要用提示词、调试信息或“该睡了”敷衍用户明确提出的礼物需求。
-【交付前】以实际需求检查首屏、有效操作、结尾和静音路径。只有真的检查过才声称预览成功；如果用户说敷衍，按她指出的画面/互动/表达改同一份作品，而不是辩解下次再看。
-离线 HTML5 片段最多 48000 字，允许内联 CSS/SVG/Canvas/JS/data 图片和音频；宿主提供 charset/viewport，不允许外链、联网、iframe/frame/object/embed/applet/base/link 或额外 meta。手机用可滚动的 min-height:100dvh，不把主要操作做成只有桌面鼠标才能触发。校验失败依据回执修正同一作品，避免盲重试。"""
+【交付前】以实际需求检查首屏、有效操作、结尾和静音路径。只有真的检查过才声称预览成功；如果用户说敷衍，按她指出的画面/互动/表达改同一份作品，而不是辩解下次再看。"""
+    private const val htmlBoundary = """离线 HTML5 片段最多 48000 字，允许内联 CSS/SVG/Canvas/JS/data 图片和音频；宿主提供 charset/viewport，不允许外链、联网、iframe/frame/object/embed/applet/base/link 或额外 meta。手机用可滚动的 min-height:100dvh，不把主要操作做成只有桌面鼠标才能触发。校验失败依据回执修正同一作品，避免盲重试。"""
+    const val compactGuide = invocationGuide + "\n" + htmlBoundary
+    const val guide = invocationGuide + "\n" + designGuide + "\n" + htmlBoundary
 
     private fun rows(root: JSONObject): List<JSONObject> {
         val items = root.optJSONArray(KEY) ?: return emptyList()
