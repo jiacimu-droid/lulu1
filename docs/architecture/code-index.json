@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T07:07:05.726052+00:00",
-  "commit": "5e4f1eee3c9d1e7adf171b337dbc6adf2dce8328",
+  "generatedAt": "2026-12-17T07:08:02.435740+00:00",
+  "commit": "6a17e24f4101901d9d2cd218c33eba1c8a5c72c4",
   "branch": "main",
-  "sourceFingerprint": "6222df174b00eb6ddc8c7a67860bbcb6d96b030abaca5620b689fbdb2316224c",
+  "sourceFingerprint": "5b83616641d91a951413e6dbdc6cd4868e3cc384609272f432811c996abf7f54",
   "summary": {
     "files": 1697,
-    "lines": 386603,
-    "symbols": 6036
+    "lines": 386711,
+    "symbols": 6037
   },
   "symbolIndex": {
     "digest": [
@@ -476,6 +476,10 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SystemWidgetHistoryVisibilityTest.kt",
         "line": 19
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/ai/ActorPromptStaticCopiesTest.kt",
+        "line": 52
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt",
@@ -39665,8 +39669,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt",
-      "lines": 81,
-      "sha256": "da3a39b8b6a63cf77395063127b65047bc630892c2c8783d1e650ca0766f1148",
+      "lines": 144,
+      "sha256": "35a41d7fe9e64b6a01345797c2d101ed63a876382b5f2e7ffccdca72a880b23d",
       "symbols": [
         {
           "name": "compile",
@@ -61394,12 +61398,16 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/ActorPromptStaticCopiesTest.kt",
-      "lines": 88,
-      "sha256": "b66c99995ba1b8ff4bc23964e91cb494585f426edf59a9df0862bfb881fb29b9",
+      "lines": 133,
+      "sha256": "87706fa8f066267e8e2d2fb91cd4c410f78d6bf69309e8ae647f655b6d97ce95",
       "symbols": [
         {
           "name": "ActorPromptStaticCopiesTest",
           "line": 9
+        },
+        {
+          "name": "row",
+          "line": 52
         }
       ]
     },
