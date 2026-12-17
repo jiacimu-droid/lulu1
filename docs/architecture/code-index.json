@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T01:09:01.296628+00:00",
-  "commit": "a1327f872067d22602f93f9580f44d7ca73700b6",
+  "generatedAt": "2026-12-17T01:10:11.957330+00:00",
+  "commit": "f478e62ffd10818ce47c89ac308d3ae0740fce85",
   "branch": "main",
-  "sourceFingerprint": "cf388cebed2fb4b765e52b53630e2418be4e0cb4dfeb9aee71be33b678cedcbc",
+  "sourceFingerprint": "8cb6ffc539b158cb1ed0e8cfd015bb0de704fd1ed37d8f0924019ceb413b9998",
   "summary": {
     "files": 1692,
-    "lines": 385173,
+    "lines": 385258,
     "symbols": 6009
   },
   "symbolIndex": {
@@ -61166,8 +61166,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/ActorPromptStaticCopiesTest.kt",
-      "lines": 49,
-      "sha256": "7efd4ff53d4f0c86f7936bf949f5ed4ec5c6c65b6c0a15a24cbfd8cc091ab693",
+      "lines": 69,
+      "sha256": "6947a2e210eefd3d9e5f47284dd3d55c2e515767b75889f51a81501d6ae03ab4",
       "symbols": [
         {
           "name": "ActorPromptStaticCopiesTest",
@@ -62203,8 +62203,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterDeliberationContextTest.kt",
-      "lines": 172,
-      "sha256": "4b052799cfef01c3ed26ba172d862b264b6efa7c0fa119a25846153351e6bd2a",
+      "lines": 196,
+      "sha256": "1495697b5db972937cb86f6f0fe4b9b6112df3899342e66c17bd3548dbef3c64",
       "symbols": [
         {
           "name": "CharacterDeliberationContextTest",
@@ -64628,8 +64628,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/MemoryWorkingSetPolicyTest.kt",
-      "lines": 268,
-      "sha256": "e694d0215f81ebfaab7a068bd698e3f76d67665ed782ebee2b4c5346c7bc85d4",
+      "lines": 309,
+      "sha256": "60705dd491bb1f8b12ba27273a1a30b7dcf0c0d61565e6cdcc6790c11916ed9b",
       "symbols": [
         {
           "name": "MemoryWorkingSetPolicyTest",
