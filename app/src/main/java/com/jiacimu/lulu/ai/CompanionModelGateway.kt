@@ -1051,6 +1051,7 @@ class CompanionModelGateway(
                                         maxEntries = if (decisionExperienceFocus != null ||
                                             (dialogueRequest && source == "后台主动感知")) 2 else Int.MAX_VALUE,
                                         focusedTools = decisionExperienceFocus.orEmpty(),
+                                        retrievalFocus = request.retrievalQuery(),
                                     )
                                 }.orEmpty()
                             else ""
