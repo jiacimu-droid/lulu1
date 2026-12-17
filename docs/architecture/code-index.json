@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T02:26:28.753425+00:00",
-  "commit": "7c839f63fb6a08b8326f27e3fd981de7ebef2ab4",
+  "generatedAt": "2026-12-17T02:33:09.531889+00:00",
+  "commit": "71e34ae586c37c84f3cddbfaedaabc5eb20f0948",
   "branch": "main",
-  "sourceFingerprint": "2dd1c1972b1a5984b2365e4733d33206742301f950e200d12821f1f44c9761f5",
+  "sourceFingerprint": "0d56b67cddd937caf1374721a44fc157147f01039abd6619847aa59fb6de9d63",
   "summary": {
     "files": 1695,
-    "lines": 385411,
+    "lines": 385467,
     "symbols": 6014
   },
   "symbolIndex": {
@@ -4071,7 +4071,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 444
+        "line": 452
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerHistoryArchive.kt",
@@ -11873,19 +11873,19 @@
     "reviewMethods": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 422
+        "line": 430
       }
     ],
     "immediateMethods": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 437
+        "line": 445
       }
     ],
     "dependenciesValid": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 576
+        "line": 584
       }
     ],
     "proposals": [
@@ -39518,8 +39518,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt",
-      "lines": 52,
-      "sha256": "1dc459913d85dee483407701df3cd98e2757ce022ecdece91e331707b1a65ae9",
+      "lines": 81,
+      "sha256": "da3a39b8b6a63cf77395063127b65047bc630892c2c8783d1e650ca0766f1148",
       "symbols": [
         {
           "name": "compile",
@@ -41640,8 +41640,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-      "lines": 595,
-      "sha256": "61e84963b88ffed8c0a638fc57d9892fb047a60a540fa60512c99a85612bb975",
+      "lines": 603,
+      "sha256": "d31f6dd3dad71a5585f205268dd791ede594f28c1b88463bf5cea3d94b92dee1",
       "symbols": [
         {
           "name": "Receipt",
@@ -41681,19 +41681,19 @@
         },
         {
           "name": "reviewMethods",
-          "line": 422
+          "line": 430
         },
         {
           "name": "immediateMethods",
-          "line": 437
+          "line": 445
         },
         {
           "name": "prepare",
-          "line": 444
+          "line": 452
         },
         {
           "name": "dependenciesValid",
-          "line": 576
+          "line": 584
         }
       ]
     },
@@ -61223,8 +61223,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/ActorPromptStaticCopiesTest.kt",
-      "lines": 69,
-      "sha256": "6947a2e210eefd3d9e5f47284dd3d55c2e515767b75889f51a81501d6ae03ab4",
+      "lines": 88,
+      "sha256": "b66c99995ba1b8ff4bc23964e91cb494585f426edf59a9df0862bfb881fb29b9",
       "symbols": [
         {
           "name": "ActorPromptStaticCopiesTest",
