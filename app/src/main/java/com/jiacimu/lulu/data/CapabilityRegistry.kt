@@ -184,6 +184,8 @@ object CapabilityRegistry {
         "phone_ui" -> "phone_ui(action=inspect|launch|tap|swipe|scroll|type,packageName,x,y,startX,startY,endX,endY,durationMs,direction,text,expectedText,screenSnapshotId,inputX,inputY)：仅操作可见主屏，坐标0..1000；先取真实新画面再操作，结果以回执为准。"
         "background_phone" -> "background_phone(action=launch|observe|tap|tap_element|type|search|swipe|back|navigate,appName或packageName,mode,screenSnapshotId,elementRef,text,x,y)：独立屏用mode=independent_virtual_display，主屏用foreground_accessibility；只用真实新画面，type不提交；禁止提交订单、付款、验证码；复杂操作查详细说明。"
         "manage_self_todo" -> "manage_self_todo(op=create|plan_chain|delete,title,date,endDate,startTime,endTime,repeat=once|daily|weekly,note,items,taskId)：plan_chain传同结构items数组；delete须真实taskId；这是主人所行清单，不是角色记忆。"
+        "write_phone_memo" -> "write_phone_memo(op=create,title,content,kind=memo|life|responsibility；op=list,query,offset；op=read,memoId；op=update,memoId,title/content/kind)：更正先查真实ID、读完整原文后只更新修改字段；私人笔记不等于记忆、责任、挂心、日程或闹钟。"
+        "image_search" -> "image_search(op=search|search_send,provider=serper|giphy|auto,kind=gif|sticker,query；op=send,searchId,index,caption)：search返回真实候选ID和编号；search_send自动选靠前可下载图片，非本人已目视；send用真实回执ID，成功回执才证明图片送达；保留来源及权利边界。"
         else -> decisionExamples[name]?.takeIf { name in ToolManualProjection.heavy }
     }
 

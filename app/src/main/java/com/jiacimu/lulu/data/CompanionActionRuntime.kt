@@ -157,7 +157,10 @@ internal object CompanionActionRuntime {
             else if (!characterId.startsWith("resident:"))
                 SelfWorkshop.workDeliveryContext(characterId, CharacterLifeStore.state(characterId), detailed = false) else "",
             if (selected == null || "write_phone_memo" in selected)
-                CharacterLifeStore.phoneMemoContext(characterId) else "",
+                CharacterLifeStore.phoneMemoContext(characterId)
+            else CharacterLifeStore.phoneMemos(characterId).size.takeIf { it > 0 }?.let {
+                "本人私人备忘录：共${it}条，未展开；可用 write_phone_memo(op=list,query,offset) 查真实ID，再用 op=read 读完整原文；不代表责任已完成。"
+            }.orEmpty(),
         ).filter(String::isNotBlank).joinToString("\n")
     }
 
