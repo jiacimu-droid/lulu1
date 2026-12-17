@@ -1853,7 +1853,8 @@ object ProactivePerceptionRuntime {
                 if (privateDialogue.isEmpty() || selectedTools == null || selectedTools.any {
                         it in setOf("plan_personal_activity", "reschedule_personal_activity", "cancel_personal_activity")
                     }) {
-                    RoleDayScheduleStore.planningOpportunityContext(appContext, characterId, now)
+                    RoleDayScheduleStore.planningOpportunityContext(appContext, characterId, now,
+                        canonicalResponsibilitiesPresent = true)
                         .takeIf(String::isNotBlank)?.let(::appendLine)
                 }
                 // Full gateway already provides every active appointment in the protected responsibility section.
@@ -1914,7 +1915,8 @@ object ProactivePerceptionRuntime {
                 if (onlineUnread.text.isBlank()) {
                     appendLine("【本轮事件边界｜没有新用户消息】历史聊天与照片是过往经历；原约定按当时消息、任务时刻与真实回执理解。")
                     val recentDue = CommitmentTaskStore.snapshot(characterId).asSequence()
-                        .filter { task -> task.dueAt?.let { !it.isAfter(now) } == true &&
+                        .filter { task -> openCommitments.none { it.id == task.id } &&
+                            task.dueAt?.let { !it.isAfter(now) } == true &&
                             !task.updatedAt.isBefore(now.minus(Duration.ofDays(1))) }
                         .sortedByDescending { it.updatedAt }.take(4).toList()
                     if (recentDue.isNotEmpty()) {
