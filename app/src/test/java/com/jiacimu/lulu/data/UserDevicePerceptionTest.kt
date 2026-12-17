@@ -7,6 +7,23 @@ import org.junit.Test
 
 /** A phone signal may support curiosity, never turn into an invented user sleep fact. */
 class UserDevicePerceptionTest {
+    @Test fun passiveNotificationsGroupExactTextButPreserveOtherSourcesAndChangedContent() {
+        val now = Instant.parse("2026-12-17T02:00:00Z")
+        fun sample(pkg: String, text: String, minutes: Long) =
+            com.jiacimu.lulu.system.LuluNotificationSnapshot(pkg, "状态", text, now.minusSeconds(minutes * 60))
+        val repeated = (1L..7L).map { sample("test.vpn", "0B/s", it) }
+        val text = UserDevicePerception.notificationProjection(repeated + listOf(
+            sample("test.vpn", "连接失败", 8), sample("test.chat", "0B/s", 9),
+            sample("test.old", "历史通知", 200)), now)
+        assertTrue(text.contains("相同文字共7次"))
+        assertTrue(text.contains("最早约7、最新约1分钟前"))
+        assertTrue(text.contains("连接失败"))
+        assertTrue(text.contains("test.chat"))
+        assertFalse(text.contains("test.old"))
+        assertEquals(2, Regex("0B/s").findAll(text).count())
+        assertTrue(text.contains("不代表同一次事件或当前"))
+    }
+
     @Test fun realRecentInteractionIsTimestampedButNeverCalledSleepOrContinuousAttention() {
         val now = 10_000_000L
         val cue = UserDevicePerception.activityEvidenceCue(
