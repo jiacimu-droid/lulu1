@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`3b90d9b629b4ec5ba995ceb3bc254796bbcce992`
+- 基准提交：`e5a3089644c99d73b1e48df8f7ba4647d84aba37`
 - 分支：`main`
 - 已索引文件：1695
-- 已索引代码/文本行：386260
-- 已发现符号：6022
+- 已索引代码/文本行：386319
+- 已发现符号：6024
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -649,7 +649,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/ToolManualProjection.kt` | 34 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt` | 948 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/TransientConversationStyle.kt` | 90 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt` | 554 | 9 |
+| `app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt` | 588 | 11 |
 | `app/src/main/java/com/jiacimu/lulu/data/UnifiedReplyAndActionPolicy.kt` | 50 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/UserAvatarVisionWorker.kt` | 114 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/UserDataUpgradeGuard.kt` | 149 | 4 |
@@ -1443,7 +1443,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/ProductionChatDiskTestFixture.kt` | 12 | 0 |
 | `app/src/test/java/com/jiacimu/lulu/data/PromptContextPolicyTest.kt` | 303 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/PromptContextRegressionTest.kt` | 196 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt` | 293 | 11 |
+| `app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt` | 318 | 11 |
 | `app/src/test/java/com/jiacimu/lulu/data/PromptRuleAssemblyPolicyTest.kt` | 45 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/RankedEvidencePressureTest.kt` | 179 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ReadingChatReceiptFormatterTest.kt` | 49 | 1 |

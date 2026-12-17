@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T03:18:02.365768+00:00",
-  "commit": "3b90d9b629b4ec5ba995ceb3bc254796bbcce992",
+  "generatedAt": "2026-12-17T03:22:19.390196+00:00",
+  "commit": "e5a3089644c99d73b1e48df8f7ba4647d84aba37",
   "branch": "main",
-  "sourceFingerprint": "8581c37dcb5fa2d6e0c9bf89dc90b416c60a9e5966d0a4f53639f38c016f0b46",
+  "sourceFingerprint": "e4b76f89133365d9e2d11f9356e0942280a224ab3f9e2fed32faea07d14ca31b",
   "summary": {
     "files": 1695,
-    "lines": 386260,
-    "symbols": 6022
+    "lines": 386319,
+    "symbols": 6024
   },
   "symbolIndex": {
     "digest": [
@@ -3266,6 +3266,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RecentSemanticTimeline.kt",
         "line": 289
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt",
+        "line": 432
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
@@ -6994,6 +6998,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CareLessonShadow.kt",
         "line": 27
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt",
+        "line": 431
       }
     ],
     "clock": [
@@ -50003,8 +50011,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt",
-      "lines": 554,
-      "sha256": "45be8efb62ae877185e1b4dfaecf9a83ec3f1485da2afab933d03431ba09559d",
+      "lines": 588,
+      "sha256": "208840fac609d1693b969318b5a7854f51281ee4d951818be6b701c5bc0a879a",
       "symbols": [
         {
           "name": "UnifiedMemoryRequest",
@@ -50041,6 +50049,14 @@
         {
           "name": "empty",
           "line": 284
+        },
+        {
+          "name": "View",
+          "line": 431
+        },
+        {
+          "name": "render",
+          "line": 432
         }
       ]
     },
@@ -65433,8 +65449,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt",
-      "lines": 293,
-      "sha256": "e4ddc212c1781cbde8d91214497507809ae93d944381941996384403c8485bda",
+      "lines": 318,
+      "sha256": "14c4f6e4a6025b01418a3d1be80fb3e94b00fcbb988209e0558f8dad88d9364f",
       "symbols": [
         {
           "name": "PromptLosslessSlimmingTest",
