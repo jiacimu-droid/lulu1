@@ -167,10 +167,13 @@ class CharacterExperienceLearningTest {
         val allowed = setOf("control_music", "play_solo_game", "sing_song", "read_book")
         val rendered = CharacterLearningLedger.selectedMethodContext(role, allowed,
             maxEntries = 2, focusedTools = setOf("control_music"))
-        assertEquals(6, rendered.lineSequence().count { it.startsWith("- ") })
-        assertEquals(4, rendered.lineSequence().count { it.startsWith("- control_music ") })
+        // Six source records form five distinct conclusions, not four raw rows.
+        assertEquals(7, rendered.lineSequence().count { it.startsWith("- ") })
+        assertEquals(5, rendered.lineSequence().count { it.startsWith("- control_music ") })
         assertTrue(rendered.contains("经验ID=focused-music-6"))
-        assertFalse(rendered.contains("经验ID=focused-music-5"))
+        assertTrue(rendered.contains("同类来源=2条"))
+        assertTrue(rendered.contains("focused-music-5"))
+        assertTrue(rendered.contains("经验ID=focused-music-1"))
         assertTrue(rendered.contains("经验ID=focused-music-4"))
         val filtered = CharacterLearningLedger.selectedMethodContext(role, allowed - "control_music",
             maxEntries = 2, focusedTools = setOf("control_music"))
@@ -180,6 +183,44 @@ class CharacterExperienceLearningTest {
             excluded = setOf("focused-music-6"), maxEntries = 2, focusedTools = setOf("control_music"))
         assertFalse(excluded.contains("经验ID=focused-music-6"))
         assertTrue(excluded.contains("经验ID=focused-music-5"))
+    }
+
+    @Test fun consolidatedExperiencePreservesConditionsAndInvalidatesWhenSourceIsWithdrawn() {
+        val first = tool("summary-music-1", seconds = 10)
+        val second = tool("summary-music-2", status = "failed", success = false, seconds = 11)
+        val all = listOf(first, second)
+        CharacterExperienceLearning.reviewMethods(context, role, JSONArray(listOf(
+            method(first.id).put("methodImpression", "午睡后可以试放音乐").put("applicableWhen", "已经醒来"),
+            method(second.id).put("methodImpression", "播放器未能启动").put("avoidWhen", "播放器不可用")
+        )), all)
+        val offered = CharacterLearningLedger.methodConsolidationBatch(role)
+        assertEquals(setOf(first.id, second.id), offered.map { it.id }.toSet())
+        val proposal = JSONObject().put("tool", "control_music")
+            .put("sourceExperienceIds", JSONArray(listOf(first.id, second.id)))
+            .put("summary", "综合：午睡后可尝试音乐；若播放器不可用则不能认为已经播放。")
+        assertFalse(CharacterLearningLedger.recordMethodConsolidation("other-role", proposal, offered))
+        assertFalse(CharacterLearningLedger.recordMethodConsolidation(role, JSONObject(proposal.toString())
+            .put("sourceExperienceIds", JSONArray(listOf(first.id, "invented"))), offered))
+        assertTrue(CharacterLearningLedger.recordMethodConsolidation(role, proposal, offered))
+        fun render(excluded: Set<String> = emptySet()) =
+            CharacterLearningLedger.selectedMethodContext(role, setOf("control_music"),
+                excluded = excluded, maxEntries = 2, focusedTools = setOf("control_music"))
+        val summary = render()
+        assertTrue(summary.contains("综合认识=综合："))
+        assertTrue(summary.contains("已经醒来"))
+        assertTrue(summary.contains("播放器不可用"))
+        assertTrue(summary.contains("执行失败"))
+        assertTrue(summary.contains(first.id))
+        assertTrue(summary.contains(second.id))
+        assertEquals(2, CharacterLearningLedger.listInsights(role).size)
+        assertTrue(CharacterLearningLedger.methodConsolidationBatch(role).isEmpty())
+        assertFalse(render(setOf(first.id)).contains("综合认识="))
+        assertTrue(render(setOf(first.id)).contains(second.id))
+        SharedExperienceTimeline.deleteEvent(second.id)
+        assertFalse(render().contains("综合认识="))
+        assertTrue(render().contains(first.id))
+        assertFalse(render().contains(second.id))
+        assertFalse(CharacterLearningLedger.recordMethodConsolidation(role, proposal, offered))
     }
 
     @Test fun olderVerifiedNavigationSurvivesUnrelatedToolTrafficButNotRetractionOrNewFailure() {
