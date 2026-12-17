@@ -79,38 +79,66 @@ internal object CharacterGrowthTrajectory {
                 (it.channel == "私聊" || it.channel.contains("电话") || it.channel.contains("见面")) &&
                 !it.occurredAt.isAfter(now)
         }
-        var unresolved = false
+        // Only structurally identical lists can share a projection. Event equality
+        // includes role, source, session, revision, speaker and the full text.
+        // Never use matching excerpts as evidence that two histories are the same.
+        val rows = recent.map { event ->
+            val end = event.occurredAt.plus(java.time.Duration.ofDays(3))
+            val resolution = realUserTurns.lastOrNull { later ->
+                later.occurredAt.isAfter(event.occurredAt) && later.occurredAt <= end &&
+                    RelationshipRepairContinuity.userExplicitlySettled(later.content)
+            }
+            val followUp = if (resolution != null) emptyList() else subsequentDialogue.filter {
+                it.occurredAt.isAfter(event.occurredAt) && it.occurredAt <= end
+            }.takeLast(3)
+            FeedbackEvidence(event, resolution, followUp)
+        }
+        val shared = rows.filter { it.followUp.isNotEmpty() }.groupBy { it.followUp }
+            .filterValues { it.size > 1 }.mapNotNull { (followUp, evidence) ->
+                val linkedIds = evidence.joinToString("、") { it.feedback.id }
+                val jointLine = "- 后续真实对话（关联反馈证据ID=$linkedIds；按发生顺序，不可抹去）： " +
+                    dialogueExcerpt(followUp)
+                // If references are longer than these short excerpts, retain
+                // the original inline evidence instead of making input bigger.
+                val jointSize = jointLine.toByteArray(Charsets.UTF_8).size + 1
+                val inlineSize = inlineDialogueEvidence(followUp).toByteArray(Charsets.UTF_8).size + 1
+                if (jointSize < evidence.size * inlineSize) followUp to jointLine else null
+            }.toMap()
+        val emitted = mutableSetOf<List<SharedTimelineEvent>>()
         return buildString {
             appendLine("【关系反馈的真实演进｜过去的不满并不自动代表现在仍在争执】")
-            recent.forEach { event ->
-                // A reconciliation is tied to its later USER evidence. A model
-                // apology or silent time passing can never become a settlement.
-                val resolution = realUserTurns.lastOrNull { later ->
-                    later.occurredAt.isAfter(event.occurredAt) &&
-                        later.occurredAt <= event.occurredAt.plus(java.time.Duration.ofDays(3)) &&
-                        RelationshipRepairContinuity.userExplicitlySettled(later.content)
-                }
+            rows.forEach { (event, resolution, followUp) ->
+                // Only actual subsequent USER evidence can mark reconciliation.
                 if (resolution == null) {
-                    unresolved = true
                     appendLine("- 待核对后续：时间=${event.occurredAt}；证据ID=${event.id}；主题=${feedbackTopic(event.content)}；用户原话=${event.content.take(220)}。这是当时的不满，不能在未核对后续聊天前断言她现在仍生气。")
-                    val followUp = subsequentDialogue.filter {
-                        it.occurredAt.isAfter(event.occurredAt) &&
-                            it.occurredAt <= event.occurredAt.plus(java.time.Duration.ofDays(3))
-                    }.takeLast(3)
-                    if (followUp.isNotEmpty()) appendLine(
-                        "  后续真实对话（按发生顺序，不可抹去）： " + followUp.joinToString(" → ") {
-                            "${if (it.evidenceKind == EventEvidenceKind.UserStatement) "用户" else "角色"}：${it.content.take(140)}"
-                        }
-                    )
+                    if (followUp.isNotEmpty()) {
+                        val jointLine = shared[followUp]
+                        if (jointLine == null) appendLine(inlineDialogueEvidence(followUp))
+                        else if (emitted.add(followUp)) appendLine(jointLine)
+                    }
                 } else {
                     appendLine("- 已有后续转折：${feedbackTopic(event.content)}；当时的具体意见=${event.content.take(180)}；后来用户在${resolution.occurredAt}明确表示=${resolution.content.take(180)}（真实证据ID=${resolution.id}）。这一轮争执已说开，保留反思但不得以旧不满为由重新道歉或索取原谅。")
                 }
             }
             appendLine("用户当时的不满需要认真对待；它应转化为将来的相处方式，不是每次上线重新开庭。")
-            if (unresolved) appendLine("没有明确后续结论的事项也不能靠模型自行宣布被原谅；结合最新实际对话和未结状态判断，不能凭历史片段假设她此刻仍委屈。")
+            if (rows.any { it.resolution == null }) appendLine("没有明确后续结论的事项也不能靠模型自行宣布被原谅；结合最新实际对话和未结状态判断，不能凭历史片段假设她此刻仍委屈。")
             appendLine("真正改进要由后续言行和反馈体现，不复述忏悔，不把已经和解的事重新变成待修复任务。")
         }.trim()
     }
+
+    private data class FeedbackEvidence(
+        val feedback: SharedTimelineEvent,
+        val resolution: SharedTimelineEvent?,
+        val followUp: List<SharedTimelineEvent>,
+    )
+
+    private fun inlineDialogueEvidence(followUp: List<SharedTimelineEvent>): String =
+        "  后续真实对话（按发生顺序，不可抹去）： " + dialogueExcerpt(followUp)
+
+    private fun dialogueExcerpt(followUp: List<SharedTimelineEvent>): String =
+        followUp.joinToString(" → ") {
+            "${if (it.evidenceKind == EventEvidenceKind.UserStatement) "用户" else "角色"}：${it.content.take(140)}"
+        }
 
     /** Only substantive decisions, not each conversational appraisal, count as
      * a traceable turning point. The proposal is the model's own stated view,
