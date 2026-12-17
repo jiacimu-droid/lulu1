@@ -438,6 +438,8 @@ internal object ActiveCommitmentAttention {
         if (needsAttention.isEmpty()) return ""
         return buildString {
             appendLine("【已接受且尚待履行或核实的主人约定｜比普通关心的猜测更有依据】")
+            if (summaryAlreadyListed)
+                appendLine("原定行动、复查时刻、当次目标和上一轮真实回执见统一未完成责任栏；这里仅补充注意阶段与不同的动机事实。")
             needsAttention.take(12).forEach { task ->
                 val previous = task.recentDailyOutcomeContext(now)
                 val effectiveAttempts = maxOf(task.attemptCount, previous?.attemptCount ?: 0)
