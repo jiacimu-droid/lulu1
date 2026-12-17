@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T15:49:35.933278+00:00",
-  "commit": "7426b86179302c64ba74d25b488a785b14695c2b",
+  "generatedAt": "2026-12-17T16:32:34.757411+00:00",
+  "commit": "c05b390e18f04b51d986bae69552bb5cfd86bec4",
   "branch": "main",
-  "sourceFingerprint": "37fad320cd68cc6484ff4aecb046fe51affe78a86ee2d13fa47fb8c817dd87b0",
+  "sourceFingerprint": "82026750ada06554c785ae0fc8193543240be5cc84aa3778b0d09aadad5b3389",
   "summary": {
     "files": 1701,
-    "lines": 387366,
-    "symbols": 6049
+    "lines": 387431,
+    "symbols": 6050
   },
   "symbolIndex": {
     "digest": [
@@ -9371,7 +9371,17 @@
     "compile": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt",
-        "line": 26
+        "line": 27
+      }
+    ],
+    "range": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt",
+        "line": 55
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryPeriodSynthesis.kt",
+        "line": 35
       }
     ],
     "sceneMessage": [
@@ -17318,12 +17328,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryPatternNotes.kt",
         "line": 18
-      }
-    ],
-    "range": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryPeriodSynthesis.kt",
-        "line": 35
       }
     ],
     "lexical": [
@@ -39735,12 +39739,16 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt",
-      "lines": 144,
-      "sha256": "35a41d7fe9e64b6a01345797c2d101ed63a876382b5f2e7ffccdca72a880b23d",
+      "lines": 183,
+      "sha256": "8aa200653e2fcea7b2bc3dcbc050409163e0243e2ab936eae0f98dbf66ead73d",
       "symbols": [
         {
           "name": "compile",
-          "line": 26
+          "line": 27
+        },
+        {
+          "name": "range",
+          "line": 55
         }
       ]
     },
@@ -61480,8 +61488,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/ActorPromptStaticCopiesTest.kt",
-      "lines": 133,
-      "sha256": "87706fa8f066267e8e2d2fb91cd4c410f78d6bf69309e8ae647f655b6d97ce95",
+      "lines": 159,
+      "sha256": "e8f8a45a535e392d753a74633349524df1929363b3a15e477a4a24f9f4149ee3",
       "symbols": [
         {
           "name": "ActorPromptStaticCopiesTest",
