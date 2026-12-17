@@ -155,7 +155,7 @@ internal object CompanionActionRuntime {
             if ((selected == null || "self_workshop" in selected) && !characterId.startsWith("resident:"))
                 SelfWorkshop.context(characterId,CharacterLifeStore.state(characterId))
             else if (!characterId.startsWith("resident:"))
-                SelfWorkshop.workDeliveryContext(characterId, CharacterLifeStore.state(characterId)) else "",
+                SelfWorkshop.workDeliveryContext(characterId, CharacterLifeStore.state(characterId), detailed = false) else "",
             if (selected == null || "write_phone_memo" in selected)
                 CharacterLifeStore.phoneMemoContext(characterId) else "",
         ).filter(String::isNotBlank).joinToString("\n")
