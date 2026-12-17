@@ -1095,7 +1095,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 455
+        "line": 459
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterActivityExpectation.kt",
@@ -4645,7 +4645,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1982
+        "line": 1989
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
@@ -10679,7 +10679,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 355
+        "line": 362
       }
     ],
     "BackgroundCompanionStatus": [
@@ -10783,25 +10783,25 @@
     "scheduledActionName": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 292
+        "line": 297
       }
     ],
     "allows": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 304
+        "line": 309
       }
     ],
     "screenVisionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 350
+        "line": 355
       }
     ],
     "phoneOperationContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 406
+        "line": 411
       }
     ],
     "CareDutyBoard": [
@@ -13861,71 +13861,71 @@
     "autonomousDiscoveryContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 168
+        "line": 169
       }
     ],
     "world": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1796
+        "line": 1803
       }
     ],
     "requestsPrivateReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1854
+        "line": 1861
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1855
+        "line": 1862
       }
     ],
     "recordedReceiptId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1881
+        "line": 1888
       }
     ],
     "completedEvidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1895
+        "line": 1902
       }
     ],
     "needsImmediatePerception": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1919
+        "line": 1926
       }
     ],
     "isStableWebReadReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1943
+        "line": 1950
       }
     ],
     "isStableImageLookupReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1950
+        "line": 1957
       }
     ],
     "firstUnacknowledged": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1965
+        "line": 1972
       }
     ],
     "awaitsPrimaryConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1975
+        "line": 1982
       }
     ],
     "requiresCompletion": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 2050
+        "line": 2057
       }
     ],
     "CompanionOnlineReason": [
@@ -40855,8 +40855,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-      "lines": 484,
-      "sha256": "314031957d8920a627f1f4975bed863847e79bf477644020870f3bcbbe0e34a9",
+      "lines": 488,
+      "sha256": "1e821747479b75dd86007f0657bfb28c9e6f06f0db725da68c73c58b22185707",
       "symbols": [
         {
           "name": "Capability",
@@ -40880,23 +40880,23 @@
         },
         {
           "name": "scheduledActionName",
-          "line": 292
+          "line": 297
         },
         {
           "name": "allows",
-          "line": 304
+          "line": 309
         },
         {
           "name": "screenVisionContext",
-          "line": 350
+          "line": 355
         },
         {
           "name": "phoneOperationContext",
-          "line": 406
+          "line": 411
         },
         {
           "name": "context",
-          "line": 455
+          "line": 459
         }
       ]
     },
@@ -43902,59 +43902,59 @@
         },
         {
           "name": "autonomousDiscoveryContext",
-          "line": 168
+          "line": 169
         },
         {
           "name": "capabilityContext",
-          "line": 355
+          "line": 362
         },
         {
           "name": "world",
-          "line": 1796
+          "line": 1803
         },
         {
           "name": "requestsPrivateReply",
-          "line": 1854
+          "line": 1861
         },
         {
           "name": "requestsPrivateReply",
-          "line": 1855
+          "line": 1862
         },
         {
           "name": "recordedReceiptId",
-          "line": 1881
+          "line": 1888
         },
         {
           "name": "completedEvidence",
-          "line": 1895
+          "line": 1902
         },
         {
           "name": "needsImmediatePerception",
-          "line": 1919
+          "line": 1926
         },
         {
           "name": "isStableWebReadReceipt",
-          "line": 1943
-        },
-        {
-          "name": "isStableImageLookupReceipt",
           "line": 1950
         },
         {
+          "name": "isStableImageLookupReceipt",
+          "line": 1957
+        },
+        {
           "name": "firstUnacknowledged",
-          "line": 1965
+          "line": 1972
         },
         {
           "name": "awaitsPrimaryConversation",
-          "line": 1975
-        },
-        {
-          "name": "from",
           "line": 1982
         },
         {
+          "name": "from",
+          "line": 1989
+        },
+        {
           "name": "requiresCompletion",
-          "line": 2050
+          "line": 2057
         }
       ]
     },
