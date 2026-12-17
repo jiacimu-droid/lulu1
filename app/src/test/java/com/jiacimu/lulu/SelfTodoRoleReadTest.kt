@@ -107,6 +107,25 @@ class SelfTodoRoleReadTest {
         assertTrue(onlyRemote, onlyRemote.contains("1项其他未来时段未展开"))
     }
 
+    @Test fun passiveClockWindowIncludesPointMinuteAndNextOccurrenceAcrossMidnight() {
+        val day = LocalDate.of(2026, 12, 2)
+        val zone = ZoneId.systemDefault()
+        val now = day.atTime(23, 0, 40).atZone(zone).toInstant()
+        val point = TodoTask("point", "现在的提醒", "", day, 23 * 60,
+            TodoRepeat.ONCE, now.toEpochMilli())
+        val morning = TodoTask("morning", "凌晨安排", "", day, 60,
+            TodoRepeat.DAILY, now.toEpochMilli())
+        val remote = TodoTask("remote", "明早远期安排", "", day.plusDays(1), 8 * 60,
+            TodoRepeat.ONCE, now.toEpochMilli())
+        val brief = SelfTodoRoleRead.briefContext(listOf(point, morning, remote), now)
+        assertTrue(brief, brief.contains("taskId=point"))
+        assertTrue(brief, brief.contains("taskId=morning；日期=${day.plusDays(1)}"))
+        assertFalse(brief, brief.contains("taskId=remote"))
+        val afterPoint = SelfTodoRoleRead.briefContext(listOf(point), now.plusSeconds(21))
+        assertFalse(afterPoint, afterPoint.contains("taskId=point"))
+        assertTrue(afterPoint, afterPoint.contains("实际结果仍未知"))
+    }
+
     @Test fun todayOverdueFutureAndCheckedTodayUseTheSameOccurrenceCalendar() {
         val today = LocalDate.of(2026, 11, 5)
         val now = today.atTime(15, 0).atZone(ZoneId.systemDefault()).toInstant()
