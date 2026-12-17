@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T03:16:43.349815+00:00",
-  "commit": "62071209e42c858a2cbc2259d75b5588ffbeabf2",
+  "generatedAt": "2026-12-17T03:18:02.365768+00:00",
+  "commit": "3b90d9b629b4ec5ba995ceb3bc254796bbcce992",
   "branch": "main",
-  "sourceFingerprint": "c2885853045545a6e6c33ae68a2085d7bb52cf40d3c73b7f30f258c9277159b3",
+  "sourceFingerprint": "8581c37dcb5fa2d6e0c9bf89dc90b416c60a9e5966d0a4f53639f38c016f0b46",
   "summary": {
     "files": 1695,
-    "lines": 386210,
-    "symbols": 6021
+    "lines": 386260,
+    "symbols": 6022
   },
   "symbolIndex": {
     "digest": [
@@ -3297,7 +3297,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 260
+        "line": 288
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/system/PhonePromptProjectionTest.kt",
@@ -4109,7 +4109,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 314
+        "line": 336
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldFirstExplorationMemory.kt",
@@ -8483,7 +8483,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 1201
+        "line": 1223
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/Live2DSpokenMotionContractTest.kt",
@@ -11055,7 +11055,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 808
+        "line": 830
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
@@ -11727,7 +11727,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 1053
+        "line": 1075
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -12229,7 +12229,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 1162
+        "line": 1184
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DevelopmentEvidence.kt",
@@ -12311,25 +12311,25 @@
     "isMaterialEvidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 522
+        "line": 544
       }
     ],
     "observeInteraction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 692
+        "line": 714
       }
     ],
     "methodKey": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 1212
+        "line": 1234
       }
     ],
     "matchingActionFeedback": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 1309
+        "line": 1331
       }
     ],
     "markSignificant": [
@@ -13353,7 +13353,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 688
+        "line": 716
       }
     ],
     "at": [
@@ -21715,7 +21715,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 561
+        "line": 589
       }
     ],
     "sites": [
@@ -29008,28 +29008,42 @@
         "line": 20
       }
     ],
+    "proposal": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
+        "line": 232
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterLifeStoreTest.kt",
+        "line": 189
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
+        "line": 3283
+      }
+    ],
     "failedMusic": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 247
+        "line": 275
       }
     ],
     "saveRule": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 257
+        "line": 285
       }
     ],
     "edge": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 301
+        "line": 329
       }
     ],
     "args": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 489
+        "line": 517
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/IndependentReadLaneTest.kt",
@@ -29039,13 +29053,13 @@
     "strategy": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 504
+        "line": 532
       }
     ],
     "recorded": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 843
+        "line": 871
       }
     ],
     "CharacterExplorationContinuityTest": [
@@ -29172,16 +29186,6 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterLifeStoreTest.kt",
         "line": 16
-      }
-    ],
-    "proposal": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterLifeStoreTest.kt",
-        "line": 189
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-        "line": 3283
       }
     ],
     "CharacterLifeVisibilityTest": [
@@ -42095,8 +42099,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-      "lines": 1349,
-      "sha256": "d956f9ae97f307f4a20692d671a2fd9ca325ec5c859f0f15b2fcb308d5aaf62a",
+      "lines": 1371,
+      "sha256": "a60a09c060018169e52970f3c62ff9659e679c9c20a85b4de52e41ca735c0a35",
       "symbols": [
         {
           "name": "InsightRow",
@@ -42104,39 +42108,39 @@
         },
         {
           "name": "Entry",
-          "line": 314
+          "line": 336
         },
         {
           "name": "isMaterialEvidence",
-          "line": 522
+          "line": 544
         },
         {
           "name": "observeInteraction",
-          "line": 692
+          "line": 714
         },
         {
           "name": "supports",
-          "line": 808
+          "line": 830
         },
         {
           "name": "invalidateEvidence",
-          "line": 1053
+          "line": 1075
         },
         {
           "name": "key",
-          "line": 1162
+          "line": 1184
         },
         {
           "name": "score",
-          "line": 1201
+          "line": 1223
         },
         {
           "name": "methodKey",
-          "line": 1212
+          "line": 1234
         },
         {
           "name": "matchingActionFeedback",
-          "line": 1309
+          "line": 1331
         }
       ]
     },
@@ -62355,8 +62359,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-      "lines": 874,
-      "sha256": "687bccb79ed365507538a7c2a79722e7bf93c07f1a8bf406e1d2a4ce518507e5",
+      "lines": 902,
+      "sha256": "59fe660cdb30307487ada39392e14dd819dadfd6627c8b5de70831a0ff99d2e1",
       "symbols": [
         {
           "name": "CharacterExperienceLearningTest",
@@ -62367,40 +62371,44 @@
           "line": 205
         },
         {
+          "name": "proposal",
+          "line": 232
+        },
+        {
           "name": "failedMusic",
-          "line": 247
+          "line": 275
         },
         {
           "name": "saveRule",
-          "line": 257
+          "line": 285
         },
         {
           "name": "render",
-          "line": 260
+          "line": 288
         },
         {
           "name": "edge",
-          "line": 301
+          "line": 329
         },
         {
           "name": "args",
-          "line": 489
+          "line": 517
         },
         {
           "name": "strategy",
-          "line": 504
+          "line": 532
         },
         {
           "name": "progress",
-          "line": 561
+          "line": 589
         },
         {
           "name": "candidates",
-          "line": 688
+          "line": 716
         },
         {
           "name": "recorded",
-          "line": 843
+          "line": 871
         }
       ]
     },
