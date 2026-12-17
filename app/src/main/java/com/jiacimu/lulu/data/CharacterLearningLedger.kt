@@ -247,8 +247,19 @@ internal object CharacterLearningLedger {
             if (rows.size < 2) continue
             val sources = rows.map { methodReviewSource(characterId, it, emptySet()) }
             val byId = sources.associateBy { it.id }
-            val covered = cards.filter { validCard(it, byId) }.flatMap { cardSourceIds(it) }.toSet()
+            val valid = cards.filter { validCard(it, byId) }
+            val covered = valid.flatMap { cardSourceIds(it) }.toSet()
             val pending = sources.filter { it.id !in covered }
+            if (pending.isEmpty()) continue
+            // A new insight may extend an existing compact card. Reuse its
+            // complete sources, rather than waiting for four more raw records.
+            if (pending.size < 8) {
+                val expandable = valid.firstOrNull { cardSourceIds(it).size in 2..7 }
+                if (expandable != null) {
+                    val prior = cardSourceIds(expandable).map(byId::getValue)
+                    return pending.take(8 - prior.size) + prior
+                }
+            }
             if (pending.size >= 2) return pending.take(8)
         }
         return emptyList()
@@ -278,6 +289,17 @@ internal object CharacterLearningLedger {
         val card = JSONObject().put("tool", tool).put("summary", summary).put("sources", stamps)
         val previous = experienceCards(characterId)
         if (previous.any { it.toString() == card.toString() }) return false
+        // A partial overlap must not discard the untouched part of an
+        // existing synthesis. Old invalid cards may safely fall back to raw.
+        val overlapping = previous.filter { cardSourceIds(it).intersect(ids).isNotEmpty() }
+        val otherIds = overlapping.flatMap { cardSourceIds(it) }.toSet() - ids
+        if (otherIds.isNotEmpty()) {
+            val otherLive = activeRecords(characterId).filter {
+                it.optString("sourceEvidenceId") in otherIds && hasToolExperience(it)
+            }.map { methodReviewSource(characterId, it, emptySet()) }.associateBy { it.id }
+            if (overlapping.any { validCard(it, live + otherLive) && !ids.containsAll(cardSourceIds(it)) })
+                return false
+        }
         val next = JSONArray(previous.filter { cardSourceIds(it).intersect(ids).isEmpty() } + card)
         if (!storage.edit().putString(experienceCardsKey(characterId), next.toString()).commit()) return false
         changes.value += 1
