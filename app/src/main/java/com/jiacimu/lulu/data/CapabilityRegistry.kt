@@ -461,7 +461,8 @@ object CapabilityRegistry {
                 "本机无线调试已保存配对密钥=$adbPaired；主人已暂停后台操作=$stopped；" +
                 "当前系统支持独立焦点屏的版本要求=$supported。")
             appendLine("主人统一手机操作授权涵盖普通浏览与社交互动=" + roleScreenGrant)
-            appendLine(com.jiacimu.lulu.system.LuluPhoneInteractionPolicy.modelGuide)
+            // Keep the nested guide inside this authoritative phone block during pressure projection.
+            appendLine(" " + com.jiacimu.lulu.system.LuluPhoneInteractionPolicy.modelGuide)
             appendLine("主人统一手机操作授权涵盖购物导航=" +
                 com.jiacimu.lulu.system.LuluShoppingAssistPolicy.isEnabled(context, characterId) +
                 "；开启时可依据真实商品与后台控件，自主挑选、加购、选规格、点击进入结算；" +
@@ -469,7 +470,7 @@ object CapabilityRegistry {
                 "免密/货到付款、支付或验证码；付款阶段主人亲自处理，" +
                 "后台第三方付款页不保证迁移到主屏。若本人想把挑中的商品直接发给主人，先在商家实际界面打开分享：真实控件可用时选最新快照tap_element，只有本次截图能清楚看到复制按钮而无控件编号时选截图坐标tap(target为复制按钮)，两种方式都可附sendLinkToChat=true；后台仅在真实复制、新鲜商家HTTPS链接核实且私聊卡片确实保存后反馈发送成功，绝不读取或转发无关剪贴板文字。复制目标过期须重新观察，不能因为一次控件校验失败就声称系统禁止复制；确实没有可用分享方式时才如实报告未完成，不编造链接、下单或付款。")
             if (!adbPaired || !supported) {
-                appendLine("【无无线调试的纯无障碍线路】background_phone 未指定模式时可切换到 foreground_accessibility 主屏模式；显式指定 independent_virtual_display 时保留独立屏要求：无需配对ADB，但要开启Android无障碍、本角色手机授权和主人屏幕读取授权。先在露露机界面选 background_phone(action=launch,appName=真实应用名称)；手机会真实切到第三方App，主人不能同时使用其他App。后续同一角色可按实时主屏截图+screenSnapshotId执行observe/tap/tap_element/type/swipe/back/navigate，不能假装是独立后台屏。主人操作、锁屏、换App、撤权或点击停止就中断；无新照片或唯一控件就先观察，不猜坐标。")
+                appendLine("无无线调试的纯无障碍线路：background_phone 未指定模式时可切换到 foreground_accessibility 主屏模式；显式指定 independent_virtual_display 时保留独立屏要求：无需配对ADB，但要开启Android无障碍、本角色手机授权和主人屏幕读取授权。先在露露机界面选 background_phone(action=launch,appName=真实应用名称)；手机会真实切到第三方App，主人不能同时使用其他App。后续同一角色可按实时主屏截图+screenSnapshotId执行observe/tap/tap_element/type/swipe/back/navigate，不能假装是独立后台屏。主人操作、锁屏、换App、撤权或点击停止就中断；无新照片或唯一控件就先观察，不猜坐标。")
                 appendLine("主屏模式的普通输入与点击可继续验证；send_chat_message、publish_comment等复合发表、sendLinkToChat自动转卡片尚不支持验证，不要假称发送成功。微信消息可以根据确切收件人界面依次选焦点、type全文、再点真实发送按钮并只读检查；复制链接不代表已经回传给主人。")
             } else {
                 appendLine("本机已经配对无线调试且支持独立屏，可优先使用 background_phone 的独立虚拟屏；想明确操作可见主屏时可传mode=foreground_accessibility。独立屏这不是capture_screen，绝不会把主屏截图当后台图；两者不能混用截图、坐标和控件。")
