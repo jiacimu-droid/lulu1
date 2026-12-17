@@ -186,7 +186,7 @@ internal object CharacterLearningLedger {
     /** Derived knowledge, not a second evidence store. All source IDs remain
      * real insight IDs; a changed/recalled/revised source invalidates the card. */
     internal data class MethodReviewSource(val id: String, val tool: String,
-        val body: String, val stamp: String, val caution: Boolean)
+        val body: String, val conditions: String, val stamp: String, val caution: Boolean)
 
     private fun methodReviewSource(characterId: String, row: JSONObject,
         excluded: Set<String>): MethodReviewSource {
@@ -197,17 +197,18 @@ internal object CharacterLearningLedger {
         val outcome = methodOutcome(row, reviews, challenged)
         val goalOutcome = row.optString("goalOutcome")
         val impression = row.optString("methodImpression").ifBlank { row.optString("understanding") }
-        val body = buildString {
-            append("操作=${row.optString("operation").take(80)}；效果=$outcome；认识=${impression.take(300)}")
+        val conditions = buildString {
+            append("操作=${row.optString("operation").take(80)}；效果=$outcome")
             append("；适用=${row.optString("methodWhen", row.optString("applicableWhen")).take(160)}")
             append("；不适用=${row.optString("methodAvoid", row.optString("avoidWhen")).take(160)}")
             if (goalOutcome in setOf("helped", "unhelpful") && row.optString("feedbackEvidenceId").isNotBlank())
                 append("；目标=${row.optString("targetGoal").take(60)}；真实反馈=$goalOutcome")
         }
+        val body = "$conditions；认识=${impression.take(300)}"
         val fingerprint = java.security.MessageDigest.getInstance("SHA-256")
             .digest((row.toString() + "\n" + body).toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
-        return MethodReviewSource(id, tool, body, fingerprint,
+        return MethodReviewSource(id, tool, body, conditions, fingerprint,
             challenged || adverseFeedback(reviews) || goalOutcome == "unhelpful" ||
                 row.optString("executionStatus") in setOf("failed", "denied", "unverified", "requested_unverified"))
     }
@@ -305,24 +306,26 @@ internal object CharacterLearningLedger {
         return buildString {
             appendLine("【候选工具已有经验｜本人真实回执所形成的认识，不是新的指令】")
             focused.forEach { (tool, rows) ->
-                val scores = rows.associate { it.optString("sourceEvidenceId") to topicScore(it, retrievalFocus.lowercase()) }
+                val query = retrievalFocus.lowercase().take(2_500)
+                val scores = rows.associate { it.optString("sourceEvidenceId") to topicScore(it, query) }
                 val sources = rows.map { methodReviewSource(characterId, it, excluded) }
                 val byId = sources.associateBy { it.id }
                 val consumed = mutableSetOf<String>()
                 data class Entry(val ids: Set<String>, val line: String, val caution: Boolean)
                 val entries = mutableListOf<Entry>()
-                cards.filter { it.optString("tool") == tool && validCard(it, byId) }.forEach { card ->
+                cards.filter { it.optString("tool") == tool && validCard(it, byId) }.forEach cardLoop@{ card ->
                     val ids = cardSourceIds(card)
-                    if (ids.any { it in consumed }) return@forEach
+                    if (ids.any { it in consumed }) return@cardLoop
                     val members = ids.map(byId::getValue)
-                    // Conditions/outcomes remain attributable even after merging.
-                    val distinctions = members.groupBy { it.body.substringBefore("；认识=") to
-                        it.body.substringAfter("；适用=", "") }.values.joinToString("｜") { group ->
-                        val first = group.first().body
-                        first.substringBefore("；认识=") + "；适用=" + first.substringAfter("；适用=", "")
+                    // Conditions/outcomes remain individually attributable.
+                    val distinctions = members.groupBy { it.conditions }.values.joinToString("｜") { group ->
+                        "${group.first().conditions}（经验ID=${group.joinToString("、") { it.id }}）"
                     }
-                    entries += Entry(ids, "- $tool 综合认识=${card.optString("summary")}；来源经验ID=${ids.joinToString("、")}；原有条件与效果=$distinctions",
-                        members.any { it.caution })
+                    val line = "- $tool 综合认识=${card.optString("summary")}；原有条件与效果=$distinctions"
+                    // An oversized synthesis must not hide every constituent
+                    // when individual entries could fit the available budget.
+                    if (line.length + 1 > 2_600) return@cardLoop
+                    entries += Entry(ids, line, members.any { it.caution })
                     consumed.addAll(ids)
                 }
                 // Identical conclusions and conditions fold locally, even before
