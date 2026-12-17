@@ -715,6 +715,8 @@ class CompanionModelGateway(
         allowBackgroundSnapshot: Boolean = false,
         currentProgramObservation: String = "",
         decisionExperienceFocus: Set<String>? = null,
+        /** Trusted only from the initial one-room private reply Worker. */
+        trustedContinuitySessionId: String? = null,
     ): Result<ModelReply> = withContext(Dispatchers.IO) {
         val admissionStartedAt = System.nanoTime()
         // Child recall/live-context work must finish or cancel before releasing the lease.
@@ -907,6 +909,20 @@ class CompanionModelGateway(
             // for all the independent projections with the same evidence set.
             val recallQuery by lazy { request.retrievalQuery() }
             val unavailableEvidence = request.unavailableEventIds
+            val privateContinuityHistory = if (trustedContinuitySessionId != null &&
+                fullActorDecision && dialogueRequest && !localAcp && !receiptContinuation &&
+                imagesForThisTurn.isEmpty() && !isNativeClaude(connection.baseUrl)) {
+                conversation.dropLast(1)
+            } else emptyList()
+            // A positive match below requires a nonempty prior sourceMessageIds.
+            // The final fallbackHistory keeps dialogueHistory intact in that exact
+            // case, so the ordinary and reduced transports both carry the original.
+            val privateContinuityReference: ((com.jiacimu.lulu.data.SharedTimelineEvent) -> String?)? =
+                trustedContinuitySessionId?.takeIf { privateContinuityHistory.isNotEmpty() }?.let { session ->
+                    { event -> com.jiacimu.lulu.data.CharacterContinuityRuntime.priorPrivateReference(
+                        event, characterId, session, privateContinuityHistory,
+                    ) }
+                }
             val pendingMemory = if (assembleMemory) async {
                 runCatching {
                     val memoryStartedAt = System.nanoTime()
@@ -987,7 +1003,8 @@ class CompanionModelGateway(
                             if (fullContext)
                                 com.jiacimu.lulu.data.CharacterContinuityRuntime.context(
                                     characterId, request.currentInput, includeMotives = false,
-                                    excludedEventIds = unavailableEvidence)
+                                    excludedEventIds = unavailableEvidence,
+                                    referenceInPrivateHistory = privateContinuityReference)
                             else ""
                         }
                         val socialDef = async(Dispatchers.IO) {

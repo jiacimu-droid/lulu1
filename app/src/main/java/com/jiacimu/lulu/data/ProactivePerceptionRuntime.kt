@@ -1633,9 +1633,13 @@ object ProactivePerceptionRuntime {
         // The accepted actor decision may only acknowledge the receipts it
         // actually received. A later expansion replaces this request-local view.
         var presentedToolMethods = emptyList<SharedTimelineEvent>()
-        suspend fun generateDecision(selectedTools: Set<String>?, expansionInstruction: String = "") =
-            PendingScreenResult.submit(screenGate) { LuluAiServices.gateway.generate(
+        suspend fun generateDecision(
+            selectedTools: Set<String>?,
+            expansionInstruction: String = "",
+            trustedContinuitySessionId: String? = null,
+        ) = PendingScreenResult.submit(screenGate) { LuluAiServices.gateway.generate(
             characterId = characterId,
+            trustedContinuitySessionId = trustedContinuitySessionId,
             turnTraceId = turnTraceId,
             decisionAttention = decisionAttention,
             decisionMaterials = decisionMaterials,
@@ -2209,7 +2213,7 @@ object ProactivePerceptionRuntime {
                         com.jiacimu.lulu.ai.LuluForegroundInputCapture.onInitialOwnerReply(
                             characterId, conversation.id, initialModelBubbleVersion, actualOwnerSources,
                             initialPrivateOwnerChat, mixedScopedOwnerSources,
-                        ) { generateDecision(tools, expansion) }
+                        ) { generateDecision(tools, expansion, conversation.id.takeIf { initialPrivateOwnerChat }) }
                     }
                 }
                 if (shouldRoute) {

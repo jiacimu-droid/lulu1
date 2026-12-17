@@ -1,5 +1,6 @@
 package com.jiacimu.lulu.data
 
+import com.jiacimu.lulu.ai.ModelConversationMessage
 import java.time.Instant
 import org.junit.Assert.*
 import org.junit.Test
@@ -68,4 +69,41 @@ class CharacterContinuityRuntimeTest {
         assertTrue(text.contains(user))
         assertTrue(text.contains(own))
     }
+    @Test fun referenceUsesActualPrivateSpeechAndReverseOffsetRatherThanSameWords() {
+        val text = "合成旧原话，必须照旧保留尾部的否定。".repeat(30)
+        val e = event("stable-event", text, EventEvidenceKind.UserStatement, "2026-10-10T12:00:00Z")
+            .copy(source = "message", sessionId = "the-private-room")
+        val hit = ModelConversationMessage(ModelConversationMessage.Role.USER, text, setOf(e.id))
+        val duplicateWords = hit.copy(sourceMessageIds = setOf("different-conversation-event"))
+        val otherSpeaker = hit.copy(role = ModelConversationMessage.Role.ASSISTANT)
+        val r = CharacterContinuityRuntime.priorPrivateReference(e, "role", "the-private-room",
+            listOf(hit, otherSpeaker, duplicateWords))
+        assertTrue(r.orEmpty().contains("倒数第2条用户发言"))
+        assertTrue(r.orEmpty().contains("证据ID=stable-event"))
+        assertNull(CharacterContinuityRuntime.priorPrivateReference(e, "role", "the-private-room", listOf(duplicateWords)))
+    }
+
+    @Test fun unsafeOrNotSmallerReferencesKeepCompleteInlineOriginal() {
+        val text = "合成角色曾说，只有在下一轮有证据时才能做。".repeat(32)
+        val e = event("private-original", text, EventEvidenceKind.CharacterStatement, "2026-10-10T12:00:00Z")
+            .copy(source = "message", sessionId = "the-private-room")
+        val hit = ModelConversationMessage(ModelConversationMessage.Role.ASSISTANT, text, setOf(e.id))
+        fun ref(event: SharedTimelineEvent = e, prior: List<ModelConversationMessage> = listOf(hit)) =
+            CharacterContinuityRuntime.priorPrivateReference(event, "role", "the-private-room", prior)
+        assertNotNull(ref())
+        listOf(e.copy(revision = 2), e.copy(characterId = "other-role"), e.copy(sessionId = "other-room"),
+            e.copy(sessionId = ""), e.copy(channel = "电话"), e.copy(channel = "群聊"), e.copy(source = "owner-on-behalf"),
+            e.copy(evidenceKind = EventEvidenceKind.Observation)).forEach { assertNull(ref(it)) }
+        assertNull(ref(prior = emptyList()))
+        assertNull(ref(prior = listOf(hit, hit)))
+        assertNull(ref(prior = listOf(hit.copy(sourceMessageIds = setOf(e.id, "second-bubble")))))
+        assertNull(ref(prior = listOf(hit.copy(content = "别的引用\n" + text))))
+        assertNull(ref(prior = listOf(hit.copy(content = text + " "))))
+        assertNull(ref(prior = listOf(hit.copy(role = ModelConversationMessage.Role.USER))))
+        assertNull(ref(e.copy(content = "嗯"), listOf(hit.copy(content = "嗯"))))
+        val state = CharacterContinuityRuntime.Snapshot(e.occurredAt, 1, null, e, "", false, emptyList())
+        val fallback = CharacterContinuityRuntime.render(state, referenceInPrivateHistory = { ref(it, emptyList()) })
+        assertTrue(text in fallback)
+    }
+
 }

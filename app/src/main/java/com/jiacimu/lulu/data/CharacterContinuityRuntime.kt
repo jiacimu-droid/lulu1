@@ -1,5 +1,6 @@
 package com.jiacimu.lulu.data
 
+import com.jiacimu.lulu.ai.ModelConversationMessage
 import java.time.Duration
 import java.time.Instant
 import org.json.JSONObject
@@ -120,10 +121,15 @@ internal object CharacterContinuityRuntime {
         now: Instant = Instant.now(),
         includeMotives: Boolean = true,
         excludedEventIds: Set<String> = emptySet(),
+        referenceInPrivateHistory: ((SharedTimelineEvent) -> String?)? = null,
     ): String = render(snapshot(characterId, currentUserText, now,
-        excludedEventIds), includeMotives)
+        excludedEventIds), includeMotives, referenceInPrivateHistory)
 
-    internal fun render(state: Snapshot, includeMotives: Boolean = true): String {
+    internal fun render(
+        state: Snapshot,
+        includeMotives: Boolean = true,
+        referenceInPrivateHistory: ((SharedTimelineEvent) -> String?)? = null,
+    ): String {
         if (state.previousInteractionAt == null && state.lastCharacterStatement == null &&
             state.lastUserStatement == null && state.preferredAddress.isBlank() &&
             (!includeMotives || state.activeMotiveAims.isEmpty())) return ""
@@ -143,10 +149,10 @@ internal object CharacterContinuityRuntime {
                 }
             }
             state.lastUserStatement?.let {
-                appendLine("用户上一次真实说过：${it.content.replace(Regex("\\s+"), " ")}")
+                appendLine("用户上一次真实说过：${referenceInPrivateHistory?.invoke(it) ?: inlineStatement(it)}")
             }
             state.lastCharacterStatement?.let {
-                appendLine("角色自己上一次真实说过：${it.content.replace(Regex("\\s+"), " ")}（场景：${it.channel}）")
+                appendLine("角色自己上一次真实说过：${referenceInPrivateHistory?.invoke(it) ?: inlineStatement(it)}（场景：${it.channel}）")
                 appendLine("自己已经说出口的话属于自己的历史，要承接并负责，不能下一轮当成用户说的或完全失忆。")
                 appendLine("发言场景以原记录为准；在其他群里说过，不代表已经向当前交谈对象说过。")
             }
@@ -160,6 +166,37 @@ internal object CharacterContinuityRuntime {
                 appendLine("这些是持续愿望，不是必须每轮提及的台词；只有当前情境真的相关时才影响选择。")
             }
         }.trim()
+    }
+
+    private fun inlineStatement(event: SharedTimelineEvent): String =
+        event.content.replace(Regex("\\s+"), " ")
+
+    /** Only the trusted initial private Worker may supply original wire rows.
+     * This is a reference to an already present utterance, not fuzzy matching
+     * or a substitute for the authoritative timeline. */
+    internal fun priorPrivateReference(
+        event: SharedTimelineEvent,
+        roleId: String,
+        sessionId: String,
+        prior: List<ModelConversationMessage>,
+    ): String? {
+        if (roleId.isBlank() || sessionId.isBlank() || event.characterId != roleId ||
+            event.sessionId != sessionId || event.channel != "私聊" ||
+            event.source != "message" || event.revision != 1L) return null
+        val (wireRole, speaker) = when (event.evidenceKind) {
+            EventEvidenceKind.UserStatement -> ModelConversationMessage.Role.USER to "用户"
+            EventEvidenceKind.CharacterStatement -> ModelConversationMessage.Role.ASSISTANT to "角色"
+            else -> return null
+        }
+        // Use the private history's reverse speaker ordinal. System and scene
+        // materials prepend it; they are not part of this private dialogue.
+        val hit = prior.asReversed().asSequence().filter { it.role == wireRole }.withIndex()
+            .filter { (_, row) -> row.sourceMessageIds == setOf(event.id) }.toList()
+            .singleOrNull() ?: return null
+        if (hit.value.content != event.content) return null
+        val ref = "见本次新话之前私聊历史倒数第${hit.index + 1}条${speaker}发言（证据ID=${event.id}）"
+        return ref.takeIf { it.toByteArray(Charsets.UTF_8).size <
+            inlineStatement(event).toByteArray(Charsets.UTF_8).size }
     }
 
     fun proactiveContext(
