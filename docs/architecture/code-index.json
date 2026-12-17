@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T02:33:09.531889+00:00",
-  "commit": "71e34ae586c37c84f3cddbfaedaabc5eb20f0948",
+  "generatedAt": "2026-12-17T02:34:12.354841+00:00",
+  "commit": "d4c6b5c198c247f9f7595c4dfae31bc79d337ca4",
   "branch": "main",
-  "sourceFingerprint": "0d56b67cddd937caf1374721a44fc157147f01039abd6619847aa59fb6de9d63",
+  "sourceFingerprint": "4c21ef0aae82416917175b345792ce8993ad843e1de5842af5ef2793ff9cc365",
   "summary": {
     "files": 1695,
-    "lines": 385467,
+    "lines": 385525,
     "symbols": 6014
   },
   "symbolIndex": {
@@ -1703,7 +1703,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CoreMemoryDelivery.kt",
-        "line": 94
+        "line": 116
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DeterministicMemoryAutomation.kt",
@@ -3225,7 +3225,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CoreMemoryDelivery.kt",
-        "line": 64
+        "line": 86
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DeviceSituationHistory.kt",
@@ -6703,7 +6703,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CoreMemoryDelivery.kt",
-        "line": 98
+        "line": 120
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UserRoutinePatterns.kt",
@@ -11589,7 +11589,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CoreMemoryDelivery.kt",
-        "line": 62
+        "line": 84
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluAppearance.kt",
@@ -44354,24 +44354,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CoreMemoryDelivery.kt",
-      "lines": 159,
-      "sha256": "0ed5865fc2eb98e756059317cf13bb62244f7233ac57cf9d2f54e8b3547d2ef9",
+      "lines": 181,
+      "sha256": "98569f8a78a3ce370ce5c45716a1e0690eb285cd7b793b8793536f1473eb0cf1",
       "symbols": [
         {
           "name": "active",
-          "line": 62
+          "line": 84
         },
         {
           "name": "render",
-          "line": 64
+          "line": 86
         },
         {
           "name": "initialize",
-          "line": 94
+          "line": 116
         },
         {
           "name": "recent",
-          "line": 98
+          "line": 120
         }
       ]
     },
@@ -50061,8 +50061,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-      "lines": 419,
-      "sha256": "8f81ca1cc1a683936cb7c35acf2389206e59b15480e8c0ec2ecf04a5a3e16381",
+      "lines": 432,
+      "sha256": "32dac156a8ec360da0603f6c1659859ece07a586b8b3a3562d5ad2fe4b011ca5",
       "symbols": [
         {
           "name": "render",
@@ -63622,8 +63622,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CoreMemoryDeliveryIntegrationTest.kt",
-      "lines": 132,
-      "sha256": "cb327d285c7d06838b8f776152cefb2cd6666bb7e3f123675c498040a68a8eeb",
+      "lines": 155,
+      "sha256": "7de4f7de5919e2aaf4ed86a4e70d38f42b302395d92db032e91030339b1d5ca3",
       "symbols": [
         {
           "name": "CoreMemoryDeliveryIntegrationTest",
