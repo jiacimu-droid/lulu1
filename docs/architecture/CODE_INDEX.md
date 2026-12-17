@@ -358,7 +358,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ai/PromptWireTextProjection.kt` | 96 | 11 |
 | `app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt` | 497 | 23 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt` | 210 | 22 |
-| `app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt` | 945 | 12 |
+| `app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt` | 942 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/ai/VisionModelService.kt` | 408 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/core/LuluContracts.kt` | 177 | 32 |
 | `app/src/main/java/com/jiacimu/lulu/data/AcpReplyDiagnostics.kt` | 36 | 2 |
@@ -379,7 +379,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/BackgroundCompanionService.kt` | 254 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/BackgroundModelRequestBudget.kt` | 71 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CallMediaSemanticBoundary.kt` | 23 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt` | 488 | 10 |
+| `app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt` | 497 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/data/CareDutyBoard.kt` | 147 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/CareLessonShadow.kt` | 159 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterAccountabilityContext.kt` | 76 | 2 |
@@ -483,7 +483,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStatus.kt` | 13 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt` | 966 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTurnAutomation.kt` | 497 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt` | 2448 | 16 |
+| `app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt` | 2452 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/data/CompanionContactClock.kt` | 65 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt` | 1306 | 25 |
 | `app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceMood.kt` | 51 | 2 |
@@ -654,6 +654,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/TimelineStatementOwnership.kt` | 92 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/TokenConsolePresentation.kt` | 234 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/TokenInputAuditExport.kt` | 92 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/data/ToolManualProjection.kt` | 34 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt` | 948 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/TransientConversationStyle.kt` | 90 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt` | 554 | 9 |
