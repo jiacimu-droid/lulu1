@@ -140,6 +140,26 @@ internal object MemoryWorkingSet {
                 val section = if (recent) RECENT else EVIDENCE
                 val basePriority = if (recent) 950 else 800
                 val identity = (if (recent) "recent:" else "event:") + event.id
+                val receiptProjection = if (!recent && !budget.precise &&
+                    !historicalMemoryQuery(context.retrievalFocus))
+                    MemoryEvidenceSelection.historicalReceiptProjection(event) else null
+                if (receiptProjection != null) {
+                    val words = MemorySearchTermCache.eventTerms(event)
+                    val relevance = if (words.size < focusTerms.size) words.count(focusTerms::contains)
+                        else focusTerms.count(words::contains)
+                    add(MemoryPromptCandidate(
+                        "$identity@${event.revision}:receipt-projection", section,
+                        "- [" + memoryLocalTime(event.occurredAt) + "] [" + event.channel + "] [" +
+                            event.evidenceKind + "] eventId=" + event.id + "@" + event.revision +
+                            " " + event.speaker + episodeHints[event.id].orEmpty() + "：" + receiptProjection,
+                        basePriority + relevance.coerceAtMost(12) * 8 + 4,
+                        payload = receiptProjection, sources = setOf(event.id),
+                        originalEvidence = false, occurredAt = event.occurredAt,
+                    ))
+                    if (relevance > 0 && (strongestSource < 0 || last().priority > get(strongestSource).priority))
+                        strongestSource = lastIndex
+                    return
+                }
                 OriginalEvidenceSpans.ranked(content, context.retrievalFocus).forEach { span ->
                     val complete = span.start == 0 && span.endExclusive == content.length
                     val relevance = if (complete && focusTerms.isNotEmpty()) {
