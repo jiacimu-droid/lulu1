@@ -151,6 +151,37 @@ class CharacterExperienceLearningTest {
         assertFalse(onlyGame.contains("sing_song"))
     }
 
+    @Test fun focusedToolsHaveIndependentExperienceBudgetAndKeepDistinctSituations() {
+        val focused = (1..6).map { tool("focused-music-$it", seconds = 10L + it) }
+        val others = listOf(
+            tool("candidate-game", seconds = 30, tool = "play_solo_game"),
+            tool("candidate-song", seconds = 31, tool = "sing_song"),
+            tool("candidate-book", seconds = 32, tool = "read_book"),
+        )
+        val all = focused + others
+        CharacterExperienceLearning.reviewMethods(context, role, JSONArray(all.mapIndexed { i, event ->
+            method(event.id)
+                .put("methodImpression", if (i < 4) "适用情境不同的音乐经验 ${i + 1}" else "重复认识")
+                .put("applicableWhen", if (i < 4) "音乐情境 ${i + 1}" else "同一情境")
+        }), all)
+        val allowed = setOf("control_music", "play_solo_game", "sing_song", "read_book")
+        val rendered = CharacterLearningLedger.selectedMethodContext(role, allowed,
+            maxEntries = 2, focusedTools = setOf("control_music"))
+        assertEquals(6, rendered.lineSequence().count { it.startsWith("- ") })
+        assertEquals(4, rendered.lineSequence().count { it.startsWith("- control_music ") })
+        assertTrue(rendered.contains("经验ID=focused-music-6"))
+        assertFalse(rendered.contains("经验ID=focused-music-5"))
+        assertTrue(rendered.contains("经验ID=focused-music-4"))
+        val filtered = CharacterLearningLedger.selectedMethodContext(role, allowed - "control_music",
+            maxEntries = 2, focusedTools = setOf("control_music"))
+        assertEquals(2, filtered.lineSequence().count { it.startsWith("- ") })
+        assertFalse(filtered.contains("focused-music"))
+        val excluded = CharacterLearningLedger.selectedMethodContext(role, allowed,
+            excluded = setOf("focused-music-6"), maxEntries = 2, focusedTools = setOf("control_music"))
+        assertFalse(excluded.contains("经验ID=focused-music-6"))
+        assertTrue(excluded.contains("经验ID=focused-music-5"))
+    }
+
     @Test fun olderVerifiedNavigationSurvivesUnrelatedToolTrafficButNotRetractionOrNewFailure() {
         nav("old-path", 10)
         repeat(70) { tool("unrelated-$it", seconds = 20L + it) }
