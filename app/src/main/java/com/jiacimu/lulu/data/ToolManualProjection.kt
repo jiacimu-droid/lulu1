@@ -10,7 +10,7 @@ internal object ToolManualProjection {
     val heavy = setOf(
         "digital_world_action", "background_phone", "manage_self_todo",
         "gig_work", "read_self_preface", "evolve_behavior_policy",
-        "self_workshop", "phone_ui",
+        "self_workshop", "phone_ui", "write_phone_memo", "image_search",
     )
 
     data class Selection(val granted: Set<String>, val detailed: Set<String>) {
