@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`e5a3089644c99d73b1e48df8f7ba4647d84aba37`
+- 基准提交：`68c58e9c436addecb5711d5bb254d194d5e60ea8`
 - 分支：`main`
-- 已索引文件：1695
-- 已索引代码/文本行：386319
-- 已发现符号：6024
+- 已索引文件：1696
+- 已索引代码/文本行：386373
+- 已发现符号：6027
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -474,7 +474,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStatus.kt` | 13 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt` | 966 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTurnAutomation.kt` | 497 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt` | 2472 | 16 |
+| `app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt` | 2479 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/data/CompanionContactClock.kt` | 65 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt` | 1306 | 25 |
 | `app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceMood.kt` | 51 | 2 |
@@ -1316,6 +1316,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/CommitmentOutcomeVerificationTest.kt` | 335 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/CommitmentSemanticPersistenceTest.kt` | 1152 | 5 |
 | `app/src/test/java/com/jiacimu/lulu/data/CommitmentTaskCallScopeTest.kt` | 35 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/CompactDigitalWorldContractTest.kt` | 47 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/CompanionPresenceFreshnessTest.kt` | 186 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CompanionPresenceThoughtHistoryTest.kt` | 165 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/CompanionUnreadWireProjectionTest.kt` | 19 | 1 |
