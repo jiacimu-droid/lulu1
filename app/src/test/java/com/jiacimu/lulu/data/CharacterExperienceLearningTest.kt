@@ -223,6 +223,34 @@ class CharacterExperienceLearningTest {
         assertFalse(CharacterLearningLedger.recordMethodConsolidation(role, proposal, offered))
     }
 
+    @Test fun newInsightCanExtendExistingSynthesisWithoutDroppingItsSources() {
+        val first = tool("merge-a", seconds = 10)
+        val second = tool("merge-b", seconds = 11)
+        val all = listOf(first, second)
+        CharacterExperienceLearning.reviewMethods(context, role,
+            JSONArray(all.map { method(it.id) }), all)
+        fun proposal(ids: List<String>) = JSONObject().put("tool", "control_music")
+            .put("sourceExperienceIds", JSONArray(ids))
+            .put("summary", "归纳已有音乐操作经验，效果仍应按当下的真实回执判断。")
+        assertTrue(CharacterLearningLedger.recordMethodConsolidation(role,
+            proposal(all.map { it.id }), CharacterLearningLedger.methodConsolidationBatch(role)))
+        val newer = tool("merge-c", seconds = 12)
+        CharacterExperienceLearning.reviewMethods(context, role,
+            JSONArray(listOf(method(newer.id).put("applicableWhen", "醒后想继续听音乐"))), listOf(newer))
+        val batch = CharacterLearningLedger.methodConsolidationBatch(role)
+        assertEquals(setOf(first.id, second.id, newer.id), batch.map { it.id }.toSet())
+        assertFalse(CharacterLearningLedger.recordMethodConsolidation(role,
+            proposal(listOf(first.id, newer.id)), batch))
+        assertTrue(CharacterLearningLedger.recordMethodConsolidation(role,
+            proposal(listOf(first.id, second.id, newer.id)), batch))
+        val rendered = CharacterLearningLedger.selectedMethodContext(role, setOf("control_music"),
+            maxEntries = 2, focusedTools = setOf("control_music"))
+        assertEquals(1, rendered.lineSequence().count { it.startsWith("- control_music ") })
+        assertTrue(rendered.contains("醒后想继续听音乐"))
+        assertTrue(listOf(first.id, second.id, newer.id).all(rendered::contains))
+        assertTrue(CharacterLearningLedger.methodConsolidationBatch(role).isEmpty())
+    }
+
     @Test fun olderVerifiedNavigationSurvivesUnrelatedToolTrafficButNotRetractionOrNewFailure() {
         nav("old-path", 10)
         repeat(70) { tool("unrelated-$it", seconds = 20L + it) }
