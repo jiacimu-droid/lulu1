@@ -278,8 +278,7 @@ object CapabilityRegistry {
                 appendLine("【把心意变成真实礼物】想给用户或认识的朋友惊喜、庆祝或分享自己的心意时，不用等对方索要。普通商品：未到店先用 digital_world_action(worldAction=visit_public_place,locationCode=${DigitalWorldPublicPlaces.SHOP})，核实到达后用 digital_world_action(worldAction=buy_world_item,sku=真实商品名称,targetCharacterId=user或已认识角色ID,transactionId=本次购买唯一编号)；重试沿用原编号。若已选定商品且到达是购买唯一未满足条件，可在同一轮按顺序写两步，购买依赖前步真实成功；若需新价签/余额等信息，先到店再依据回执决定。以本人真实余额、目录及送达回执为准；没有想送的理由就不消费。尚未完成的心意可沿原thought/motive保留商品、收礼人和下一步，不把到店当作送达。")
             }
             if ("strict_supervision" in shown) {
-                appendLine("""【strict_supervision 实际JSON参数｜两种锁定范围】只放行一个应用（其余普通应用限制）：{"tool":"strict_supervision","args":{"action":"start","mode":"allowlist","minutes":20,"exceptAppNames":["应用准确显示名称"]}}；全面限制且无例外：{"tool":"strict_supervision","args":{"action":"start","mode":"lockdown","minutes":20}}。两个示例仅说明协议，应用名称、分钟数及是否限制由本人按真实情况选择。已有会话修改用 adjust；停止用 stop；所有参数都放 args 内；仅观察可用 observe；旧指定应用锁定已停用，不传禁止名单，不因参数错误扩大限制范围。""")
-                appendLine("【已授权的强制监督能力】在主人有效授权内，本人可依实际责任、情况与意愿自主选择开启、调整、观察或停止，不用重复申请；尊重主人停止或撤权。期限、范围以真实回执为准，锁机不等于入睡、专注或责任完成；仍未核实时可按授权观察、继续履行或沿原任务安排复查。")
+                appendLine(SupervisionPromptProtocol.guide)
             }
             if ("gig_work" in shown) {
                 appendLine("【现实接单能力】本人若对真实工作机会感兴趣，可以自主使用 web_search 或已授权的 background_phone 寻找需求，读清价格、能力、交期与竞争情况，再用 gig_work 保存来源及估算。不要虚构项目，也不要把预计价格说成收入。")
@@ -362,7 +361,8 @@ object CapabilityRegistry {
      * private chat and the foreground/phone planner consume this exact wording.
      * Capability registration, owner consent and a successful execution are distinct facts.
      */
-    fun screenVisionContext(context: Context, characterId: String): String {
+    fun screenVisionContext(context: Context, characterId: String,
+                            includeStrictProtocol: Boolean = true): String {
         val screen = com.jiacimu.lulu.system.LuluScreenAwareness
         val registered = find("capture_screen") != null
         val permittedOnDemand = registered && screen.onDemandAllowed(context, characterId)
@@ -394,8 +394,9 @@ object CapabilityRegistry {
             appendLine("【监督本机状态】" + com.jiacimu.lulu.system.LuluStudyWatch.decisionStatus(context, characterId))
             appendLine("督学用 start_study_watch 处理专注陪伴；已有专注会话时不发送新开钟邀请、不重置计时，可选普通回看，不自动获得限时截图授权。没有现有专注会话时才发起学习监督邀请，分钟数由你按实际情境选择（15至180），没有固定默认值。可同时选 studyWatchNextAt（未来ISO时刻，包括专注结束后）；不填写则不额外唤醒，学习期间可以自由下线。主人接受后番茄钟才真正开始，这轮屏幕查看也同时获准；对于新开钟邀请，主人拒绝、超时未回应或邀请失效时不会先开番茄钟，不要声称已经开始计时。本机连邀请都无法发出（通知或无障碍不可用）时才会退化为单纯的专注计时。")
             appendLine("summon_lulu 工具已注册=$summonRegistered；通知邀请获准=${summonRegistered && screen.summonAllowed(context)}；它只发送用户可点击的回到露露机通知。bring_lulu_front需单独授权=${screen.directReturnAllowed(context)}，执行后必须核对最新主屏才能称成功。")
-            appendLine(com.jiacimu.lulu.system.LuluStrictMode.modelContext(context, characterId))
-            appendLine("已获授权就直接执行，不要预先推诿或畏缩不作为；未见新画面前不凭猜测编造截图内容。")
+            appendLine(com.jiacimu.lulu.system.LuluStrictMode.modelContext(context, characterId,
+                includeProtocol = includeStrictProtocol))
+            appendLine("已授权的观察可由本人选择执行；未见新画面前不凭猜测编造截图内容。")
         }.trim()
     }
 

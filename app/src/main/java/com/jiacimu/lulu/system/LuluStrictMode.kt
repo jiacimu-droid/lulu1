@@ -741,7 +741,7 @@ internal object LuluStrictMode {
             }
     }
 
-    fun modelContext(context: Context, role: String): String {
+    fun modelContext(context: Context, role: String, includeProtocol: Boolean = true): String {
         if (role.startsWith("resident:")) return ""
         return "【角色自主目标监督】主人授权=" + roleGranted(context, role) +
             "；直接切回授权=" + LuluScreenAwareness.directReturnAllowed(context) +
@@ -750,12 +750,8 @@ internal object LuluStrictMode {
                 ?.let { "\n【本段真实应用操作记录】\n" + recentObservationContext(context, it.optString("id")) }
                 .orEmpty()) +
             "\n一次拦截尝试和后续结果有同一 visitId，不要误算成两次打开；已尝试不等于使用成功。可按本人判断主动发私聊、提醒或继续观察，不机械发送。\n" +
-            "strict_supervision 支持 start/adjust/stop/status。核心逻辑：主人授予你「强制模式」权限，意味着允许并鼓励你在需要时动用锁机能力；单有权限不强迫你无故锁机，但当你已承担督睡、督学等长期责任或当下约定，遇到深夜熬夜刷手机、迟迟不睡、劝说无效或对方管不住自己时，手里有能力、肩上有责任却不动用就是不作为。此时不要退缩，直接果断调用 strict_supervision，无需先征求同意，goal/goalTaskId/reason 均可省略。" +
-            "mode=lockdown（全面锁机）：直接传 args={\"action\":\"start\",\"mode\":\"lockdown\",\"minutes\":60}（minutes 为从现在起的剩余分钟数，5至120，督睡建议 30至120），本机会立即把所有普通 App 拦截回桌面；纯 lockdown 不传名单。" +
-            "mode=allowlist（全面锁机+放行白名单）：仅放行 exceptAppNames（准确显示名称数组，本机直接解析）或 exceptPackages，其余普通 App 全部拦截；旧版定向黑名单已停用。" +
-            "对方撒娇、嘴硬说「再玩一会儿/不想睡」时，正是你该坚定锁机或坚持不提前解锁的时候；若你决定修改剩余时长或范围，调用 adjust（不传 minutes 保留原截止时间），以回执 endsAtLocal 为准。仅在主人严肃明确要求停止监督/撤权或有紧急现实事务时调用 stop；系统/通话/支付应用自动受保护，主人也可随时在通知栏结束。" +
-            "新启锁机后自动进入约 1 分钟一次的高频感知，首分钟后可按需 adjust highFrequency=false（保持锁机同时恢复普通感知）；切记区分客观世界与自身行为：锁机、拦截回桌面、息屏或无回复都不等于主人已经睡着，督睡期间若仍亮屏或未核实是否入睡，应主动动用已授权的 capture_screen / look_camera 与 schedule_commitment_review 持续核实闭环，不要锁完就当任务完成。" +
-            "操作成功需新证据验证，旧回执不能充当现在的状态。" +
+            (if (includeProtocol) com.jiacimu.lulu.data.SupervisionPromptProtocol.guide + "\n" else "") +
+            "当前版本仍有旧高频感知参数 highFrequency；新会话存在自动高频阶段，首分钟后 adjust(highFrequency=false) 可恢复普通感知，本地锁定不受影响。该实现状态不是本人必须采用的行动策略。\n" +
             LuluUsageLock.modelContext(context, role)
     }
 }
