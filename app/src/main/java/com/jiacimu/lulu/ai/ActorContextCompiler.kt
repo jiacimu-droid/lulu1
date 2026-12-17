@@ -1,5 +1,6 @@
 package com.jiacimu.lulu.ai
 
+import com.jiacimu.lulu.data.AutonomousAffordanceContext
 import com.jiacimu.lulu.data.CharacterMotiveDrive
 import com.jiacimu.lulu.data.CharacterThoughtActionHandoff
 
@@ -134,9 +135,29 @@ internal class ActorContextCompiler(
         }.joinToString("\n")
     }
 
+    /** The wallet catalogue and the scene affordances can print the same
+     * app-owned transfer contract. Keep the complete copy alongside the
+     * catalogue's other economy actions, never coalesce unrelated evidence.
+     */
+    private fun shareWorldTransferContract(facts: String): String {
+        val lines = facts.lines()
+        val guide = AutonomousAffordanceContext.worldTransferGuide
+        val copies = lines.indices.filter { lines[it] == guide }
+        if (copies.size != 2) return facts
+        val (catalogue, scene) = copies
+        if (lines.getOrNull(catalogue + 1)?.startsWith("数字世界经济其他真实子能力：") != true ||
+            lines.take(scene).lastOrNull { it.isNotBlank() }?.let { prior ->
+                prior.startsWith("- 当前已经位于：") ||
+                    prior.startsWith("- 生活商店实际购买：")
+            } != true
+        ) return facts
+        return lines.filterIndexed { index, _ -> index != scene }.joinToString("\n")
+    }
+
     /** Re-evaluate after pressure reduction: never reference a removed rule. */
     private fun compileScene(sections: List<Pair<String, String>>, facts: String): String {
-        val input = shareAttemptRows(sections, shareDeviceLegend(ActorPromptStaticCopies.scene(facts)))
+        val input = shareAttemptRows(sections,
+            shareWorldTransferContract(shareDeviceLegend(ActorPromptStaticCopies.scene(facts))))
         val guidance = CharacterThoughtActionHandoff.runtimeGuidance
         val protocol = sections.singleOrNull { it.first == "统一人物协议" }?.second ?: return input
         if (protocol.lineSequence().count { it == guidance } != 1) return input

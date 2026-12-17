@@ -155,4 +155,22 @@ class ActorPromptStaticCopiesTest {
         assertEquals(input, ActorContextCompiler("电话回复", true, false).compile(input, "").sections)
     }
 
+    @org.junit.Test fun sameAppWalletContractIsSharedOnlyWhenBothRenderersSurvive() {
+        val exact = com.jiacimu.lulu.data.AutonomousAffordanceContext.worldTransferGuide
+        val owned = "$exact\n数字世界经济其他真实子能力：赠家具、换装、饮食、收纳、身体外观"
+        val scene = "- 当前已经位于：合成地点。数字世界行动必须使用真实地点/活动 ID。\n$exact"
+        val shop = "- 生活商店实际购买：合成商品仍需本次回执"
+        val compiler = ActorContextCompiler("后台主动感知", true, false)
+        val source = "$owned\n$scene\n$shop"
+        assertEquals("$owned\n" + scene.substringBefore('\n') + "\n$shop",
+            compiler.compile(emptyList(), source).scene)
+        for (single in listOf(owned, scene, "$owned\n无关材料\n$exact",
+            "$owned\n${scene.replace(exact, "$exact 当前未获许可。")}", "$source\n$exact")) {
+            assertEquals(single, compiler.compile(emptyList(), single).scene)
+        }
+        val withShop = "$owned\n" + scene.substringBefore('\n') + "\n$shop\n$exact"
+        assertEquals(withShop.substringBeforeLast('\n'), compiler.compile(emptyList(), withShop).scene)
+        assertEquals(source, ActorContextCompiler("普通电话", true, false).compile(emptyList(), source).scene)
+        assertEquals(source, ActorContextCompiler("后台主动感知", true, true).compile(emptyList(), source).scene)
+    }
 }
