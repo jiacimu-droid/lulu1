@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T13:49:17.649374+00:00",
-  "commit": "160615f543b03f12f406ade91edbf4c7377a1081",
+  "generatedAt": "2026-12-17T14:12:08.546809+00:00",
+  "commit": "e57d1463d2f5b24ff26911c055c1a19855622969",
   "branch": "main",
-  "sourceFingerprint": "6b9c4814adcb9cffdcb64d8cae509b89ad3578b8c2e8c2b44da00a63916ffee6",
+  "sourceFingerprint": "e2f601b35eed378569476d06011475961a7b23200f4b80d6b88dd124cbd0e556",
   "summary": {
     "files": 1698,
-    "lines": 386782,
+    "lines": 386785,
     "symbols": 6038
   },
   "symbolIndex": {
@@ -41060,7 +41060,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
       "lines": 528,
-      "sha256": "6a411592f6df563cc7cfa99be378e63b7a8430074e2231d58f2b12d547b16a67",
+      "sha256": "86ef8f5f207fc3e1c5422720715e7c53776c772a779e512099d840202983d4e7",
       "symbols": [
         {
           "name": "Capability",
@@ -62086,8 +62086,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/BackgroundPhoneCapabilityContextTest.kt",
-      "lines": 138,
-      "sha256": "2bd11bab90cf01ff22dc1b3edb680e96c9fcd61398f12c3650fc9859e1c4244f",
+      "lines": 141,
+      "sha256": "4b120bdd94e383044cf725e6eefb6a07cc8612678f36391b82c48a6cbbd1353b",
       "symbols": [
         {
           "name": "BackgroundPhoneCapabilityContextTest",

@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`160615f543b03f12f406ade91edbf4c7377a1081`
+- 基准提交：`e57d1463d2f5b24ff26911c055c1a19855622969`
 - 分支：`main`
 - 已索引文件：1698
-- 已索引代码/文本行：386782
+- 已索引代码/文本行：386785
 - 已发现符号：6038
 
 | 文件 | 行数 | 符号数 |
@@ -1227,7 +1227,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/BackgroundMessageDeliveryTest.kt` | 342 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/BackgroundModelRequestBudgetTest.kt` | 86 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/BackgroundPerceptionRecoveryTest.kt` | 125 | 2 |
-| `app/src/test/java/com/jiacimu/lulu/data/BackgroundPhoneCapabilityContextTest.kt` | 138 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/BackgroundPhoneCapabilityContextTest.kt` | 141 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/BedtimeTimelineBoundaryTest.kt` | 61 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CallMediaSemanticBoundaryTest.kt` | 45 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CapabilityRegistryRetirementTest.kt` | 25 | 1 |
