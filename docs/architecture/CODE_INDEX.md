@@ -289,7 +289,7 @@
 | `app/src/main/java/com/jiacimu/lulu/SelfThoughtNotebookArtwork.kt` | 180 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/SelfTodoArtwork.kt` | 381 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SelfTodoEditor.kt` | 385 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt` | 465 | 11 |
+| `app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt` | 478 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt` | 732 | 25 |
 | `app/src/main/java/com/jiacimu/lulu/SelfWishFolderUi.kt` | 177 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SelfWishFolders.kt` | 103 | 7 |
@@ -1141,7 +1141,7 @@
 | `app/src/test/java/com/jiacimu/lulu/SelfThoughtNotebookTest.kt` | 41 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/SelfTodoCalendarTest.kt` | 179 | 15 |
 | `app/src/test/java/com/jiacimu/lulu/SelfTodoOvernightTest.kt` | 205 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt` | 558 | 6 |
+| `app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt` | 577 | 6 |
 | `app/src/test/java/com/jiacimu/lulu/SelfTodoScheduleTest.kt` | 296 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/SelfWishFoldersTest.kt` | 67 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/SemanticDialogueWindowRegressionTest.kt` | 80 | 1 |

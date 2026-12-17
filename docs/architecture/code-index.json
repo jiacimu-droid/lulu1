@@ -6031,11 +6031,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
-        "line": 119
+        "line": 121
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
-        "line": 396
+        "line": 409
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/GigWorkLedger.kt",
@@ -6433,7 +6433,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
-        "line": 144
+        "line": 146
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatTimingTrace.kt",
@@ -6975,7 +6975,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
-        "line": 364
+        "line": 377
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTask.kt",
@@ -7711,7 +7711,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
-        "line": 358
+        "line": 371
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/PersonalLedgerTest.kt",
@@ -7760,10 +7760,28 @@
         "line": 30
       }
     ],
+    "isCurrent": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
+        "line": 51
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/OnlineChatBatchStore.kt",
+        "line": 292
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/PrivateTurnSources.kt",
+        "line": 61
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGameOpenMic.kt",
+        "line": 84
+      }
+    ],
     "summary": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
-        "line": 101
+        "line": 103
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoiceUsageAudit.kt",
@@ -7789,13 +7807,13 @@
     "localTime": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
-        "line": 143
+        "line": 145
       }
     ],
     "opportunity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
-        "line": 331
+        "line": 344
       }
     ],
     "timeLabel": [
@@ -17908,20 +17926,6 @@
         "line": 24
       }
     ],
-    "isCurrent": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/OnlineChatBatchStore.kt",
-        "line": 292
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/PrivateTurnSources.kt",
-        "line": 61
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGameOpenMic.kt",
-        "line": 84
-      }
-    ],
     "dueAt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/OnlineChatBatchStore.kt",
@@ -27987,17 +27991,17 @@
     "task": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt",
-        "line": 114
+        "line": 133
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt",
-        "line": 347
+        "line": 366
       }
     ],
     "item": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt",
-        "line": 320
+        "line": 339
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStoreTest.kt",
@@ -38313,8 +38317,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
-      "lines": 465,
-      "sha256": "00d07c45f80abd4cb1b48c8f091a5fd8a38cd27691d40a1004a8f34f0261399b",
+      "lines": 478,
+      "sha256": "7eb1b7a9b983d27a78f2e699c3cef569613b1bd4b796a52296780185f6552001",
       "symbols": [
         {
           "name": "isContinuousWatchEnabled",
@@ -38329,36 +38333,40 @@
           "line": 30
         },
         {
+          "name": "isCurrent",
+          "line": 51
+        },
+        {
           "name": "summary",
-          "line": 101
+          "line": 103
         },
         {
           "name": "execute",
-          "line": 119
+          "line": 121
         },
         {
           "name": "localTime",
-          "line": 143
+          "line": 145
         },
         {
           "name": "duration",
-          "line": 144
+          "line": 146
         },
         {
           "name": "opportunity",
-          "line": 331
+          "line": 344
         },
         {
           "name": "day",
-          "line": 358
+          "line": 371
         },
         {
           "name": "clock",
-          "line": 364
+          "line": 377
         },
         {
           "name": "execute",
-          "line": 396
+          "line": 409
         }
       ]
     },
@@ -60574,8 +60582,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt",
-      "lines": 558,
-      "sha256": "637dfa86ad3f91dde3d60b311bd0f396ab310776645c9cc914be9807c2861042",
+      "lines": 577,
+      "sha256": "8ff724511b06558738abbe9e3a03c4ac2a2a4808c09a23a42452434d90c94e4c",
       "symbols": [
         {
           "name": "SelfTodoRoleReadTest",
@@ -60591,15 +60599,15 @@
         },
         {
           "name": "task",
-          "line": 114
+          "line": 133
         },
         {
           "name": "item",
-          "line": 320
+          "line": 339
         },
         {
           "name": "task",
-          "line": 347
+          "line": 366
         }
       ]
     },
