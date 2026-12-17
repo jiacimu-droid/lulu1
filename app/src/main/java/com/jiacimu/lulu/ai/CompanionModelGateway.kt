@@ -717,6 +717,7 @@ class CompanionModelGateway(
         decisionExperienceFocus: Set<String>? = null,
         /** Trusted only from the initial one-room private reply Worker. */
         trustedContinuitySessionId: String? = null,
+        privateActivityCopies: Map<com.jiacimu.lulu.data.LuluChatMessage, String> = emptyMap(),
     ): Result<ModelReply> = withContext(Dispatchers.IO) {
         val admissionStartedAt = System.nanoTime()
         // Child recall/live-context work must finish or cancel before releasing the lease.
@@ -1241,16 +1242,20 @@ class CompanionModelGateway(
                     }.entries
                 else -> emptyList()
             }
+            val observedFacts = trustedContinuitySessionId?.takeIf { privateContinuityHistory.isNotEmpty() }
+                ?.let { ActorSceneWirePolicy.sharePrivateActivityCopies(
+                    facts, it, privateContinuityHistory, privateActivityCopies, unavailableEvidence,
+                ) } ?: facts
             val sceneFacts = if (fullContext && unmatchedHistoricalDialogue.isNotEmpty()) {
                 val existingIds = unifiedMemory.ownedRecentTurns.flatMap { it.events }.asSequence()
                     .filter { it.source == "message" && it.channel == "私聊" }
                     .map { it.id }.toSet()
                 val supplemental = unmatchedHistoricalDialogue.filterNot { it.first in existingIds }
-                if (supplemental.isEmpty()) facts else facts +
+                if (supplemental.isEmpty()) observedFacts else observedFacts +
                     "\n\n【紧接上一轮的双方实际言语｜旧→新，已发出就是已发出】\n" +
                     supplemental.joinToString("\n") { it.second } +
                     "\n这些是已送达的历史话语摘录，按当时语境理解。"
-            } else facts
+            } else observedFacts
             val deliveredCoreSection = com.jiacimu.lulu.data.CoreMemoryDelivery.render(
                 if (autonomousCacheOrder) deliveredCore.sortedWith(
                     compareBy<com.jiacimu.lulu.core.MemoryEntry> { it.occurredAt ?: it.createdAt }.thenBy { it.id },
