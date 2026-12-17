@@ -41,10 +41,26 @@ internal object SelfTodoRoleRead {
     /** Current plan facts supply clocks, not decisions or permissions. */
     internal fun timedPlanContext(entries: List<TodoOccurrence>, now: Instant,
                                   zone: ZoneId = ZoneId.systemDefault()): String {
-        val lines = entries.mapNotNull { occurrence ->
+        // Only trim the passive clock projection. The full owner checklist,
+        // explicit reads and durable commitment/goal state are independent.
+        val timed = entries.mapNotNull { occurrence ->
+            occurrence.startAt(zone)?.let { start -> Triple(occurrence, start, occurrence.endAt(zone)) }
+        }.sortedBy { it.second }
+        val current = timed.filter { (_, start, end) ->
+            !now.isBefore(start) && (end?.let { now.isBefore(it) } ?: (start == now))
+        }
+        val next = timed.firstOrNull { (_, start, _) ->
+            start.isAfter(now) && !start.isAfter(now.plusSeconds(6 * 60 * 60L))
+        }
+        // Keep simultaneous current plans, and ties at the next start, so
+        // presentation order never silently chooses which obligation matters.
+        val visible = current + timed.filter { next != null && it.second == next.second }
+        val past = timed.count { (_, start, end) ->
+            start.isBefore(now) && (end == null || !now.isBefore(end))
+        }
+        val omittedFuture = timed.size - visible.size - past
+        val lines = visible.map { (occurrence, start, end) ->
             val task = occurrence.task
-            val start = occurrence.startAt(zone) ?: return@mapNotNull null
-            val end = occurrence.endAt(zone)
             val phase = when {
                 now.isBefore(start) -> "尚未开始；距开始约${java.time.Duration.between(now, start).toMinutes()}分钟"
                 end != null && now.isBefore(end) -> "时段进行中；距结束约${java.time.Duration.between(now, end).toMinutes()}分钟"
@@ -62,8 +78,16 @@ internal object SelfTodoRoleRead {
                 (if (occurrence.carriedOver) "；昨天开始，仍在进行的独立轮次" else "") +
                 "；startAt=$start" + (end?.let { "；endAt=$it" } ?: "") + "；$phase"
         }
-        if (lines.isEmpty()) return ""
-        return "【计划时效事实】\n" + lines.joinToString("\n") +
+        val folded = buildList {
+            if (past > 0) add("${past}项原时段已结束；实际结果仍未知")
+            if (omittedFuture > 0) add("${omittedFuture}项其他未来时段未展开")
+        }
+        if (lines.isEmpty() && folded.isEmpty()) return ""
+        val summary = if (folded.isEmpty()) "" else
+            "\n" + folded.joinToString("；") + "。完整清单可读 read_self_todo(scope=today)，不改变任务或责任状态。"
+        val facts = "【计划时效事实】\n" + lines.joinToString("\n") + summary
+        if (lines.isEmpty()) return facts
+        return facts +
             "\n结合本人关系、意愿、既有责任及真实阻碍，若本次确实想促成一个跨轮结果，就在本轮 innerLife.motives 中 start 或沿原ID revise；" +
             "不要只在私聊/心声里表达愿望。按实际想达成的结果使用 startAt/endAt 或自己提前推定的 targetAt，" +
             "用 targetTimeBasis 记录 taskId、日期、计划时刻与是否本人推定；有相关责任则关联 commitmentTaskId。" +
@@ -297,7 +321,7 @@ internal object SelfTodoRoleRead {
                 appendLine("今天在自序中勾选的事项：")
                 completedToday.forEach { (title, _) -> appendLine("- ${title}") }
             }
-            append("这是本次从本机权威待办存储即时读取的今日全部标题与勾选记录；历史逾期与未来待办只给数量，不在每轮自动展开；")
+            append("这是本次从本机权威待办存储即时读取的今日清单统计、无时段事项、当前及最近下一时段与勾选记录；其他时段按数量折叠，不改变未完成状态；")
             append("如需备注或详细记录可调用 read_self_todo(scope=today)；要查历史逾期和未来安排时再使用 scope=all，按 nextOffset 翻页，无需主人截图。")
             append("清单未勾选不能证明主人没学习，须结合真实学习计时或获许可的监督证据。")
         }.trim()
