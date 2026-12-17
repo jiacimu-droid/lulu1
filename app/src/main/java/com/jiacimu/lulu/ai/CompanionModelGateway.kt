@@ -714,6 +714,7 @@ class CompanionModelGateway(
         instructionAudit: Map<String, Int> = emptyMap(),
         allowBackgroundSnapshot: Boolean = false,
         currentProgramObservation: String = "",
+        decisionExperienceFocus: Set<String>? = null,
     ): Result<ModelReply> = withContext(Dispatchers.IO) {
         val admissionStartedAt = System.nanoTime()
         // Child recall/live-context work must finish or cancel before releasing the lease.
@@ -1047,7 +1048,9 @@ class CompanionModelGateway(
                                 decisionTools?.let {
                                     com.jiacimu.lulu.data.CharacterLearningLedger.selectedMethodContext(
                                         characterId, it, unavailableEvidence,
-                                        maxEntries = if (dialogueRequest && source == "后台主动感知") 2 else Int.MAX_VALUE,
+                                        maxEntries = if (decisionExperienceFocus != null ||
+                                            (dialogueRequest && source == "后台主动感知")) 2 else Int.MAX_VALUE,
+                                        focusedTools = decisionExperienceFocus.orEmpty(),
                                     )
                                 }.orEmpty()
                             else ""
