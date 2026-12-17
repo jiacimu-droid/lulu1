@@ -1095,7 +1095,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 468
+        "line": 470
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterActivityExpectation.kt",
@@ -4645,7 +4645,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 2004
+        "line": 2005
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
@@ -10695,7 +10695,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 377
+        "line": 378
       }
     ],
     "BackgroundCompanionStatus": [
@@ -10793,7 +10793,7 @@
     "decisionCapabilityOverview": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 186
+        "line": 187
       }
     ],
     "scheduledActionName": [
@@ -10817,7 +10817,7 @@
     "phoneOperationContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 420
+        "line": 422
       }
     ],
     "CareDutyBoard": [
@@ -13883,65 +13883,65 @@
     "world": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1818
+        "line": 1819
       }
     ],
     "requestsPrivateReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1876
+        "line": 1877
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1877
+        "line": 1878
       }
     ],
     "recordedReceiptId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1903
+        "line": 1904
       }
     ],
     "completedEvidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1917
+        "line": 1918
       }
     ],
     "needsImmediatePerception": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1941
+        "line": 1942
       }
     ],
     "isStableWebReadReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1965
+        "line": 1966
       }
     ],
     "isStableImageLookupReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1972
+        "line": 1973
       }
     ],
     "firstUnacknowledged": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1987
+        "line": 1988
       }
     ],
     "awaitsPrimaryConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1997
+        "line": 1998
       }
     ],
     "requiresCompletion": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 2072
+        "line": 2073
       }
     ],
     "CompanionOnlineReason": [
@@ -25419,19 +25419,19 @@
     "LuluStrictModeReceiver": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 762
+        "line": 758
       }
     ],
     "LuluStrictReviewWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 772
+        "line": 768
       }
     ],
     "LuluStrictExpiryWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 783
+        "line": 779
       }
     ],
     "decisionStatus": [
@@ -25545,13 +25545,13 @@
     "LuluUsageLockReceiver": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
-        "line": 326
+        "line": 324
       }
     ],
     "LuluUsageReviewWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
-        "line": 337
+        "line": 335
       }
     ],
     "Clock": [
@@ -40910,8 +40910,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-      "lines": 497,
-      "sha256": "0faa69b6a039a884f0952a6fbcf844f94abd0368e2084507d465e620d2702fda",
+      "lines": 499,
+      "sha256": "eececd91660131ed5623743468a12aae7e1e14d2bafc867d2383ff49a76961f7",
       "symbols": [
         {
           "name": "Capability",
@@ -40931,7 +40931,7 @@
         },
         {
           "name": "decisionCapabilityOverview",
-          "line": 186
+          "line": 187
         },
         {
           "name": "scheduledActionName",
@@ -40947,11 +40947,11 @@
         },
         {
           "name": "phoneOperationContext",
-          "line": 420
+          "line": 422
         },
         {
           "name": "context",
-          "line": 468
+          "line": 470
         }
       ]
     },
@@ -43961,55 +43961,55 @@
         },
         {
           "name": "capabilityContext",
-          "line": 377
+          "line": 378
         },
         {
           "name": "world",
-          "line": 1818
-        },
-        {
-          "name": "requestsPrivateReply",
-          "line": 1876
+          "line": 1819
         },
         {
           "name": "requestsPrivateReply",
           "line": 1877
         },
         {
+          "name": "requestsPrivateReply",
+          "line": 1878
+        },
+        {
           "name": "recordedReceiptId",
-          "line": 1903
+          "line": 1904
         },
         {
           "name": "completedEvidence",
-          "line": 1917
+          "line": 1918
         },
         {
           "name": "needsImmediatePerception",
-          "line": 1941
+          "line": 1942
         },
         {
           "name": "isStableWebReadReceipt",
-          "line": 1965
+          "line": 1966
         },
         {
           "name": "isStableImageLookupReceipt",
-          "line": 1972
+          "line": 1973
         },
         {
           "name": "firstUnacknowledged",
-          "line": 1987
+          "line": 1988
         },
         {
           "name": "awaitsPrimaryConversation",
-          "line": 1997
+          "line": 1998
         },
         {
           "name": "from",
-          "line": 2004
+          "line": 2005
         },
         {
           "name": "requiresCompletion",
-          "line": 2072
+          "line": 2073
         }
       ]
     },
@@ -49802,6 +49802,12 @@
       "path": "app/src/main/java/com/jiacimu/lulu/data/SpontaneousInnerVoiceGuide.kt",
       "lines": 13,
       "sha256": "4449e90fda50f4dc5ba1d2cafdbcd7d5761ac7603b77f81411faf6eabd0ac7eb",
+      "symbols": []
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/data/SupervisionPromptProtocol.kt",
+      "lines": 8,
+      "sha256": "8edfa8f4bb32d2afe268a97ec7f8e1345afc31e94f02cda8484ada744666684c",
       "symbols": []
     },
     {
@@ -56860,8 +56866,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-      "lines": 796,
-      "sha256": "132784d22c9c27aad4d0929a421c89f3f5756bf7f695004a8530ad8cbfde3a72",
+      "lines": 792,
+      "sha256": "550809e7890b0bab90e84ab56b444e87964bc639f85956ce68d9864a35004160",
       "symbols": [
         {
           "name": "ownerGranted",
@@ -56917,15 +56923,15 @@
         },
         {
           "name": "LuluStrictModeReceiver",
-          "line": 762
+          "line": 758
         },
         {
           "name": "LuluStrictReviewWorker",
-          "line": 772
+          "line": 768
         },
         {
           "name": "LuluStrictExpiryWorker",
-          "line": 783
+          "line": 779
         }
       ]
     },
@@ -56994,8 +57000,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
-      "lines": 369,
-      "sha256": "8e9b7fbec702c7f177c48015f02579c2458cdc2d76ea032a3be9c1a435f40eaa",
+      "lines": 367,
+      "sha256": "516953f1c0db52b9af26d25ef7736346b400894fe7c950d5ef16264b3064c427",
       "symbols": [
         {
           "name": "pulseInterval",
@@ -57071,11 +57077,11 @@
         },
         {
           "name": "LuluUsageLockReceiver",
-          "line": 326
+          "line": 324
         },
         {
           "name": "LuluUsageReviewWorker",
-          "line": 337
+          "line": 335
         }
       ]
     },
