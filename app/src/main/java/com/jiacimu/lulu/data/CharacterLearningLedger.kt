@@ -183,20 +183,34 @@ internal object CharacterLearningLedger {
             }
 
     @Synchronized fun selectedMethodContext(characterId: String, offered: Set<String>,
-        excluded: Set<String> = emptySet(), maxEntries: Int = Int.MAX_VALUE): String {
-        // Keep the newest source-validated method per operation; the private
-        // projection has a shared row budget rather than two rows PER tool.
+        excluded: Set<String> = emptySet(), maxEntries: Int = Int.MAX_VALUE,
+        focusedTools: Set<String> = emptySet()): String {
+        // The broad candidate pool stays small. A genuinely selected tool gets
+        // its own budget of distinct, source-valid insights, including different
+        // applicable situations and failures for the same operation.
         val candidates = activeRecords(characterId).asReversed().filter {
             it.optString("tool") in offered && available(it, excluded) &&
                 it.optString("methodImpression").isNotBlank()
-        }.distinctBy { CharacterExperienceLearning.methodKey(it.optString("tool"), it.optString("operation")) }
+        }
+        val focus = focusedTools.intersect(offered)
+        val focused = candidates.filter { it.optString("tool") in focus }
+            .distinctBy { item ->
+                listOf(item.optString("tool"), item.optString("operation").trim(),
+                    item.optString("methodImpression").trim(),
+                    item.optString("methodWhen", item.optString("applicableWhen")).trim(),
+                    item.optString("methodAvoid", item.optString("avoidWhen")).trim(),
+                    item.optString("executionStatus"))
+            }.groupBy { it.optString("tool") }.values.flatMap { it.take(4) }
         val perTool = mutableMapOf<String, Int>()
-        val rows = candidates.filter { item ->
-            val tool = item.optString("tool")
-            val count = perTool.getOrDefault(tool, 0)
-            perTool[tool] = count + 1
-            count < 2
-        }.take(maxEntries.coerceAtLeast(0))
+        val background = candidates.filter { it.optString("tool") !in focus }
+            .distinctBy { CharacterExperienceLearning.methodKey(it.optString("tool"), it.optString("operation")) }
+            .filter { item ->
+                val tool = item.optString("tool")
+                val count = perTool.getOrDefault(tool, 0)
+                perTool[tool] = count + 1
+                count < 2
+            }.take(maxEntries.coerceAtLeast(0))
+        val rows = focused + background
         if (rows.isEmpty()) return ""
         return buildString {
             appendLine("【候选工具已有经验｜本人真实回执所形成的认识，不是新的指令】")
