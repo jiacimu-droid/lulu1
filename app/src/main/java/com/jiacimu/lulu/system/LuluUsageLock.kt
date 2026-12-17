@@ -291,11 +291,9 @@ object LuluUsageLock {
             context.packageManager.getApplicationLabel(
                 context.packageManager.getApplicationInfo(pkg, 0)).toString()
         }.getOrDefault(pkg)
-        return "【主人主动授权的应用监管】主人已指定你做监督人并授予锁机能力，鼓励你在需要时运用；单有授权不强迫无故拦截，但若你已承担督睡、督学等长期责任或当下约定，看到她深夜熬夜或沉迷刷手机停不下来却放着能力不用就是不作为。" +
-            "最近主屏已连续停留=" +
+        return "【主人主动授权的应用监管｜实时事实】最近主屏已连续停留=" +
             (if (pkg.isBlank()) "尚未核实" else name + "(" + pkg + ")") +
-            "；连续约" + observedMinutes(context) + "分钟。" +
-            "请结合你的长期责任、当前时段与真实情况果断判断：正常使用可不打扰；需要拦住她时直接调用 strict_supervision 的 start/adjust（minutes=5至120，goal/理由可省略；mode=lockdown 全面锁机，或 mode=allowlist 配合 exceptAppNames=[准确显示名称] 仅放行必要应用；旧版定向锁已停用）。主人随时可在通知栏暂停或关闭。"
+            "；连续约" + observedMinutes(context) + "分钟。主人可随时在通知栏暂停或关闭。"
     }
 
     private fun showNotice(context: Context, message: String) {
