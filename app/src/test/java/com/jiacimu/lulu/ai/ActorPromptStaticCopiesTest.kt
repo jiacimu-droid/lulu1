@@ -47,6 +47,51 @@ class ActorPromptStaticCopiesTest {
         assertEquals(scene, compiler.compile(listOf("角色人设" to row), scene).scene)
     }
 
+    @Test fun sharedResponsibilityColumnsRetainEveryTaskAndMixedStates() {
+        val heading = "以下是当前全部未完成责任，直接来自任务 Store，不依赖语义召回或生活记录条目数量："
+        fun row(i: Int, status: String = "WaitingForFeedback") =
+            "- taskId=task-$i；revision=$i；status=$status；目标=目标$i；动作=start_call；" +
+                "完成条件=真实反馈$i；核验方式=outcome；当次结果目标=未立；最近结果=回执$i；复查时间=未来$i"
+        val body = (listOf(heading) + (1..8).map { row(it) }).joinToString("\n")
+        val compiler = ActorContextCompiler("聊天工具规划", true, false)
+        val result = compiler.compile(listOf("未完成责任" to body), "").system
+        assertTrue(result.length < body.length)
+        assertTrue(result.contains("每行均适用"))
+        assertTrue(result.contains("status=WaitingForFeedback"))
+        assertTrue(result.contains("核验方式=outcome；当次结果目标=未立"))
+        (1..8).forEach { i ->
+            assertTrue(result.contains("taskId=task-$i；revision=$i"))
+            assertTrue(result.contains("完成条件=真实反馈$i"))
+            assertTrue(result.contains("最近结果=回执$i；复查时间=未来$i"))
+        }
+        val mixed = body.replace(row(8), row(8, "Blocked"))
+        val mixedResult = compiler.compile(listOf("未完成责任" to mixed), "").system
+        assertTrue(mixedResult.contains("status=Blocked"))
+        assertTrue(mixedResult.contains("status=WaitingForFeedback；目标=目标1"))
+        assertEquals(body, compiler.compile(listOf("角色人设" to body), "").system)
+        assertEquals(body, ActorContextCompiler("电话回复", true, false)
+            .compile(listOf("未完成责任" to body), "").system)
+        val one = "$heading\n${row(1)}"
+        assertEquals(one, compiler.compile(listOf("未完成责任" to one), "").system)
+    }
+
+    @Test fun deviceLegendSharedOnlyBetweenGeneratedCatalogues() {
+        val legend = "统一手机/云端能力（离线手机操作不能由云端宣称成功）：主动允许=true 即已有许可，可自主直接调用，无需重复请示；false 不得视为自主授权。独立单次许可按工具协议处理。"
+        val first = "- capture_screen；主动允许=true；依据=实际截图"
+        val second = "- phone_ui；主动允许=false；依据=实际画面；args={action:inspect}"
+        val scene = listOf("【候选工具调用参数】", legend, first,
+            "【未展开工具的简洁调用签名｜已获授权，可直接调用】", legend, second).joinToString("\n")
+        val compiler = ActorContextCompiler("聊天工具规划", true, false)
+        val projected = compiler.compile(emptyList(), scene).scene
+        assertEquals(1, projected.lines().count { it == legend })
+        assertTrue(projected.contains(first))
+        assertTrue(projected.contains(second))
+        assertTrue(projected.contains("其他手机/云端能力（同上授权与回执规则）"))
+        assertEquals(scene, compiler.compile(emptyList(), scene.replace(
+            "【未展开工具的简洁调用签名｜已获授权，可直接调用】", "【其他】")).scene.replace("【其他】",
+            "【未展开工具的简洁调用签名｜已获授权，可直接调用】"))
+    }
+
     @Test fun dialogueAndBatchOnly() {
         assertTrue(ActorPromptStaticCopies.applicable("聊天工具规划", true, false))
         assertTrue(ActorPromptStaticCopies.applicable("后台主动感知", true, false))
