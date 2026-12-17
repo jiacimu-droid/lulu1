@@ -2594,7 +2594,8 @@ object CharacterInnerLifeStore {
                 .takeIf(String::isNotBlank)?.let(::appendLine)
             CharacterExpressionContinuity.context(root.optJSONArray("expressiveDeliveries"), now)
                 .takeIf(String::isNotBlank)?.let(::appendLine)
-            CharacterDeliberationContext.summary(root.optJSONArray("causalTransitions"), now)
+            CharacterDeliberationContext.summary(root.optJSONArray("causalTransitions"), now,
+                visibleVoices = CharacterDeliberationContext.visibleVoiceReferences(recentInnerVoices, 2, 180))
                 .takeIf(String::isNotBlank)?.let(::appendLine)
             // The compact scene must see the most recent authored heart voice even
             // after later quiet decisions crowd it out of the causal summary.
@@ -2604,7 +2605,9 @@ object CharacterInnerLifeStore {
                 for (i in maxOf(0, recentInnerVoices.length() - 2) until recentInnerVoices.length()) {
                     val voiceMoment = recentInnerVoices.optJSONObject(i) ?: continue
                     appendLine("· " + voiceMoment.optString("thought").take(180) + "（" +
-                        voiceMoment.optString("occurredAt").take(30) + "）")
+                        voiceMoment.optString("occurredAt").take(30) + "）" +
+                        voiceMoment.optString("evidenceId").takeIf(String::isNotBlank)
+                            ?.let { "；原始事件=$it" }.orEmpty())
                 }
             }
             // Self-organize batch 2 (revised), prompt only: tidy from already-delivered
@@ -2784,7 +2787,9 @@ object CharacterInnerLifeStore {
                                 .format(at.atZone(java.time.ZoneId.of("Asia/Shanghai")))
                         }.orEmpty()
                     appendLine("· ${voiceMoment.optString("thought")}" +
-                        (if (voiceAt.isNotBlank()) "（$voiceAt）" else ""))
+                        (if (voiceAt.isNotBlank()) "（$voiceAt）" else "") +
+                        voiceMoment.optString("evidenceId").takeIf(String::isNotBlank)
+                            ?.let { "；原始事件=$it" }.orEmpty())
                 }
                 appendLine("旧念头可继续、碰撞或自然改变，不逐字复读；它们不能替代对方当下明确的联系边界，也不自动决定本轮是否发送消息。")
             }
@@ -2819,7 +2824,8 @@ object CharacterInnerLifeStore {
             // Full decision contexts must inherit the same authored interpretations
             // and competing ideas as compact chat, without a second mental store.
             CharacterDeliberationContext.summary(root.optJSONArray("causalTransitions"), now,
-                maxEntries = if (includeHistoricalDetail) 4 else 1)
+                maxEntries = if (includeHistoricalDetail) 4 else 1,
+                visibleVoices = CharacterDeliberationContext.visibleVoiceReferences(innerVoices, 3))
                 .takeIf(String::isNotBlank)?.let(::appendLine)
             // Self-organize batch 2 (revised), prompt only: same rule as compact.
             if (active.isNotEmpty() || (root.optJSONArray("openConcerns")?.length() ?: 0) > 0 || recentThoughts.isNotEmpty()) {
