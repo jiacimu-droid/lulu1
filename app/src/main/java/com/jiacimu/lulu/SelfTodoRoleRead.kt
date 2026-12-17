@@ -46,9 +46,11 @@ internal object SelfTodoRoleRead {
         val timed = entries.mapNotNull { occurrence ->
             occurrence.startAt(zone)?.let { start -> Triple(occurrence, start, occurrence.endAt(zone)) }
         }.sortedBy { it.second }
-        val current = timed.filter { (_, start, end) ->
-            !now.isBefore(start) && (end?.let { now.isBefore(it) } ?: (start == now))
-        }
+        // Point reminders share the owner's calendar's whole-minute grace.
+        // A task scheduled at 12:00 is still current at 12:00:40.
+        fun isCurrent(start: Instant, end: Instant?): Boolean =
+            !now.isBefore(start) && now.isBefore(end ?: start.plusSeconds(60))
+        val current = timed.filter { (_, start, end) -> isCurrent(start, end) }
         val next = timed.firstOrNull { (_, start, _) ->
             start.isAfter(now) && !start.isAfter(now.plusSeconds(6 * 60 * 60L))
         }
@@ -56,7 +58,7 @@ internal object SelfTodoRoleRead {
         // presentation order never silently chooses which obligation matters.
         val visible = current + timed.filter { next != null && it.second == next.second }
         val past = timed.count { (_, start, end) ->
-            start.isBefore(now) && (end == null || !now.isBefore(end))
+            !start.isAfter(now) && !isCurrent(start, end)
         }
         val omittedFuture = timed.size - visible.size - past
         val lines = visible.map { (occurrence, start, end) ->
@@ -316,7 +318,18 @@ internal object SelfTodoRoleRead {
             // the authoritative time-facts block. Only list untimed ones here.
             appendOvernightItems(overnight.filter { it.startAt(local.zone) == null })
             appendTodayItems(dueToday.filter { it.startAt(local.zone) == null })
-            timedPlanContext(overnight + dueToday, now, local.zone).takeIf(String::isNotBlank)?.let { appendLine(it) }
+            // The six-hour window can cross midnight, including the next
+            // occurrence of a recurring plan. Use the existing calendar and
+            // keep occurrence identities; do not create new persistent tasks.
+            val tomorrow = date.plusDays(1)
+            val nearTomorrow = if (now.plusSeconds(6 * 60 * 60L).atZone(local.zone).toLocalDate().isAfter(date))
+                SelfTodoCalendar.allPending(tasks, tomorrow).filter {
+                    it.date == tomorrow && it.startAt(local.zone)?.let { start ->
+                        start.isAfter(now) && !start.isAfter(now.plusSeconds(6 * 60 * 60L))
+                    } == true
+                } else emptyList()
+            timedPlanContext((overnight + dueToday + nearTomorrow).distinctBy { it.task.id to it.date },
+                now, local.zone).takeIf(String::isNotBlank)?.let { appendLine(it) }
             if (completedToday.isNotEmpty()) {
                 appendLine("今天在自序中勾选的事项：")
                 completedToday.forEach { (title, _) -> appendLine("- ${title}") }
