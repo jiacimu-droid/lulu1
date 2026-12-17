@@ -48,6 +48,32 @@ class GeminiToolDecisionTest {
         assertFalse("self_workshop" in revoked.granted)
     }
 
+    @Test fun privateMemoAndImageSearchKeepCallableSignaturesWithoutAlwaysExpanding() {
+        val granted = listOf("favorite_user_message", "send_private_sticker", "start_call",
+            "strict_supervision", "verify_commitment", "image_search", "write_phone_memo")
+            .map { checkNotNull(CapabilityRegistry.find(it)) }
+        val route = ToolDecision.withGrantedTools(
+            ToolDecision.Route(emptySet(), emptySet(), emptySet()), granted)
+        assertEquals(setOf("image_search", "write_phone_memo"), route.offeredTools - route.tools)
+        assertTrue(route.tools.containsAll(setOf("favorite_user_message", "send_private_sticker",
+            "start_call", "strict_supervision", "verify_commitment")))
+        val signatures = com.jiacimu.lulu.data.ToolManualProjection.compactIndex(
+            route.offeredTools - route.tools, CapabilityRegistry::compactManualSignature)
+        listOf("image_search", "search_send", "provider", "searchId", "index", "caption",
+            "write_phone_memo", "op=list", "op=read", "op=update", "memoId", "kind").forEach {
+            assertTrue("missing $it", signatures.contains(it))
+        }
+        val due = ToolDecision.limitOptionalHeavyManuals(
+            linkedSetOf("background_phone", "self_workshop", "image_search", "write_phone_memo"),
+            setOf("write_phone_memo"))
+        assertTrue("write_phone_memo" in due)
+        assertEquals(3, due.size)
+        val expanded = ToolDecision.withGrantedTools(
+            ToolDecision.Route(setOf("image_search"), emptySet(), emptySet()), granted)
+        assertTrue("image_search" in expanded.tools)
+        assertEquals(route.offeredTools, expanded.offeredTools)
+    }
+
     @Test fun optionalHeavyManualsAreCappedButDueAndLightToolsRemain() {
         val selected = linkedSetOf("digital_world_action", "background_phone", "gig_work", "manage_self_todo", "read_book")
         assertEquals(setOf("digital_world_action", "background_phone", "manage_self_todo", "read_book"),
