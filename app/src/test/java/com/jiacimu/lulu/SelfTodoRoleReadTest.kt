@@ -82,6 +82,31 @@ class SelfTodoRoleReadTest {
         assertTrue(expired, expired.contains("原时段已结束；实际结果仍未知"))
     }
 
+    @Test fun passiveTimedPlanOnlyShowsCurrentAndNextWithinSixHours() {
+        val day = LocalDate.of(2026, 12, 2)
+        val zone = ZoneId.systemDefault()
+        val now = day.atTime(12, 0).atZone(zone).toInstant()
+        fun plan(id: String, start: Int, end: Int? = null) =
+            TodoTask(id = id, title = "计划-$id", note = "", firstDate = day,
+                minutes = start * 60, endMinutes = end?.times(60), repeat = TodoRepeat.ONCE,
+                createdAt = now.toEpochMilli())
+        val tasks = listOf(plan("past", 8, 9), plan("current", 11, 13),
+            plan("next", 14, 15), plan("later", 16, 17), plan("remote", 19, 20))
+        val brief = SelfTodoRoleRead.briefContext(tasks, now)
+        assertTrue(brief, brief.contains("taskId=current"))
+        assertTrue(brief, brief.contains("taskId=next"))
+        listOf("past", "later", "remote").forEach {
+            assertFalse(brief, brief.contains("taskId=$it"))
+        }
+        assertTrue(brief, brief.contains("1项原时段已结束；实际结果仍未知"))
+        assertTrue(brief, brief.contains("2项其他未来时段未展开"))
+        val full = SelfTodoRoleRead.snapshot(tasks, day, now)
+        assertEquals(5, full.getJSONArray("pending").length())
+        val onlyRemote = SelfTodoRoleRead.briefContext(listOf(tasks.last()), now)
+        assertFalse(onlyRemote, onlyRemote.contains("taskId=remote"))
+        assertTrue(onlyRemote, onlyRemote.contains("1项其他未来时段未展开"))
+    }
+
     @Test fun todayOverdueFutureAndCheckedTodayUseTheSameOccurrenceCalendar() {
         val today = LocalDate.of(2026, 11, 5)
         val now = today.atTime(15, 0).atZone(ZoneId.systemDefault()).toInstant()
@@ -266,7 +291,7 @@ class SelfTodoRoleReadTest {
 
     @Test fun existingChatContextSeesLatestSavedTitlesWithoutAnotherModelToolCall() {
         val date = LocalDate.now()
-        val now = date.atTime(20, 23).atZone(ZoneId.systemDefault()).toInstant()
+        val now = date.atTime(19, 23).atZone(ZoneId.systemDefault()).toInstant()
         val task = TodoTask("today-live", "今天先复习刑法", "私密备注不可默认外露",
             date, 20 * 60, TodoRepeat.ONCE, now.toEpochMilli())
         assertTrue(SelfTodoStore.save(app, listOf(task)))
