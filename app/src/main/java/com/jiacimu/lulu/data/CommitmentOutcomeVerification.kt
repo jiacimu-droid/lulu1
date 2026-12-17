@@ -223,13 +223,20 @@ internal object CommitmentOutcomeVerification {
             candidates(task, newestFirst).take(5).toList()
         }
         val lines = linkedMapOf<String, String>()
-        var remaining = maxCharacters
+        val observationBoundary = "【共享设备观察释义】以下各独立采样的时间与数值仍属于原记录。主屏窗口不等于本人正在操作；短时设备观测非连续监测；真实交互仅证明当时有设备操作，不能断言用户持续使用、已醒或入睡；事件次数不是使用分钟数，零或缺报不证明无活动；姿态、陀螺仪、加速度、光线和距离只描述手机，锁屏/后台/缺硬件可能无样本。"
+        // Reserve the common explanation before using abbreviated evidence.
+        // Never change the raw proof view or its eligibility/settlement rules.
+        val canShareObservationBoundary = byTask.values.flatten().any { routineObservationBody(it) != null } &&
+            maxCharacters > observationBoundary.length + 400
+        var remaining = maxCharacters - if (canShareObservationBoundary) observationBoundary.length + 1 else 0
         // Spread the available room across duties before picking older records.
         for (rank in 0 until 5) {
             for (candidates in byTask.values) {
                 val event = candidates.getOrNull(rank) ?: continue
                 if (event.id in lines) continue
-                val line = "[id=${event.id}；${event.occurredAt}；${event.evidenceKind}；${event.source}] ${event.content}"
+                val body = if (canShareObservationBoundary) routineObservationBody(event) ?: event.content
+                    else event.content
+                val line = "[id=${event.id}；${event.occurredAt}；${event.evidenceKind}；${event.source}] $body"
                 if (line.length + 1 > remaining) continue
                 lines[event.id] = line
                 remaining -= line.length + 1
@@ -262,8 +269,42 @@ internal object CommitmentOutcomeVerification {
             }
             if (byTask.values.flatten().any { it.id !in lines })
                 appendLine("有较长或较旧原文未进入本轮，缺少证据时保留未知、另行核实。")
+            if (canShareObservationBoundary) appendLine(observationBoundary)
             lines.values.forEach { appendLine(it) }
         }.trim()
+    }
+
+    /**
+     * Compact only the known program-generated bundled observation template.
+     * All measured values and missing-data indicators survive. The shared
+     * boundary above restates the omitted fixed explanations; unfamiliar
+     * legacy layouts retain their raw contents.
+     */
+    internal fun routineObservationBody(event: SharedTimelineEvent): String? {
+        if (event.evidenceKind != EventEvidenceKind.Observation ||
+            event.source !in MemoryEvidenceSelection.routinePerceptionSources) return null
+        val rows = event.content.lines()
+        if (rows.firstOrNull() != "本次在线感知的手机观察" ||
+            rows.size != 8 ||
+            !rows[1].startsWith("采样开始=") ||
+            !rows[2].startsWith("主屏=") ||
+            !rows[3].startsWith("最近前台应用=") ||
+            !rows[4].startsWith("应用交互=") ||
+            !rows[5].startsWith("露露机实际触摸=") ||
+            !rows[6].startsWith("手机传感器采样结束=") ||
+            !rows[7].startsWith("有新聊天：")) return null
+        val explanations = listOf(
+            "；主屏窗口实际观察，不等于本人正在操作" to "；主屏窗口实际观察",
+            "；这意味着上述时刻确有应用交互活动，不能把那一时刻描写成完全没有手机活动或已确认进入睡眠" to "",
+            "；这些是设备事件，不等于持续使用、屏幕内容或用户睡眠状态；没有事件不代表主人睡了" to "",
+            "（事件次数不是使用分钟数；零或缺报不证明无活动）" to "",
+            "（短时客观设备观测；非连续监测）" to "",
+            "（仅设备运动）" to "",
+            "；只能描述手机，不能断言人正在躺着、运动或睡着；锁屏/后台/缺硬件可能无样本" to "",
+        )
+        return rows.drop(1).joinToString("；") { row ->
+            explanations.fold(row) { value, (original, compact) -> value.replace(original, compact) }
+        }.takeIf { it.length < event.content.length }
     }
 
     private fun proofFloor(task: CommitmentTask) =
