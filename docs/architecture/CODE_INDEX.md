@@ -335,9 +335,10 @@
 | `app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt` | 937 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/XhsShareToRoleDialog.kt` | 115 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ActorBackgroundSnapshotPolicy.kt` | 66 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt` | 52 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ActorSceneWirePolicy.kt` | 48 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/ai/CharacterClockAuthority.kt` | 19 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt` | 2579 | 37 |
+| `app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt` | 2580 | 38 |
 | `app/src/main/java/com/jiacimu/lulu/ai/GeminiUsageRequestPolicy.kt` | 32 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/ai/GoogleKeyRotation.kt` | 57 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ai/JevDirections.kt` | 153 | 4 |
