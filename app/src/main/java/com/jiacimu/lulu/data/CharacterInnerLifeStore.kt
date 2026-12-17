@@ -2594,9 +2594,6 @@ object CharacterInnerLifeStore {
                 .takeIf(String::isNotBlank)?.let(::appendLine)
             CharacterExpressionContinuity.context(root.optJSONArray("expressiveDeliveries"), now)
                 .takeIf(String::isNotBlank)?.let(::appendLine)
-            CharacterDeliberationContext.summary(root.optJSONArray("causalTransitions"), now,
-                visibleVoices = CharacterDeliberationContext.visibleVoiceReferences(recentInnerVoices, 2, 180))
-                .takeIf(String::isNotBlank)?.let(::appendLine)
             // The compact scene must see the most recent authored heart voice even
             // after later quiet decisions crowd it out of the causal summary.
             if (recentInnerVoices.length() > 0) {
@@ -2610,6 +2607,11 @@ object CharacterInnerLifeStore {
                             ?.let { "；原始事件=$it" }.orEmpty())
                 }
             }
+            // Put the referenced originals first: prefix-only pressure
+            // projection cannot keep a reference while dropping its source.
+            CharacterDeliberationContext.summary(root.optJSONArray("causalTransitions"), now,
+                visibleVoices = CharacterDeliberationContext.visibleVoiceReferences(recentInnerVoices, 2, 180))
+                .takeIf(String::isNotBlank)?.let(::appendLine)
             // Self-organize batch 2 (revised), prompt only: tidy from already-delivered
             // motives, still-open concerns and thoughts, not only when thoughts exist.
             // No new model call, no new store, no hard rule; unpicked items stay in
