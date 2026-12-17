@@ -334,9 +334,9 @@
 | `app/src/main/java/com/jiacimu/lulu/XhsShareToRoleDialog.kt` | 115 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ActorBackgroundSnapshotPolicy.kt` | 66 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt` | 204 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/ai/ActorSceneWirePolicy.kt` | 48 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/ai/ActorSceneWirePolicy.kt` | 93 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/ai/CharacterClockAuthority.kt` | 19 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt` | 2606 | 38 |
+| `app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt` | 2611 | 38 |
 | `app/src/main/java/com/jiacimu/lulu/ai/GeminiUsageRequestPolicy.kt` | 32 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/ai/GoogleKeyRotation.kt` | 57 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ai/JevDirections.kt` | 153 | 4 |
@@ -617,7 +617,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveMessageGate.kt` | 125 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt` | 177 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRecoveryPolicy.kt` | 39 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt` | 5496 | 22 |
+| `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt` | 5504 | 22 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt` | 1496 | 34 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveSendAttribution.kt` | 166 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/PromptContextPolicy.kt` | 209 | 8 |
@@ -1193,6 +1193,7 @@
 | `app/src/test/java/com/jiacimu/lulu/ai/MusicSignalSketchTest.kt` | 64 | 4 |
 | `app/src/test/java/com/jiacimu/lulu/ai/OneShotPromptCaptureCombinedTurnTest.kt` | 50 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/PhoneOperationPressureProjectionTest.kt` | 41 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/ai/PrivateActivityCopyProjectionTest.kt` | 50 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/PromptCacheSectionOrderTest.kt` | 167 | 6 |
 | `app/src/test/java/com/jiacimu/lulu/ai/PromptCaptureWireTest.kt` | 202 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/PromptInputAuditTest.kt` | 206 | 2 |
@@ -1413,7 +1414,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/OnlineChatBatchStoreTest.kt` | 365 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt` | 1624 | 6 |
 | `app/src/test/java/com/jiacimu/lulu/data/OnlineContinuationPolicyTest.kt` | 133 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/OnlineContinuityOriginProjectionTest.kt` | 125 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/OnlineContinuityOriginProjectionTest.kt` | 161 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/OnlineExpiryUnfinishedWorkTest.kt` | 151 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/OnlineGrowthEvidenceProjectionTest.kt` | 103 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/OnlineResidentContactProjectionTest.kt` | 149 | 3 |

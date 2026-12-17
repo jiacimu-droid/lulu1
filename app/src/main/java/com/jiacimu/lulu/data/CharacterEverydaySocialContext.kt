@@ -237,8 +237,37 @@ internal object CharacterEverydaySocialContext {
         }.trim()
     }
 
+    // Point to another visible row only for the exact same actor-owned mailbox
+    // snapshot. Never infer delivery, join by a text match, or reuse a prefix
+    // when the anchor shows a different representation (e.g. image summary).
+    internal fun sharedMailBodyReference(
+        actorId: String,
+        message: ResidentDirectMessage,
+        preview: String,
+        pending: List<ResidentDirectMessage>,
+        delivered: List<ResidentDirectMessage>,
+    ): String? {
+        val pendingRows = pending.filter { it.id == message.id }
+        val deliveredRows = delivered.filter { it.id == message.id }
+        if (message.id.isBlank() || pendingRows.size + deliveredRows.size != 1 ||
+            preview.isBlank() || message.displayContent != message.content) return null
+        val pendingRow = pendingRows.singleOrNull()
+        val deliveredRow = deliveredRows.singleOrNull()
+        val reference = when {
+            pendingRow == message && message.toId == actorId && message.fromId != actorId &&
+                pendingRow.displayContent.startsWith(preview) -> "正文见待处理私信"
+            deliveredRow == message && message.fromId == actorId && message.toId != actorId &&
+                message.author != "owner-on-behalf" &&
+                deliveredRow.content.take(160).startsWith(preview) -> "正文见已送达私信"
+            else -> return null
+        }
+        return reference
+    }
+
     fun render(characterId: String, now: Instant = Instant.now(),
-        pending: List<ResidentDirectMessage> = ResidentSocialMailbox.pendingIncoming(characterId)): String {
+        pending: List<ResidentDirectMessage> = ResidentSocialMailbox.pendingIncoming(characterId),
+        shareExactMailBodies: Boolean = false,
+    ): String {
         if (!DigitalLifeProfileStore.isEnabled(characterId)) return ""
         val contacts = ResidentSocialMailbox.visibleContacts(characterId)
         val acquaintances = contacts.mapNotNull { id ->
@@ -420,8 +449,14 @@ internal object CharacterEverydaySocialContext {
                     val last = latestByContact[id]
                     appendLine("- targetCharacterId=$id；$name；" +
                         (if (last == null) "当前保留的真实私信里没有这两人的记录"
-                        else "最近通信=${last.createdAt}；发送者=${last.fromId}；mailId=${last.id}：${last.content.take(105)}" +
-                            if (last.fromId == characterId) "；此后没有可见的回信，是否已读与对方近况未知" else ""))
+                        else {
+                            val preview = last.content.take(105)
+                            val body = if (shareExactMailBodies) sharedMailBodyReference(
+                                characterId, last, preview, pending, deliveredOutbox,
+                            )?.takeIf { it.toByteArray().size < preview.toByteArray().size } ?: preview else preview
+                            "最近通信=${last.createdAt}；发送者=${last.fromId}；mailId=${last.id}：$body" +
+                                if (last.fromId == characterId) "；此后没有可见的回信，是否已读与对方近况未知" else ""
+                        }))
                 }
                 appendLine("若一段真实的共同话题、错过的会面或未获回复的联系让你想起某个人，可以沿用本人已有的挂心或印象，选择关心、继续话题、改期或先等等。只能用亲历事实，近况不明就保留未知。若想分享见闻或打个招呼，从实际可联系对象中自己选 targetCharacterId，用 send_character_message 真正发送。")
             }
@@ -448,7 +483,12 @@ internal object CharacterEverydaySocialContext {
                 appendLine("本人真实通信的最近片段（旧消息不是新消息）：")
                 recentMessages.takeLast(5).forEach { msg ->
                     val speaker = MigratedDomainStores.characters.get(msg.fromId).displayName
-                    appendLine("- ${msg.createdAt} ${speaker}：${msg.content.take(145)}")
+                    val preview = msg.content.take(145)
+                    val body = if (shareExactMailBodies) sharedMailBodyReference(
+                        characterId, msg, preview, pending, deliveredOutbox,
+                    )?.let { "mailId=${msg.id}；$it" }
+                        ?.takeIf { it.toByteArray().size < preview.toByteArray().size } ?: preview else preview
+                    appendLine("- ${msg.createdAt} ${speaker}：$body")
                 }
             }
             if (DigitalLifeProfileStore.isEnabled(characterId)) {
