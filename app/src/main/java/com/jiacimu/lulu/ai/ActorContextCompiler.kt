@@ -1,11 +1,12 @@
 package com.jiacimu.lulu.ai
 
+import com.jiacimu.lulu.data.CharacterMotiveDrive
 import com.jiacimu.lulu.data.CharacterThoughtActionHandoff
 
 /**
  * Request-local projection, shared by the normal actor wire and pressure fallback.
  * The stores, recall decisions, permissions and conversation are not mutated.
- * Only proven duplicate application-authored protocol text may be coalesced;
+ * Only proven duplicates from application-owned formatting may be coalesced;
  * user persona, world books, current dialogue and factual evidence are untouched.
  */
 internal class ActorContextCompiler(
@@ -25,11 +26,49 @@ internal class ActorContextCompiler(
     }
 
     fun compile(sections: List<Pair<String, String>>, scene: String): Projection {
-        val projected = if (coalesce) shareResponsibilityColumns(ActorPromptStaticCopies.system(sections)) else sections
+        val projected = if (coalesce) shareResponsibilityColumns(
+            ActorPromptStaticCopies.system(shareIdenticalRoleDriveSnapshot(sections))
+        ) else sections
         val sceneProjection = if (coalesce) compileScene(projected, scene) else scene
         return Projection(projected, sceneProjection,
             sections.sumOf { it.second.length } + scene.length -
                 projected.sumOf { it.second.length } - sceneProjection.length)
+    }
+
+    /**
+     * Full world details and the same actor's generated identity can carry an
+     * identical drive snapshot. Match both complete, renderer-framed blocks
+     * before the static guidance projection, not individual similar sentences.
+     * If the snapshots differ, the identity is absent, or framing changed,
+     * retain the original text. This runs again after pressure compaction.
+     */
+    private fun shareIdenticalRoleDriveSnapshot(
+        sections: List<Pair<String, String>>,
+    ): List<Pair<String, String>> {
+        val identity = sections.singleOrNull { it.first == "角色身份" }?.second ?: return sections
+        val world = sections.singleOrNull { it.first == "数字世界权威状态" }?.second ?: return sections
+        if (!identity.startsWith("身份与背景事实（客观层）：\n") ||
+            !world.startsWith("【数字世界权威状态｜只能据此描述，禁止凭空增加家具、房间或地点】\n"))
+            return sections
+        val heading = "【生活节奏与未展开的可能性｜软驱动力，不是任务清单】"
+        val finalLine = "自主、胜任与联结是理解具体愿望的线索，不是额外分数；"
+        fun range(lines: List<String>): IntRange? {
+            val start = lines.indices.filter { lines[it] == heading }.singleOrNull() ?: return null
+            val end = lines.indices.filter { it > start && lines[it].startsWith(finalLine) }
+                .singleOrNull() ?: return null
+            if (lines.subList(start, end + 1).count { it == CharacterMotiveDrive.momentGuidance } != 1) return null
+            return start..end
+        }
+        val identityLines = identity.lines()
+        val worldLines = world.lines()
+        val canonical = range(identityLines) ?: return sections
+        val duplicate = range(worldLines) ?: return sections
+        if (identityLines.slice(canonical) != worldLines.slice(duplicate)) return sections
+        return sections.map { (name, body) ->
+            name to if (name == "数字世界权威状态")
+                worldLines.filterIndexed { index, _ -> index !in duplicate }.joinToString("\n")
+            else body
+        }
     }
 
     /**
