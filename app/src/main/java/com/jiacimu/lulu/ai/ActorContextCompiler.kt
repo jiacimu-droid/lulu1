@@ -34,7 +34,7 @@ internal class ActorContextCompiler(
 
     /** Re-evaluate after pressure reduction: never reference a removed rule. */
     private fun compileScene(sections: List<Pair<String, String>>, facts: String): String {
-        val input = ActorPromptStaticCopies.scene(facts)
+        val input = shareAttemptRows(sections, ActorPromptStaticCopies.scene(facts))
         val guidance = CharacterThoughtActionHandoff.runtimeGuidance
         val protocol = sections.singleOrNull { it.first == "统一人物协议" }?.second ?: return input
         if (protocol.lineSequence().count { it == guidance } != 1) return input
@@ -47,5 +47,34 @@ internal class ActorContextCompiler(
         if (candidates.size != 1) return input
         val at = candidates.single()
         return lines.filterIndexed { index, _ -> index != at }.joinToString("\n")
+    }
+
+    /**
+     * A method review is a different purpose from ordinary recall, but not a
+     * different execution event. Keep the review's real actionEvidenceId and
+     * its method-writing protocol; refer to the exact same complete rendered
+     * row only when it actually survives the current system projection.
+     * Recomputed for fallback, with no changes to selection or evidence audit.
+     */
+    private fun shareAttemptRows(sections: List<Pair<String, String>>, facts: String): String {
+        val rowPattern = Regex("""^- actionEvidenceId=(\S+) at=(\S+) revision=(\d+)；.+$""")
+        val canonical = sections.filter { it.first == "近期工具尝试" }
+            .flatMap { it.second.lines() }.filter { rowPattern.matches(it) }.toSet()
+        if (canonical.isEmpty()) return facts
+        var review = false
+        return facts.lines().joinToString("\n") { line ->
+            if (line.startsWith("【亲手试过的办法】对做法本身的体会可写入 JSON 的 toolMethods=")) {
+                review = true
+                line
+            } else {
+                val match = rowPattern.matchEntire(line)
+                if (match == null) review = false
+                if (!review || match == null || line !in canonical) line
+                else {
+                    val ref = "- actionEvidenceId=${match.groupValues[1]} revision=${match.groupValues[3]}；同一原回执见近期工具尝试"
+                    if (ref.length < line.length) ref else line
+                }
+            }
+        }
     }
 }
