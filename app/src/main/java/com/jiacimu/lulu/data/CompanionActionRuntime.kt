@@ -226,7 +226,11 @@ internal object CompanionActionRuntime {
             CapabilityRegistry.compactPhoneOperationContext(context, characterId,
                 includeBackgroundNavigation = "background_phone" in compactDevices) else ""
         return listOf(detailed, compact, deviceSignatures, phoneBoundary,
-            if (compactWorld) DIGITAL_WORLD_ACTION_CONTRACT else "")
+            // A valid low Decision still leaves the registered action callable.
+            // Transfers use the same executor contract even when the longer
+            // location/shop manual isn't projected into this one-call turn.
+            if (compactWorld) DIGITAL_WORLD_ACTION_CONTRACT + "\n" +
+                AutonomousAffordanceContext.worldTransferGuide else "")
             .filter(String::isNotBlank).joinToString("\n")
     }
 
