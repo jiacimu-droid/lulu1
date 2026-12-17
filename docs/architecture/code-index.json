@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T03:15:33.776629+00:00",
-  "commit": "b0fa985c5c432c5512cb4e584bec70fe97b3d626",
+  "generatedAt": "2026-12-17T03:16:04.234443+00:00",
+  "commit": "c95018ba7d0ef46ca74be9ffe309bfe083176b52",
   "branch": "main",
-  "sourceFingerprint": "d67d6aad33820a72e3eb060e381e21f5bc6f84cd2b6e98c54949b30306ff6277",
+  "sourceFingerprint": "f2524727b50a83074a1e2921d4ad73e01e6cc5117c7ad2760861a93843aa6971",
   "summary": {
     "files": 1695,
-    "lines": 386166,
+    "lines": 386169,
     "symbols": 6020
   },
   "symbolIndex": {
@@ -4105,7 +4105,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 312
+        "line": 314
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldFirstExplorationMemory.kt",
@@ -8479,7 +8479,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 1198
+        "line": 1201
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/Live2DSpokenMotionContractTest.kt",
@@ -11051,7 +11051,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 805
+        "line": 808
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
@@ -11723,7 +11723,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 1050
+        "line": 1053
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -12225,7 +12225,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 1159
+        "line": 1162
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DevelopmentEvidence.kt",
@@ -12307,25 +12307,25 @@
     "isMaterialEvidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 519
+        "line": 522
       }
     ],
     "observeInteraction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 689
+        "line": 692
       }
     ],
     "methodKey": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 1209
+        "line": 1212
       }
     ],
     "matchingActionFeedback": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 1306
+        "line": 1309
       }
     ],
     "markSignificant": [
@@ -42091,8 +42091,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-      "lines": 1346,
-      "sha256": "89fda9af0c4e1938b81690232a951a6482c6e12c830a014b8f82e1e371dd684c",
+      "lines": 1349,
+      "sha256": "d956f9ae97f307f4a20692d671a2fd9ca325ec5c859f0f15b2fcb308d5aaf62a",
       "symbols": [
         {
           "name": "InsightRow",
@@ -42100,39 +42100,39 @@
         },
         {
           "name": "Entry",
-          "line": 312
+          "line": 314
         },
         {
           "name": "isMaterialEvidence",
-          "line": 519
+          "line": 522
         },
         {
           "name": "observeInteraction",
-          "line": 689
+          "line": 692
         },
         {
           "name": "supports",
-          "line": 805
+          "line": 808
         },
         {
           "name": "invalidateEvidence",
-          "line": 1050
+          "line": 1053
         },
         {
           "name": "key",
-          "line": 1159
+          "line": 1162
         },
         {
           "name": "score",
-          "line": 1198
+          "line": 1201
         },
         {
           "name": "methodKey",
-          "line": 1209
+          "line": 1212
         },
         {
           "name": "matchingActionFeedback",
-          "line": 1306
+          "line": 1309
         }
       ]
     },
