@@ -25,6 +25,7 @@ internal object LuluScreenRequestPopup {
     private var activeKey: String? = null
     private var activeView: View? = null
     private var activeManager: WindowManager? = null
+    private var progressShownAt = 0L
 
     fun available(context: Context): Boolean =
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && Settings.canDrawOverlays(context)
@@ -76,7 +77,17 @@ internal object LuluScreenRequestPopup {
 
     fun dismissCapture(id: String) = dismiss("capture:$id")
     fun dismissCamera(id: String) = dismiss("camera:$id")
-    fun dismissProgress() = dismiss("screen-progress")
+    fun dismissProgress() {
+        main.post {
+            if (activeKey != "screen-progress") return@post
+            val view = activeView ?: return@post
+            // The capture/analysis may already have returned a frame to the role.
+            // Keep the UI readable without claiming a longer live capture.
+            ((view as? LinearLayout)?.getChildAt(0) as? TextView)?.text = "屏幕查看已结束"
+            val remaining = (3_000L - (android.os.SystemClock.elapsedRealtime() - progressShownAt)).coerceAtLeast(1_500L)
+            main.postDelayed({ if (activeView === view) dismissNow() }, remaining)
+        }
+    }
     fun dismissReturn() = dismiss("summon")
 
     fun dismiss(key: String) {
@@ -192,7 +203,8 @@ internal object LuluScreenRequestPopup {
                 activeView = card
                 activeManager = window
                 activeKey = key
-                main.postDelayed({ if (activeKey == key) dismissNow() }, duration)
+                if (key == "screen-progress") progressShownAt = android.os.SystemClock.elapsedRealtime()
+                main.postDelayed({ if (activeView === card) dismissNow() }, duration)
             } catch (error: Exception) {
                 // System privacy screens and manufacturer ROMs may reject overlays.
                 // Leave any notification as a fallback, and expose the failure to diagnostics.
