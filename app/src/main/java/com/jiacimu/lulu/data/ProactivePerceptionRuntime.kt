@@ -1640,6 +1640,7 @@ object ProactivePerceptionRuntime {
             decisionAttention = decisionAttention,
             decisionMaterials = decisionMaterials,
             decisionTools = selectedTools,
+            decisionExperienceFocus = decisionMotiveRoute?.focusedExperienceTools(selectedTools),
             decisionDeepMemory = decisionMotiveRoute?.wantsDeepMemory,
             receiptContinuation = continuation.resuming,
             // Never retain a separate session for actual messages, a tool receipt
