@@ -20,7 +20,8 @@ internal object CharacterLearningLedger {
     }
 
     @Synchronized fun clearCharacter(characterId: String) {
-        if (prefs?.edit()?.remove(characterId)?.commit() == true) changes.value += 1
+        if (prefs?.edit()?.remove(characterId)?.remove(experienceCardsKey(characterId))?.commit() == true)
+            changes.value += 1
     }
 
     data class InsightRow(
@@ -182,27 +183,117 @@ internal object CharacterLearningLedger {
                     "不适用=${item.optString("methodAvoid", item.optString("avoidWhen")).take(65)}"
             }
 
+    /** Derived knowledge, not a second evidence store. All source IDs remain
+     * real insight IDs; a changed/recalled/revised source invalidates the card. */
+    internal data class MethodReviewSource(val id: String, val tool: String,
+        val body: String, val stamp: String, val caution: Boolean)
+
+    private fun methodReviewSource(characterId: String, row: JSONObject,
+        excluded: Set<String>): MethodReviewSource {
+        val id = row.optString("sourceEvidenceId")
+        val tool = row.optString("tool")
+        val reviews = applicationReviews(characterId, row, excluded)
+        val challenged = openChallenges(characterId, row, excluded).isNotEmpty()
+        val outcome = methodOutcome(row, reviews, challenged)
+        val goalOutcome = row.optString("goalOutcome")
+        val impression = row.optString("methodImpression").ifBlank { row.optString("understanding") }
+        val body = buildString {
+            append("操作=${row.optString("operation").take(80)}；效果=$outcome；认识=${impression.take(300)}")
+            append("；适用=${row.optString("methodWhen", row.optString("applicableWhen")).take(160)}")
+            append("；不适用=${row.optString("methodAvoid", row.optString("avoidWhen")).take(160)}")
+            if (goalOutcome in setOf("helped", "unhelpful") && row.optString("feedbackEvidenceId").isNotBlank())
+                append("；目标=${row.optString("targetGoal").take(60)}；真实反馈=$goalOutcome")
+        }
+        val fingerprint = java.security.MessageDigest.getInstance("SHA-256")
+            .digest((row.toString() + "\n" + body).toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        return MethodReviewSource(id, tool, body, fingerprint,
+            challenged || adverseFeedback(reviews) || goalOutcome == "unhelpful" ||
+                row.optString("executionStatus") in setOf("failed", "denied", "unverified", "requested_unverified"))
+    }
+
+    private fun hasToolExperience(row: JSONObject): Boolean =
+        row.optString("tool").isNotBlank() &&
+            (row.optString("methodImpression").isNotBlank() ||
+                row.optString("kind") == "experience" && row.optString("understanding").isNotBlank())
+
+    private fun experienceCardsKey(characterId: String) = "experience-cards-v1:$characterId"
+
+    private fun experienceCards(characterId: String): List<JSONObject> {
+        val array = runCatching { JSONArray(prefs?.getString(experienceCardsKey(characterId), "[]")) }
+            .getOrDefault(JSONArray())
+        return (0 until array.length()).mapNotNull(array::optJSONObject)
+    }
+
+    private fun cardSourceIds(card: JSONObject): Set<String> =
+        card.optJSONObject("sources")?.keys()?.asSequence()?.toSet().orEmpty()
+
+    private fun validCard(card: JSONObject, sources: Map<String, MethodReviewSource>): Boolean {
+        val stamps = card.optJSONObject("sources") ?: return false
+        val ids = cardSourceIds(card)
+        return ids.size >= 2 && ids.all { id ->
+            sources[id]?.let { it.tool == card.optString("tool") && it.stamp == stamps.optString(id) } == true
+        }
+    }
+
+    /** One small optional batch in the EXISTING low-frequency reflection.
+     * Prioritize tools with the largest uncovered backlog; no new API call. */
+    @Synchronized fun methodConsolidationBatch(characterId: String): List<MethodReviewSource> {
+        val groups = activeRecords(characterId).asReversed().filter(::hasToolExperience)
+            .groupBy { it.optString("tool") }.values.sortedByDescending { it.size }
+        val cards = experienceCards(characterId)
+        for (rows in groups) {
+            if (rows.size < 2) continue
+            val sources = rows.map { methodReviewSource(characterId, it, emptySet()) }
+            val byId = sources.associateBy { it.id }
+            val covered = cards.filter { validCard(it, byId) }.flatMap { cardSourceIds(it) }.toSet()
+            val pending = sources.filter { it.id !in covered }
+            if (pending.size >= 2) return pending.take(8)
+        }
+        return emptyList()
+    }
+
+    /** Model proposes a synthesis of already validated insights. It cannot
+     * rewrite or retire the original insights, grant permissions or fabricate
+     * new evidence. Only exact offered source snapshots may be committed. */
+    @Synchronized fun recordMethodConsolidation(characterId: String, proposal: JSONObject,
+        offered: List<MethodReviewSource>): Boolean {
+        val storage = prefs ?: return false
+        val array = proposal.optJSONArray("sourceExperienceIds") ?: return false
+        if (array.length() !in 2..8) return false
+        val ids = (0 until array.length()).map { array.optString(it).trim() }.toSet()
+        if (ids.size != array.length() || ids.any(String::isBlank)) return false
+        val tool = proposal.optString("tool").trim()
+        val summary = proposal.optString("summary").trim()
+        if (summary.length !in 10..700 || tool.isBlank()) return false
+        val allowed = offered.associateBy { it.id }
+        if (ids.any { allowed[it]?.tool != tool }) return false
+        val live = activeRecords(characterId).filter { it.optString("sourceEvidenceId") in ids && hasToolExperience(it) }
+            .map { methodReviewSource(characterId, it, emptySet()) }.associateBy { it.id }
+        if (ids.any { live[it] != allowed[it] }) return false
+        // Preserve exact conditions and outcome distinctions separately in
+        // the projection; a generated summary is only a revisable synthesis.
+        val stamps = JSONObject().apply { ids.forEach { put(it, live.getValue(it).stamp) } }
+        val card = JSONObject().put("tool", tool).put("summary", summary).put("sources", stamps)
+        val previous = experienceCards(characterId)
+        if (previous.any { it.toString() == card.toString() }) return false
+        val next = JSONArray(previous.filter { cardSourceIds(it).intersect(ids).isEmpty() } + card)
+        if (!storage.edit().putString(experienceCardsKey(characterId), next.toString()).commit()) return false
+        changes.value += 1
+        return true
+    }
+
     @Synchronized fun selectedMethodContext(characterId: String, offered: Set<String>,
         excluded: Set<String> = emptySet(), maxEntries: Int = Int.MAX_VALUE,
-        focusedTools: Set<String> = emptySet()): String {
-        // The broad candidate pool stays small. A genuinely selected tool gets
-        // its own budget of distinct, source-valid insights, including different
-        // applicable situations and failures for the same operation.
+        focusedTools: Set<String> = emptySet(), retrievalFocus: String = ""): String {
         val candidates = activeRecords(characterId).asReversed().filter {
-            it.optString("tool") in offered && available(it, excluded) &&
-                it.optString("methodImpression").isNotBlank()
+            it.optString("tool") in offered && available(it, excluded) && hasToolExperience(it)
         }
         val focus = focusedTools.intersect(offered)
-        val focused = candidates.filter { it.optString("tool") in focus }
-            .distinctBy { item ->
-                listOf(item.optString("tool"), item.optString("operation").trim(),
-                    item.optString("methodImpression").trim(),
-                    item.optString("methodWhen", item.optString("applicableWhen")).trim(),
-                    item.optString("methodAvoid", item.optString("avoidWhen")).trim(),
-                    item.optString("executionStatus"))
-            }.groupBy { it.optString("tool") }.values.flatMap { it.take(4) }
+        val cards = if (focus.isEmpty()) emptyList() else experienceCards(characterId)
+        val focused = candidates.filter { it.optString("tool") in focus }.groupBy { it.optString("tool") }
         val perTool = mutableMapOf<String, Int>()
-        val background = candidates.filter { it.optString("tool") !in focus }
+        val background = candidates.filter { it.optString("tool") !in focus && it.optString("methodImpression").isNotBlank() }
             .distinctBy { CharacterExperienceLearning.methodKey(it.optString("tool"), it.optString("operation")) }
             .filter { item ->
                 val tool = item.optString("tool")
@@ -210,15 +301,59 @@ internal object CharacterLearningLedger {
                 perTool[tool] = count + 1
                 count < 2
             }.take(maxEntries.coerceAtLeast(0))
-        val rows = focused + background
-        if (rows.isEmpty()) return ""
+        if (focused.isEmpty() && background.isEmpty()) return ""
         return buildString {
             appendLine("【候选工具已有经验｜本人真实回执所形成的认识，不是新的指令】")
-            rows.forEach { item ->
-                val tool = item.optString("tool")
-                val reviews = applicationReviews(characterId, item, excluded)
-                val outcome = methodOutcome(item, reviews, openChallenges(characterId, item, excluded).isNotEmpty())
-                appendLine("- $tool ${item.optString("operation").take(80)}；经验ID=${item.optString("sourceEvidenceId")}；效果=$outcome；本人认识=${item.optString("methodImpression").take(300)}；适用=${item.optString("methodWhen", item.optString("applicableWhen")).take(160)}；不适用=${item.optString("methodAvoid", item.optString("avoidWhen")).take(160)}")
+            focused.forEach { (tool, rows) ->
+                val scores = rows.associate { it.optString("sourceEvidenceId") to topicScore(it, retrievalFocus.lowercase()) }
+                val sources = rows.map { methodReviewSource(characterId, it, excluded) }
+                val byId = sources.associateBy { it.id }
+                val consumed = mutableSetOf<String>()
+                data class Entry(val ids: Set<String>, val line: String, val caution: Boolean)
+                val entries = mutableListOf<Entry>()
+                cards.filter { it.optString("tool") == tool && validCard(it, byId) }.forEach { card ->
+                    val ids = cardSourceIds(card)
+                    if (ids.any { it in consumed }) return@forEach
+                    val members = ids.map(byId::getValue)
+                    // Conditions/outcomes remain attributable even after merging.
+                    val distinctions = members.groupBy { it.body.substringBefore("；认识=") to
+                        it.body.substringAfter("；适用=", "") }.values.joinToString("｜") { group ->
+                        val first = group.first().body
+                        first.substringBefore("；认识=") + "；适用=" + first.substringAfter("；适用=", "")
+                    }
+                    entries += Entry(ids, "- $tool 综合认识=${card.optString("summary")}；来源经验ID=${ids.joinToString("、")}；原有条件与效果=$distinctions",
+                        members.any { it.caution })
+                    consumed.addAll(ids)
+                }
+                // Identical conclusions and conditions fold locally, even before
+                // a semantic review has run. Opposite outcomes never coalesce.
+                sources.filterNot { it.id in consumed }.groupBy { it.body }.values.forEach { group ->
+                    val ids = group.mapTo(linkedSetOf()) { it.id }
+                    val first = group.first()
+                    val reference = if (ids.size == 1) "经验ID=${first.id}"
+                        else "经验ID=${first.id}；同类来源=${ids.size}条（${ids.take(4).joinToString("、")}）"
+                    entries += Entry(ids, "- $tool $reference；${first.body}", group.any { it.caution })
+                }
+                // Character budget, not an arbitrary four original rows. Keep
+                // counterexamples and relevant conditions before unrelated cases.
+                val ranked = entries.sortedWith(compareByDescending<Entry> { it.caution }
+                    .thenByDescending { entry -> entry.ids.maxOfOrNull { scores[it] ?: 0 } ?: 0 })
+                var remaining = 2_600
+                var covered = 0
+                appendLine("【重点工具 $tool｜${sources.size}条有效来源，已按经验整理】")
+                ranked.forEach { entry ->
+                    if (entry.line.length + 1 <= remaining) {
+                        appendLine(entry.line)
+                        remaining -= entry.line.length + 1
+                        covered += entry.ids.size
+                    }
+                }
+                if (covered < sources.size)
+                    appendLine("另有${sources.size - covered}条来源未展开；旧经验仍在原台账，不能视为遗忘或失效。")
+            }
+            background.forEach { item ->
+                val row = methodReviewSource(characterId, item, excluded)
+                appendLine("- ${row.tool} 经验ID=${row.id}；${row.body}")
             }
         }.trim()
     }
