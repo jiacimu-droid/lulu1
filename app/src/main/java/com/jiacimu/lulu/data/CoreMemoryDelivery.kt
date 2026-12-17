@@ -29,15 +29,37 @@ internal object CoreMemoryDelivery {
         val keepers = mutableMapOf<Pair<List<Any?>, String>, MutableList<MemoryEntry>>()
         val hidden = hashSetOf<String>()
         for (memory in memories.sortedWith(MemorySemanticConsolidation.keeperOrder)) {
-            if (memory.kind != MemoryKind.Fact) continue
-            val detail = MemorySemanticConsolidation.localDetailKey(memory.content)
+            // Independent emotional experiences must not be conflated merely
+            // because their wording is similar. Non-fact entries require the
+            // exact same source versions, body and event time.
+            val detail = if (memory.kind == MemoryKind.Fact)
+                MemorySemanticConsolidation.localDetailKey(memory.content)
+            else memory.content.trim()
             if (detail.isBlank()) continue
             val key = MemorySemanticConsolidation.scopeKey(memory) to detail
             val matching = keepers.getOrPut(key, ::mutableListOf)
-            if (matching.any { MemorySemanticConsolidation.sameTimeScope(listOf(it, memory)) }) hidden += memory.id
+            if (matching.any { equivalentWireFact(it, memory) }) hidden += memory.id
             else matching += memory
         }
         return memories.filter { it.id !in hidden }
+    }
+
+    private fun equivalentWireFact(a: MemoryEntry, b: MemoryEntry): Boolean {
+        val sharedSources = a.sourceIds().toSet().intersect(b.sourceIds().toSet())
+        // The same event at different explicit revisions is not equivalent,
+        // even if a stale extractor happened to repeat the same sentence.
+        if (sharedSources.any { id ->
+            val av = a.sourceRevisions[id]
+            val bv = b.sourceRevisions[id]
+            av != null && bv != null && av != bv
+        }) return false
+        if (a.kind == MemoryKind.Fact)
+            return MemorySemanticConsolidation.sameTimeScope(listOf(a, b))
+        val sourceIds = a.sourceIds().filter(String::isNotBlank).toSet()
+        return sourceIds.isNotEmpty() && sourceIds == b.sourceIds().toSet() &&
+            sourceIds.all { id -> a.sourceRevisions[id] != null &&
+                a.sourceRevisions[id] == b.sourceRevisions[id] } &&
+            a.occurredAt != null && a.occurredAt == b.occurredAt
     }
 
     /** One request's canonical core and the exact equivalent rows represented
