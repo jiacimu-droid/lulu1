@@ -74,6 +74,22 @@ class GeminiToolDecisionTest {
         assertEquals(route.offeredTools, expanded.offeredTools)
     }
 
+    @Test fun experienceFocusDoesNotTreatAlwaysVisibleToolsAsSelected() {
+        val names = setOf("read_book", "strict_supervision", "background_phone", "self_workshop")
+        val granted = names.map { checkNotNull(CapabilityRegistry.find(it)) }
+        val route = ToolDecision.withGrantedTools(
+            ToolDecision.Route(setOf("background_phone"), emptySet(), emptySet()), granted)
+        assertEquals(setOf("read_book", "strict_supervision", "background_phone"), route.tools)
+        assertEquals(setOf("background_phone"), route.focusedExperienceTools(route.tools))
+        assertEquals(setOf("background_phone", "self_workshop"),
+            route.focusedExperienceTools(route.tools + "self_workshop"))
+        assertTrue(route.focusedExperienceTools(setOf("read_book", "not_granted")).isEmpty())
+        val due = ToolDecision.withGrantedTools(
+            ToolDecision.Route(setOf("background_phone"), emptySet(), emptySet(),
+                experienceFocus = setOf("background_phone", "read_book")), granted)
+        assertEquals(setOf("background_phone", "read_book"), due.focusedExperienceTools(due.tools))
+    }
+
     @Test fun optionalHeavyManualsAreCappedButDueAndLightToolsRemain() {
         val selected = linkedSetOf("digital_world_action", "background_phone", "gig_work", "manage_self_todo", "read_book")
         assertEquals(setOf("digital_world_action", "background_phone", "manage_self_todo", "read_book"),
