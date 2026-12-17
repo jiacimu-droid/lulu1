@@ -110,6 +110,47 @@ class CharacterExperienceLearningTest {
         assertFalse(CharacterLearningLedger.decisionInteractionCues(role, "午睡监督").contains("应确认目标进度"))
     }
 
+    @Test fun privateMethodProjectionFiltersAndDoesNotConsumeHiddenReceipts() {
+        val oldMusic = tool("old-music", seconds = 10)
+        val newMusic = tool("new-music", seconds = 11)
+        val game = tool("game", seconds = 12, tool = "play_solo_game")
+        val song = tool("song", seconds = 13, tool = "sing_song")
+        val all = listOf(oldMusic, newMusic, game, song)
+        val visible = CharacterExperienceLearning.selectPrivateMethodReviews(
+            all + newMusic, setOf("control_music", "play_solo_game"))
+        assertEquals(listOf("game", "new-music"), visible.map { it.id })
+        val view = CharacterExperienceLearning.reviewContext(visible)
+        assertTrue(view.contains("actionEvidenceId=game"))
+        assertTrue(view.contains("actionEvidenceId=new-music"))
+        assertFalse(view.contains("actionEvidenceId=old-music"))
+        assertFalse(view.contains("actionEvidenceId=song"))
+        assertTrue(CharacterExperienceLearning.selectPrivateMethodReviews(all, emptySet()).isEmpty())
+        CharacterExperienceLearning.reviewMethods(context, role, null, visible)
+        val pending = CharacterExperienceLearning.pendingMethods(context, role, now.plusSeconds(60))
+        assertEquals(setOf("old-music", "song"), pending.map { it.id }.toSet())
+    }
+
+    @Test fun privateExperienceBudgetIsGlobalAndLeavesOtherLearnedMethodsIntact() {
+        val music = tool("music-private", seconds = 10)
+        val game = tool("game-private", seconds = 11, tool = "play_solo_game")
+        val song = tool("song-private", seconds = 12, tool = "sing_song")
+        val duplicate = tool("newer-music-private", seconds = 13)
+        val all = listOf(music, game, song, duplicate)
+        CharacterExperienceLearning.reviewMethods(context, role,
+            JSONArray(all.map { method(it.id) }), all)
+        val selected = setOf("control_music", "play_solo_game", "sing_song")
+        val limited = CharacterLearningLedger.selectedMethodContext(role, selected, maxEntries = 2)
+        assertEquals(2, limited.lineSequence().count { it.startsWith("- ") })
+        assertTrue(limited.contains("经验ID=newer-music-private"))
+        assertFalse(limited.contains("经验ID=music-private"))
+        val full = CharacterLearningLedger.selectedMethodContext(role, selected)
+        assertEquals(3, full.lineSequence().count { it.startsWith("- ") })
+        val onlyGame = CharacterLearningLedger.selectedMethodContext(role, setOf("play_solo_game"), maxEntries = 2)
+        assertTrue(onlyGame.contains("经验ID=game-private"))
+        assertFalse(onlyGame.contains("control_music"))
+        assertFalse(onlyGame.contains("sing_song"))
+    }
+
     @Test fun olderVerifiedNavigationSurvivesUnrelatedToolTrafficButNotRetractionOrNewFailure() {
         nav("old-path", 10)
         repeat(70) { tool("unrelated-$it", seconds = 20L + it) }

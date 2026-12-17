@@ -1045,7 +1045,10 @@ class CompanionModelGateway(
                         val methodDef = async(Dispatchers.IO) {
                             if (fullContext)
                                 decisionTools?.let {
-                                    com.jiacimu.lulu.data.CharacterLearningLedger.selectedMethodContext(characterId, it, unavailableEvidence)
+                                    com.jiacimu.lulu.data.CharacterLearningLedger.selectedMethodContext(
+                                        characterId, it, unavailableEvidence,
+                                        maxEntries = if (dialogueRequest && source == "后台主动感知") 2 else Int.MAX_VALUE,
+                                    )
                                 }.orEmpty()
                             else ""
                         }
