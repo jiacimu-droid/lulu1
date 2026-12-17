@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T02:34:12.354841+00:00",
-  "commit": "d4c6b5c198c247f9f7595c4dfae31bc79d337ca4",
+  "generatedAt": "2026-12-17T02:34:48.981347+00:00",
+  "commit": "2c6bab39b1c9da483d957c33bf43cd4f40a27890",
   "branch": "main",
-  "sourceFingerprint": "4c21ef0aae82416917175b345792ce8993ad843e1de5842af5ef2793ff9cc365",
+  "sourceFingerprint": "ec6fffe1434207de7915dea098794f9374453190d3a9d226605dbcf9c508e766",
   "summary": {
     "files": 1695,
-    "lines": 385525,
-    "symbols": 6014
+    "lines": 385542,
+    "symbols": 6015
   },
   "symbolIndex": {
     "digest": [
@@ -3312,6 +3312,10 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/LuluRestoreBoundaryTest.kt",
         "line": 52
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/UserDevicePerceptionTest.kt",
+        "line": 12
       }
     ],
     "resolveVoice": [
@@ -66343,12 +66347,16 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/UserDevicePerceptionTest.kt",
-      "lines": 135,
-      "sha256": "2ee361d693de221918c24160b85221b2cf93c516abc414f37cab613b16070878",
+      "lines": 152,
+      "sha256": "fc4cb27f3ba51d670b2831b03b72c7f9fad4bb713072c2b8f1525e75c0f387cd",
       "symbols": [
         {
           "name": "UserDevicePerceptionTest",
           "line": 9
+        },
+        {
+          "name": "sample",
+          "line": 12
         }
       ]
     },
