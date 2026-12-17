@@ -1127,7 +1127,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2652
+        "line": 2655
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -7763,7 +7763,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDeliberationContext.kt",
-        "line": 47
+        "line": 61
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPhoneInbox.kt",
@@ -41382,8 +41382,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDeliberationContext.kt",
-      "lines": 140,
-      "sha256": "c8aca25f08138d8200abc6bf1d906315176e84dd42e9c77cfb57cbf1ac49025a",
+      "lines": 161,
+      "sha256": "5fa00aaf9b23446a684ccca2995a05ddbd47796728e7b9a187a5e5cc1d62dc9a",
       "symbols": [
         {
           "name": "conciseAppraisal",
@@ -41391,7 +41391,7 @@
         },
         {
           "name": "summary",
-          "line": 47
+          "line": 61
         }
       ]
     },
@@ -41924,8 +41924,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-      "lines": 2833,
-      "sha256": "ea17a2c0094e133e9a560815b16b9bf2b628b45711a12cfa81a9df23feb01106",
+      "lines": 2839,
+      "sha256": "18de65a7693685843d7a1b1d2cdcba4996cb5692f0e3516ba1b60d7f25ec729f",
       "symbols": [
         {
           "name": "CharacterInnerLifeStore",
@@ -41981,7 +41981,7 @@
         },
         {
           "name": "context",
-          "line": 2652
+          "line": 2655
         }
       ]
     },
