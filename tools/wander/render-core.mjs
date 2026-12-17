@@ -790,19 +790,29 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
       if(!closed&&records.get(rec.id)===rec){rec.status="failed";rec.retryAt=time+10;report(rec.id,e);}
     }).finally(()=>{active--;if(!closed)pump();});
   }
+  let coldStreetTail=false;
   function pump(){
     if(closed)return;
     // Match available decode slots to current position, not manifest order
     // or the order chunks happened to enter the streaming radius.
     while(active<maxConcurrent&&(ready||!initialTileStarted)){
-      let next;
+      let next,nextDistance;
+      // Keep the first ground tile and normal concurrency. Only swap the
+      // already queued far street for the connector at this saved view.
+      const join=ready&&coldStreetTail&&records.get('new_street_surface')?.status==='loaded'?
+        records.get('next_street_join'):null;
       for(const rec of records.values()){
         if(!rec.wanted||(rec.status!=="queued"&&!(rec.status==="failed"&&time>=rec.retryAt)))continue;
-        if(!next||rec.playerDistance<next.playerDistance||
-          (rec.playerDistance===next.playerDistance&&rec.cameraDistance<next.cameraDistance))next=rec;
+        const distance=join?.wanted&&join.status==='queued'&&join.url==='models/new_street_join.glb'&&
+          rec.id==='new_street_vista'&&rec.url==='models/new_street_vista.glb'&&rec.status==='queued'&&
+          Number.isFinite(join.playerDistance)&&join.playerDistance>.0001?
+          Math.min(rec.playerDistance,join.playerDistance-.0001):rec.playerDistance;
+        if(!next||distance<nextDistance||
+          (distance===nextDistance&&rec.cameraDistance<next.cameraDistance)){next=rec;nextDistance=distance;}
       }
       if(!next)break;
       if(!ready)initialTileStarted=true;
+      if(next.id==='new_street_vista')coldStreetTail=false;
       loadChunk(next);
     }
   }
@@ -851,7 +861,10 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
       // Overlap exactly one nearby tile with the actor setup. Do not load
       // scenery around an unpositioned camera, and do not block controls on
       // a missing or slow tile. Normal streaming resumes with its old cap.
-      updateChunks(world.snapshot().player,true);
+      const resume=world.snapshot().player;
+      coldStreetTail=resume.node==='newstreet_23'&&Math.abs(resume.x-69.16)<.06&&
+        Math.abs(resume.y-.1178)<.06&&Math.abs(resume.z-13.44)<.06;
+      updateChunks(resume,true);
       const results=await characters;
       if(closed)return;
       const failed=results.find(r=>r.status==="rejected");
