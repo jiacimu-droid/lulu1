@@ -38,6 +38,35 @@ internal object MemoryEvidenceSelection {
         return if (raw.length <= toolCap) raw else raw.take(toolCap - 1) + "…"
     }
 
+    /** Ordinary recent recall needs the actual action/result, not a serialized
+     * request fingerprint. Only recognized, settled executor receipts qualify;
+     * unknown/legacy or pending records retain their original projection.
+     * This is not complete evidence: callers must not mark the original sent. */
+    internal fun recentReceiptProjection(event: SharedTimelineEvent): String? {
+        if (event.source != "tool-router" || event.evidenceKind != EventEvidenceKind.ToolResult) return null
+        val receipt = CharacterExperienceLearning.receipt(event) ?: return null
+        val root = runCatching { org.json.JSONObject(event.content) }.getOrNull() ?: return null
+        val owner = root.optString("characterId")
+        if (owner.isNotBlank() && owner != event.characterId) return null
+        val result = root.optJSONObject("result") ?: runCatching {
+            org.json.JSONObject(root.optString("result"))
+        }.getOrNull() ?: return null
+        fun line(value: String) = value.replace(Regex("\\s+"), " ").trim()
+        return buildString {
+            append("【执行回执摘要】工具=${receipt.tool}；执行=${receipt.status}；实际结果=${line(receipt.summary).take(220)}")
+            if (receipt.operation.isNotBlank()) append("；操作=${line(receipt.operation)}")
+            if (receipt.causeId.isNotBlank()) append("；原始输入ID=${receipt.causeId}")
+            if (receipt.backingEvidenceId.isNotBlank()) append("；关联证据ID=${receipt.backingEvidenceId}")
+            for (key in listOf("planId", "motiveId", "concernId", "commitmentTaskId")) {
+                root.optString(key).takeIf(String::isNotBlank)?.let { append("；$key=$it") }
+            }
+            result.optString("evidenceId").takeIf { it.isNotBlank() && it != receipt.backingEvidenceId }
+                ?.let { append("；结果ID=$it") }
+            if (receipt.reason.isNotBlank()) append("；当时理由=${line(receipt.reason).take(100)}")
+            append("；原件可按eventId核查")
+        }.takeIf { it.length < event.evidenceContent.length }
+    }
+
     /** Read-only wire projection of old executor envelopes. Keep ALL result
      * fields and nonempty causal links; unwrap nested JSON, omit only known
      * empty optional envelope fields. No arbitrary tool-result truncation.
