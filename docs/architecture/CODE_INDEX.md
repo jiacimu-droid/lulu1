@@ -1352,6 +1352,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/GoalFollowUpPolicyTest.kt` | 68 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/GroupTimelineDeletionTest.kt` | 229 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/GrowthReflectionInputTest.kt` | 133 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/HistoricalReceiptProjectionTest.kt` | 53 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/HomeLocationAwarenessTest.kt` | 67 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/HomeLocationSentinelTest.kt` | 22 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ImageSearchProviderTest.kt` | 66 | 1 |
@@ -1395,7 +1396,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/MemorySupersessionRequestPolicyTest.kt` | 29 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemorySystem2Test.kt` | 187 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryTestEnvironment.kt` | 30 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/MemoryWorkingSetPolicyTest.kt` | 309 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/MemoryWorkingSetPolicyTest.kt` | 268 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ModelStructuredOutputTest.kt` | 502 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MomentConversationContinuationTest.kt` | 540 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MomentFriendAccessTest.kt` | 60 | 1 |
