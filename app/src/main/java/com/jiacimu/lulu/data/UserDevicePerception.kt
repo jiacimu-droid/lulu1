@@ -400,18 +400,31 @@ internal object UserDevicePerception {
 
     private fun notificationContext(now: Instant): String {
         if (!LuluNotificationListenerService.isConnected.value) return "未授权"
-        return LuluNotificationListenerService.notifications.value.asSequence()
-            .filter { Duration.between(it.postedAt, now).abs().toMinutes() <= 180 }
-            .filter { it.packageName != "app.lulu" }
-            .take(8)
-            .joinToString("；") {
-                val age = Duration.between(it.postedAt, now).toMinutes()
-                "${it.packageName}｜${it.title.take(60)}｜${it.text.take(120)}（约${age.coerceAtLeast(0)}分钟前的通知，不代表当前）"
-            }
-            .replace(Regex("\\s+"), " ")
-            .take(500)
-            .ifBlank { "近3小时没有可读通知" }
+        return notificationProjection(LuluNotificationListenerService.notifications.value, now)
     }
+
+    /** Only the passive prompt projection is compacted. Keep the original
+     * listener history, payment ingestion, important-event delivery and
+     * explicit read_recent_notifications untouched. Identical notification
+     * text can be repeated by different real events; preserve counts/times. */
+    internal fun notificationProjection(
+        notifications: List<com.jiacimu.lulu.system.LuluNotificationSnapshot>, now: Instant,
+    ): String = notifications.asSequence()
+        .filter { Duration.between(it.postedAt, now).abs().toMinutes() <= 180 }
+        .filter { it.packageName != "app.lulu" }
+        .sortedByDescending { it.postedAt }
+        .groupBy { Triple(it.packageName, it.title, it.text) }.values
+        .take(8)
+        .joinToString("；") { group ->
+            val latest = group.first()
+            val ages = group.map { Duration.between(it.postedAt, now).toMinutes().coerceAtLeast(0) }
+            val time = if (group.size == 1) "约${ages.first()}分钟前的通知，不代表当前"
+                else "相同文字共${group.size}次，最早约${ages.last()}、最新约${ages.first()}分钟前，不代表同一次事件或当前"
+            "${latest.packageName}｜${latest.title.take(60)}｜${latest.text.take(120)}（$time）"
+        }
+        .replace(Regex("\\s+"), " ")
+        .take(500)
+        .ifBlank { "近3小时没有可读通知" }
 
 
 

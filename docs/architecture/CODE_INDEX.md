@@ -493,7 +493,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/ConversationNaturalnessGate.kt` | 282 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/ConversationRuntime.kt` | 369 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/data/ConversationTurnEconomy.kt` | 55 | 5 |
-| `app/src/main/java/com/jiacimu/lulu/data/CoreMemoryDelivery.kt` | 159 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/data/CoreMemoryDelivery.kt` | 181 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/CrossSceneTurnShadow.kt` | 210 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/data/CustomCharacterDeletion.kt` | 46 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/DeferredCallMediaAction.kt` | 412 | 3 |
@@ -662,7 +662,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/UnifiedReplyAndActionPolicy.kt` | 50 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/UserAvatarVisionWorker.kt` | 114 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/UserDataUpgradeGuard.kt` | 149 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt` | 419 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt` | 432 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/UserInteractionPresence.kt` | 124 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/UserMessageFavorites.kt` | 125 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/UserProfileContext.kt` | 95 | 5 |
@@ -1324,7 +1324,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/ConversationNaturalnessGateTest.kt` | 365 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ConversationTurnEconomyTest.kt` | 55 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ConversationTurnEvidenceTest.kt` | 67 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/CoreMemoryDeliveryIntegrationTest.kt` | 132 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/CoreMemoryDeliveryIntegrationTest.kt` | 155 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CrossSceneTurnShadowTest.kt` | 279 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/CustomCharacterDeletionTest.kt` | 71 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/DailyCommitmentProjectionTest.kt` | 106 | 1 |
