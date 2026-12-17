@@ -9399,7 +9399,17 @@
     "compile": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt",
-        "line": 26
+        "line": 27
+      }
+    ],
+    "range": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt",
+        "line": 55
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryPeriodSynthesis.kt",
+        "line": 35
       }
     ],
     "sceneMessage": [
@@ -17322,12 +17332,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryPatternNotes.kt",
         "line": 18
-      }
-    ],
-    "range": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryPeriodSynthesis.kt",
-        "line": 35
       }
     ],
     "lexical": [
@@ -39811,12 +39815,16 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt",
-      "lines": 144,
-      "sha256": "35a41d7fe9e64b6a01345797c2d101ed63a876382b5f2e7ffccdca72a880b23d",
+      "lines": 183,
+      "sha256": "8aa200653e2fcea7b2bc3dcbc050409163e0243e2ab936eae0f98dbf66ead73d",
       "symbols": [
         {
           "name": "compile",
-          "line": 26
+          "line": 27
+        },
+        {
+          "name": "range",
+          "line": 55
         }
       ]
     },
@@ -61381,8 +61389,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/ActorPromptStaticCopiesTest.kt",
-      "lines": 133,
-      "sha256": "87706fa8f066267e8e2d2fb91cd4c410f78d6bf69309e8ae647f655b6d97ce95",
+      "lines": 159,
+      "sha256": "e8f8a45a535e392d753a74633349524df1929363b3a15e477a4a24f9f4149ee3",
       "symbols": [
         {
           "name": "ActorPromptStaticCopiesTest",
