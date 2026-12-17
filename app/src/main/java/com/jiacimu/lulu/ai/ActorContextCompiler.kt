@@ -26,14 +26,14 @@ internal class ActorContextCompiler(
 
     fun compile(sections: List<Pair<String, String>>, scene: String): Projection {
         val projected = if (coalesce) ActorPromptStaticCopies.system(sections) else sections
-        val sceneProjection = if (coalesce) scene(projected, scene) else scene
+        val sceneProjection = if (coalesce) compileScene(projected, scene) else scene
         return Projection(projected, sceneProjection,
             sections.sumOf { it.second.length } + scene.length -
                 projected.sumOf { it.second.length } - sceneProjection.length)
     }
 
     /** Re-evaluate after pressure reduction: never reference a removed rule. */
-    private fun scene(sections: List<Pair<String, String>>, facts: String): String {
+    private fun compileScene(sections: List<Pair<String, String>>, facts: String): String {
         val input = ActorPromptStaticCopies.scene(facts)
         val guidance = CharacterThoughtActionHandoff.runtimeGuidance
         val protocol = sections.singleOrNull { it.first == "统一人物协议" }?.second ?: return input
