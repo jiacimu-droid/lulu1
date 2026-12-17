@@ -1,6 +1,7 @@
 package com.jiacimu.lulu.ai
 
 import com.jiacimu.lulu.data.CharacterLifeSelfReview
+import com.jiacimu.lulu.data.CompanionActionRuntime
 import com.jiacimu.lulu.data.MemoryWorkingSet
 import com.jiacimu.lulu.data.UserDevicePerception
 
@@ -205,6 +206,7 @@ internal object RelayRequestPressurePolicy {
         "【此刻外部探索真实工具与配置】",
         "【候选工具调用参数】",
         "【本轮真实工具对象ID】",
+        CompanionActionRuntime.GROUPED_RESIDENT_CONTACT_HEADING,
         "【主屏感知｜以下是权限和设备状态，不是实际查看回执】",
         "【本机手机操作的当前事实（比你以前的回答和旧记忆更新）】",
     )
