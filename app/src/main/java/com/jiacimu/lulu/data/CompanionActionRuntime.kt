@@ -213,7 +213,8 @@ internal object CompanionActionRuntime {
             .takeIf { compactDevices.isNotEmpty() }.orEmpty()
         val phoneBoundary = if (compactDevices.any { it == "background_phone" || it == "phone_ui" } &&
             !ToolManualProjection.needsPhoneManual(projection.detailed))
-            CapabilityRegistry.compactPhoneOperationContext(context, characterId) else ""
+            CapabilityRegistry.compactPhoneOperationContext(context, characterId,
+                includeBackgroundNavigation = "background_phone" in compactDevices) else ""
         return listOf(detailed, compact, deviceSignatures, phoneBoundary)
             .filter(String::isNotBlank).joinToString("\n")
     }
