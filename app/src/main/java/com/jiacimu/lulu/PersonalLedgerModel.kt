@@ -11,7 +11,7 @@ import java.time.YearMonth
 internal enum class LedgerKind(val label: String) { Expense("支出"), Income("收入"), Transfer("转账"), Opening("期初余额") }
 internal data class LedgerEntry(val id: String, val date: LocalDate, val kind: LedgerKind, val cents: Long,
     val category: String, val account: String, val target: String = "", val note: String = "",
-    val occurredAt: OffsetDateTime? = null)
+    val occurredAt: OffsetDateTime? = null, val autoReview: String = "")
 internal data class LedgerPlan(val month: YearMonth, val name: String, val cents: Long, val allocation: Boolean)
 internal data class LedgerData(val entries: List<LedgerEntry> = emptyList(), val plans: List<LedgerPlan> = emptyList())
 internal data class LedgerTotals(val income: Long, val expense: Long) { val net get() = income - expense }

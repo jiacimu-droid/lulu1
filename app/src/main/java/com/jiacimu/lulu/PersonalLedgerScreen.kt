@@ -55,7 +55,7 @@ internal class LedgerStore(context: Context) {
                 runCatching { OffsetDateTime.parse(rawTime) }.getOrNull()?.takeIf { it.toLocalDate() == day }
             }
             LedgerEntry(o.getString("id"), day, LedgerKind.valueOf(o.getString("kind")),
-                o.getLong("cents"), o.getString("category"), o.getString("account"), o.getString("target"), o.getString("note"), occurredAt)
+                o.getLong("cents"), o.getString("category"), o.getString("account"), o.getString("target"), o.getString("note"), occurredAt, o.optString("autoReview"))
         }, List(plans.length()) { i ->
             val o = plans.getJSONObject(i)
             LedgerPlan(YearMonth.parse(o.getString("month")), o.getString("name"), o.getLong("cents"), o.getBoolean("allocation"))
@@ -66,7 +66,7 @@ internal class LedgerStore(context: Context) {
         data.entries.forEach { entries.put(JSONObject().put("id", it.id).put("date", it.date.toString())
             .put("kind", it.kind.name).put("cents", it.cents).put("category", it.category)
             .put("account", it.account).put("target", it.target).put("note", it.note)
-            .put("occurredAt", it.occurredAt?.toString())) }
+            .put("occurredAt", it.occurredAt?.toString()).put("autoReview", it.autoReview)) }
         val plans = JSONArray()
         data.plans.forEach { plans.put(JSONObject().put("month", it.month.toString()).put("name", it.name)
             .put("cents", it.cents).put("allocation", it.allocation)) }
@@ -98,6 +98,17 @@ internal class LedgerStore(context: Context) {
         )
         write(merged)
         merged
+    }
+    fun pendingAutoReviews(): List<LedgerEntry> = synchronized(lock) {
+        read().entries.filter { it.autoReview == "pending" }
+    }
+    fun confirmAutoReview(id: String, category: String): Boolean = synchronized(lock) {
+        val data = read()
+        val entry = data.entries.singleOrNull { it.id == id && it.autoReview == "pending" }
+            ?: return@synchronized false
+        if (category.isBlank()) return@synchronized false
+        write(data.upsert(entry.copy(category = category, autoReview = "confirmed")))
+        true
     }
     fun autoEnabled(): Boolean = prefs.getBoolean("auto_enabled", false)
     fun setAutoEnabled(enabled: Boolean, now: Long = System.currentTimeMillis()) = synchronized(lock) {
@@ -349,7 +360,7 @@ internal class LedgerStore(context: Context) {
         val payment = field("payment")
         val note = automaticNote(app, merchant, payment, card, local.toLocalTime())
         val entry = LedgerEntry(entryId, local.toLocalDate(), receipt.kind, receipt.cents, category, "总余额",
-            note = note, occurredAt = local.toOffsetDateTime())
+            note = note, occurredAt = local.toOffsetDateTime(), autoReview = "pending")
         // Never recreate a deleted entry or overwrite user-edited amount/account.
         val updated = when {
             match == null -> data.upsert(entry)
@@ -357,7 +368,7 @@ internal class LedgerStore(context: Context) {
                 val extra = listOf(app, merchant, payment, if (card.isNotBlank()) "尾号" + card else "")
                     .filter { it.isNotBlank() && it !in previous.note }
                 data.upsert(previous.copy(
-                    category = if (previous.category in setOf("其他", "其他收入", "银行卡支出", "银行卡收入")) category else previous.category,
+                    category = if (previous.autoReview != "confirmed" && previous.category in setOf("其他", "其他收入", "银行卡支出", "银行卡收入")) category else previous.category,
                     note = if (extra.isEmpty()) previous.note else previous.note + " · " + extra.joinToString(" · ")))
             }
             else -> data
@@ -376,7 +387,7 @@ internal class LedgerStore(context: Context) {
         val revision = kotlinx.coroutines.flow.MutableStateFlow(0L)
     }
 }
-private val ledgerExpenseCategories = listOf("餐饮", "购物", "交通", "学习", "AI", "娱乐", "医疗", "住房", "订阅", "其他")
+internal val ledgerExpenseCategories = listOf("餐饮", "购物", "交通", "学习", "AI", "娱乐", "医疗", "住房", "订阅", "其他")
 private fun LedgerEntry.displayCategory() = if (kind == LedgerKind.Expense && category.equals("AI", ignoreCase = true)) "AI" else category
 private fun LedgerData.currentBalance(): Long = entries.filter { !it.date.isAfter(LocalDate.now()) }.let { copy(entries = it).balances().sumOf { pair -> pair.second } }
 private val ledgerColors = listOf(Color(0xFF597C72), Color(0xFFBA8472), Color(0xFF8795B2), Color(0xFFB3A06C), Color(0xFF9B83A8))
@@ -404,6 +415,8 @@ internal fun PersonalLedgerScreen(onBack: () -> Unit) {
     val revision by LedgerStore.revision.collectAsState()
     var autoEnabled by remember(store) { mutableStateOf(store.autoEnabled()) }
     var autoSettings by remember { mutableStateOf(false) }
+    var reviewing by remember { mutableStateOf(false) }
+    val pendingReview = data?.entries?.firstOrNull { it.autoReview == "pending" }
     val accessibility by com.jiacimu.lulu.system.LuluAccessibilityService.state.collectAsState()
     val notificationConnected by com.jiacimu.lulu.system.LuluNotificationListenerService.isConnected.collectAsState()
     val lastAutoStatus by AutoLedger.lastStatus.collectAsState()
@@ -470,7 +483,7 @@ internal fun PersonalLedgerScreen(onBack: () -> Unit) {
                 Text("自动识别支付与收款", Modifier.weight(1f))
                 Switch(checked = autoEnabled, onCheckedChange = { store.setAutoEnabled(it); autoEnabled = it })
             }
-            Text("本机识别微信、支付宝、美团的消费、收款、红包、转账及退款，以及已适配银行的 App 和短信通知。成功后静默入账；未实际支付或到账、自有账户互转和方向不明的凭证不计入。不需要 AI。退款作为资金退回收入单独分类。")
+            Text("本机识别微信、支付宝、美团的消费、收款、红包、转账及退款，以及已适配银行的 App 和短信通知。成功后自动入账，并从底部弹出分类核对；暂不核对的账单仍会保留。未实际支付或到账、自有账户互转和方向不明的凭证不计入。不需要 AI。退款作为资金退回收入单独分类。")
             Text("前台支付结果页（无障碍）：" + if (accessibility.connected) "已连接" else "未连接")
             TextButton(onClick = { runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) } }) { Text("无障碍授权") }
             Text("后台通知：$noticeState")
@@ -478,8 +491,44 @@ internal fun PersonalLedgerScreen(onBack: () -> Unit) {
             Text("短信接收：" + if (smsGranted) "已授权" else if (notificationConnected) "未授权（仍可读取短信通知）" else "未授权")
             if (!smsGranted) TextButton(onClick = { smsPermission.launch(android.Manifest.permission.RECEIVE_SMS) }) { Text("授权新短信接收") }
             Text("最近识别：$lastAutoStatus", style = MaterialTheme.typography.bodySmall)
+            if (!android.provider.Settings.canDrawOverlays(context)) {
+                Text("跨应用底部弹窗需要悬浮窗权限；未授权时可在这里核对。")
+                TextButton(onClick = { runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + context.packageName))) } }) { Text("开启悬浮窗") }
+            }
+            TextButton(enabled = pendingReview != null, onClick = { autoSettings = false; reviewing = true }) {
+                Text("待核对账单（" + (data?.entries?.count { it.autoReview == "pending" } ?: 0) + "）")
+            }
             Text("通知监听与新短信接收可在后台运行；无障碍读取当前真实支付结果页。普通转账提醒不等于到账，确认收款后由支付凭证核实。短信不读取历史，关闭自动记账即停止入账。", style = MaterialTheme.typography.bodySmall)
         } }, confirmButton = { TextButton(onClick = { autoSettings = false }) { Text("完成") } })
+    if (reviewing && pendingReview != null) {
+        val review = pendingReview
+        var category by remember(review.id) { mutableStateOf(review.category) }
+        ModalBottomSheet(onDismissRequest = { reviewing = false }) {
+            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("核对自动记账", style = MaterialTheme.typography.titleLarge)
+                Text(review.kind.label + "  " + ledgerMoney(review.cents), style = MaterialTheme.typography.headlineSmall)
+                Text(review.note, style = MaterialTheme.typography.bodySmall)
+                autoReviewCategories(review).chunked(3).forEach { choices ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        choices.forEach { name ->
+                            FilterChip(selected = category == name, onClick = { category = name }, label = { Text(name) })
+                        }
+                    }
+                }
+                Button(modifier = Modifier.fillMaxWidth(), enabled = !busy, onClick = {
+                    busy = true
+                    scope.launch {
+                        val result = runCatching { withContext(Dispatchers.IO) { store.confirmAutoReview(review.id, category) } }
+                        if (result.isSuccess) reviewing = false else message = "保存失败，请重试。"
+                        busy = false
+                    }
+                }) { Text("确认分类") }
+                TextButton(onClick = { reviewing = false }) { Text("稍后核对") }
+                if (message.isNotBlank()) Text(message)
+                Spacer(Modifier.height(16.dp))
+            }
+        }
+    }
     val current = data
     val entry = editing
     if (current != null && entry != null) {
@@ -790,7 +839,8 @@ private fun LedgerEntryScreen(entry: LedgerEntry, busy: Boolean, message: String
         if (!valid || busy) return
         submit(entry.copy(kind = kind, cents = cents ?: return, date = day ?: return,
             category = if (kind == LedgerKind.Income) (if (entry.kind == LedgerKind.Income) entry.category else "收入") else category.trim(),
-            account = if (entry.cents == 0L) "总余额" else entry.account, target = "", note = note.trim()))
+            account = if (entry.cents == 0L) "总余额" else entry.account, target = "", note = note.trim(),
+            autoReview = if (entry.autoReview == "pending") "confirmed" else entry.autoReview))
     }
     Scaffold(containerColor = MaterialTheme.colorScheme.surface) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding()) {

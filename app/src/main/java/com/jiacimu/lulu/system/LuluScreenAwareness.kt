@@ -421,7 +421,8 @@ object LuluScreenAwareness {
                             screenRecord?.exceptionOrNull()?.message.orEmpty().take(100))
                 report(context, if (sendToChat) "已取得截图，准备作为私聊图片发送"
                     else "已取得一帧截图，识图进行中")
-                if (sessionId.isBlank()) LuluScreenRequestPopup.showProgress(context)
+                // Show only after a verified frame so this overlay cannot contaminate the screenshot.
+                LuluScreenRequestPopup.showProgress(context)
                 // An explicitly selected screen share is a REAL image message,
                 // not a textual vision summary or a claimed screenshot. Never
                 // deliver study-watch captures, excluded apps or revoked frames.
@@ -509,8 +510,8 @@ object LuluScreenAwareness {
             } finally { bitmap.recycle() }
         } finally {
             busy.set(false)
+            LuluScreenRequestPopup.dismissProgress()
             if (sessionId.isBlank()) {
-                LuluScreenRequestPopup.dismissProgress()
                 viewingNotice(context, "屏幕查看已结束",
                     diagnostics(context).substringAfter(" · ").take(100), true)
             }

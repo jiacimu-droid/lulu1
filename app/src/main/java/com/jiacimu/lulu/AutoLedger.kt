@@ -500,6 +500,7 @@ internal object AutoLedger {
                 val direction = if (p.receipt.kind == LedgerKind.Income) "收入" else "支出"
                 val amount = java.math.BigDecimal.valueOf(p.receipt.cents, 2).toPlainString()
                 lastStatus.value = "${p.receipt.app} · 已记账 · $direction ¥$amount · ${p.receipt.category}"
+                AutoLedgerReviewPopup.request(p.context)
             } else if (!p.evidenceOnly && p.recoveryStart == null && enabled(p.context)) {
                 lastStatus.value = "${p.receipt.app} · 已核对，重复凭证未再次入账"
             }
