@@ -103,7 +103,9 @@ internal object MemoryWorkingSet {
                 turn.kind == RecentSemanticTimeline.Kind.SPEECH ->
                     // Keep all real spoken dialogue 100% verbatim; only fold oversized
                     // attached non-message receipts/presence notes while retaining their outcome.
-                    RecentSemanticTimeline.renderSpeechCompactReceipts(turn, onComplete = { deliveredEventIds.add(it) })
+                    RecentSemanticTimeline.renderSpeechCompactReceipts(turn,
+                        onComplete = { deliveredEventIds.add(it) },
+                        compactToolReceipts = !budget.precise && !historicalMemoryQuery(context.retrievalFocus))
                 budget.precise ->
                     // Retain opening + final verified outcome + focus-matched spans without
                     // dumping unbounded multi-KB raw tool/web receipts into every turn.
@@ -113,7 +115,8 @@ internal object MemoryWorkingSet {
                     // Keep non-speech tool/world/background experience logs compact with their
                     // verified final outcome intact so follow-up self-checks are rarely needed.
                     RecentSemanticTimeline.render(turn, budget = 480, focus = context.retrievalFocus,
-                        onComplete = { deliveredEventIds.add(it) })
+                        onComplete = { deliveredEventIds.add(it) },
+                        compactToolReceipts = !historicalMemoryQuery(context.retrievalFocus))
             }
             rendered.takeIf(String::isNotBlank)?.let {
                 (if (turn.events.size == 1) "recent:${turn.events.single().id}"
