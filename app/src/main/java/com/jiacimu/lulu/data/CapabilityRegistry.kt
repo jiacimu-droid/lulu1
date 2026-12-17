@@ -175,6 +175,15 @@ object CapabilityRegistry {
         ?: decisionExamples[tool.name]?.substringBefore(tool.name)?.trim()?.takeIf(String::isNotBlank)
         ?: tool.name.replace('_', ' ')
 
+    /** Compact signatures for the independently routed multi-operation manuals.
+     * The long manuals remain the authoritative expansion, not an extra grant. */
+    internal fun compactManualSignature(name: String): String? = when (name) {
+        "self_workshop" -> "self_workshop(op=work_create|work_list|work_read|work_revise|work_publish|work_unpublish|work_resend|list|test|create|revise|read|run|rollback|retire|memory_search|memory_read|memory_cue_set|memory_cue_clear|link|unlink|rule_create|rule_retire|audit)：work_create(title,html或text,publish)；发布/修订/重发沿真实id与expectedVersion；履约附commitmentTaskId,workshopRevision；memory_search(query)、memory_read(id,eventId,revision,offset)；发布不等于送达或打开，HTML离线且最多48000字。复杂参数可查详细说明。"
+        "phone_ui" -> "phone_ui(action=inspect|launch|tap|swipe|scroll|type,packageName,x,y,startX,startY,endX,endY,durationMs,direction,text,expectedText,screenSnapshotId,inputX,inputY)：仅操作可见主屏，坐标0..1000；先取真实新画面再操作，结果以回执为准。"
+        "background_phone" -> "background_phone(action=launch|observe|tap|tap_element|type|search|swipe|back|navigate,appName或packageName,mode,screenSnapshotId,elementRef,text,x,y)：独立屏用mode=independent_virtual_display，主屏用foreground_accessibility；只用真实新画面，type不提交；禁止提交订单、付款、验证码；复杂操作查详细说明。"
+        else -> decisionExamples[name]?.takeIf { name in ToolManualProjection.heavy }
+    }
+
     fun decisionCapabilityOverview(
         context: Context, characterId: String, selected: Set<String>? = null,
         userRequested: Boolean = false,

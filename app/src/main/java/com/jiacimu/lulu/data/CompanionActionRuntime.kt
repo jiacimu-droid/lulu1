@@ -201,8 +201,12 @@ internal object CompanionActionRuntime {
         val eligible = CapabilityRegistry.decisionCapabilities(context, characterId, userRequested)
             .filter { it.name != "ring_in_call_wake" || allowInCall }
             .map { it.name }.toSet()
-        val offered = ActorTurnProtocol.offeredCapabilities(eligible, selected)
-        return routedDecisionContext(context, characterId, offered, userRequested, unavailableEventIds, compactPhoneCopy)
+        val projection = ToolManualProjection.select(eligible, selected)
+        val detailed = routedDecisionContext(context, characterId, projection.detailed, userRequested,
+            unavailableEventIds, compactPhoneCopy)
+        val compact = ToolManualProjection.compactIndex(projection.unexpanded,
+            CapabilityRegistry::compactManualSignature)
+        return listOf(detailed, compact).filter(String::isNotBlank).joinToString("\n")
     }
 
     internal fun routedDecisionContext(
@@ -263,7 +267,7 @@ internal object CompanionActionRuntime {
             if (appDetails.isNotBlank()) appendLine("【候选工具调用参数】\n$appDetails")
             if (targets.isNotBlank()) appendLine("【本轮真实工具对象ID】\n$targets")
             deviceDetails.takeIf(String::isNotBlank)?.let(::appendLine)
-            if (selected.any { it in setOf("background_phone", "phone_ui", "screen_action", "click_text", "screen_sequence") })
+            if (ToolManualProjection.needsPhoneManual(selected))
                 appendLine(CapabilityRegistry.phoneOperationContext(context, characterId))
             if (selected.any { it in setOf("capture_screen", "look_camera", "start_study_watch", "stop_study_watch", "strict_supervision", "summon_lulu", "bring_lulu_front") })
                 appendLine(CapabilityRegistry.screenVisionContext(context, characterId))
