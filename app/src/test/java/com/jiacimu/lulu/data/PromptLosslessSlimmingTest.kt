@@ -289,4 +289,29 @@ class PromptLosslessSlimmingTest {
         assertEquals(30_000, PromptContextPolicy.actorRecallBudget(deep, 20_000, deepMemorySignal = true).workingSetCharacters)
         assertEquals(16_000, PromptContextPolicy.actorRecallBudget(deep, 160_000, deepMemorySignal = true).workingSetCharacters)
     }
+
+    @Test fun repeatedResponsibilityReceiptTextIsInternedWithoutMergingTasks() {
+        val same = "已进行客观复查；原始行动和目标达成仍须各自核实，不能因为同样的回执文字而把不同任务当作同一个结果"
+        val different = same + "；新证据尚未确认"
+        val input = listOf(same, different, same, "", same, same)
+        val view = ActiveCommitmentReceiptProjection.render(input)
+        assertTrue(view.legend.contains("各任务回执及证据仍独立"))
+        assertEquals(input.size, view.rows.size)
+        assertEquals("同文R1", view.rows[0])
+        assertEquals(view.rows[0], view.rows[2])
+        assertEquals(view.rows[0], view.rows[4])
+        assertEquals(view.rows[0], view.rows[5])
+        assertEquals(different, view.rows[1])
+        assertEquals("", view.rows[3])
+        assertTrue(view.legend.contains("同文R1=$same"))
+        assertTrue(view.legend.length + view.rows.sumOf { it.length } < input.sumOf { it.length })
+    }
+
+    @Test fun uniqueOrShortReceiptTextStaysVerbatim() {
+        val rows = listOf("待核实", "待核实", "不同结果", "")
+        val view = ActiveCommitmentReceiptProjection.render(rows)
+        assertEquals("", view.legend)
+        assertEquals(rows, view.rows)
+    }
+
 }

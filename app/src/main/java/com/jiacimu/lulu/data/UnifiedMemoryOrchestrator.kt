@@ -422,6 +422,36 @@ object UnifiedMemoryOrchestrator {
     )
 }
 
+/**
+ * Request-local receipt text interning. Equal wording does not imply equal
+ * events, evidence, status, or results: each task retains its own row.
+ * Only exact duplicates with a net text saving are represented by an alias.
+ */
+internal object ActiveCommitmentReceiptProjection {
+    data class View(val legend: String, val rows: List<String>)
+
+    fun render(results: List<String>): View {
+        val introduction = "最近结果的同文索引（仅共用文本，各任务回执及证据仍独立）：\n"
+        val aliases = linkedMapOf<String, String>()
+        val definitions = mutableListOf<String>()
+        var savings = 0
+        results.groupingBy { it }.eachCount().forEach { (body, count) ->
+            if (body.isBlank() || count < 2) return@forEach
+            val alias = "同文R${aliases.size + 1}"
+            val definition = "$alias=$body"
+            val saved = count * (body.length - alias.length) - definition.length - 1
+            if (saved > 0) {
+                aliases[body] = alias
+                definitions += definition
+                savings += saved
+            }
+        }
+        if (savings <= introduction.length) return View("", results)
+        return View(introduction + definitions.joinToString("\n"),
+            results.map { aliases[it] ?: it })
+    }
+}
+
 private fun renderActiveCommitmentTasks(characterId: String): String {
     val tasks = CommitmentTaskStore.active(characterId)
     return buildString {
@@ -445,7 +475,11 @@ private fun renderActiveCommitmentTasks(characterId: String): String {
         // This is the responsibility contract used for decisions, not a UI preview.
         // Late conditions and failed outcomes must survive the same protected
         // task context in full and compact model requests.
-        tasks.forEach { task ->
+        val receiptView = ActiveCommitmentReceiptProjection.render(tasks.map { task ->
+            if (task.lastActionResult.isNotBlank()) task.readableLastResult() else ""
+        })
+        if (receiptView.legend.isNotBlank()) appendLine(receiptView.legend)
+        tasks.forEachIndexed { index, task ->
             append("- taskId=${task.id}；revision=${task.revision}；status=${task.status.name}；目标=${task.goal}；动作=${task.deliveryAction}；promiseKind=${task.promiseKind.ifBlank { "unknown" }}；repeat=${task.repeat}；系统闹钟=${if (task.linkedAlarmId == null) "无当前记录" else "有记录"}")
             task.dueAt?.let { append("；dueAt=$it") }
             task.dailyNextDueAt?.let { append("；dailyNextDueAt=$it") }
@@ -471,7 +505,7 @@ private fun renderActiveCommitmentTasks(characterId: String): String {
                 append(if (old.status == "Completed") "；上一轮仅验证动作送达，不证明实际生活效果"
                     else "；上一轮实际结果仍待核实，不因下一轮闹钟已登记而结束")
             }
-            if (task.lastActionResult.isNotBlank()) append("；最近结果=${task.readableLastResult()}")
+            if (task.lastActionResult.isNotBlank()) append("；最近结果=${receiptView.rows[index]}")
             CommitmentClockFacts.render(task, observationAt)
                 .takeIf(String::isNotBlank)?.let { append("；时限进度=$it") }
             appendLine()
