@@ -358,7 +358,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ai/PromptWireTextProjection.kt` | 96 | 11 |
 | `app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt` | 497 | 23 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt` | 210 | 22 |
-| `app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt` | 945 | 12 |
+| `app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt` | 949 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/ai/VisionModelService.kt` | 408 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/core/LuluContracts.kt` | 177 | 32 |
 | `app/src/main/java/com/jiacimu/lulu/data/AcpReplyDiagnostics.kt` | 36 | 2 |
@@ -418,7 +418,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt` | 2851 | 14 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterIntentionContinuation.kt` | 29 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterLearningAgenda.kt` | 374 | 9 |
-| `app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt` | 1197 | 9 |
+| `app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt` | 1211 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterLifeDiagnostics.kt` | 66 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt` | 398 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterLifeSelfReview.kt` | 228 | 3 |

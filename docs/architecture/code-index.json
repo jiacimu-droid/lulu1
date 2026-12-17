@@ -8455,7 +8455,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 1049
+        "line": 1063
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/Live2DSpokenMotionContractTest.kt",
@@ -10251,25 +10251,25 @@
     "intuitiveMemoryHints": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 260
+        "line": 262
       }
     ],
     "motiveContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 270
+        "line": 272
       }
     ],
     "stillSelected": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 727
+        "line": 730
       }
     ],
     "recordFailure": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 749
+        "line": 752
       }
     ],
     "VisionModelService": [
@@ -11001,7 +11001,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 656
+        "line": 670
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
@@ -11669,7 +11669,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 901
+        "line": 915
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -12171,7 +12171,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 1010
+        "line": 1024
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DevelopmentEvidence.kt",
@@ -12253,25 +12253,25 @@
     "isMaterialEvidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 370
+        "line": 384
       }
     ],
     "observeInteraction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 540
+        "line": 554
       }
     ],
     "methodKey": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 1060
+        "line": 1074
       }
     ],
     "matchingActionFeedback": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 1157
+        "line": 1171
       }
     ],
     "markSignificant": [
@@ -40352,8 +40352,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-      "lines": 945,
-      "sha256": "91d56401e565d970b887c3be2104fa339120e5aa7c8cf9a266fb3bf74f3e8470",
+      "lines": 949,
+      "sha256": "874884d3844dc09aa2e5c528c08590e590da44c75df5cc3765004ab6821e668b",
       "symbols": [
         {
           "name": "enabled",
@@ -40389,19 +40389,19 @@
         },
         {
           "name": "intuitiveMemoryHints",
-          "line": 260
+          "line": 262
         },
         {
           "name": "motiveContext",
-          "line": 270
+          "line": 272
         },
         {
           "name": "stillSelected",
-          "line": 727
+          "line": 730
         },
         {
           "name": "recordFailure",
-          "line": 749
+          "line": 752
         }
       ]
     },
@@ -42089,8 +42089,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-      "lines": 1197,
-      "sha256": "fd58dcb6f3c600bce49de1dc06bc67ae258aa7482b9bf07122fd36f69127d55f",
+      "lines": 1211,
+      "sha256": "aaaaf1c13338a8b99a4c7c20a7173628085599025b31fe6101e52ac670c1056d",
       "symbols": [
         {
           "name": "InsightRow",
@@ -42098,35 +42098,35 @@
         },
         {
           "name": "isMaterialEvidence",
-          "line": 370
+          "line": 384
         },
         {
           "name": "observeInteraction",
-          "line": 540
+          "line": 554
         },
         {
           "name": "supports",
-          "line": 656
+          "line": 670
         },
         {
           "name": "invalidateEvidence",
-          "line": 901
+          "line": 915
         },
         {
           "name": "key",
-          "line": 1010
+          "line": 1024
         },
         {
           "name": "score",
-          "line": 1049
+          "line": 1063
         },
         {
           "name": "methodKey",
-          "line": 1060
+          "line": 1074
         },
         {
           "name": "matchingActionFeedback",
-          "line": 1157
+          "line": 1171
         }
       ]
     },
