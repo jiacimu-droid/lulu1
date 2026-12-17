@@ -28,6 +28,25 @@ class ActorPromptStaticCopiesTest {
         assertEquals(body, ActorContextCompiler("聊天工具规划", false, false).compile(sections, body).scene)
     }
 
+    @Test fun receiptReferencesRequireIdenticalRevisionAndSurvivingCanonicalRow() {
+        val row = "- actionEvidenceId=tool-role-request at=2026-12-17T02:00:00Z revision=2；工具=send_private_message；执行=succeeded；原始输入ID=message-1；实际结果=真实消息已送达，但用户是否满意未知"
+        val oldRevision = row.replace("revision=2", "revision=1")
+        val differentResult = row.replace("真实消息已送达", "消息尚未送达")
+        val heading = "【亲手试过的办法】对做法本身的体会可写入 JSON 的 toolMethods=[]。"
+        val scene = listOf(heading, row, oldRevision, differentResult, "【其他现场】", row).joinToString("\n")
+        val sections = listOf("近期工具尝试" to row)
+        val compiler = ActorContextCompiler("后台主动感知", true, false)
+        val compiled = compiler.compile(sections, scene)
+        assertTrue(compiled.scene.contains("- actionEvidenceId=tool-role-request revision=2；同一原回执见近期工具尝试"))
+        assertTrue(compiled.scene.contains(oldRevision))
+        assertTrue(compiled.scene.contains(differentResult))
+        assertTrue(compiled.scene.endsWith(row))
+        assertEquals(sections, compiled.sections)
+        assertTrue(compiled.removedCharacters > 0)
+        assertEquals(scene, compiler.compile(emptyList(), scene).scene)
+        assertEquals(scene, compiler.compile(listOf("角色人设" to row), scene).scene)
+    }
+
     @Test fun dialogueAndBatchOnly() {
         assertTrue(ActorPromptStaticCopies.applicable("聊天工具规划", true, false))
         assertTrue(ActorPromptStaticCopies.applicable("后台主动感知", true, false))
