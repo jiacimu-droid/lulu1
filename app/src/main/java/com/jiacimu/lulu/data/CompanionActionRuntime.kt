@@ -144,10 +144,11 @@ internal object CompanionActionRuntime {
         userRequested: Boolean = false,
         suppressToolExamplesFor: Set<String> = emptySet(),
         detailedDeviceReceiptTools: Set<String> = emptySet(),
+        shareResidentContactStatus: Boolean = false,
     ): String {
         val people = friendCandidateContext(context, characterId)
         val presentResidents = if (DigitalLifeProfileStore.isEnabled(characterId))
-            residentContactContext(context, characterId) else ""
+            residentContactContext(context, characterId, shareExactStatus = shareResidentContactStatus) else ""
         return listOf(
             CapabilityRegistry.decisionCapabilityOverview(
                 context, characterId, selected, userRequested, suppressToolExamplesFor, detailedDeviceReceiptTools),
@@ -236,7 +237,8 @@ internal object CompanionActionRuntime {
     ): String {
         val selected = CapabilityRegistry.decisionCapabilities(context, characterId, userRequested)
             .mapNotNull { it.name.takeIf(suggested::contains) }.toSet()
-        if (selected.isEmpty()) return sharedDecisionCapabilities(context, characterId, selected, userRequested)
+        if (selected.isEmpty()) return sharedDecisionCapabilities(context, characterId, selected, userRequested,
+            shareResidentContactStatus = true)
         // The original catalog's authored tool lines carry parameter contracts.
         // Scene objects, pending duties, and observations stay on their existing paths.
         // Only authored contracts/targets survive this projection. The actor prompt
@@ -266,7 +268,7 @@ internal object CompanionActionRuntime {
             name.takeIf { line.contains("；依据=${cap.successEvidence}") }
         }.toSet()
         val overview = sharedDecisionCapabilities(context, characterId, selected, userRequested,
-            canonicalNames, detailedDeviceReceiptTools)
+            canonicalNames, detailedDeviceReceiptTools, shareResidentContactStatus = true)
         val targets = full.lineSequence().filter { line ->
             val clean = line.trimStart()
             when {
@@ -339,22 +341,56 @@ internal object CompanionActionRuntime {
         }.trim()
     }
 
+    internal const val GROUPED_RESIDENT_CONTACT_HEADING = "【当前场景可见居民与联系状态】"
+
+    private enum class ResidentFriendFact { Friend, Pending, CanApply, NoContact }
+
+    private data class ResidentContactStatus(
+        val awake: Boolean, val canWrite: Boolean, val friend: ResidentFriendFact,
+    ) {
+        fun evidenceLines(): String {
+            val contact = when (friend) {
+                ResidentFriendFact.Friend -> "已是好友"
+                ResidentFriendFact.Pending -> "好友申请待处理，不要重复申请"
+                ResidentFriendFact.CanApply -> "尚非好友；如本人愿意可用 send_friend_request(targetCharacterId,greeting) 申请"
+                ResidentFriendFact.NoContact -> "尚无可验证的私信或好友申请联系依据"
+            }
+            val message = if (canWrite)
+                "可用 send_character_message(targetCharacterId,bubbles) 发送本人逐条决定按发送的私信，历史 text 仍兼容单条气泡"
+            else "当前不能凭空发私信"
+            val presence = if (awake)
+                "当前清醒，可选择当面互动"
+            else "当前休眠，不可当面交谈；留言不代表已读或已回复，也不会强制唤醒"
+            return "$presence；$message；$contact"
+        }
+    }
+
+    private data class ResidentContactRow(
+        val itemId: String, val name: String, val peer: String, val state: ResidentContactStatus,
+    ) {
+        fun identity(): String = "itemId=$itemId；$name；targetCharacterId=$peer"
+        fun inline(): String = "- 当前场景可见居民 ${identity()}；${state.evidenceLines()}"
+        fun safeForGroupedProjection(): Boolean =
+            listOf(itemId, name, peer).all { field -> field.none { it in "\r\n；｜「」" } }
+    }
+
     /** Read-only world presence + phone affordances. A sleeping native cannot
      * speak face-to-face, but a valid letter/request is a different medium.
      * Only the role's model may choose whether to use either tool. */
     internal fun residentContactContext(
         context: Context, characterId: String, now: java.time.Instant = java.time.Instant.now(),
+        shareExactStatus: Boolean = false,
     ): String {
         ResidentSocialMailbox.initialize(context)
         MomentFriendAccess.initialize(context)
         CharacterFriendRequests.initialize(context)
         val here = DigitalWorldStore.locationOf(characterId)
         val requests = CharacterFriendRequests.historyFor(characterId)
-        return DigitalWorldExpansionStore.residentsAt(here)
+        val rows = DigitalWorldExpansionStore.residentsAt(here)
             .asSequence()
             .filter { ResidentCharacterBridge.characterId(it.id) != characterId }
             .take(12)
-            .joinToString("\n") { resident ->
+            .map { resident ->
                 val peer = ResidentCharacterBridge.characterId(resident.id)
                 val canWrite = ResidentSocialMailbox.canContact(characterId, peer)
                 val friends = MomentFriendAccess.areFriends(characterId, peer)
@@ -362,20 +398,27 @@ internal object CompanionActionRuntime {
                     it.status == "pending" && setOf(it.fromId, it.toId) == setOf(characterId, peer)
                 }
                 val contact = when {
-                    friends -> "已是好友"
-                    pending != null -> "好友申请待处理，不要重复申请"
-                    canWrite -> "尚非好友；如本人愿意可用 send_friend_request(targetCharacterId,greeting) 申请"
-                    else -> "尚无可验证的私信或好友申请联系依据"
+                    friends -> ResidentFriendFact.Friend
+                    pending != null -> ResidentFriendFact.Pending
+                    canWrite -> ResidentFriendFact.CanApply
+                    else -> ResidentFriendFact.NoContact
                 }
-                val message = if (canWrite)
-                    "可用 send_character_message(targetCharacterId,bubbles) 发送本人逐条决定按发送的私信，历史 text 仍兼容单条气泡"
-                else "当前不能凭空发私信"
-                val presence = if (CompanionOnlineStore.residentIsAwake(context, peer, now))
-                    "当前清醒，可选择当面互动"
-                else "当前休眠，不可当面交谈；留言不代表已读或已回复，也不会强制唤醒"
-                "- 当前场景可见居民 itemId=${resident.id}；${resident.name}；" +
-                    "targetCharacterId=$peer；$presence；$message；$contact"
-            }
+                ResidentContactRow(resident.id, resident.name, peer,
+                    ResidentContactStatus(CompanionOnlineStore.residentIsAwake(context, peer, now), canWrite, contact))
+            }.toList()
+        val inline = rows.joinToString("\n", transform = ResidentContactRow::inline)
+        if (!shareExactStatus || rows.size < 2 || rows.any { !it.safeForGroupedProjection() }) return inline
+        // Each row carries its own legend in the same whole line. Pressure
+        // projections keep complete lines, so no surviving ID is separated
+        // from its real contact permissions or sleep state.
+        val grouped = rows.groupBy(ResidentContactRow::state).values.joinToString("\n") { equivalent ->
+            if (equivalent.size == 1) equivalent.single().inline()
+            else "- 当前场景可见居民（每位均为以下状态）：${equivalent.first().state.evidenceLines()}；对应居民：" +
+                equivalent.joinToString("｜") { "「${it.identity()}」" }
+        }
+        val framed = "$GROUPED_RESIDENT_CONTACT_HEADING\n$grouped\n【其余工具与现场资料】"
+        return framed.takeIf { it.toByteArray(Charsets.UTF_8).size < inline.toByteArray(Charsets.UTF_8).size }
+            ?: inline
     }
 
     /** Search availability and exact arguments for both a normal reply and independent life. */
