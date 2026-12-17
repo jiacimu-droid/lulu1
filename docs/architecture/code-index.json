@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T03:00:57.028865+00:00",
-  "commit": "85f6b6dd6f6e52d541f959da193dd4ba22537365",
+  "generatedAt": "2026-12-17T03:01:35.775632+00:00",
+  "commit": "48cee1b5c6556033a9d76c552bd31aed73cd837b",
   "branch": "main",
-  "sourceFingerprint": "c0d6507a90a6dae71ca4f06709c06c46744d8a1c3bdc13864e8baea1bf3b3e97",
+  "sourceFingerprint": "fd6b5d0dc012e74ec6dbe7e83758940ca48d288733d0c78df0c80fe40223dca3",
   "summary": {
     "files": 1695,
-    "lines": 385859,
-    "symbols": 6017
+    "lines": 385898,
+    "symbols": 6018
   },
   "symbolIndex": {
     "digest": [
@@ -3237,7 +3237,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEvidenceSelection.kt",
-        "line": 75
+        "line": 104
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryInspectionStore.kt",
@@ -3265,7 +3265,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RecentSemanticTimeline.kt",
-        "line": 283
+        "line": 289
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
@@ -3915,7 +3915,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEvidenceSelection.kt",
-        "line": 72
+        "line": 101
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/NarrativeEvidenceChain.kt",
@@ -17072,6 +17072,28 @@
         "line": 58
       }
     ],
+    "line": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEvidenceSelection.kt",
+        "line": 54
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCombatSkills.kt",
+        "line": 31
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicTreasureArt.kt",
+        "line": 76
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
+        "line": 50
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenRequestPopup.kt",
+        "line": 124
+      }
+    ],
     "MemoryExtractionJob": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
@@ -22256,24 +22278,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCombatSkills.kt",
         "line": 20
-      }
-    ],
-    "line": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCombatSkills.kt",
-        "line": 31
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicTreasureArt.kt",
-        "line": 76
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
-        "line": 50
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenRequestPopup.kt",
-        "line": 124
       }
     ],
     "attackTarget": [
@@ -47020,16 +47024,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEvidenceSelection.kt",
-      "lines": 142,
-      "sha256": "0923415b2e4b185af88a5d547bc2be666ef674afd85f2326e059199126c2e887",
+      "lines": 171,
+      "sha256": "56b8b3ac196dc93fdc67fed1ae289e9ef7ba4b44086b77b3963fd2456f182fb4",
       "symbols": [
         {
+          "name": "line",
+          "line": 54
+        },
+        {
           "name": "expand",
-          "line": 72
+          "line": 101
         },
         {
           "name": "render",
-          "line": 75
+          "line": 104
         }
       ]
     },
@@ -49044,8 +49052,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/RecentSemanticTimeline.kt",
-      "lines": 367,
-      "sha256": "fd446939df0e5e084bc5ad888803dfdc33fabd254394a4f9a0f79c737d306433",
+      "lines": 377,
+      "sha256": "9cd43da7f5f800aedff79d1a40a0766a4da09b5540f9f2ebdc690fefb21d599c",
       "symbols": [
         {
           "name": "RecentSemanticTimeline",
@@ -49077,7 +49085,7 @@
         },
         {
           "name": "render",
-          "line": 283
+          "line": 289
         }
       ]
     },
