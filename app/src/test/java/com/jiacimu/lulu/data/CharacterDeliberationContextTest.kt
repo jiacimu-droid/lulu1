@@ -14,6 +14,30 @@ import java.time.Instant
 class CharacterDeliberationContextTest {
     private val now = Instant.parse("2026-10-11T12:00:00Z")
 
+    @Test fun exactVoiceReferenceDoesNotMergeAnotherEventOrTruncatedVoice() {
+        val thought = "先让她安静休息，想说的话留到下一次见面再慢慢说清楚。".repeat(3)
+        val voice = JSONObject().put("evidenceId", "source-one").put("thought", thought)
+        val transition = JSONObject().put("at", now.minusSeconds(20).toString())
+            .put("evidenceId", "source-one").put("innerThought", thought)
+            .put("appraisal", JSONObject().put("responseAim", "留给本人自由选择"))
+        val transitions = JSONArray().put(transition)
+        val voices = JSONArray().put(voice)
+        val before = transitions.toString()
+        val references = CharacterDeliberationContext.visibleVoiceReferences(voices, 2)
+        val projected = CharacterDeliberationContext.summary(transitions, now, visibleVoices = references)
+        assertTrue(projected.contains("同原始事件ID的心声见心声记录"))
+        assertTrue(projected.contains("原始事件=source-one"))
+        assertTrue(projected.contains("留给本人自由选择"))
+        assertFalse(projected.contains(thought))
+        assertTrue(CharacterDeliberationContext.summary(transitions, now).contains(thought))
+        assertTrue(CharacterDeliberationContext.summary(transitions, now,
+            visibleVoices = mapOf("other-source" to thought)).contains(thought))
+        assertTrue(CharacterDeliberationContext.summary(transitions, now,
+            visibleVoices = CharacterDeliberationContext.visibleVoiceReferences(voices, 2, 10))
+            .contains(thought))
+        assertEquals(before, transitions.toString())
+    }
+
     @Test fun routineReceiptsDoNotEvictEarlierAuthoredIdeas() {
         val transitions = JSONArray().put(JSONObject().put("at", now.minusSeconds(90).toString())
             .put("evidenceId", "real-book").put("selectedAction", "silent")
