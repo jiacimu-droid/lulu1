@@ -41136,7 +41136,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
       "lines": 528,
-      "sha256": "6a411592f6df563cc7cfa99be378e63b7a8430074e2231d58f2b12d547b16a67",
+      "sha256": "86ef8f5f207fc3e1c5422720715e7c53776c772a779e512099d840202983d4e7",
       "symbols": [
         {
           "name": "Capability",
@@ -61979,8 +61979,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/BackgroundPhoneCapabilityContextTest.kt",
-      "lines": 138,
-      "sha256": "2bd11bab90cf01ff22dc1b3edb680e96c9fcd61398f12c3650fc9859e1c4244f",
+      "lines": 141,
+      "sha256": "4b120bdd94e383044cf725e6eefb6a07cc8612678f36391b82c48a6cbbd1353b",
       "symbols": [
         {
           "name": "BackgroundPhoneCapabilityContextTest",

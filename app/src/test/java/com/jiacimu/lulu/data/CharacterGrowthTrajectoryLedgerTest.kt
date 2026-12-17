@@ -280,4 +280,39 @@ class CharacterGrowthTrajectoryLedgerTest {
             .any { it.evidenceId == evidence })
         assertFalse(CharacterGrowthTrajectory.context(role, now.plusSeconds(5)).contains("弱化"))
     }
+    @Test fun identicalQuotationFromDifferentEventsIsNotMergedAndActorTextCannotReconcile() {
+        val ctx = RuntimeEnvironment.getApplication() as Context
+        LuluRepositories.initialize(ctx)
+        SharedExperienceTimeline.initialize(ctx)
+        val role = "independent-feedback-evidence-role"
+        val other = "different-feedback-evidence-role"
+        val start = Instant.now().minusSeconds(9L * 86400)
+        val later = start.plusSeconds(4L * 86400)
+        val quote = "我们和好了。合成角色自己这样想，不能证明用户同意。" + "窗边的纸鹤还在。".repeat(9)
+        fun record(id: String, owner: String, text: String, at: Instant, kind: EventEvidenceKind, room: String) {
+            SharedExperienceTimeline.record(id, owner, "电话", "合成", text, at,
+                triggerExtraction = false, sessionId = room, source = "test", evidenceKind = kind)
+        }
+        record("split-old-feedback", role, "你总是把我弱化。", start, EventEvidenceKind.UserStatement, "room-a")
+        record("split-old-follow", role, quote, start.plusSeconds(1), EventEvidenceKind.CharacterStatement, "room-a")
+        record("split-new-feedback", role, "你说话太官方。", later, EventEvidenceKind.UserStatement, "room-b")
+        record("split-new-follow", role, quote, later.plusSeconds(1), EventEvidenceKind.CharacterStatement, "room-b")
+        record("other-role-settlement", other, "我们和好了。", later.plusSeconds(2), EventEvidenceKind.UserStatement, "room-c")
+        val unresolved = CharacterGrowthTrajectory.context(role, later.plusSeconds(3))
+        assertEquals(2, unresolved.lineSequence().count { "待核对后续" in it })
+        assertEquals(2, unresolved.lineSequence().count { quote in it })
+        assertFalse("关联反馈证据ID" in unresolved)
+
+        record("split-new-user-settlement", role, "我们和好了。", later.plusSeconds(4),
+            EventEvidenceKind.UserStatement, "room-b")
+        val resolved = CharacterGrowthTrajectory.context(role, later.plusSeconds(5))
+        assertEquals(1, resolved.lineSequence().count { "待核对后续" in it })
+        assertTrue(resolved.lineSequence().any {
+            "已有后续转折" in it && "说话太官方" in it && "真实证据ID=split-new-user-settlement" in it
+        })
+        SharedExperienceTimeline.deleteEvent("split-new-user-settlement")
+        val withdrawn = CharacterGrowthTrajectory.context(role, later.plusSeconds(6))
+        assertEquals(unresolved, withdrawn)
+    }
+
 }
