@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`0e4ef0c1d76e51989b0d5f7bba787bafbb78e2d9`
+- 基准提交：`7426b86179302c64ba74d25b488a785b14695c2b`
 - 分支：`main`
-- 已索引文件：1700
-- 已索引代码/文本行：387172
-- 已发现符号：6042
+- 已索引文件：1701
+- 已索引代码/文本行：387366
+- 已发现符号：6049
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -348,7 +348,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ai/PromptCacheSectionOrder.kt` | 97 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/ai/PromptInputAudit.kt` | 287 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/ai/PromptWireTextProjection.kt` | 96 | 11 |
-| `app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt` | 497 | 23 |
+| `app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt` | 499 | 23 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt` | 210 | 22 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt` | 954 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/ai/VisionModelService.kt` | 408 | 6 |
@@ -475,7 +475,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStatus.kt` | 13 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt` | 966 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTurnAutomation.kt` | 497 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt` | 2479 | 16 |
+| `app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt` | 2522 | 20 |
 | `app/src/main/java/com/jiacimu/lulu/data/CompanionContactClock.kt` | 65 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt` | 1306 | 25 |
 | `app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceMood.kt` | 51 | 2 |
@@ -1419,6 +1419,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/OnlineContinuityOriginProjectionTest.kt` | 125 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/OnlineExpiryUnfinishedWorkTest.kt` | 151 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/OnlineGrowthEvidenceProjectionTest.kt` | 103 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/OnlineResidentContactProjectionTest.kt` | 149 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/OwnerGroupPerceptionTest.kt` | 59 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/PendingScreenResultTest.kt` | 202 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/PerceptionScreenProofTest.kt` | 169 | 2 |
