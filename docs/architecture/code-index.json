@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T03:01:35.775632+00:00",
-  "commit": "48cee1b5c6556033a9d76c552bd31aed73cd837b",
+  "generatedAt": "2026-12-17T03:02:39.976086+00:00",
+  "commit": "3738cd41d896c1528e16bb8dc91cc0b8104b204a",
   "branch": "main",
-  "sourceFingerprint": "fd6b5d0dc012e74ec6dbe7e83758940ca48d288733d0c78df0c80fe40223dca3",
+  "sourceFingerprint": "ed8175518243133a9d940a1d3f88043d71d754dc43f482ea6d91180800a9575e",
   "summary": {
     "files": 1695,
-    "lines": 385898,
+    "lines": 385935,
     "symbols": 6018
   },
   "symbolIndex": {
@@ -17503,7 +17503,7 @@
     "evidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryWorkingSet.kt",
-        "line": 138
+        "line": 141
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/AutoLedgerNotificationTest.kt",
@@ -47544,8 +47544,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryWorkingSet.kt",
-      "lines": 304,
-      "sha256": "bc8117969b1933de90c8db1c84a534631dea4c4c54eaf5b8b1ee33d9bd2a4611",
+      "lines": 307,
+      "sha256": "874b88cfb26e11d28f7236971b9154c12633d9c504c12aec112f01d96cc55a6f",
       "symbols": [
         {
           "name": "groupScreenView",
@@ -47569,7 +47569,7 @@
         },
         {
           "name": "evidence",
-          "line": 138
+          "line": 141
         }
       ]
     },
@@ -64004,8 +64004,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/HistoricalReceiptProjectionTest.kt",
-      "lines": 53,
-      "sha256": "0684c2a9e67af0cfcea6b5f279fc373781be754409e4653871e850b8e2b6563a",
+      "lines": 87,
+      "sha256": "a1781248eb727ba7fa6775a99643a001c79173d63df84a691b5b3ba4e45b6d47",
       "symbols": [
         {
           "name": "HistoricalReceiptProjectionTest",

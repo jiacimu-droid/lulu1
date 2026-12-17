@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`48cee1b5c6556033a9d76c552bd31aed73cd837b`
+- 基准提交：`3738cd41d896c1528e16bb8dc91cc0b8104b204a`
 - 分支：`main`
 - 已索引文件：1695
-- 已索引代码/文本行：385898
+- 已索引代码/文本行：385935
 - 已发现符号：6018
 
 | 文件 | 行数 | 符号数 |
@@ -577,7 +577,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/MemorySupersessionAutomation.kt` | 236 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryValidityStore.kt` | 189 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryVectorCalibrationStore.kt` | 84 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/data/MemoryWorkingSet.kt` | 304 | 6 |
+| `app/src/main/java/com/jiacimu/lulu/data/MemoryWorkingSet.kt` | 307 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryWorkingSetPolicy.kt` | 141 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt` | 1834 | 51 |
 | `app/src/main/java/com/jiacimu/lulu/data/ModelStructuredOutput.kt` | 383 | 12 |
@@ -1355,7 +1355,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/GoalFollowUpPolicyTest.kt` | 68 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/GroupTimelineDeletionTest.kt` | 229 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/GrowthReflectionInputTest.kt` | 133 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/HistoricalReceiptProjectionTest.kt` | 53 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/HistoricalReceiptProjectionTest.kt` | 87 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/HomeLocationAwarenessTest.kt` | 67 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/HomeLocationSentinelTest.kt` | 22 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ImageSearchProviderTest.kt` | 66 | 1 |
