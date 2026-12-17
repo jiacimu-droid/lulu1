@@ -282,8 +282,9 @@ internal object MemoryWorkingSet {
         val knownDialogue = context.ownedRecentTurns.asSequence()
             .filter { it.kind == RecentSemanticTimeline.Kind.SPEECH }
             .flatMap { it.events.asSequence() }
-            .filter { it.source == "message" && it.channel == "私聊" && it.id in dialogueEvidenceIds }
-            .distinctBy { it.id }.toList()
+            .filter { it.source == "message" && it.channel == "私聊" &&
+                it.evidenceKind == EventEvidenceKind.UserStatement && it.id in dialogueEvidenceIds }
+            .distinctBy { it.id }.sortedByDescending { it.occurredAt }.take(5).toList().asReversed()
         if (completeRecent.isEmpty() && knownDialogue.isEmpty()) return result
         val recentSection = RECENT + "\n" +
             "【主人设置的最近语义轮次｜保留对话原话，活动回执可展示片段】\n" +

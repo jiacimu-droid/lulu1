@@ -344,6 +344,29 @@ internal object WorkshopHtmlWorks {
             "id=$id ${draft.optString("title").take(80)} v$version ${deliveryLabel(id, version, published, delivered)}"
         } }.joinToString("\n")
 
+    /** A passive view is not a second delivery ledger. Old works stay
+     * queryable through work_list/work_read; recent revisions remain visible. */
+    internal fun passiveDeliveryContext(root: JSONObject, delivered: Set<GiftRef>,
+                                        now: Instant = Instant.now()): String {
+        val works = rows(root).filterNot { it.optBoolean("retired") }
+            .mapNotNull { row -> row.optJSONObject("draft")?.let { row to it } }
+        if (works.isEmpty()) return ""
+        val cutoff = now.minusSeconds(24 * 60 * 60L)
+        if (works.any { (row, draft) ->
+                listOf(draft.optString("updatedAt"), row.optJSONObject("published")?.optString("updatedAt").orEmpty())
+                    .filter(String::isNotBlank).any { value ->
+                        val time = runCatching { Instant.parse(value) }.getOrNull()
+                        time == null || !time.isBefore(cutoff)
+                    } || draft.optString("updatedAt").isBlank()
+            }) return context(root, delivered)
+        val sent = works.count { (row, draft) ->
+            val version = draft.optInt("version")
+            version > 0 && row.optJSONObject("published")?.optInt("version") == version &&
+                GiftRef(row.optString("id"), version) in delivered
+        }
+        return "当前作品版本：已送达${sent}件；未送达${works.size - sent}件（含草稿或新版未送达）；打开情况未知。真实作品ID、版本和交付详情可用 self_workshop(op=work_list) 查阅。"
+    }
+
     private data class HtmlPage(val offset: Int, val text: String, val nextOffset: Int?)
 
     // Offsets stay UTF-16 indices. Realign a legacy split cursor and end each

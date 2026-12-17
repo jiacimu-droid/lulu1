@@ -36,6 +36,32 @@ class PromptContextRegressionTest {
         })
     }
 
+    @Test fun privateDialogueIndexOnlyKeepsFiveLatestDeliveredOwnerMessages() {
+        val now = Instant.parse("2026-11-29T08:00:00Z")
+        val owner = (0..7).map { i ->
+            SharedTimelineEvent(
+                id = "owner-index-$i", characterId = "role", channel = "私聊",
+                speaker = "用户", content = "实际原话 $i", occurredAt = now.plusSeconds(i.toLong()),
+                source = "message", sessionId = "private-chat",
+                evidenceKind = EventEvidenceKind.UserStatement,
+            )
+        }
+        val independent = owner.first().copy(id = "not-on-wire", content = "必须保留的独立原话")
+        val budget = PromptContextPolicy.forRequest("后台主动感知", UnifiedMemoryRequest())
+        val working = MemoryWorkingSet.assemble(
+            UnifiedMemoryContext(characterId = "role", recentEvents = owner + independent),
+            emptyList(), emptyList(), budget, "",
+            dialogueEvidenceIds = owner.map { it.id }.toSet(),
+        )
+        val recent = working.sections.getValue(MemoryWorkingSet.RECENT)
+        val index = recent.substringAfter("【私聊原话已随对话发送；以下仅为原文索引】")
+        assertEquals(5, Regex("eventId=owner-index-").findAll(index).count())
+        owner.take(3).forEach { assertFalse(index.contains("eventId=${it.id}@")) }
+        owner.takeLast(5).forEach { assertTrue(index.contains("eventId=${it.id}@")) }
+        assertTrue(recent.contains(independent.content))
+        owner.forEach { assertFalse(recent.contains(it.content)) }
+    }
+
     @Test fun typicalTargetGrowsWithNecessaryContextRatherThanCuttingItAtFiftyThousand() {
         assertEquals(90_000L, PromptContextPolicy.actorSoftTargetCharacters(40_000L, 18_000))
         assertEquals(108_000L, PromptContextPolicy.actorSoftTargetCharacters(90_000L, 18_000))
