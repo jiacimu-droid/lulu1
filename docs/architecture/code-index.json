@@ -603,7 +603,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 279
+        "line": 282
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGameOpenMic.kt",
@@ -1627,7 +1627,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2580
+        "line": 2581
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -1639,7 +1639,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 267
+        "line": 270
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentStore.kt",
@@ -4074,6 +4074,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DMotionCatalog.kt",
         "line": 8
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
+        "line": 312
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldFirstExplorationMemory.kt",
@@ -8455,7 +8459,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 1063
+        "line": 1198
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/Live2DSpokenMotionContractTest.kt",
@@ -9469,49 +9473,49 @@
     "worldBookSection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1166
+        "line": 1167
       }
     ],
     "positionedBooks": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1172
+        "line": 1173
       }
     ],
     "withProgramObservation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1448
+        "line": 1449
       }
     ],
     "fallbackHistory": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1488
+        "line": 1489
       }
     ],
     "bridgeStablePrefixHash": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1541
+        "line": 1542
       }
     ],
     "publishVisibleProgress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2250
+        "line": 2251
       }
     ],
     "consumeEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2267
+        "line": 2268
       }
     ],
     "LuluAiServices": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2570
+        "line": 2571
       }
     ],
     "cachedInput": [
@@ -11007,7 +11011,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 670
+        "line": 805
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
@@ -11515,25 +11519,25 @@
     "CharacterDevelopmentRuntime": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 242
+        "line": 245
       }
     ],
     "lastStatus": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 249
+        "line": 252
       }
     ],
     "resumePending": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 261
+        "line": 264
       }
     ],
     "ids": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 535
+        "line": 546
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
@@ -11675,7 +11679,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 915
+        "line": 1050
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -12177,7 +12181,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 1024
+        "line": 1159
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DevelopmentEvidence.kt",
@@ -12253,31 +12257,31 @@
     "InsightRow": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 25
+        "line": 26
       }
     ],
     "isMaterialEvidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 384
+        "line": 519
       }
     ],
     "observeInteraction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 554
+        "line": 689
       }
     ],
     "methodKey": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 1074
+        "line": 1209
       }
     ],
     "matchingActionFeedback": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 1171
+        "line": 1306
       }
     ],
     "markSignificant": [
@@ -39601,8 +39605,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-      "lines": 2588,
-      "sha256": "a6171c032d0618631b9b324dd5c6457ac9af2afe7fb0614c7cf4a7e8e04c86db",
+      "lines": 2589,
+      "sha256": "11c56fe6d94b06dfb9ac30aef3d2501ed5d06dbf7ef217e06323f5634f70a612",
       "symbols": [
         {
           "name": "ApiConfiguration",
@@ -39722,39 +39726,39 @@
         },
         {
           "name": "worldBookSection",
-          "line": 1166
+          "line": 1167
         },
         {
           "name": "positionedBooks",
-          "line": 1172
+          "line": 1173
         },
         {
           "name": "withProgramObservation",
-          "line": 1448
+          "line": 1449
         },
         {
           "name": "fallbackHistory",
-          "line": 1488
+          "line": 1489
         },
         {
           "name": "bridgeStablePrefixHash",
-          "line": 1541
+          "line": 1542
         },
         {
           "name": "publishVisibleProgress",
-          "line": 2250
+          "line": 2251
         },
         {
           "name": "consumeEvent",
-          "line": 2267
+          "line": 2268
         },
         {
           "name": "LuluAiServices",
-          "line": 2570
+          "line": 2571
         },
         {
           "name": "initialize",
-          "line": 2580
+          "line": 2581
         }
       ]
     },
@@ -41470,8 +41474,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-      "lines": 619,
-      "sha256": "bdcb39ad7336cb007f441450528fdfe5cc5c12d6218f4af808caf59d1b280c0d",
+      "lines": 639,
+      "sha256": "f8eb2db88fb37c1481d8551c051783fb9782849f10d5899a3366ba8135d7db0b",
       "symbols": [
         {
           "name": "request",
@@ -41515,27 +41519,27 @@
         },
         {
           "name": "CharacterDevelopmentRuntime",
-          "line": 242
+          "line": 245
         },
         {
           "name": "lastStatus",
-          "line": 249
+          "line": 252
         },
         {
           "name": "resumePending",
-          "line": 261
+          "line": 264
         },
         {
           "name": "initialize",
-          "line": 267
+          "line": 270
         },
         {
           "name": "request",
-          "line": 279
+          "line": 282
         },
         {
           "name": "ids",
-          "line": 535
+          "line": 546
         }
       ]
     },
@@ -42099,44 +42103,48 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-      "lines": 1211,
-      "sha256": "aaaaf1c13338a8b99a4c7c20a7173628085599025b31fe6101e52ac670c1056d",
+      "lines": 1346,
+      "sha256": "89fda9af0c4e1938b81690232a951a6482c6e12c830a014b8f82e1e371dd684c",
       "symbols": [
         {
           "name": "InsightRow",
-          "line": 25
+          "line": 26
+        },
+        {
+          "name": "Entry",
+          "line": 312
         },
         {
           "name": "isMaterialEvidence",
-          "line": 384
+          "line": 519
         },
         {
           "name": "observeInteraction",
-          "line": 554
+          "line": 689
         },
         {
           "name": "supports",
-          "line": 670
+          "line": 805
         },
         {
           "name": "invalidateEvidence",
-          "line": 915
+          "line": 1050
         },
         {
           "name": "key",
-          "line": 1024
+          "line": 1159
         },
         {
           "name": "score",
-          "line": 1063
+          "line": 1198
         },
         {
           "name": "methodKey",
-          "line": 1074
+          "line": 1209
         },
         {
           "name": "matchingActionFeedback",
-          "line": 1171
+          "line": 1306
         }
       ]
     },

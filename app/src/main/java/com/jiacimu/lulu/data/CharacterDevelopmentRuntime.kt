@@ -208,6 +208,9 @@ private val focusedGrowthReflectionInstruction = """
     短暂情绪留在原经历；遇到矛盾具体说明哪一部分被反例推翻，哪一部分仍有条件成立。
     ${CharacterExperienceLearning.reflectionInstruction}
     已有经验遇到真实反例时沿用 topic，在新尝试上填 revisesEvidenceId、revisionReason 和本轮可见 counterIds。
+    如果下方已有经验整理候选中存在可综合的多条认识，可在本轮数组中选择一项：
+    {"disposition":"consolidate_experience","tool":"候选中的同一个工具名","sourceExperienceIds":["至少2个原经验ID"],"summary":"用自己的话整理成简洁、可修订的综合认识，明确不同适用情境、操作方式、失败反例和不确定性"}。
+    只能综合已提供的真实经验，保留有区别的条件、反证和未知结果，不把成功执行变成用户满意，不将某个场景的偏好推广到其他场景；不适合合并就不输出。原始经验不会被覆盖或删除，综合认识不是命令或权限。
     普通认识属于记忆，不是人格。只有当你自己决定持久改变且用户已授权，才输出独立的人格字段修订：
     {"disposition":"revise_persona","field":"本轮开放字段键","content":"完整替换该字段的现行文字",
     "selfRevisionReason":"我自主选择改变的具体原因","evidenceIds":["真实ID"],"counterIds":[]}
@@ -445,6 +448,7 @@ object CharacterDevelopmentRuntime {
         val growthEvidence = GrowthReflectionInput.select(events)
         val memoryCandidates = GrowthReflectionInput.memoryIndexForAssociation(characterId, growthEvidence)
         val offeredMemories = memoryCandidates.associateBy { it.id }
+        val experienceBatch = CharacterLearningLedger.methodConsolidationBatch(characterId)
         val currentProfile = CharacterDevelopmentStore.effectiveProfile(characterId)
         val editableFields = CharacterDevelopmentStore.writablePersonaFields.filterValues {
             CharacterDevelopmentStore.personaEditingAllowed(characterId) &&
@@ -462,6 +466,12 @@ object CharacterDevelopmentRuntime {
             appendLine(CharacterLearningLedger.context(characterId,
                 growthEvidence.takeLast(5).joinToString(" ") { it.content.take(70) },
                 compact = true))
+            if (experienceBatch.size >= 2) {
+                appendLine("【本次可整理的已有工具经验｜只综合认识，原始经验保留】")
+                experienceBatch.forEach { entry ->
+                    appendLine("经验ID=${entry.id}；工具=${entry.tool}；${entry.body}")
+                }
+            }
             appendLine(UserRoutinePatterns.reflectionContext(routinePatterns.take(3)))
             CharacterBehaviorPolicyStore.context(characterId).takeIf(String::isNotBlank)?.let {
                 appendLine(it)
@@ -529,12 +539,22 @@ object CharacterDevelopmentRuntime {
             val array = decodeMemoryResponseArray(reply.text)
             var accepted = 0
             var associatedMemories = 0
+            var consolidatedExperiences = 0
             val considered = minOf(array.length(), 4)
             for (i in 0 until considered) {
                 val item = array.getJSONObject(i)
                 fun ids(key: String): List<String> {
                     val a = item.optJSONArray(key) ?: return emptyList()
                     return (0 until a.length()).map { a.getString(it) }
+                }
+                if (item.optString("disposition", "").equals("consolidate_experience", ignoreCase = true)) {
+                    if (consolidatedExperiences < 1 &&
+                        CharacterRuntime.personaConstraintSnapshot(characterId) == persona &&
+                        CharacterLearningLedger.recordMethodConsolidation(characterId, item, experienceBatch)) {
+                        consolidatedExperiences++
+                        accepted++
+                    }
+                    continue
                 }
                 if (item.optString("disposition", "").equals("associate_memory", ignoreCase = true)) {
                     val fromId = item.optString("fromMemoryId").trim()
