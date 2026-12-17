@@ -22,6 +22,19 @@ import java.util.concurrent.TimeUnit
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
 class GeminiToolDecisionTest {
+    @Test fun compactWorkshopMaintenanceRetainsCallableOperationsAndEvidenceBoundaries() {
+        val signature = checkNotNull(CapabilityRegistry.compactManualSignature("self_workshop"))
+        val required = listOf("list", "test(program,tests)", "create(title,purpose,program,tests)",
+            "revise(id", "run(id,inputs)", "read(id)", "rollback(id,version)", "retire(id)",
+            "memory_search(query)", "memory_read(id,eventId,revision,offset=0)", "endOffset",
+            "link(from,to,why)", "unlink(from,to)", "memory_cue_set(id,recallContext)", "memory_cue_clear(id)",
+            "audit", "不删原文", "rule_create(sourceEvidenceId,learningEvidenceId或advice",
+            "revisesRuleId", "mode=all|any|sequence", "windowHours=0..24", "conditionEvidenceIds", "inhibitEvidenceIds",
+            "topic,applicableWhen,avoidWhen", "失效/有反证不提醒", "不自动行动", "rule_retire(id)",
+            "至少2个真实样例", "不访问手机/文件/网络")
+        required.forEach { assertTrue("missing $it", signature.contains(it)) }
+    }
+
     @Test fun heavyManualRoutingRetainsGrantedCompactSignaturesAndDueManuals() {
         val granted = listOf("read_book", "strict_supervision", "background_phone",
             "phone_ui", "self_workshop", "manage_self_todo").map { checkNotNull(CapabilityRegistry.find(it)) }
