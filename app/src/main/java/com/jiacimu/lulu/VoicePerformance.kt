@@ -38,7 +38,7 @@ internal object VoicePerformance {
         尤其分清对象和语义：后悔、自责、羞愧、难过、想求原谅，不等于 [angry] 或 [shouting]。例如角色怪自己做错了事，多半可以轻声、迟疑、压抑地反省；只有确实愤怒、且情节支持情绪骤变，才允许突然提高音量。也不能把对自己的愧疚演成对对方发火。
         可以有层次：欲言又止、吸气、声音发紧、轻声认错、勉强平静；不要永远哭、永远低语或固定模板。留意上文角色的说话方式、关系状态和本轮真实心情，保持同一个人的声音。
         【开放式 Audio Tags】以下只是启发表演的例子，不是白名单；可以自行写出任意简短、清晰的英文方括号声音指令，也可以用逗号组合多种相容的特征，或在实际变化处另加标签。不要把自己局限在示例词里。
-        情绪与态度：[playful]、[proud]、[amazed]、[curious]、[thoughtful]、[peaceful]、[vulnerable]、[anxious]、[bitter]、[let down]、[tired]、[regretful]、[sarcastic]、[affectionate]、[flustered]、[jealous]、[angry]（仅真愤怒时）。
+        情绪与态度：[deeply moved]、[warmly]、[heartfelt]、[voice catching]、[playful]、[proud]、[amazed]、[curious]、[thoughtful]、[peaceful]、[vulnerable]、[anxious]、[bitter]、[let down]、[tired]、[regretful]、[sarcastic]、[affectionate]、[flustered]、[jealous]、[angry]（仅真愤怒时）。
         声音与音量：[whispers]、[hushed]、[barely audible]、[breathy]、[trembling voice]、[softly]、[shouts]；节奏与韵律：[rushed]、[snappy]、[slowly]、[pause]、[long pause]、[drawn out]。
         自然发声：[giggles]、[chuckles]、[laughs]、[sighs]、[inhales]、[exhales]、[gasps]、[clears throat]、[yawns]、[crying]、[coughs]。人物音色、口音或模仿按本人真实意图与场景选择，不能无故换成另一个人。
         自由组合示例：[playful, whispering]、[voice trembling, trying to stay composed]、[sleepy, reluctant to say goodbye]、[trying not to laugh]。短自然语言标签（每个不超过120字符，英文半角方括号，不嵌套）可以描述复杂心理如何实际表现为声音，而非仅写心理名称。让标签紧贴对应发声位置，必要时在后续句中重申持续的表演；无需另起一次模型调用。
@@ -67,12 +67,16 @@ internal object VoicePerformance {
                 (influence.arousal ?: 0.0) <= -0.35 -> "语速与气息可自然偏缓偏轻"
                 else -> ""
             }
+            val impulse = emo.optString("impulse").trim().take(60)
+            val outwardCue = emo.optString("outwardCue").trim().take(60)
             val restraint = emo.optString("restraint").trim().take(60)
             if (feeling.isNotBlank()) {
                 parts += listOfNotNull(
                     "此刻感受=$feeling",
                     arousalHint.takeIf(String::isNotBlank),
-                    restraint.takeIf(String::isNotBlank)?.let { "话里克制=$it" },
+                    impulse.takeIf(String::isNotBlank)?.let { "此刻冲动=$it" },
+                    outwardCue.takeIf(String::isNotBlank)?.let { "声音流露=$it" },
+                    restraint.takeIf(String::isNotBlank)?.let { "当时的一点收着（可随时放下）=$it" },
                 ).joinToString("，")
             }
         }
@@ -86,8 +90,8 @@ internal object VoicePerformance {
     fun phoneInstruction(context: Context, sleepMode: Boolean = false, characterId: String = ""): String {
         val facialExpression = """
             这是同一个角色的连续人格：电话、私聊、见面的关系称呼、稳定喜好、记忆、习惯和价值判断一致；电话只改变交流媒介（听觉、节奏、不能看见用户身体或当面接触），不重置性格。
-            电话台词允许自然、偶尔使用颜文字（如 (´▽｀)），表达角色真实的开心、害羞或无奈；不要固定频率、不要每句硬塞。颜文字是字幕中的可见表达，不是要朗读的词；不要写“左括号”“笑脸”等口头解释，不能用它代替有内容的台词。
-            保持真正人类口语：有时随口接话、改口、停顿、开玩笑、表达自己的判断和好奇心；不要每句像客服回答问题，或写成小说旁白。
+            电话台词允许随心境自然带出颜文字（如 (´▽｀)），只作字幕可见表达，不口头念出符号名称。
+            保持真正人类口语：随口接话、改口、停顿、开玩笑、直白流露心动或心疼，说人话、有呼吸感。
         """.trimIndent()
         val affectHint = if (sleepMode) "" else affectDeliveryHint(characterId)
         val regular = if (supportsTags(context)) """

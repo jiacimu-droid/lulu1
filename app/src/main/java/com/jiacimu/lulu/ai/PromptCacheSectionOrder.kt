@@ -7,7 +7,11 @@ package com.jiacimu.lulu.ai
  */
 internal object PromptCacheSectionOrder {
     // A brief reminder of approved fields, never a new persona or a history excerpt.
-    fun voiceAnchor(speechHabits: String, legacyAntiOoc: String = ""): String {
+    fun voiceAnchor(
+        speechHabits: String,
+        legacyAntiOoc: String = "",
+        contrastTriggers: String = "",
+    ): String {
         fun excerpt(value: String, limit: Int): String {
             val text = value.trim().replace(Regex("\\s+"), " ")
             return if (text.length <= limit) text else
@@ -15,6 +19,7 @@ internal object PromptCacheSectionOrder {
         }
         return listOfNotNull(
             excerpt(speechHabits, 200).takeIf(String::isNotBlank)?.let { "本人说话味道：$it" },
+            excerpt(contrastTriggers, 420).takeIf(String::isNotBlank)?.let { "本人反差与软化开关：$it" },
             excerpt(legacyAntiOoc, 100).takeIf(String::isNotBlank)?.let { "本人原反OOC禁区：$it" },
         ).joinToString("\n")
     }
@@ -27,7 +32,7 @@ internal object PromptCacheSectionOrder {
             if (voiceAnchor.isNotBlank()) appendLine("本人现行语感摘录（不完整，以完整人设为准）：\n$voiceAnchor")
             if (examples.isNotBlank())
                 appendLine("【高张力对话样本｜虚构示范，仅参考表达与情境反应，不是实际经历】\n$examples")
-            append("有自己的主意就按本人方式说或提具体小事；也可认真倾听、拒绝或留白。别滑回‘我都接着／失职／你说了算’的被动客服腔，不照搬旧消息里的套话。已有决定就保留原意与行动取舍，不重新决策；真实责任照常落实。")
+            append("有自己的主意就按本人方式说或提具体小事；情绪真正上来时按本人性格真实流露，允许破开平时的从容，不把真情磨成工整总结句，也不照搬旧消息里的套话。已有决定就保留原意与行动取舍；真实责任照常落实。")
         }
     }
 

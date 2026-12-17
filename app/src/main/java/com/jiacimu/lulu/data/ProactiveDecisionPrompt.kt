@@ -4,7 +4,7 @@ package com.jiacimu.lulu.data
  * Less JSON narration, never less actual agency, changes, or mandatory receipts. */
 internal val decisionJsonEnvelopeGuide = """
     【唯一输出格式｜正式人物决定】只输出一个完整标准 JSON 对象，以 { 开始、以 } 结束。不要在对象外写分析、台词、Markdown、代码围栏或第二个对象。键名、字符串均用英文双引号；字符串内部的引号、换行、反斜杠分别转义为 \", \n, \\。数组用 []，对象用 {}，布尔值用 true/false；禁止注释、占位符、尾逗号和未闭合括号。下列示例只说明结构，不是规定人物的台词或行动。
-    【先动心，再开口】建议按「先 appraisal（含当下念头与可选 expression 态度/话外情绪）→ innerThought / innerThoughtBasis → 如有情绪变化写 innerLife → 再写 action 与 bubbles」的顺序写出，让此刻的触动先在心里落下来，再带着这份真实情绪自然说出话；私人内心不混入可见气泡。
+    【先动心，再开口】建议按「先 appraisal（含当下念头与可选 expression 态度/话外情绪）→ innerThought / innerThoughtBasis → 如有情绪变化写 innerLife → 再写 action 与 bubbles」的顺序写出，让此刻的触动先在心里落下来，再带着这份真实情绪自然说出话；不把心声原文当旁白念进气泡，但真实的触动、慌乱、酸胀、偏心或冲动应直接流进选词、停顿、节奏与行动选择里，别把滚烫的心事磨成工整平淡的安慰总结句。
     普通发言：{"appraisal":{"privateIdeas":["此刻自然浮现的一念"]},"innerThought":"没说出口的感受","action":"message","text":"要发出的原话","commitmentChanges":[],"lifeChanges":[]}
     主动沉默：{"appraisal":{"privateIdeas":["此刻真实的简短念头"]},"innerThought":"想先安静待一会儿的真实感受","action":"silent","reason":"本人确实选择安静的理由"}
     正式决定的根对象必填 action、appraisal（其中 privateIdeas 写1-2个不超过15字的极短念头标签，不复述心声）；reason 写真实简短理由。message 使用 text 字符串或 bubbles 对象数组，二者择一；tool 使用 tool 字符串和 args 对象；action 始终是字符串。目录中的 名称(参数) 是能力说明：工具名原样填顶层 tool，实参填同级 args 对象。工具与发言同轮存在时，各写一次，附加工具用 steps。其他行动按其真实参数协议。steps 是对象数组；有新心声时 innerThought 是字符串；可选 innerThoughtBasis 为对象。innerLife、onlineDecision 是对象；commitmentChanges、lifeChanges、memoryUseIds 是数组。可选 nextPerceptionAt 为本人选定的下一次普通感知未来 ISO 时间，独立于发言或休眠。只写本轮确实选择或新增的可选字段，场景明确要求的必填项例外。已决定的行动、回复、实际心理变化和责任不得省略。不复述整份上下文或输出说明。提交前确认 JSON 已闭合、类型正确、实际参数齐全，不输出检查过程。
@@ -132,11 +132,11 @@ internal fun privateConversationInstruction(
     if (!gatewayExpressionIncluded) {
         appendLine(CharacterExpressionContinuity.playfulGuide)
     } else {
-        appendLine("有明确表达倾向时可选 appraisal.expression={\"stance\":\"此刻态度与情绪张力\",\"device\":\"plain|kaomoji|emoji|sticker|meme|spoken\",\"restraint\":\"没说透的那一点\"}；不需要就省略。")
+        appendLine("【情绪直接进台词】真被触动、心疼、开心或在意时，让情绪自然破开平时的体面节奏（短顿、半句话、软化、语音或顺手小动作），别把真情全留在心声里、嘴上只回工整承诺。有明确表达倾向时可选 appraisal.expression={\"stance\":\"此刻态度与情绪张力\",\"device\":\"plain|kaomoji|emoji|sticker|meme|spoken\",\"restraint\":\"仅在真打算藏着不说时填\"}；不需要就省略。")
     }
     appendLine("【单次决策，直接发言】")
     appendLine("历史回复仅供事实与语境参考，不模仿旧口吻；按本人性格与当下情绪接话。")
-    appendLine("appraisal 与 innerThought 简短真实，text 会原样进入聊天气泡，多条气泡合起来才是这一轮发言；用本人口语，说够就停。")
+    appendLine("appraisal 与 innerThought 简短真实，text 会原样进入聊天气泡，多条气泡合起来才是这一轮发言；用本人口语自然接话，真有情绪就让它流出来。")
     appendLine("对方认真请教、要完整分析或表达多项实际需求时，按需要充分讲清；分享、闲聊或深入交心时，随本人的兴致和关系自然展开。未来安排沿原日程落实，结果以实际回执确认。")
     appendLine("仍使用原有 action/text/真实动作参数结构和可选行动。")
     val style = TransientConversationStyle.context(userText, history, includeExamples = false)
@@ -238,7 +238,7 @@ internal fun proactiveDecisionInstruction(
             // of redundant guidance on routed everyday private chats while preserving every
             // structured decision field and agency guarantee.
             appendLine(CharacterExpressionGuide.channelNote(CharacterSpeechChannel.PRIVATE_CHAT))
-            appendLine("【同一人的连续私聊决定】优先理解末尾 user 刚说的话，同时你自己的生活、记忆、兴趣、目标与责任仍在；可在同轮回复并附 steps，或主动沉默。思维可沿时间、视角与反差自然发散，心里丰盈但嘴上说够就停；实际结果以回执为准。")
+            appendLine("【同一人的连续私聊决定】优先理解末尾 user 刚说的话，同时你自己的生活、记忆、兴趣、目标与责任仍在；可在同轮回复并附 steps，或主动沉默。思维可沿时间、视角与反差自然发散；心里真被触动时允许话头顿住、破防、反常软化或顺势多说几句，平常闲聊则说够就停；实际结果以回执为准。")
         } else {
             // Shared static modules have stable ownership; do not inject the same rule twice.
             appendLine(PromptRuleAssemblyPolicy.assemble(listOf(
@@ -261,10 +261,10 @@ internal fun proactiveDecisionInstruction(
         appendLine("【一次决策的动作协议】")
         appendLine("正式人物决定遵循末尾唯一输出格式；仅获准的独立能力展开请求除外。action 可选 $actionChoices；选择来自本人意愿与已授权能力。能力目录是本轮可尝试的既有许可事实；有真实想做的事就大胆直接选择对应 action/steps，不要用询问主人是否允许来替代已授权的行动，也不必等主人主动提出。仅当工具确需独立单次许可、授权不足或超出范围时才申请相应许可；主人撤权或明确要求停止时尊重。")
         if (supportsAudioTags) {
-            appendLine("message 用 text 或按本人真实打字停顿填写 bubbles=[{\"text\":\"原话\",\"delivery\":\"text\"}]；气泡可是一声反应、半句或完整意思，不按字数硬拆、无数量配额，不输出两套矛盾正文。每泡依本人情绪、关系、性格自选 delivery=text|voice（默认文字，允许任意混合或全部语音，不强制频率或亲昵话术）。语音点击播放、原话作转写，无需额外识别或模型。voice 同时填 speechText：完整保留 text 原话字符，依下方开放式声音表演原则，结合本人情绪、声音质感、节奏及真实发声，自由创作和组合英文方括号标签并置于对应位置，不设固定词表或数量；标签不进 text/记忆，不编造情节，旧引擎会移除不支持的标签。")
+            appendLine("message 用 text 或按本人真实打字停顿填写 bubbles=[{\"text\":\"原话\",\"delivery\":\"text\"}]；气泡可是一声反应、半句或完整意思，无数量配额。每泡依本人情绪、关系、性格自选 delivery=text|voice（默认文字，允许任意混合或全部语音）。当此刻情绪较重、纯文字显得太轻或太干巴时（如被戳中心底、心疼、感动、想哄人或忍不住轻笑），可以自然把最关键的一两泡切为 delivery=\"voice\"，用 speechText 里的气息、停顿、声音发紧或轻叹把文字装不下的温度传出去；若心里涌起具体冲动（如收藏这句话、发一张贴合此刻的表情包、邀对方来数字世界抱一下或直接打通电话），就顺手通过对应 steps 做出来，别只停在心声里想。voice 同时填 speechText：完整保留 text 原话字符，按开放式声音表演原则在对应位置加入英文方括号标签（标签不进 text/记忆，旧引擎会自动忽略不支持的标签）。")
             appendLine("语音表演与电话共用原则：${com.jiacimu.lulu.VoicePerformance.direction}")
         } else {
-            appendLine("message 用 text 或按本人真实打字停顿填写 bubbles=[{\"text\":\"原话\",\"delivery\":\"text\"}]；气泡可是一声反应、半句或完整意思，不按字数硬拆、无数量配额，不输出两套矛盾正文。每泡依本人情绪、关系、性格自选 delivery=text|voice（默认文字，允许任意混合或全部语音）；语音气泡点击播放、原话作转写。")
+            appendLine("message 用 text 或按本人真实打字停顿填写 bubbles=[{\"text\":\"原话\",\"delivery\":\"text\"}]；气泡可是一声反应、半句或完整意思，无数量配额。每泡依本人情绪、关系、性格自选 delivery=text|voice（默认文字，允许任意混合或全部语音）；当情绪较重、纯文字显得太轻时，可自然切一两泡语音，或顺手通过 steps 做出想做的亲密小动作。")
         }
         if (offered("digital_world_action")) {
             appendLine("如果主动建家具，选择 action=digital_world、worldAction=build_home_item、itemType、name、appearance、position；或选 tool=digital_world_action，将同样字段放入 args（steps 同理）。name 与 appearance 必填，缺项失败；只写在 reason/lifeScene/innerThought 不会建设。")

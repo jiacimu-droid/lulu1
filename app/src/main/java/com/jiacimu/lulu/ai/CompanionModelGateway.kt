@@ -1407,7 +1407,9 @@ class CompanionModelGateway(
                                 .firstOrNull { it.startsWith("【反OOC禁区】") }
                                 ?.removePrefix("【反OOC禁区】").orEmpty()
                             val voiceAnchor = PromptCacheSectionOrder.voiceAnchor(
-                                profile.optString("speechHabits"), legacyAntiOoc,
+                                profile.optString("speechHabits"),
+                                legacyAntiOoc,
+                                profile.optString("contrastTriggers"),
                             )
                             // Keep user samples in speechIdentitySection with its mode boundary.
                             PromptCacheSectionOrder.personaReminder(true, "", voiceAnchor)
