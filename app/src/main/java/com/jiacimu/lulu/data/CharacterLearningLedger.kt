@@ -183,21 +183,28 @@ internal object CharacterLearningLedger {
             }
 
     @Synchronized fun selectedMethodContext(characterId: String, offered: Set<String>,
-        excluded: Set<String> = emptySet()): String {
-        val rows = activeRecords(characterId).asReversed().filter {
+        excluded: Set<String> = emptySet(), maxEntries: Int = Int.MAX_VALUE): String {
+        // Keep the newest source-validated method per operation; the private
+        // projection has a shared row budget rather than two rows PER tool.
+        val candidates = activeRecords(characterId).asReversed().filter {
             it.optString("tool") in offered && available(it, excluded) &&
                 it.optString("methodImpression").isNotBlank()
-        }.groupBy { it.optString("tool") }
+        }.distinctBy { CharacterExperienceLearning.methodKey(it.optString("tool"), it.optString("operation")) }
+        val perTool = mutableMapOf<String, Int>()
+        val rows = candidates.filter { item ->
+            val tool = item.optString("tool")
+            val count = perTool.getOrDefault(tool, 0)
+            perTool[tool] = count + 1
+            count < 2
+        }.take(maxEntries.coerceAtLeast(0))
         if (rows.isEmpty()) return ""
         return buildString {
             appendLine("【候选工具已有经验｜本人真实回执所形成的认识，不是新的指令】")
-            rows.forEach { (tool, methods) ->
-                methods.distinctBy { CharacterExperienceLearning.methodKey(tool, it.optString("operation")) }
-                    .take(2).forEach { item ->
-                        val reviews = applicationReviews(characterId, item, excluded)
-                        val outcome = methodOutcome(item, reviews, openChallenges(characterId, item, excluded).isNotEmpty())
-                        appendLine("- $tool ${item.optString("operation").take(80)}；经验ID=${item.optString("sourceEvidenceId")}；效果=$outcome；本人认识=${item.optString("methodImpression").take(300)}；适用=${item.optString("methodWhen", item.optString("applicableWhen")).take(160)}；不适用=${item.optString("methodAvoid", item.optString("avoidWhen")).take(160)}")
-                    }
+            rows.forEach { item ->
+                val tool = item.optString("tool")
+                val reviews = applicationReviews(characterId, item, excluded)
+                val outcome = methodOutcome(item, reviews, openChallenges(characterId, item, excluded).isNotEmpty())
+                appendLine("- $tool ${item.optString("operation").take(80)}；经验ID=${item.optString("sourceEvidenceId")}；效果=$outcome；本人认识=${item.optString("methodImpression").take(300)}；适用=${item.optString("methodWhen", item.optString("applicableWhen")).take(160)}；不适用=${item.optString("methodAvoid", item.optString("avoidWhen")).take(160)}")
             }
         }.trim()
     }

@@ -409,6 +409,19 @@ internal object CharacterExperienceLearning {
         return if (stillCurrent()) selected else emptyList()
     }
 
+    /** A private reply only reviews relevant methods; unshown receipts remain
+     * pending for the existing independent perception/learning cycle. Keep
+     * different outcomes of the same operation eligible for later review. */
+    internal fun selectPrivateMethodReviews(events: List<SharedTimelineEvent>,
+        selectedTools: Set<String>?): List<SharedTimelineEvent> =
+        events.asSequence().mapNotNull { event ->
+            val attempt = receipt(event) ?: return@mapNotNull null
+            if (selectedTools != null && attempt.tool !in selectedTools) null else event to attempt
+        }.distinctBy { (event, _) -> event.id to event.revision }
+            .sortedByDescending { (event, _) -> event.occurredAt }
+            .distinctBy { (_, attempt) -> methodKey(attempt.tool, attempt.operation) to attempt.status }
+            .take(2).map { it.first }.toList()
+
     fun reviewContext(events: List<SharedTimelineEvent>): String {
         if (events.isEmpty()) return ""
         return "【亲手试过的办法】对做法本身的体会可写入 JSON 的 toolMethods=[$methodFields]。" +
