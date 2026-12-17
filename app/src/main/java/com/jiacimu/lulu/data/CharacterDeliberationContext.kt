@@ -45,8 +45,23 @@ internal object CharacterDeliberationContext {
         return out.takeIf { it.length() > 0 }
     }
 
+    /** The exact, same-source heart voice must also survive in the current projection.
+     * Different events or a truncated voice are not interchangeable. */
+    internal fun visibleVoiceReferences(voices: JSONArray?, count: Int,
+                                        maxCharacters: Int = Int.MAX_VALUE): Map<String, String> =
+        (maxOf(0, (voices?.length() ?: 0) - count) until (voices?.length() ?: 0))
+            .mapNotNull { index -> voices?.optJSONObject(index) }
+            .filter { it.optString("evidenceId").isNotBlank() &&
+                it.optString("thought").isNotBlank() &&
+                it.optString("thought").length <= maxCharacters }
+            .groupBy { it.optString("evidenceId") }
+            .mapNotNull { (id, rows) ->
+                rows.singleOrNull()?.let { id to it.optString("thought") }
+            }.toMap()
+
     fun summary(transitions: JSONArray?, now: Instant = Instant.now(),
-                maxEntries: Int = 4, skipNewest: Int = 0): String {
+                maxEntries: Int = 4, skipNewest: Int = 0,
+                visibleVoices: Map<String, String> = emptyMap()): String {
         if (transitions == null) return ""
         val recent = (0 until transitions.length()).mapNotNull(transitions::optJSONObject)
             .filter {
@@ -118,7 +133,13 @@ internal object CharacterDeliberationContext {
                 basis?.optString("spontaneousTurn")?.takeIf(String::isNotBlank)?.let {
                     append("；当时自然冒出的转念：").append(it)
                 }
-                if (thought.isNotBlank()) append("；没说出口：").append(thought)
+                if (thought.isNotBlank()) {
+                    val sourceId = entry.optString("evidenceId")
+                    val reference = "（同原始事件ID的心声见心声记录）"
+                    append("；没说出口：").append(
+                        if (sourceId.isNotBlank() && visibleVoices[sourceId] == thought &&
+                            reference.length < thought.length) reference else thought)
+                }
                 appendLine()
             }
         }.trim()
