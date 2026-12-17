@@ -1708,9 +1708,7 @@ object ProactivePerceptionRuntime {
                     // The Full gateway renders ALL authoritative task fields, including
                     // repeat and clock progress. Keep the focus identity and extra
                     // verification evidence here, not a second truncated task record.
-                    focusedCommitments.forEach { task ->
-                        appendLine("本轮重点核对 taskId=${task.id}（完整目标、条件、时刻、状态和回执见统一未完成责任栏）")
-                    }
+                    appendLine("本轮责任重点及其真实taskId见上方注意事项；完整目标、条件、时刻、状态和回执见统一未完成责任栏。")
                     appendLine("【按各自任务证据模式核对，不能见到一个事件ID就假定能结案】")
                     appendLine("动作中断、个人日程完成或取消与责任目标结果是独立事实。若旧责任已有真实结果证据，沿原taskId提交complete或verify_commitment；即使本轮没有新私聊也可核验，不能只整理个人回看。保留原执行回执，不把迟到的实际达标冒充准时履约。")
                     appendLine("这些只是来源/类型初筛候选，不保证语义上满足目标。只有自己判断真实结果满足完成条件后，才能使用 tool=verify_commitment,args={taskId:原任务ID,completionEvidenceIds:[实际存在且相关的事件ID],verificationReason:证据如何真正支持目标}。若无合适证据不要空试验收，先调查、继续行动、等待或复查。")
