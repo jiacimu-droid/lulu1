@@ -2173,7 +2173,10 @@ object ProactivePerceptionRuntime {
                     phase("主模型输入准备")
                     return com.jiacimu.lulu.ai.ToolDecision.withExpansion(
                         route, allowExpansion = onlineUnread.messageIds.isEmpty(),
-                        showAllWhenNoExpansion = onlineUnread.messageIds.isNotEmpty(),
+                        // Unread turns still produce one formal decision. The
+                        // shared catalogue now includes callable signatures for
+                        // every unexpanded manual, so no full-manual reset here.
+                        showAllWhenNoExpansion = false,
                         currentTools = { CapabilityRegistry.decisionCapabilities(appContext, characterId, toolUserText.isNotBlank())
                             .filter { it.name != "ring_in_call_wake" }.map { it.name }.toSet() },
                         raw = { it.text },
