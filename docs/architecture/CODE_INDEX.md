@@ -23,8 +23,9 @@
 | `app/src/main/assets/wander/wandering.css` | 242 | 0 |
 | `app/src/main/cpp/cubism_native_probe.cpp` | 33 | 0 |
 | `app/src/main/cpp/whisper_jni.cpp` | 94 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/AutoLedger.kt` | 709 | 30 |
+| `app/src/main/java/com/jiacimu/lulu/AutoLedger.kt` | 710 | 30 |
 | `app/src/main/java/com/jiacimu/lulu/AutoLedgerEvidence.kt` | 83 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/AutoLedgerReviewPopup.kt` | 166 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/AutomaticVoiceForeground.kt` | 67 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/AvatarController.kt` | 37 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/CallAudioInput.kt` | 269 | 3 |
@@ -225,7 +226,7 @@
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreen.kt` | 544 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt` | 790 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/PersonalLedgerModel.kt` | 94 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 894 | 14 |
+| `app/src/main/java/com/jiacimu/lulu/PersonalLedgerScreen.kt` | 944 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneBargeInPolicy.kt` | 63 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneCallTranscriptFilter.kt` | 100 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneEditorialLayout.kt` | 44 | 4 |
@@ -911,9 +912,9 @@
 | `app/src/main/java/com/jiacimu/lulu/system/LuluPhoneTaskDeferral.kt` | 24 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluPhoneUiOperator.kt` | 154 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluRolePhoneAuthorization.kt` | 27 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluScreenAwareness.kt` | 816 | 22 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluScreenAwareness.kt` | 817 | 22 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluScreenFrameHandoff.kt` | 151 | 10 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluScreenRequestPopup.kt` | 207 | 13 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluScreenRequestPopup.kt` | 219 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluSharedWebLinks.kt` | 61 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluShoppingAssistPolicy.kt` | 45 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluShoppingLinkShare.kt` | 225 | 1 |

@@ -25,16 +25,79 @@ internal class ActorContextCompiler(
     }
 
     fun compile(sections: List<Pair<String, String>>, scene: String): Projection {
-        val projected = if (coalesce) ActorPromptStaticCopies.system(sections) else sections
+        val projected = if (coalesce) shareResponsibilityColumns(ActorPromptStaticCopies.system(sections)) else sections
         val sceneProjection = if (coalesce) compileScene(projected, scene) else scene
         return Projection(projected, sceneProjection,
             sections.sumOf { it.second.length } + scene.length -
                 projected.sumOf { it.second.length } - sceneProjection.length)
     }
 
+    /**
+     * Keep all task IDs, conditions, revisions, timestamps and evidence. Only
+     * lift identical renderer-owned columns into a section-local legend.
+     * Mixed or unfamiliar layouts keep their full rows; no task selection,
+     * lifecycle, verification or store is involved.
+     */
+    private fun shareResponsibilityColumns(sections: List<Pair<String, String>>): List<Pair<String, String>> =
+        sections.map { (label, body) ->
+            label to if (label == "未完成责任") compactResponsibilityColumns(body) else body
+        }
+
+    private fun compactResponsibilityColumns(body: String): String {
+        val lines = body.lines()
+        val heading = lines.indexOf("以下是当前全部未完成责任，直接来自任务 Store，不依赖语义召回或生活记录条目数量：")
+        if (heading < 0) return body
+        val rowPattern = Regex("""^- taskId=[^；]+；revision=\d+；status=[^；]+；目标=.+$""")
+        val rows = (heading + 1 until lines.size).takeWhile { rowPattern.matches(lines[it]) }
+        if (rows.size < 2) return body
+        // If another task appears outside the contiguous authoritative rows,
+        // the meaning of a shared legend could be ambiguous. Leave it alone.
+        if (lines.indices.any { it !in rows && lines[it].startsWith("- taskId=") }) return body
+        val shared = listOf(
+            "；status=WaitingForFeedback；目标=" to ("；目标=" to "status=WaitingForFeedback"),
+            "；核验方式=outcome；当次结果目标=未立；最近结果=" to
+                ("；最近结果=" to "核验方式=outcome；当次结果目标=未立"),
+        ).filter { (literal, _) ->
+            rows.all { index -> lines[index].indexOf(literal) >= 0 &&
+                lines[index].indexOf(literal) == lines[index].lastIndexOf(literal) }
+        }
+        if (shared.isEmpty()) return body
+        val legend = "以下连续责任行共同字段（每行均适用）：" +
+            shared.joinToString("；") { it.second.second } + "。其他字段仍以各行为准。"
+        val projected = lines.flatMapIndexed { index, line ->
+            when {
+                index == heading -> listOf(line, legend)
+                index in rows -> listOf(shared.fold(line) { value, (literal, replacement) ->
+                    value.replace(literal, replacement.first)
+                })
+                else -> listOf(line)
+            }
+        }.joinToString("\n")
+        return if (projected.length < body.length) projected else body
+    }
+
+    /** The selected and compact device catalogues use the same authorization
+     * legend. Share its text, not any device row or parameter. */
+    private fun shareDeviceLegend(facts: String): String {
+        val legend = "统一手机/云端能力（离线手机操作不能由云端宣称成功）：主动允许=true 即已有许可，可自主直接调用，无需重复请示；false 不得视为自主授权。独立单次许可按工具协议处理。"
+        val lines = facts.lines()
+        val copies = lines.indices.filter { lines[it] == legend }
+        if (copies.size != 2) return facts
+        val (first, second) = copies
+        val detailed = lines.take(first).indexOfLast { it == "【候选工具调用参数】" || it == "【本轮真实工具对象ID】" }
+        val compact = lines.take(second).indexOfLast { it == "【未展开工具的简洁调用签名｜已获授权，可直接调用】" }
+        if (detailed < 0 || compact <= first ||
+            copies.any { index -> lines.getOrNull(index + 1)?.let {
+                it.startsWith("- ") && it.contains("；主动允许=") && it.contains("；依据=")
+            } != true }) return facts
+        return lines.mapIndexed { index, line ->
+            if (index == second) "其他手机/云端能力（同上授权与回执规则）：" else line
+        }.joinToString("\n")
+    }
+
     /** Re-evaluate after pressure reduction: never reference a removed rule. */
     private fun compileScene(sections: List<Pair<String, String>>, facts: String): String {
-        val input = shareAttemptRows(sections, ActorPromptStaticCopies.scene(facts))
+        val input = shareAttemptRows(sections, shareDeviceLegend(ActorPromptStaticCopies.scene(facts)))
         val guidance = CharacterThoughtActionHandoff.runtimeGuidance
         val protocol = sections.singleOrNull { it.first == "统一人物协议" }?.second ?: return input
         if (protocol.lineSequence().count { it == guidance } != 1) return input
