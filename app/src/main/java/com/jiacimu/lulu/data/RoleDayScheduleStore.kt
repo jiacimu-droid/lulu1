@@ -322,7 +322,8 @@ object RoleDayScheduleStore {
      * executable self-selected time slots. Never generate a fixed day template:
      * the same personality decision that can act now can also decide later.
      */
-    fun planningOpportunityContext(context: Context, characterId: String, now: Instant = Instant.now()): String {
+    fun planningOpportunityContext(context: Context, characterId: String, now: Instant = Instant.now(),
+                                   canonicalResponsibilitiesPresent: Boolean = false): String {
         val tasks = undatedCommitmentsToPlan(context, characterId)
         val pendingPlans = plans(context, characterId, now).filter {
             !it.isConcernCheck() && it.status in setOf("planned", "due")
@@ -357,7 +358,10 @@ object RoleDayScheduleStore {
                 appendLine("【仍未安排下一步的主人责任｜需要本人主动复议，不是已设置的闹钟】")
                 appendLine("现在本地时间=${now.atZone(java.time.ZoneId.systemDefault())}；这类约定没有实际系统闹钟，不可假称已安排。")
                 tasks.take(6).forEach { task ->
-                    appendLine("- commitmentTaskId=${task.id}；状态=${task.status}；约定=${task.goal}；创建=${task.createdAt}；完成条件=${task.completionCondition.take(130)}")
+                    if (canonicalResponsibilitiesPresent)
+                        appendLine("- commitmentTaskId=${task.id}；待安排（目标、状态、条件见未完成责任栏）")
+                    else
+                        appendLine("- commitmentTaskId=${task.id}；状态=${task.status}；约定=${task.goal}；创建=${task.createdAt}；完成条件=${task.completionCondition.take(130)}")
                     linkedPlans[task.id].orEmpty().take(4).forEach { plan ->
                         appendLine("  已安排 planId=${plan.id}；${plan.title.take(80)}；时间=${plan.dueAt}；动作=${plan.activityAction.ifBlank { "到时本人决定" }}；状态=${plan.status}")
                     }
