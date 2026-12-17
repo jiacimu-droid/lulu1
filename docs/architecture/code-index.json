@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T07:08:02.435740+00:00",
-  "commit": "6a17e24f4101901d9d2cd218c33eba1c8a5c72c4",
+  "generatedAt": "2026-12-17T10:44:08.472269+00:00",
+  "commit": "0fea55d273ae4b5183da2035b649ba738f2de4f5",
   "branch": "main",
-  "sourceFingerprint": "5b83616641d91a951413e6dbdc6cd4868e3cc384609272f432811c996abf7f54",
+  "sourceFingerprint": "bda404833166e8f32b937cedb9bae7717ef311693f9e51c06d700edcc5e7dfbe",
   "summary": {
-    "files": 1697,
-    "lines": 386711,
-    "symbols": 6037
+    "files": 1698,
+    "lines": 386753,
+    "symbols": 6038
   },
   "symbolIndex": {
     "digest": [
@@ -1193,7 +1193,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 494
+        "line": 495
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterActivityExpectation.kt",
@@ -28596,6 +28596,12 @@
         "line": 9
       }
     ],
+    "PhoneOperationPressureProjectionTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/ai/PhoneOperationPressureProjectionTest.kt",
+        "line": 14
+      }
+    ],
     "PromptCacheSectionOrderTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/PromptCacheSectionOrderTest.kt",
@@ -41053,8 +41059,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-      "lines": 523,
-      "sha256": "a3046e081c0a894d9a7fa892f585d0a8e0347c2f24a9f91352c9ee2347dbf28d",
+      "lines": 524,
+      "sha256": "19beab2190875ca9ce0cead3c49a0513d504ade0d4b61abb833d3ac9008a97f7",
       "symbols": [
         {
           "name": "Capability",
@@ -41094,7 +41100,7 @@
         },
         {
           "name": "context",
-          "line": 494
+          "line": 495
         }
       ]
     },
@@ -61654,6 +61660,17 @@
         {
           "name": "OneShotPromptCaptureCombinedTurnTest",
           "line": 9
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/ai/PhoneOperationPressureProjectionTest.kt",
+      "lines": 41,
+      "sha256": "89f1ea47d85d188b067d4665998ebe6706d08ef23e54a3c8589391d95fbe974e",
+      "symbols": [
+        {
+          "name": "PhoneOperationPressureProjectionTest",
+          "line": 14
         }
       ]
     },
