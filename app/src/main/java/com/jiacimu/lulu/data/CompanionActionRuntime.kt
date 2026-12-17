@@ -143,13 +143,14 @@ internal object CompanionActionRuntime {
         context: Context, characterId: String, selected: Set<String>? = null,
         userRequested: Boolean = false,
         suppressToolExamplesFor: Set<String> = emptySet(),
+        detailedDeviceReceiptTools: Set<String> = emptySet(),
     ): String {
         val people = friendCandidateContext(context, characterId)
         val presentResidents = if (DigitalLifeProfileStore.isEnabled(characterId))
             residentContactContext(context, characterId) else ""
         return listOf(
             CapabilityRegistry.decisionCapabilityOverview(
-                context, characterId, selected, userRequested, suppressToolExamplesFor),
+                context, characterId, selected, userRequested, suppressToolExamplesFor, detailedDeviceReceiptTools),
             people, presentResidents,
             if ((selected == null || "self_workshop" in selected) && !characterId.startsWith("resident:"))
                 SelfWorkshop.context(characterId,CharacterLifeStore.state(characterId))
@@ -235,7 +236,13 @@ internal object CompanionActionRuntime {
                     line.contains("args=") && it in com.jiacimu.lulu.system.PhonePromptProjection.redundantToolExamples
                 }
             }.toSet() else emptySet()
-        val overview = sharedDecisionCapabilities(context, characterId, selected, userRequested, canonicalNames)
+        val detailedDeviceReceiptTools = deviceDetails.lineSequence().mapNotNull { line ->
+            val name = names.find(line.trimStart())?.groupValues?.get(1) ?: return@mapNotNull null
+            val cap = CapabilityRegistry.device.firstOrNull { it.name == name } ?: return@mapNotNull null
+            name.takeIf { line.contains("；依据=${cap.successEvidence}") }
+        }.toSet()
+        val overview = sharedDecisionCapabilities(context, characterId, selected, userRequested,
+            canonicalNames, detailedDeviceReceiptTools)
         val targets = full.lineSequence().filter { line ->
             val clean = line.trimStart()
             when {
