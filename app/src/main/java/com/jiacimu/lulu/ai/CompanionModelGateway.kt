@@ -1414,12 +1414,12 @@ class CompanionModelGateway(
             )
             // Do not promote user-editable world-book data into a high-priority system role.
             val (unreducedSystemSections, worldBookReference) = WorldBookWireBoundary.project(systemSections)
-            val coalesceStaticCopies = ActorPromptStaticCopies.applicable(
+            val contextCompiler = ActorContextCompiler(
                 source, fullActorDecision, characterId.startsWith("resident:"))
-            val systemOnlySections = if (coalesceStaticCopies)
-                ActorPromptStaticCopies.system(unreducedSystemSections) else unreducedSystemSections
-            val deliveredSceneFacts = if (coalesceStaticCopies) ActorPromptStaticCopies.scene(sceneFacts) else sceneFacts
-            val systemPrompt = systemOnlySections.map { it.second }.filter(String::isNotBlank).joinToString("\n\n")
+            val compiledContext = contextCompiler.compile(unreducedSystemSections, sceneFacts)
+            val systemOnlySections = compiledContext.sections
+            val deliveredSceneFacts = compiledContext.scene
+            val systemPrompt = compiledContext.system
             if (working == null) unifiedMemory.recordActualPrompt(renderedMemories)
             // A full actor decision always gets the SAME character context layout:
             // one system identity/memory/relationship, one role-owned observed
@@ -1468,32 +1468,31 @@ class CompanionModelGateway(
             }
             // Local interactive ACP can select the smaller wire projection before paying
             // for a model turn. The general relay still uses it only on confirmed 503.
-            val reducedSceneFacts by lazy(LazyThreadSafetyMode.NONE) {
-                val reduced = when {
+            val rawReducedSceneFacts by lazy(LazyThreadSafetyMode.NONE) {
+                when {
                     compactBackgroundBridge -> RelayRequestPressurePolicy.compactLiveSceneFacts(sceneFacts)
                     fullContext -> RelayRequestPressurePolicy.compactActorSceneFacts(sceneFacts, phoneTurnFacts)
                     else -> ""
                 }
-                // Check the reduced wire separately: a removed canonical copy
-                // cannot stand in for the one that used to survive trimming.
-                if (coalesceStaticCopies) ActorPromptStaticCopies.scene(reduced) else reduced
             }
-            val reducedHistory by lazy(LazyThreadSafetyMode.NONE) {
+            // Keep the uncompiled fallback scene for pressure-budget accounting.
+            // The actual fallback is compiled after its surviving sections are known.
+            fun fallbackHistory(scene: String): List<ModelConversationMessage> {
                 // Timeline copies of these real turns were intentionally removed.
                 // The reduced projection must retain what it references by ID.
                 val reducedDialogue = if (dialogueEvidenceIds.isEmpty() && !localAcp)
                     RelayRequestPressurePolicy.compactHistory(dialogueHistory) else dialogueHistory
-                if (fullContext) ActorSceneWirePolicy.history(
-                    worldBookMessages, withProgramObservation(reducedSceneFacts), reducedDialogue)
+                return if (fullContext) ActorSceneWirePolicy.history(
+                    worldBookMessages, withProgramObservation(scene), reducedDialogue)
                 else worldBookMessages + reducedDialogue
             }
-            val reducedSections by lazy(LazyThreadSafetyMode.NONE) {
+            val reducedContext by lazy(LazyThreadSafetyMode.NONE) {
                 val rankedEvidence = com.jiacimu.lulu.data.MemoryWorkingSet.rankedEvidence(working)
                 val rankedOverrides = working?.rankedSectionOverrides.orEmpty()
                 val ranked = if (rankedOverrides.isEmpty()) unreducedSystemSections
                     else unreducedSystemSections.map { (label, text) -> label to (rankedOverrides[label] ?: text) }
                 val compacted = if (localAcp) {
-                    val otherBytes = RelayRequestPressurePolicy.localAcpTextBytes("", userPrompt, reducedHistory)
+                    val otherBytes = RelayRequestPressurePolicy.localAcpTextBytes("", userPrompt, fallbackHistory(rawReducedSceneFacts))
                     if (localAcpPhoneInstruction != null)
                         RelayRequestPressurePolicy.compactPhoneForLocalAcp(ranked, otherBytes, rankedEvidence) {
                             "本次任务：${localAcpPhoneInstruction()}$momentProtocol"
@@ -1512,11 +1511,12 @@ class CompanionModelGateway(
                     label to if (rankedOverrides[label] == text)
                         (working?.sections?.get(label) ?: text) else text
                 }
-                if (coalesceStaticCopies) ActorPromptStaticCopies.system(projected) else projected
+                contextCompiler.compile(projected, rawReducedSceneFacts)
             }
-            val reducedSystem by lazy(LazyThreadSafetyMode.NONE) {
-                reducedSections.map { it.second }.filter(String::isNotBlank).joinToString("\n\n")
-            }
+            val reducedSections by lazy(LazyThreadSafetyMode.NONE) { reducedContext.sections }
+            val reducedSceneFacts by lazy(LazyThreadSafetyMode.NONE) { reducedContext.scene }
+            val reducedHistory by lazy(LazyThreadSafetyMode.NONE) { fallbackHistory(reducedSceneFacts) }
+            val reducedSystem by lazy(LazyThreadSafetyMode.NONE) { reducedContext.system }
             val reducedTextBytes by lazy(LazyThreadSafetyMode.NONE) {
                 if (reducedSystem.isNotBlank())
                     RelayRequestPressurePolicy.localAcpTextBytes(reducedSystem, userPrompt, reducedHistory)
@@ -1558,6 +1558,7 @@ class CompanionModelGateway(
             ) else null
             failedRequestNotes.append(";actorSnapshotV1=${actorSnapshot != null}")
             failedRequestNotes.append(";preflightBytes=$originalBytes;precompact=$precompacted;localAcp=$localAcp;localAcpGuard=$compactBackgroundBridge")
+            failedRequestNotes.append(";compilerRemovedChars=${if (sentReduced) reducedContext.removedCharacters else compiledContext.removedCharacters}")
             if (precompacted) failedRequestNotes.append(";sentTextUtf8Bytes=$reducedTextBytes")
             var sentRequestBodyBytes = 0L
             // Include payload preflight and admission checks in local preparation,
@@ -1759,7 +1760,7 @@ class CompanionModelGateway(
             // which intact evidence snippets entered the actual request.
             if (working != null) {
                 val injected = com.jiacimu.lulu.data.MemoryWorkingSetPolicy.actuallyInjectedIds(
-                    working, if (sentReduced) reducedSections else systemSections)
+                    working, if (sentReduced) reducedSections else systemOnlySections)
                 val omittedForTransport = if (sentReduced)
                     working.selected.filterNot(injected.toSet()::contains).associateWith {
                         "Relay 请求压力保护：本轮实际请求省略；原始证据仍在本地"
