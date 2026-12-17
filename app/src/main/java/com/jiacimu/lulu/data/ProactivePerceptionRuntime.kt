@@ -2135,7 +2135,10 @@ object ProactivePerceptionRuntime {
                         "send_world_invite", "invite_duel_game", "respond_duel_invite",
                     )
                 }
-            )) CharacterEverydaySocialContext.render(characterId, now, pendingMail) else null,
+            )) CharacterEverydaySocialContext.render(characterId, now, pendingMail,
+                // One complete, pressure-protected social section carries both rows.
+                shareExactMailBodies = trustedContinuitySessionId != null,
+            ) else null,
         ) }
         // Timing logs are not an execution boundary. Buffer this attempt's
         // metadata until actions/first delivery finish (including cancellation),

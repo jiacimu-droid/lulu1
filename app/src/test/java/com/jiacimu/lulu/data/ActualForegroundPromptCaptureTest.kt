@@ -145,6 +145,103 @@ class ActualForegroundPromptCaptureTest {
         } finally { binding.close(); capture.clear(); mock.close() }
     }
 
+    @Test fun onlineOwnerChatKeepsFullMailboxAnchorsInOneMainRequest() = runBlocking<Unit> {
+        val app = RuntimeEnvironment.getApplication()
+        if (runCatching { androidx.work.WorkManager.getInstance(app) }.isFailure)
+            androidx.work.WorkManager.initialize(app, androidx.work.Configuration.Builder().build())
+        initializeBackgroundRuntime(app)
+        ToolDecision.setEnabled(app, false)
+        CommitmentTaskStore.initialize(app)
+        val role = "mail-projection-wire-fixture"
+        val persona = "合成角色设定：会辨认纸鹤，但从来不凭印象推断它已经收好。"
+        val userText = "可复制的合成原话：紫色纸鹤还没有放进抽屉。"
+        val peerA = "mail-wire-peer-a"
+        val peerB = "mail-wire-peer-b"
+        listOf(role, peerA, peerB).forEach {
+            MigratedDomainStores.characters.update(CharacterSettings(it, "合成数字角色$it"))
+            DigitalLifeProfileStore.registerNewLife(it, "合成数字角色$it", "合成用户", Instant.now().minusSeconds(120))
+        }
+        MigratedDomainStores.characters.update(CharacterSettings(role, "合成陪聊角色", persona = persona))
+        assertTrue(MomentFriendAccess.setFriends(role, peerA, true))
+        assertTrue(MomentFriendAccess.setFriends(role, peerB, true))
+        val sentText = "甲收到的已送达合成来往。".repeat(11)
+        val incomingText = "乙写下的独立长篇合成私信。".repeat(11)
+        val sent = ResidentSocialMailbox.send(role, peerA, sentText, requestPeerReview = false)
+        val received = ResidentSocialMailbox.send(peerB, role, incomingText, requestPeerReview = false)
+        val store = MigratedDomainStores.chat
+        val room = store.ensureConversation(role, "合成测试私聊")
+        UserInteractionPresenceStore.setAppVisible(false)
+        UserInteractionPresenceStore.setConversation("stale-unrelated-room")
+        val target = OneShotPromptCapture.Target(role, room.id)
+        val owner = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry.createUnsafe(this)
+        }
+        owner.lifecycle.currentState = Lifecycle.State.RESUMED
+        val binding = LuluForegroundInputCapture.bindPrivateScreen(target, owner.lifecycle)
+        val capture = LuluForegroundInputCapture.capture
+        assertEquals(OneShotPromptCapture.Status.Off, capture.status.value)
+        assertTrue(LuluForegroundInputCapture.arm(target))
+        assertNull(capture.localSnapshot(target))
+        val mock = MockWebServer()
+        mock.start()
+        try {
+            val connectionStore = LuluAiServices.connectionStore
+            val cfg = connectionStore.saveConfiguration(null, "fixture only", mock.url("/v1").toString(), "FAKE_LOCAL_KEY_ONLY")
+            val archive = connectionStore.addArchive(cfg.id, "fixture-local-model")
+            connectionStore.selectArchive(archive.id, ModelUsage.Chat)
+            val replyText = "我只记得还没收进去。"
+            val choice = JSONObject().put("action", "message").put("text", replyText).put("reason", "合成直接回应")
+            val response = JSONObject().put("choices", JSONArray().put(JSONObject()
+                .put("message", JSONObject().put("content", choice.toString())).put("finish_reason", "stop")))
+            repeat(3) { mock.enqueue(MockResponse().setBody(response.toString())) }
+            val composer = LuluForegroundInputCapture.ownerComposer(target, store)
+            composer.sendUserMessage(room.id, userText)
+            assertEquals(false, UserInteractionPresenceStore.state.value.appVisible)
+            assertEquals("stale-unrelated-room", UserInteractionPresenceStore.state.value.conversationId)
+            assertTrue(OnlineChatBatchStore.userBubbleVersion(role) > 0L)
+            val batch = OnlineChatBatchStore.next(app, role, collectMessages = true)
+            // The real worker claims the durable wall-clock deadline, not its
+            // injected evidence timestamp. Make only this synthetic deadline
+            // elapsed instead of changing the real batching logic (8 seconds).
+            val batchPrefs = app.getSharedPreferences("lulu_online_chat_batches", android.content.Context.MODE_PRIVATE)
+            assertTrue(batchPrefs.edit().putLong("due:" + role, System.currentTimeMillis() - 20L).commit())
+            val failure = runCatching {
+                ProactivePerceptionRuntime.runDueCycle(app, "在线期间收到私聊新消息", targetCharacterId = role,
+                    force = true, now = Instant.ofEpochMilli(batch.dueAtMillis + 1000),
+                    onlineRevision = batch.revision, requiresUnread = true)
+            }.exceptionOrNull()
+            assertNull("Normal online worker failed: $failure", failure)
+            val recorded = checkNotNull(mock.takeRequest(2, TimeUnit.SECONDS)) { "Normal online worker did not send an HTTP POST" }
+            assertEquals("/v1/chat/completions", recorded.path)
+            assertEquals(1, mock.requestCount)
+            val wire = JSONObject(recorded.body.readUtf8()).getJSONArray("messages")
+            val rows = (0 until wire.length()).map { i -> wire.getJSONObject(i).let {
+                it.getString("role") to it.getString("content")
+            } }
+            assertEquals(userText, rows.last().second)
+            assertTrue(rows.any { (_, text) -> text.contains(persona) })
+            assertTrue(store.messages(room.id).value.any { it.sender == LuluChatMessage.Sender.Character &&
+                it.content.contains(replyText) })
+
+            val merged = rows.joinToString("\n") { it.second }
+            assertTrue(merged.contains("targetCharacterId=$peerA"))
+            assertTrue(merged.contains("targetCharacterId=$peerB"))
+            assertTrue(merged.contains("mailId=${sent.id}：正文见已送达私信"))
+            assertTrue(merged.contains("mailId=${received.id}：正文见待处理私信"))
+            assertTrue(merged.contains("正文=${sentText.take(160)}"))
+            assertTrue(merged.contains(incomingText))
+            val shadowBefore = merged.replace("mailId=${sent.id}：正文见已送达私信",
+                "mailId=${sent.id}：${sentText.take(105)}")
+                .replace("mailId=${received.id}：正文见待处理私信",
+                    "mailId=${received.id}：${incomingText.take(105)}")
+                .replace("mailId=${sent.id}；正文见已送达私信", sentText.take(145))
+                .replace("mailId=${received.id}；正文见待处理私信", incomingText.take(145))
+            val savedBytes = shadowBefore.toByteArray().size - merged.toByteArray().size
+            println("MAIL_ACTUAL_WIRE decoded_after=${merged.toByteArray().size} shadow_before=${shadowBefore.toByteArray().size} saved=$savedBytes")
+            assertTrue(savedBytes > 1000)
+        } finally { binding.close(); capture.clear(); mock.close() }
+    }
+
     private class FakeDownloads(private val localFile: File) : ContentProvider() {
         var inserted: ContentValues? = null
         var updated: ContentValues? = null
