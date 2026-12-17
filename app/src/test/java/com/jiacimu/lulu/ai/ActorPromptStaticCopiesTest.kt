@@ -129,4 +129,30 @@ class ActorPromptStaticCopiesTest {
         assertEquals("【候选工具调用参数】\n【完整工具】\n$full", ActorPromptStaticCopies.scene(complete))
         assertEquals("$complete\n$guide", ActorPromptStaticCopies.scene("$complete\n$guide"))
     }
+    @Test fun onlyCompleteEquivalentDriveSnapshotsCanShareIdentityEvidence() {
+        val drive = listOf("【生活节奏与未展开的可能性｜软驱动力，不是任务清单】",
+            "- 最近私聊=2分钟前；阅读=昨天。", "【本人欲求】合成多个有效感受",
+            CharacterMotiveDrive.momentGuidance,
+            "自主、胜任与联结是理解具体愿望的线索，不是额外分数；本人已有学习目标2项。").joinToString("\n")
+        val identity = "身份与背景事实（客观层）：\n$drive\n\n保留本人身份和定制原话"
+        val scene = "【数字世界权威状态｜只能据此描述，禁止凭空增加家具、房间或地点】\n" +
+            "当前真实地址=x；已授权家具=item-1\n$drive\n实际饭团有2份"
+        val compiler = ActorContextCompiler("后台主动感知", true, false)
+        val input = listOf("角色身份" to identity, "数字世界权威状态" to scene, "角色人设" to "原人设")
+        val compiled = compiler.compile(input, "原用户场景")
+        assertEquals("原用户场景", compiled.scene)
+        assertEquals(identity, compiled.sections[0].second)
+        assertTrue("当前真实地址=x；已授权家具=item-1" in compiled.sections[1].second)
+        assertTrue("实际饭团有2份" in compiled.sections[1].second)
+        assertFalse(drive in compiled.sections[1].second)
+        val skew = scene.replace("2分钟前", "3分钟前")
+        val mixed = listOf("角色身份" to identity, "数字世界权威状态" to skew)
+        assertEquals(mixed, compiler.compile(mixed, "").sections)
+        val reduced = listOf("数字世界权威状态" to scene)
+        assertEquals(reduced, compiler.compile(reduced, "").sections)
+        val ambiguous = listOf("角色身份" to "$identity\n$drive", "数字世界权威状态" to scene)
+        assertEquals(ambiguous, compiler.compile(ambiguous, "").sections)
+        assertEquals(input, ActorContextCompiler("电话回复", true, false).compile(input, "").sections)
+    }
+
 }
