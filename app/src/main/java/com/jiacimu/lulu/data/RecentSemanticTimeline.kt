@@ -256,6 +256,7 @@ object RecentSemanticTimeline {
      */
     fun renderSpeechCompactReceipts(
         turn: Turn, maxAuxiliaryChars: Int = 380, onComplete: ((String) -> Unit)? = null,
+        compactToolReceipts: Boolean = false,
     ): String {
         if (turn.events.isEmpty()) return ""
         val heading = "【完整交流｜${turn.events.size}条原始记录】"
@@ -269,7 +270,12 @@ object RecentSemanticTimeline {
                 if (event.source == "presence")
                     append("【当时主观心声，非当前状态】")
                 val raw = event.evidenceContent
-                if (event.source == "message" || raw.length <= maxAuxiliaryChars) {
+                val receipt = if (compactToolReceipts && raw.length > maxAuxiliaryChars)
+                    MemoryEvidenceSelection.recentReceiptProjection(event) else null
+                if (receipt != null) {
+                    append(receipt.take(maxAuxiliaryChars))
+                    if (receipt.length > maxAuxiliaryChars) append("…（完整原件可按eventId核查）")
+                } else if (event.source == "message" || raw.length <= maxAuxiliaryChars) {
                     append(raw)
                     onComplete?.invoke(event.id)
                 } else {
@@ -283,6 +289,7 @@ object RecentSemanticTimeline {
 
     fun render(
         turn: Turn, budget: Int = 1_600, focus: String = "", onComplete: ((String) -> Unit)? = null,
+        compactToolReceipts: Boolean = false,
     ): String {
         if (budget < 90 || turn.events.isEmpty()) return ""
         val independentPresence = turn.kind == Kind.EXPERIENCE &&
@@ -324,10 +331,13 @@ object RecentSemanticTimeline {
                 " eventId=${event.id}@${event.revision} ${event.speaker}："
             val left = budget - b.length - prefix.length
             if (left < 12) break
-            val raw = event.evidenceContent.replace("\n", " ")
+            val original = event.evidenceContent
+            val receipt = if (compactToolReceipts && original.length > minOf(perEvent, left))
+                MemoryEvidenceSelection.recentReceiptProjection(event) else null
+            val raw = (receipt ?: original).replace("\n", " ")
             val limit = minOf(perEvent, left, raw.length)
             if (limit <= 0) continue
-            val span = if (raw.length > limit && focus.isNotBlank())
+            val span = if (receipt == null && raw.length > limit && focus.isNotBlank())
                 OriginalEvidenceSpans.ranked(raw, focus, maxSpans = 6)
                     .maxByOrNull { it.relevance }
                     ?.takeIf { it.relevance > 0 } else null
@@ -341,7 +351,7 @@ object RecentSemanticTimeline {
             b.append(offsetNote).append(excerpt.take(available))
             written++
             if (available < excerpt.length && b.length < budget) b.append("…")
-            if (span == null && available >= raw.length) onComplete?.invoke(event.id)
+            if (receipt == null && span == null && available >= raw.length) onComplete?.invoke(event.id)
         }
         // A source-linked presence snapshot belongs to the same character
         // reply, not another turn. Label it explicitly as private *past*
