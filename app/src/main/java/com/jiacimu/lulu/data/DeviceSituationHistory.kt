@@ -90,7 +90,22 @@ internal object DeviceSituationHistory {
         val positions = valid.mapNotNull { it.position }.distinctBy { it.observedAt }.sortedBy { it.observedAt }
         if (apps.isEmpty() && positions.isEmpty()) return@buildString
         appendLine("【连续现实观察｜最近一小时，按真实采样，不是连续监控】")
-        apps.forEach { appendLine("- 应用：${it.render()}") }
+        val appRuns = mutableListOf<MutableList<DeviceAppObservation>>()
+        apps.forEach { sample ->
+            val last = appRuns.lastOrNull()?.lastOrNull()
+            if (last != null && last.packageName == sample.packageName &&
+                last.label == sample.label && last.ownerDisplay == sample.ownerDisplay)
+                appRuns.last().add(sample)
+            else appRuns.add(mutableListOf(sample))
+        }
+        appRuns.forEach { run ->
+            val first = run.first()
+            if (run.size == 1) appendLine("- 应用：${first.render()}")
+            else appendLine("- 应用：${first.label.take(40)}（${first.packageName.take(100)}；" +
+                "同应用独立采样=${run.joinToString("、") { clock(it.observedAt) }}；" +
+                (if (first.ownerDisplay) "主屏窗口实际观察" else "系统历史打开事件，屏幕与操作者未知") +
+                "；采样间状态未知，不等于持续停留或本人正在操作）")
+        }
         val screen = valid.filter { it.screenInteractive != null }.fold(mutableListOf<DeviceSituationFrame>()) { changes, row ->
             if (changes.lastOrNull()?.screenInteractive != row.screenInteractive) changes.add(row)
             changes

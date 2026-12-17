@@ -21,6 +21,18 @@ class DeviceSituationHistoryTest {
         assertFalse(text.contains("已经到达"))
     }
 
+    @Test fun repeatedSamplesShareLabelsButNotTimeOrObservationScope() {
+        val rows = listOf(row(now - 300_000, "map"), row(now - 240_000, "map"),
+            DeviceSituationFrame(now - 180_000, true, app("map", now - 180_000, false), null),
+            row(now - 120_000, "food"), row(now, "map"))
+        val text = DeviceSituationHistory.render(rows, now)
+        assertEquals(4, Regex("应用：").findAll(text).count())
+        assertTrue(text.contains("同应用独立采样=" + DeviceSituationHistory.clock(now - 300_000) +
+            "、" + DeviceSituationHistory.clock(now - 240_000)))
+        assertTrue(text.contains("采样间状态未知"))
+        assertTrue(text.contains("屏幕与操作者未知"))
+    }
+
     @Test fun expiredFutureExcludedAndRevokedFactsAreNotReturned() {
         val pos = DevicePositionObservation(now - 60_000, 30.0, 104.0, 15.0)
         val prior = listOf(row(now - 3_700_000, "expired"), row(now + 1, "future"),
