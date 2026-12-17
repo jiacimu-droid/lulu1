@@ -266,7 +266,7 @@ internal suspend fun meetingGenerateReplyV2(
         MeetingProseLength.RICH -> "丰富：允许更细腻的身体感受、停顿和空间细节，但仍是同一个人在和主人自然聊天；动作、情绪与篇幅由当时的真实需要决定，不强制长篇小说、固定字数或每轮发生事件。"
     }
     val styleInstruction = when (writing.style) {
-        MeetingProseStyle.NATURAL -> "自然：清楚、生活化、克制，优先动作与对话顺畅。"
+        MeetingProseStyle.NATURAL -> "自然：清楚、生活化、有真情温度，优先动作与对话顺畅。"
         MeetingProseStyle.SUBTLE -> "细腻含蓄：少直接宣布想法，用目光、呼吸、停顿、指尖、距离、触感与语气变化呈现情绪。"
         MeetingProseStyle.LITERARY -> "氛围文学：允许鲜明节奏、意象与感官呼应，但必须贴合现场，不堆砌辞藻。"
     }

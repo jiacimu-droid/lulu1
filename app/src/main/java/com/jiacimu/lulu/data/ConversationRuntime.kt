@@ -316,7 +316,7 @@ internal object PrivateStateDeltaEngine {
 
     private fun sameEmotion(previous: JSONObject?, next: JSONObject): Boolean {
         if (previous == null) return false
-        val keys = listOf("feeling", "cause", "otherFeeling", "impulse", "restraint")
+        val keys = listOf("feeling", "cause", "otherFeeling", "impulse", "outwardCue", "physicalCue", "restraint")
         return keys.all { normalize(previous.optString(it)) == normalize(next.optString(it)) } &&
             previous.optInt("strength", 2) == next.optInt("strength", 2)
     }

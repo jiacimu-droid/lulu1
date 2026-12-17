@@ -38,16 +38,13 @@ internal object CharacterSpeechIdentity {
                 // User-authored examples are complete exchanges. Cutting by character
                 // count can remove the user's next turn and teach a monologue.
                 appendLine(illustrativeDialogues)
-                appendLine("这是此角色个人资料里的示范（可能由用户编辑或随角色预置），不是逐字台词、现实经历或对方现在说过的话。")
-                appendLine("借鉴每一拍怎样回应对方、顺势连着说几句、主动关心或提出自己感兴趣的话题。尚未得到的回答保留为未知。例子里的用户台词只供示范，实际交流由本人按当下关系和情绪组织措辞，不必复现示例的气泡数。")
-                appendLine("真实用户原话、最近关系变化和本人已经选定的行动优先；绝不把示例中的虚构对象、道具、经历带入当前现实。")
+                appendLine("以上仅作语感与节奏示范（非真实经历或逐字台词），按当下关系与真实情绪自由组织措辞。")
             }
             if (acquired.isNotEmpty()) {
-                appendLine("已在真实交流中逐渐熟悉的个人表达习惯（顺手用出来，不必在心声里复述旧反馈）：")
+                appendLine("已在真实交流中逐渐熟悉的个人表达习惯：")
                 acquired.forEach { appendLine("- ${it.content}") }
             }
-            appendLine("没有明确设定或可靠证据时，不编造固定口头禅；也不把旧消息中偶然出现的华丽修辞当作一贯语气。最近消息用来理解上下文，不是语言模仿范本。")
-            appendLine("表达习惯已融入本人语感，当前话题和情绪允许健谈或寡言。已熟悉的偏好自然体现在说话方式里，真正新发生的体验和感受才进入当轮心声。")
+            appendLine("最近消息用来理解上下文，不是语言模仿范本；表达习惯已融入本人语感，情绪真正涌上来时让真实的波动、停顿与偏爱直接落在语气里。")
         }
     }
 }

@@ -605,8 +605,11 @@ internal object ToolDecision {
         val last = presenceDeferred.await()
         val liveEmotion = mind.optJSONObject("emotion")?.let { emo ->
             CharacterInnerLifeStore.emotionInfluence(emo, now)?.let { influence ->
-                "此刻情绪=${emo.optString("feeling").take(60)}（影响=${influence.impact}；距今${influence.elapsedMinutes}分；由=${emo.optString("cause").take(90)}）" +
-                    emo.optString("restraint").trim().take(80).takeIf(String::isNotBlank)?.let { "；克制=$it" }.orEmpty()
+                val impulse = emo.optString("impulse").trim().take(80)
+                    .takeIf(String::isNotBlank)?.let { "；冲动=$it" }.orEmpty()
+                val outward = emo.optString("outwardCue").trim().take(80)
+                    .takeIf(String::isNotBlank)?.let { "；外显=$it" }.orEmpty()
+                "此刻情绪=${emo.optString("feeling").take(60)}（影响=${influence.impact}；距今${influence.elapsedMinutes}分；由=${emo.optString("cause").take(90)}）$impulse$outward"
             }
         }.orEmpty()
         val presence = listOf(

@@ -1026,6 +1026,7 @@ class CharacterInnerLifeStoreTest {
             assertTrue(rendered.contains("藏不住的小雀跃"))
             assertTrue(rendered.contains("有点不好意思承认，但其实挺开心的"))
         }
+        assertTrue(full.contains("打破克制直接流露"))
         assertFalse(CharacterInnerLifeStore.compactContext(roleB, now).contains("藏不住的小雀跃"))
         assertFalse(CharacterInnerLifeStore.compactContext(roleA, now.plusSeconds(3600)).contains("藏不住的小雀跃"))
 

@@ -2134,11 +2134,15 @@ object CharacterInnerLifeStore {
     private fun concurrentEmotionContext(root: JSONObject, now: Instant): String =
         concurrentEmotionHistory(root, now).joinToString("\n") { (prior, influence) ->
             buildString {
-                val label = if (prior.optBoolean("coexisting") && prior.optString("evidenceId") == root.optJSONObject("emotion")?.optString("evidenceId")) "同一情境的并存感受" else "此前仍可能有余波"
+                val isCoexisting = prior.optBoolean("coexisting") &&
+                    prior.optString("evidenceId") == root.optJSONObject("emotion")?.optString("evidenceId")
+                val label = if (isCoexisting) "同一情境的并存感受" else "此前仍可能有余波"
                 append("$label：${prior.optString("feeling")}；由=${prior.optString("cause").take(120)}；已过${influence.elapsedMinutes}分钟；当前影响=${influence.impact}。")
                 prior.optString("otherFeeling").takeIf(String::isNotBlank)?.let { append(" 并存=$it。") }
-                prior.optString("impulse").takeIf(String::isNotBlank)?.let { append(" 冲动=${it.take(100)}。") }
-                prior.optString("restraint").takeIf(String::isNotBlank)?.let { append(" 克制=${it.take(100)}。") }
+                if (isCoexisting) {
+                    prior.optString("impulse").takeIf(String::isNotBlank)?.let { append(" 冲动=${it.take(100)}。") }
+                    prior.optString("restraint").takeIf(String::isNotBlank)?.let { append(" 当时的犹豫=${it.take(100)}。") }
+                }
             }
         }
 
@@ -2467,12 +2471,12 @@ object CharacterInnerLifeStore {
             }
             val age = if (elapsed <= 0L) "刚刚" else "约${elapsed}分钟前"
             "- $age：${parts.joinToString("；")}"
-        }.take(2).asReversed()
+        }.take(1).asReversed()
         if (lines.isEmpty()) return ""
         return buildString {
             appendLine("【刚才心里还留着的一点余温｜近几十分钟内，非必须补说】")
             lines.forEach(::appendLine)
-            append("这些是刚过去没多久的未尽余味，可以自然延续到语气里、顺势吐露，也可以继续藏着或已淡去。")
+            append("这只是上一拍的余味，不代表这一轮还要继续端着或收着；若此刻情绪更重或对方已经敞开心扉，完全可以顺势打破克制直接流露。")
         }.trim()
     }
 
@@ -2496,8 +2500,14 @@ object CharacterInnerLifeStore {
                 influence.dimensionContext.takeIf(String::isNotBlank)?.let {
                     appendLine("当下情绪倾向：$it（可随时间变化，不是性格或关系分数）")
                 }
+                emotion?.optString("impulse")?.takeIf(String::isNotBlank)
+                    ?.let { appendLine("本能想做：${it.take(130)}") }
+                emotion?.optString("physicalCue")?.takeIf(String::isNotBlank)
+                    ?.let { appendLine("自身身体反应：${it.take(120)}") }
+                emotion?.optString("outwardCue")?.takeIf(String::isNotBlank)
+                    ?.let { appendLine("可能被旁人察觉的变化：${it.take(120)}") }
                 emotion?.optString("restraint")?.takeIf(String::isNotBlank)
-                    ?.let { appendLine("此刻克制：${it.take(130)}") }
+                    ?.let { appendLine("当时的犹豫（随此刻新消息可随时放下）：${it.take(130)}") }
             }
             moodBaselineContext(characterId, root, now).takeIf(String::isNotBlank)?.let(::appendLine)
             recentUnspokenTrace(characterId, root, now).takeIf(String::isNotBlank)?.let(::appendLine)
@@ -2720,10 +2730,10 @@ object CharacterInnerLifeStore {
                     appendLine("当下情绪倾向：$it（可随时间变化，不是性格或关系分数）")
                 }
                 emotion?.optString("impulse")?.takeIf(String::isNotBlank)?.let { appendLine("本能想做：$it") }
-                emotion?.optString("restraint")?.takeIf(String::isNotBlank)?.let { appendLine("克制/犹豫：$it") }
+                emotion?.optString("restraint")?.takeIf(String::isNotBlank)?.let { appendLine("当时的犹豫（随此刻新消息可随时放下）：$it") }
                 emotion?.optString("physicalCue")?.takeIf(String::isNotBlank)?.let { appendLine("自身可感知的身体反应：$it") }
                 emotion?.optString("outwardCue")?.takeIf(String::isNotBlank)?.let { appendLine("可能被旁人察觉的变化：$it") }
-                appendLine("情绪会自然淡化、叠加或被新事实扭转，具体取舍由人物自己决定；数值不是联系或行动命令。")
+                appendLine("情绪会自然淡化、叠加或因新话语彻底涌上来，按本人性格真实流露在语气与行动里。")
             }
             moodBaselineContext(characterId, root, now).takeIf(String::isNotBlank)?.let(::appendLine)
             recentUnspokenTrace(characterId, root, now).takeIf(String::isNotBlank)?.let(::appendLine)
