@@ -43772,8 +43772,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTask.kt",
-      "lines": 512,
-      "sha256": "bfd4228ff151fe074a8cbf56572abd1a89b93022f59ad49e4c3e710f47f09774",
+      "lines": 514,
+      "sha256": "a99a71cfd10b91a4c40fa28f961b3c18888582cd9660c17abfa6da2daee5c01e",
       "symbols": [
         {
           "name": "DailyCommitmentAttempt",
@@ -44531,8 +44531,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DeviceSituationHistory.kt",
-      "lines": 113,
-      "sha256": "8eb3cd60015a919caf76f062d29d9ca7a0d953dbbd64850bab7c9502a5c6002e",
+      "lines": 128,
+      "sha256": "04f011784609a4b209301b864939fc7e9e94373615d70c10bcc3fd576ccc7f6e",
       "symbols": [
         {
           "name": "render",
@@ -63565,8 +63565,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/DeviceSituationHistoryTest.kt",
-      "lines": 74,
-      "sha256": "9d925ff0dd4676896d855d893e190a349ca4945a9ad68fbfedc648d8429c1f5f",
+      "lines": 86,
+      "sha256": "0b58c244b049d2286f2c0dded8af1a910207780f4322447f177596bebb9f286a",
       "symbols": [
         {
           "name": "DeviceSituationHistoryTest",

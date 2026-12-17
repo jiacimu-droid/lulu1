@@ -416,9 +416,17 @@ internal object CharacterExperienceLearning {
             renderAttempts(events)
     }
 
-    private fun renderAttempts(events: List<SharedTimelineEvent>) = events.joinToString("\n") {
-        "- actionEvidenceId=${it.id} at=${it.occurredAt}；${evidenceText(it).take(400)}"
+    // A canonical, revision-qualified wire row shared by both the historical
+    // attempt view and the method-review view. The ID itself stays executable.
+    internal fun attemptWireRow(event: SharedTimelineEvent): String {
+        val content = evidenceText(event)
+        val excerpt = content.replace("\r", " ").replace("\n", " ")
+        return "- actionEvidenceId=${event.id} at=${event.occurredAt} revision=${event.revision}；" +
+            excerpt.take(400) + if (excerpt.length > 400) "…（原回执可按ID追溯）" else ""
     }
+
+    private fun renderAttempts(events: List<SharedTimelineEvent>) =
+        events.joinToString("\n", transform = ::attemptWireRow)
 
     fun reviewMethods(context: Context, role: String, methods: JSONArray?, offered: List<SharedTimelineEvent>) {
         if (offered.isEmpty()) return
