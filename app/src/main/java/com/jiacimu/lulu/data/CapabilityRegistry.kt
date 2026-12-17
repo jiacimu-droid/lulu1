@@ -421,6 +421,22 @@ object CapabilityRegistry {
      * Paired ADB key != active shell != working display != successful action.
      * The role alone decides whether to try the existing execution tool.
      */
+    /** Live permissions and indispensable execution boundaries even when the
+     * detailed independent-display operating manual is not selected. */
+    internal fun compactPhoneOperationContext(context: Context, characterId: String): String {
+        if (characterId.startsWith("resident:")) return ""
+        val grant = LuluRolePhoneAuthorization.isGranted(context, characterId)
+        val screen = com.jiacimu.lulu.system.LuluScreenAwareness.onDemandAllowed(context, characterId)
+        val paired = LuluWirelessDebugging.hasPriorPairing(context)
+        val paused = LuluBackgroundPhoneSession.ownerHasPaused(context)
+        val supported = Build.VERSION.SDK_INT >= 34
+        val shopping = com.jiacimu.lulu.system.LuluShoppingAssistPolicy.isEnabled(context, characterId)
+        return "【手机操作实时事实与边界】角色手机授权=$grant；按需屏幕授权=$screen；无线调试已配对=$paired；主人暂停=$paused；独立屏系统支持=$supported；购物导航授权=$shopping。" +
+            "显式independent_virtual_display不得回退主屏；未指定模式才可按实际条件走foreground_accessibility。配对不等于已连接或已看见。" +
+            "只凭本次真实画面、控件和回执操作，坐标与控件不可跨屏；type只写草稿，发送/发表/搜索另行核实；可能已生效不盲目重试。" +
+            "普通浏览与获准社交可自主选择；禁止付款、确认订单、密码/验证码、删除数据及隐私排除页面；支付与系统授权由主人处理。购物导航只用获准范围和当前真实控件，发链接须有真实复制和送达回执。"
+    }
+
     fun phoneOperationContext(context: Context, characterId: String): String {
         if (characterId.startsWith("resident:")) return ""
         val foreground = find("phone_ui")
