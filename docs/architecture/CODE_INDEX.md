@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`abe2945d58942e5688a63a18a4dd8c9553fc8382`
+- 基准提交：`50df6cb7baf087410fe5d55973195f744636d89b`
 - 分支：`main`
 - 已索引文件：1695
-- 已索引代码/文本行：385695
-- 已发现符号：6016
+- 已索引代码/文本行：385727
+- 已发现符号：6017
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -280,7 +280,7 @@
 | `app/src/main/java/com/jiacimu/lulu/SelfThoughtNotebookArtwork.kt` | 180 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/SelfTodoArtwork.kt` | 381 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SelfTodoEditor.kt` | 385 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt` | 465 | 11 |
+| `app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt` | 478 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt` | 732 | 25 |
 | `app/src/main/java/com/jiacimu/lulu/SelfWishFolderUi.kt` | 177 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SelfWishFolders.kt` | 103 | 7 |
@@ -1142,7 +1142,7 @@
 | `app/src/test/java/com/jiacimu/lulu/SelfThoughtNotebookTest.kt` | 41 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/SelfTodoCalendarTest.kt` | 179 | 15 |
 | `app/src/test/java/com/jiacimu/lulu/SelfTodoOvernightTest.kt` | 205 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt` | 558 | 6 |
+| `app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt` | 577 | 6 |
 | `app/src/test/java/com/jiacimu/lulu/SelfTodoScheduleTest.kt` | 296 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/SelfWishFoldersTest.kt` | 67 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/SemanticDialogueWindowRegressionTest.kt` | 80 | 1 |
