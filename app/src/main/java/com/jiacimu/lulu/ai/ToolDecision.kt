@@ -63,11 +63,8 @@ internal object ToolDecision {
     private const val RELATED_TOOL_FLOOR = 0.15
     private const val MAX_EXTRA_CANDIDATES = 3
     private const val MAX_OPTIONAL_HEAVY_MANUALS = 2
-    /** Only multi-subcommand heavy tools need on-demand manual routing; all other granted tools stay always-visible with 1-line signatures. */
-    internal val HEAVY_MANUAL_TOOLS = setOf(
-        "digital_world_action", "background_phone", "manage_self_todo",
-        "gig_work", "read_self_preface", "evolve_behavior_policy",
-    )
+    /** One registry of documentation-heavy tools shared with the final renderer. */
+    internal val HEAVY_MANUAL_TOOLS = com.jiacimu.lulu.data.ToolManualProjection.heavy
     private const val LOCAL_PREP_TIMEOUT_MILLIS = 8_000L
     private const val TIMEOUT_MILLIS = 8_000L
     private const val RESULT_BUDGET_MILLIS = 2_000L
