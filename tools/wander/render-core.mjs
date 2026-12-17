@@ -769,6 +769,12 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
         if(fixed&&rec.id!==tea?.chunk){
           rec.roomNearest=fixedRoomNearest(THREE,rec.cameraSolids);
           if(rec.roomNearest&&rec.id===hall)rec.eastPost=bindEastDoorPost(THREE,rec.chunk,east,rec.cameraSolids);
+          if(rec.eastPost){
+            const wall=rec.cameraSolids.find(o=>o.name==='Mesh_5'&&o.parent?.name==='Box597'&&
+              o.material?.name==='Street_M_walls_03'&&!o.material.transparent&&o.geometry.index?.count===2976);
+            if(wall)rec.eastExterior={wall,post:rec.eastPost.mesh,
+              nearest:fixedRoomNearest(THREE,[wall,rec.eastPost.mesh])};
+          }
         }
         if(rec.id===tea?.chunk){
           teaCups=teaCupObjects(THREE,rec.root,manifest.layout.teaSeats);
@@ -1274,6 +1280,34 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
         const during=outdoorChase.clip(solids,p.x,eyeY,p.z,
           q.x+(tx-q.x)*blend,q.y+(ty-q.y)*blend,q.z+(tz-q.z)*blend);
         if(during){tx=during.x;ty=during.y;tz=during.z;blend=1;}
+      }
+    }
+    // These two exact surfaces can hide the player at the east exterior
+    // seam, where neither the indoor gate rule nor the outdoor index runs.
+    const eastExterior=room?.eastExterior;
+    if(!indoors&&!westNear&&!outdoorRecord?.outdoorSolids?.length&&eastExterior?.nearest&&
+      room.status==='loaded'&&room.root.visible&&
+      eastExterior.wall.visible&&eastExterior.wall.material.visible&&
+      eastExterior.post.visible&&eastExterior.post.material.visible&&
+      p.x>153.9&&p.x<157.60&&p.z>24.1&&p.z<27.65&&p.y>.1&&p.y<.5&&!department&&!hut&&
+      !courseFollow&&!wave&&!soloWeight&&!dancing&&!glance&&!eastFocus&&!wardrobeView&&
+      !companionConversation&&!vendingFocus&&seat.kind==='idle'){
+      const {head,line,ray}=occlusion;
+      head.set(p.x,p.y+h,p.z);
+      const clip=(x,y,z)=>{
+        line.set(x-head.x,y-head.y,z-head.z);
+        const length=line.length();
+        if(length<=.34)return false;
+        ray.set(head,line.multiplyScalar(1/length));ray.near=.12;ray.far=length;
+        const hit=eastExterior.nearest(ray);
+        if(hit===null)return false;
+        const boom=Math.max(.27,hit-.22);
+        tx=head.x+line.x*boom;ty=head.y+line.y*boom;tz=head.z+line.z*boom;blend=1;
+        return true;
+      };
+      if(!clip(tx,ty,tz)&&blend<1){
+        const q=camera.position;
+        clip(q.x+(tx-q.x)*blend,q.y+(ty-q.y)*blend,q.z+(tz-q.z)*blend);
       }
     }
     if(department===MALL_ATELIER){
