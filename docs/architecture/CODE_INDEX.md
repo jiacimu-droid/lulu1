@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`d53c7e16581e892462618413a5873d5c244f09eb`
+- 基准提交：`43bbb01a6b4acad2488d4ab1db027503f5e6b34f`
 - 分支：`main`
-- 已索引文件：1691
-- 已索引代码/文本行：385039
-- 已发现符号：6007
+- 已索引文件：1692
+- 已索引代码/文本行：385092
+- 已发现符号：6009
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -326,9 +326,10 @@
 | `app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt` | 937 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/XhsShareToRoleDialog.kt` | 115 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ActorBackgroundSnapshotPolicy.kt` | 66 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt` | 52 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ActorSceneWirePolicy.kt` | 48 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/ai/CharacterClockAuthority.kt` | 19 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt` | 2579 | 37 |
+| `app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt` | 2580 | 38 |
 | `app/src/main/java/com/jiacimu/lulu/ai/GeminiUsageRequestPolicy.kt` | 32 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/ai/GoogleKeyRotation.kt` | 57 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ai/JevDirections.kt` | 153 | 4 |

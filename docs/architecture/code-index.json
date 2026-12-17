@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T00:54:47.051367+00:00",
-  "commit": "d53c7e16581e892462618413a5873d5c244f09eb",
+  "generatedAt": "2026-12-17T01:06:07.854873+00:00",
+  "commit": "43bbb01a6b4acad2488d4ab1db027503f5e6b34f",
   "branch": "main",
-  "sourceFingerprint": "38f38b3974e8e3bfb2c18730a4a467303bb43ea5a23c788f8ddc6ec838887276",
+  "sourceFingerprint": "4e749ddabd5009556566317dad5dd378451903f16c4989cc873318f133f13f50",
   "summary": {
-    "files": 1691,
-    "lines": 385039,
-    "symbols": 6007
+    "files": 1692,
+    "lines": 385092,
+    "symbols": 6009
   },
   "symbolIndex": {
     "digest": [
@@ -1627,7 +1627,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2571
+        "line": 2572
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -9260,6 +9260,12 @@
         "line": 427
       }
     ],
+    "compile": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt",
+        "line": 26
+      }
+    ],
     "sceneMessage": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ActorSceneWirePolicy.kt",
@@ -9488,6 +9494,12 @@
         "line": 1440
       }
     ],
+    "fallbackHistory": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
+        "line": 1480
+      }
+    ],
     "bridgeStablePrefixHash": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
@@ -9497,19 +9509,19 @@
     "publishVisibleProgress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2241
+        "line": 2242
       }
     ],
     "consumeEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2258
+        "line": 2259
       }
     ],
     "LuluAiServices": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2561
+        "line": 2562
       }
     ],
     "cachedInput": [
@@ -39477,6 +39489,17 @@
       ]
     },
     {
+      "path": "app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt",
+      "lines": 52,
+      "sha256": "71f732ac072700e34b82f9e8848751d426886a5981b1361ee6dae788dfea51b5",
+      "symbols": [
+        {
+          "name": "compile",
+          "line": 26
+        }
+      ]
+    },
+    {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ActorSceneWirePolicy.kt",
       "lines": 48,
       "sha256": "b168248577eec3c1972ac0ebaf90e4d5fd00ed25acf6a09e70e5ebd4d78b87f9",
@@ -39512,8 +39535,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-      "lines": 2579,
-      "sha256": "ed7fa939e9775fd5fb158098fdd021726b49dbee001a4bad16a9aa72998d7113",
+      "lines": 2580,
+      "sha256": "b753681b6c2d1df1f4b10eee3598792f0ccaba229d82fa6adeb73db0af534f47",
       "symbols": [
         {
           "name": "ApiConfiguration",
@@ -39644,24 +39667,28 @@
           "line": 1440
         },
         {
+          "name": "fallbackHistory",
+          "line": 1480
+        },
+        {
           "name": "bridgeStablePrefixHash",
           "line": 1533
         },
         {
           "name": "publishVisibleProgress",
-          "line": 2241
+          "line": 2242
         },
         {
           "name": "consumeEvent",
-          "line": 2258
+          "line": 2259
         },
         {
           "name": "LuluAiServices",
-          "line": 2561
+          "line": 2562
         },
         {
           "name": "initialize",
-          "line": 2571
+          "line": 2572
         }
       ]
     },
