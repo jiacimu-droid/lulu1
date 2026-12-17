@@ -1,25 +1,22 @@
 # Lulu1 代码索引
 
-- 基准提交：`411aad30f04e71ec38095bf475163bcac9e778e3`
+- 基准提交：`c7e8841598257002b245cd1cf95b84a02ca436a3`
 - 分支：`game`
-- 已索引文件：1644
-- 已索引代码/文本行：381431
-- 已发现符号：5815
+- 已索引文件：1691
+- 已索引代码/文本行：384144
+- 已发现符号：6042
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
 | `app/build.gradle.kts` | 286 | 0 |
 | `app/src/main/AndroidManifest.xml` | 327 | 0 |
 | `app/src/main/assets/live2d/bootstrap.js` | 33 | 0 |
-| `app/src/main/assets/live2d/renderer.js` | 1722 | 0 |
 | `app/src/main/assets/live2d/stage.html` | 17 | 0 |
 | `app/src/main/assets/wander/dance-hands.json` | 2 | 0 |
 | `app/src/main/assets/wander/dance-salsa.json` | 2 | 0 |
 | `app/src/main/assets/wander/dance-turn.json` | 2 | 0 |
-| `app/src/main/assets/wander/index.html` | 138 | 0 |
+| `app/src/main/assets/wander/index.html` | 149 | 0 |
 | `app/src/main/assets/wander/lab.html` | 8 | 0 |
-| `app/src/main/assets/wander/lab.js` | 3847 | 0 |
-| `app/src/main/assets/wander/play.js` | 4338 | 0 |
 | `app/src/main/assets/wander/wandering.css` | 242 | 0 |
 | `app/src/main/cpp/cubism_native_probe.cpp` | 33 | 0 |
 | `app/src/main/cpp/whisper_jni.cpp` | 94 | 0 |
@@ -248,7 +245,7 @@
 | `app/src/main/java/com/jiacimu/lulu/QqChatImageModelInput.kt` | 95 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatImageRow.kt` | 173 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatImageViewer.kt` | 121 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/QqChatMessageComponents.kt` | 1174 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/QqChatMessageComponents.kt` | 1186 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatPhotoAttachmentStore.kt` | 91 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt` | 1117 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatRetraction.kt` | 42 | 0 |
@@ -336,7 +333,7 @@
 | `app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt` | 937 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/XhsShareToRoleDialog.kt` | 115 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ActorBackgroundSnapshotPolicy.kt` | 66 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt` | 183 | 2 |
+| `app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt` | 204 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ActorSceneWirePolicy.kt` | 48 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/ai/CharacterClockAuthority.kt` | 19 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt` | 2606 | 38 |
@@ -757,7 +754,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/GameAtmosphere.kt` | 225 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameCharacterPawn.kt` | 39 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameCoopPacing.kt` | 90 | 7 |
-| `app/src/main/java/com/jiacimu/lulu/games/GameInvitationContinuity.kt` | 98 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/games/GameInvitationContinuity.kt` | 114 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameLiveBoardDecisions.kt` | 109 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt` | 293 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameLobbyScenery.kt` | 137 | 0 |
@@ -778,11 +775,11 @@
 | `app/src/main/java/com/jiacimu/lulu/games/IslandTeamInbox.kt` | 66 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/games/LegacyGameModelConnection.kt` | 52 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/games/LuluConversationParentCompatibility.kt` | 8 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt` | 979 | 32 |
+| `app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt` | 994 | 32 |
 | `app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt` | 933 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/games/LuluGamesAppV2.kt` | 933 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/games/PrivateWanderActivity.java` | 222 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/games/RelicActorPlay.kt` | 531 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/games/RelicActorPlay.kt` | 533 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicArsenal.kt` | 103 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicCampBackdrop.kt` | 35 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicChestCeremony.kt` | 320 | 4 |
@@ -1176,7 +1173,7 @@
 | `app/src/test/java/com/jiacimu/lulu/WorldLifeEpisodeParagraphsTest.kt` | 82 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/WorldReceiptGiftArtTest.kt` | 37 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/ActorBackgroundSnapshotPolicyTest.kt` | 85 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/ai/ActorPromptStaticCopiesTest.kt` | 159 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/ai/ActorPromptStaticCopiesTest.kt` | 177 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/ai/ActorSceneWirePolicyTest.kt` | 74 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/CharacterChatModelSelectionTest.kt` | 191 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/CharacterClockAuthorityTest.kt` | 30 | 1 |
@@ -1557,6 +1554,7 @@
 | `app/src/test/java/com/jiacimu/lulu/games/GameTeamSpeechPressureTest.kt` | 44 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/GomokuLiveDecisionTest.kt` | 21 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/IslandTeamInboxTest.kt` | 50 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/games/MemoryInviteConflictTest.kt` | 123 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/MemoryMatchIndependentDeckTest.kt` | 59 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/MemoryMatchModeTest.kt` | 28 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/MemoryMatchOpponentFairnessTest.kt` | 48 | 1 |
