@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T01:10:11.957330+00:00",
-  "commit": "f478e62ffd10818ce47c89ac308d3ae0740fce85",
+  "generatedAt": "2026-12-17T01:11:06.071013+00:00",
+  "commit": "3d07bfcab8d11a56fb9f440746da34e840815e2d",
   "branch": "main",
-  "sourceFingerprint": "8cb6ffc539b158cb1ed0e8cfd015bb0de704fd1ed37d8f0924019ceb413b9998",
+  "sourceFingerprint": "c0a4e880cdf58d21bd4bfab984089e7558cdda867cd9aee332b2ce9324e9e824",
   "summary": {
-    "files": 1692,
-    "lines": 385258,
-    "symbols": 6009
+    "files": 1693,
+    "lines": 385270,
+    "symbols": 6010
   },
   "symbolIndex": {
     "digest": [
@@ -30096,6 +30096,12 @@
         "line": 14
       }
     ],
+    "HistoricalReceiptProjectionTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/HistoricalReceiptProjectionTest.kt",
+        "line": 11
+      }
+    ],
     "HomeLocationAwarenessTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/HomeLocationAwarenessTest.kt",
@@ -39491,7 +39497,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt",
       "lines": 52,
-      "sha256": "71f732ac072700e34b82f9e8848751d426886a5981b1361ee6dae788dfea51b5",
+      "sha256": "1dc459913d85dee483407701df3cd98e2757ce022ecdece91e331707b1a65ae9",
       "symbols": [
         {
           "name": "compile",
@@ -63918,6 +63924,17 @@
       ]
     },
     {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/HistoricalReceiptProjectionTest.kt",
+      "lines": 53,
+      "sha256": "0684c2a9e67af0cfcea6b5f279fc373781be754409e4653871e850b8e2b6563a",
+      "symbols": [
+        {
+          "name": "HistoricalReceiptProjectionTest",
+          "line": 11
+        }
+      ]
+    },
+    {
       "path": "app/src/test/java/com/jiacimu/lulu/data/HomeLocationAwarenessTest.kt",
       "lines": 67,
       "sha256": "7f25472a7cc3e8c5f2525ee6b371037c6410e7ff73a9ab32b2a21b8daffd365a",
@@ -64628,8 +64645,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/MemoryWorkingSetPolicyTest.kt",
-      "lines": 309,
-      "sha256": "60705dd491bb1f8b12ba27273a1a30b7dcf0c0d61565e6cdcc6790c11916ed9b",
+      "lines": 268,
+      "sha256": "e694d0215f81ebfaab7a068bd698e3f76d67665ed782ebee2b4c5346c7bc85d4",
       "symbols": [
         {
           "name": "MemoryWorkingSetPolicyTest",

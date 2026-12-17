@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`f478e62ffd10818ce47c89ac308d3ae0740fce85`
+- 基准提交：`3d07bfcab8d11a56fb9f440746da34e840815e2d`
 - 分支：`main`
-- 已索引文件：1692
-- 已索引代码/文本行：385258
-- 已发现符号：6009
+- 已索引文件：1693
+- 已索引代码/文本行：385270
+- 已发现符号：6010
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -1353,6 +1353,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/GoalFollowUpPolicyTest.kt` | 68 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/GroupTimelineDeletionTest.kt` | 229 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/GrowthReflectionInputTest.kt` | 133 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/HistoricalReceiptProjectionTest.kt` | 53 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/HomeLocationAwarenessTest.kt` | 67 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/HomeLocationSentinelTest.kt` | 22 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ImageSearchProviderTest.kt` | 66 | 1 |
@@ -1396,7 +1397,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/MemorySupersessionRequestPolicyTest.kt` | 29 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemorySystem2Test.kt` | 187 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryTestEnvironment.kt` | 30 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/MemoryWorkingSetPolicyTest.kt` | 309 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/MemoryWorkingSetPolicyTest.kt` | 268 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ModelStructuredOutputTest.kt` | 502 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MomentConversationContinuationTest.kt` | 540 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MomentFriendAccessTest.kt` | 60 | 1 |
