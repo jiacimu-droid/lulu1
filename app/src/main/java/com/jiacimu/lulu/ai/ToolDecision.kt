@@ -245,7 +245,9 @@ internal object ToolDecision {
                               val additionalIndex: String = "",
                               val offeredTools: Set<String> = emptySet(),
                               val cognitionScores: Map<String, Double> = emptyMap(),
-                              val cognitiveMode: CognitiveMode = CognitiveMode.BALANCED) {
+                              val cognitiveMode: CognitiveMode = CognitiveMode.BALANCED,
+                              // Actual shortlist, not all always-visible capabilities.
+                              val experienceFocus: Set<String> = tools) {
         val wantsDeepMemory: Boolean
             get() = "history" in materials ||
                 (cognitionScores["deep_memory"] ?: 0.0) >= 0.60
@@ -397,7 +399,8 @@ internal object ToolDecision {
         val index = grantedTools.filterNot { it.name in visible }.joinToString("；") {
             "${it.name}=${CapabilityRegistry.decisionPurpose(it).replace('；', '，')}"
         }
-        return route.copy(tools = visible, additionalIndex = index, offeredTools = offered)
+        return route.copy(tools = visible, additionalIndex = index, offeredTools = offered,
+            experienceFocus = route.experienceFocus.intersect(offered))
     }
 
     internal val materialQuestions = linkedMapOf(
@@ -815,9 +818,10 @@ internal object ToolDecision {
             } ?: return if (timedOut || networkStarted.get()) recordFailure() else null
             val resolved = runPhase("Decision·结果整理", RESULT_BUDGET_MILLIS) {
                 val scores = probabilities(result, prepared.questionKeys)
+                val scored = routeFromScores(scores, prepared.heavyTools, prepared.cues,
+                    prepared.dueTools.intersect(prepared.heavyTools))
                 val route = withGrantedTools(
-                    routeFromScores(scores, prepared.heavyTools, prepared.cues,
-                        prepared.dueTools.intersect(prepared.heavyTools)), prepared.tools,
+                    scored.copy(experienceFocus = scored.tools + prepared.dueTools), prepared.tools,
                 )
                 ResolvedDecision(route, scores)
             } ?: return recordFailure()
