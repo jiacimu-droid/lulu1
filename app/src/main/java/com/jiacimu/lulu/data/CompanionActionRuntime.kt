@@ -467,8 +467,14 @@ internal object CompanionActionRuntime {
             context, characterId, java.time.Instant.now())
         if (unassignedSleepResponsibilities.isNotEmpty()) {
             appendLine("【如果此轮想主动休眠，必须先交接的本人责任｜不要误认定为已完成】")
+            // These task IDs refer to the full responsibility records supplied
+            // by the actor gateway. A standalone capability reader still gets
+            // the original details when it has no canonical duty projection.
             unassignedSleepResponsibilities.forEach { task ->
-                appendLine("taskId=${task.id}; 目标=${task.goal.take(110)}; 状态=${task.status}; 完成条件=${task.completionCondition.take(100)}")
+                if (!includeSocialCandidates)
+                    appendLine("taskId=${task.id}；需交接；完整目标、条件和状态见未完成责任栏")
+                else
+                    appendLine("taskId=${task.id}; 目标=${task.goal.take(110)}; 状态=${task.status}; 完成条件=${task.completionCondition.take(100)}")
             }
             appendLine("可自行选择下一次复查时刻，通过 go_offline.args.nextChecks 逐项真实安排；提醒已送达不证明用户睡着或目标达成。")
         }
