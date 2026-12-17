@@ -270,7 +270,8 @@ internal object CompanionActionRuntime {
             if (ToolManualProjection.needsPhoneManual(selected))
                 appendLine(CapabilityRegistry.phoneOperationContext(context, characterId))
             if (selected.any { it in setOf("capture_screen", "look_camera", "start_study_watch", "stop_study_watch", "strict_supervision", "summon_lulu", "bring_lulu_front") })
-                appendLine(CapabilityRegistry.screenVisionContext(context, characterId))
+                appendLine(CapabilityRegistry.screenVisionContext(context, characterId,
+                    includeStrictProtocol = "strict_supervision" !in selected))
             if ("learn_topic" in selected)
                 appendLine(AutonomousLearningRuntime.capabilityContext(context, characterId, unavailableEventIds))
         }.trim()
