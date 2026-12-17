@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`c95018ba7d0ef46ca74be9ffe309bfe083176b52`
+- 基准提交：`62071209e42c858a2cbc2259d75b5588ffbeabf2`
 - 分支：`main`
 - 已索引文件：1695
-- 已索引代码/文本行：386169
-- 已发现符号：6020
+- 已索引代码/文本行：386210
+- 已发现符号：6021
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -1254,7 +1254,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterDeliberationContextTest.kt` | 196 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterDevelopmentRecallTest.kt` | 76 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterEvaluationLedgerTest.kt` | 148 | 4 |
-| `app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt` | 833 | 10 |
+| `app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt` | 874 | 11 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterExplorationContinuityTest.kt` | 695 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterExpressionContinuityTest.kt` | 78 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterExpressionGuideTest.kt` | 628 | 1 |

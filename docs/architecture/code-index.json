@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T03:16:04.234443+00:00",
-  "commit": "c95018ba7d0ef46ca74be9ffe309bfe083176b52",
+  "generatedAt": "2026-12-17T03:16:43.349815+00:00",
+  "commit": "62071209e42c858a2cbc2259d75b5588ffbeabf2",
   "branch": "main",
-  "sourceFingerprint": "f2524727b50a83074a1e2921d4ad73e01e6cc5117c7ad2760861a93843aa6971",
+  "sourceFingerprint": "c2885853045545a6e6c33ae68a2085d7bb52cf40d3c73b7f30f258c9277159b3",
   "summary": {
     "files": 1695,
-    "lines": 386169,
-    "symbols": 6020
+    "lines": 386210,
+    "symbols": 6021
   },
   "symbolIndex": {
     "digest": [
@@ -3293,7 +3293,11 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 219
+        "line": 205
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
+        "line": 260
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/system/PhonePromptProjectionTest.kt",
@@ -13349,7 +13353,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 647
+        "line": 688
       }
     ],
     "at": [
@@ -21711,7 +21715,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 520
+        "line": 561
       }
     ],
     "sites": [
@@ -29007,25 +29011,25 @@
     "failedMusic": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 206
+        "line": 247
       }
     ],
     "saveRule": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 216
+        "line": 257
       }
     ],
     "edge": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 260
+        "line": 301
       }
     ],
     "args": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 448
+        "line": 489
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/IndependentReadLaneTest.kt",
@@ -29035,13 +29039,13 @@
     "strategy": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 463
+        "line": 504
       }
     ],
     "recorded": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 802
+        "line": 843
       }
     ],
     "CharacterExplorationContinuityTest": [
@@ -62351,48 +62355,52 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-      "lines": 833,
-      "sha256": "5d600b29a118dc1e907615f27a589cdb32426ce298b6fb85f1a304f5a901781d",
+      "lines": 874,
+      "sha256": "687bccb79ed365507538a7c2a79722e7bf93c07f1a8bf406e1d2a4ce518507e5",
       "symbols": [
         {
           "name": "CharacterExperienceLearningTest",
           "line": 20
         },
         {
+          "name": "render",
+          "line": 205
+        },
+        {
           "name": "failedMusic",
-          "line": 206
+          "line": 247
         },
         {
           "name": "saveRule",
-          "line": 216
+          "line": 257
         },
         {
           "name": "render",
-          "line": 219
-        },
-        {
-          "name": "edge",
           "line": 260
         },
         {
+          "name": "edge",
+          "line": 301
+        },
+        {
           "name": "args",
-          "line": 448
+          "line": 489
         },
         {
           "name": "strategy",
-          "line": 463
+          "line": 504
         },
         {
           "name": "progress",
-          "line": 520
+          "line": 561
         },
         {
           "name": "candidates",
-          "line": 647
+          "line": 688
         },
         {
           "name": "recorded",
-          "line": 802
+          "line": 843
         }
       ]
     },
