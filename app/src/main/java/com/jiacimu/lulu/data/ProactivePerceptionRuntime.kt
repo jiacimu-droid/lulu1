@@ -1368,6 +1368,10 @@ object ProactivePerceptionRuntime {
         val pendingUserContext = userActivities.filter {
             it.awaitingReply && it.message.id in onlineUnread.messageIds
         }.take(12).joinToString("\n") { formatUserActivity(it, zoneId) }.take(4_000)
+        // Collect the complete renderer-owned rows within the existing budget.
+        // Keep every source in the original lease even when the gateway can
+        // refer to an identical prior turn instead of including a second excerpt.
+        val privateActivityCopies = linkedMapOf<LuluChatMessage, String>()
         val recentUserActivityContext = buildString {
             for (activity in userActivities.filter {
                 privateDialogue.isEmpty() || it.message.id !in onlineUnread.messageIds
@@ -1375,7 +1379,10 @@ object ProactivePerceptionRuntime {
                 if (isNotEmpty()) append('\n')
                 if (length >= 4_000) break
                 if (activity.conversation.groupChat == null) privateRows += activity.message
-                append(formatUserActivity(activity, zoneId))
+                val text = formatUserActivity(activity, zoneId)
+                if (activity.conversation.groupChat == null && activity.conversation.id == conversation.id &&
+                    text.length <= 4_000 - length) privateActivityCopies[activity.message] = text
+                append(text)
             }
         }.take(4_000)
         val recent = messages.asReversed().asSequence()
@@ -1640,6 +1647,7 @@ object ProactivePerceptionRuntime {
         ) = PendingScreenResult.submit(screenGate) { LuluAiServices.gateway.generate(
             characterId = characterId,
             trustedContinuitySessionId = trustedContinuitySessionId,
+            privateActivityCopies = privateActivityCopies.takeIf { trustedContinuitySessionId != null }.orEmpty(),
             turnTraceId = turnTraceId,
             decisionAttention = decisionAttention,
             decisionMaterials = decisionMaterials,
@@ -1920,7 +1928,7 @@ object ProactivePerceptionRuntime {
                 }
                 CharacterSocialActionOpportunities.prompt(characterId, selectedTools).takeIf(String::isNotBlank)?.let(::appendLine)
                 if (recentUserActivityContext.isNotBlank()) {
-                    appendLine("【用户跨场景最新动态｜新→旧；收藏仅能引用这些真实用户消息ID】")
+                    appendLine(com.jiacimu.lulu.ai.ActorSceneWirePolicy.USER_ACTIVITY_HEADING)
                     appendLine(recentUserActivityContext)
                 }
                 if (onlineUnread.text.isBlank()) {

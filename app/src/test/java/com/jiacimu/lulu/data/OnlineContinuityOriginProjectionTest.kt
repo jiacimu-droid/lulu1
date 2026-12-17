@@ -44,6 +44,12 @@ class OnlineContinuityOriginProjectionTest {
         val oldReply = "合成角色旧原话：" + "我回头时发现纸鹤还在抽屉里。".repeat(125)
         CompanionOnlineStore.wakeCharacter(role, CompanionOnlineReason.PrivateWake,
             "合成私聊准备", perceiveNow = false)
+        val additionalSources = (1..4).map { n ->
+            val msg = chat.sendUserMessage(room.id, "合成旧消息序号$n：" + "在纸本里记录一处明确色调。".repeat(46))
+            CompanionOnlineStore.markSeen(role, CompanionOnlineStore.unreadChatSnapshot(role))
+            chat.appendCharacterMessage(room.id, "我记得那处色调$n。", role)
+            msg
+        }
         val oldUserBubble = chat.sendUserMessage(room.id, oldUser)
         val before = CompanionOnlineStore.unreadChatSnapshot(role)
         assertTrue(oldUserBubble.id in before.messageIds)
@@ -90,13 +96,14 @@ class OnlineContinuityOriginProjectionTest {
                 replyText in it.content })
             payloads.forEachIndexed { index, payload ->
                 assertWire(payload, persona, current, oldUser, oldReply, oldUserBubble.id, oldReplyBubble.id,
-                    if (index == 0) "primary" else "pressure")
+                    if (index == 0) "primary" else "pressure", additionalSources)
             }
         }
     }
 
     private fun assertWire(payload: String, persona: String, current: String, oldUser: String, oldReply: String,
-                           oldUserId: String, oldReplyId: String, label: String) {
+                           oldUserId: String, oldReplyId: String, label: String,
+                           additionalSources: List<LuluChatMessage>) {
         val messages = JSONObject(payload).getJSONArray("messages")
         val texts = (0 until messages.length()).map { messages.getJSONObject(it).getString("content") }
         assertEquals(current, texts.last())
@@ -120,5 +127,34 @@ class OnlineContinuityOriginProjectionTest {
         assertTrue("prior actor text remains duplicated", oldReply !in ownRow)
         assertTrue("倒数第1条用户发言" in userRow && oldUserId in userRow)
         assertTrue("倒数第1条角色发言" in ownRow && oldReplyId in ownRow)
+        val activity = texts.joinToString("\n").lineSequence()
+            .firstOrNull { it.contains("｜用户真实消息ID=$oldUserId｜") }
+        if (label == "primary") assertNotNull("original receipt indexing must remain", activity)
+        activity?.let {
+            assertTrue(it.contains("已看见/已回应") && it.contains("私聊历史倒数第1条用户原话"))
+            assertFalse(oldUser.take(500) in it)
+        }
+        var additionalOmittedBytes = 0
+        var retainedReferences = 0
+        for (original in additionalSources) {
+            assertEquals(1, wireRows.count { it == ("user" to original.content) })
+            val ref = texts.asSequence().flatMap(String::lineSequence)
+                .firstOrNull { it.contains("｜用户真实消息ID=${original.id}｜") }
+            if (label == "primary") assertNotNull("must retain source ID and reply state", ref)
+            if (ref != null) {
+                val pointer = ref.substringAfterLast('｜')
+                assertTrue(pointer.startsWith("见本轮新消息前私聊历史倒数第"))
+                assertTrue(ref.contains("已看见/已回应"))
+                additionalOmittedBytes += original.content.take(500).toByteArray(Charsets.UTF_8).size -
+                    pointer.toByteArray(Charsets.UTF_8).size
+                retainedReferences++
+            }
+        }
+        println("ACTIVITY_COPY_EXTRA route=$label sources=" + retainedReferences +
+            " netAvoidedTextBytes=" + additionalOmittedBytes)
+        println("ACTIVITY_COPY_WIRE route=$label activityBytes=" +
+            (activity?.toByteArray(Charsets.UTF_8)?.size ?: 0) +
+            " duplicatePreviewBytes=" + oldUser.take(500).toByteArray(Charsets.UTF_8).size)
+
     }
 }
