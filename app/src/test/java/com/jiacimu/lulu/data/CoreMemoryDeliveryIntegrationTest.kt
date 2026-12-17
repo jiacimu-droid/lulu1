@@ -96,6 +96,29 @@ class CoreMemoryDeliveryIntegrationTest {
         assertFalse(afterExclusion.representedIds.contains("second"))
     }
 
+    @Test fun sameSourceCoreEmotionCanShareWireRowButIndependentEpisodesAndVersionsCannot() {
+        val at = Instant.parse("2026-11-01T03:00:00Z")
+        val emotion = MemoryEntry(
+            id = "emotion-a", characterId = "role", content = "本人很开心",
+            kind = MemoryKind.Emotion, source = "timeline-events:event-1", occurredAt = at,
+            createdAt = at, strength = 5, pinned = true, canRecallProactively = true,
+            tier = MemoryTier.Core, sourceRevisions = mapOf("event-1" to 1L),
+        )
+        val duplicate = emotion.copy(id = "emotion-b", createdAt = at.plusSeconds(1))
+        val differentRevision = emotion.copy(id = "revision-two", sourceRevisions = mapOf("event-1" to 2L))
+        val independent = emotion.copy(id = "independent", source = "timeline-events:event-2",
+            sourceRevisions = mapOf("event-2" to 1L))
+        val unknownRevision = emotion.copy(id = "legacy", sourceRevisions = emptyMap())
+        val differentTime = emotion.copy(id = "different-time", occurredAt = at.plusSeconds(1))
+        val records = listOf(emotion, duplicate, differentRevision, independent, unknownRevision, differentTime)
+        val projection = CoreMemoryDelivery.project(records)
+        assertEquals(setOf("emotion-b", "revision-two", "independent", "legacy", "different-time"),
+            projection.entries.map { it.id }.toSet())
+        assertEquals(records.map { it.id }.toSet(), projection.representedIds)
+        val facts = listOf(emotion.copy(kind = MemoryKind.Fact), differentRevision.copy(kind = MemoryKind.Fact))
+        assertEquals(2, CoreMemoryDelivery.project(facts).entries.size)
+    }
+
     @Test fun deletingCoreMemoryAlsoRedactsItsInjectionHistory() = runBlocking {
         val context = RuntimeEnvironment.getApplication() as Context
         LuluRepositories.initialize(context)
