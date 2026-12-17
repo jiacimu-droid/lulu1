@@ -465,8 +465,7 @@ internal object ActiveCommitmentAttention {
                     // The caller already delivered the complete goal, condition,
                     // status and last result for this exact task ID. Do not repeat.
                     "taskId=${task.id}; phase=$phase; " +
-                        "nextDaily=${task.dailyNextDueAt ?: "未登记"}; priorUnverified=${if (previous != null && previous.status != "Completed") 1 else 0}; " +
-                        CommitmentClockFacts.render(task, now)
+                        "priorUnverified=${if (previous != null && previous.status != "Completed") 1 else 0}"
                 } else {
                     "taskId=${task.id}; goal=${task.goal.take(140)}; phase=$phase; " +
                         "nextReview=${next ?: "未安排"}; nextDaily=${task.dailyNextDueAt ?: "未登记"}; priorUnverified=${if (previous != null && previous.status != "Completed") 1 else 0}; last=${task.readableLastResult().take(150)};" +
@@ -482,14 +481,16 @@ internal object ActiveCommitmentAttention {
                                 (if (plan.isNotBlank()) "；$plan" else "") + "）")
                         }
                     } else if (task.status != CommitmentTaskStatus.Running) {
-                        appendLine("  当次结果目标=尚未建立（目前仅停留在长期责任层；若本次真要促成实际结果，可用 innerLife.motives.start 并填 commitmentTaskId=${task.id}、明确本次 targetAt 截止时刻与 successCondition，便于按时效和效果推进；本次达标只结目标，不取消长期责任）")
+                        if (!summaryAlreadyListed)
+                            appendLine("  当次结果目标=尚未建立（目前仅停留在长期责任层；若本次真要促成实际结果，可用 innerLife.motives.start 并填 commitmentTaskId=${task.id}、明确本次 targetAt 截止时刻与 successCondition，便于按时效和效果推进；本次达标只结目标，不取消长期责任）")
                     }
                 }
                 val motiveStagnated = linkedMotives.any { CharacterMotiveProgress.repeatedTacticSummary(it).isNotBlank() }
                 if ((effectiveAttempts >= 2 || motiveStagnated) && task.status != CommitmentTaskStatus.Completed) {
-                    appendLine("  策略停滞提示：已多次以相近方式尝试仍未证实结果，说明原地重复同一套做法效果有限。结合已过去的时间、目标时效与对方真实反应，在已获授权的能力内主动切换思路或调整手段，并通过 innerLife.selfCorrection / evolve_behavior_policy 沉淀这次经验，避免后续继续原地打转。")
+                    if (!summaryAlreadyListed || motiveStagnated)
+                        appendLine("  策略停滞提示：已多次以相近方式尝试仍未证实结果；可结合真实反馈自主调整方法，或以 innerLife.selfCorrection / evolve_behavior_policy 记录经验。")
                 }
-                if (previous != null) {
+                if (previous != null && !summaryAlreadyListed) {
                     appendLine("  最近一次每日轮次=${previous.dueAt}; 记录状态=${previous.status}; 实际回执=${previous.result.take(140)}")
                     appendLine(if (previous.status == "Completed")
                         "  该轮只核实了指定动作的投递；它不是用户已入睡等其他目标的证据。是否另有尚未完成的持续责任，须依原约定与最新事实由本人判断。"
@@ -497,7 +498,7 @@ internal object ActiveCommitmentAttention {
                         "  该轮结果尚未核实；新的每日执行时刻不替代旧轮次的结果，也不能把未确认当作完成。")
                 }
             }
-            appendLine("【目标剩余机会与等待代价】原定行动、实际送达与结果复查时刻是不同事实。结合本轮真实设备/对话状态，先比较原目标的时效、等待代价、现在可以做的事与其他生活计划；叫醒默认真实来电；督睡、叫醒等时效责任应在几分钟内复查、必要时建立当次有截止时刻的目标，不把后来的醒来当成准时叫醒。若实际效果仍需推进，不因没有回复或担心显得黏人自行退缩。选择具体行动或预计能获得新证据的近期复查，不机械循环。")
+            appendLine("【目标剩余机会与等待代价】原定行动、实际送达与结果复查时刻是不同事实。结合本轮真实设备/对话状态，先比较原目标的时效、等待代价、现在可以做的事与其他生活计划；约定电话叫醒时首次真实来电；各项责任由本人选择实际需要的复查时刻，必要时建立当次结果目标，不把后来的醒来当成准时叫醒。若实际效果仍需推进，不因没有回复或担心显得黏人自行退缩。选择具体行动或预计能获得新证据的近期复查，不机械循环。")
             appendLine("没有新回复、手机熄屏、音乐或弹窗都不是结果证据；无证据仍不能推断对方已经睡着或仍然醒着。原有监督责任不会因此取消。尊重真实拒绝与授权；可自主行动、观察、换方法、暂停，或用 schedule_commitment_review 沿原 taskId 复查。已有闹钟不代表履约，也不能把闹钟当成停止判断的理由；不重复建闹钟，执行与目标效果分别核验。")
         }.trim()
     }
