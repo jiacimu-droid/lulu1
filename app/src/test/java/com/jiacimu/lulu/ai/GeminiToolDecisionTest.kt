@@ -22,6 +22,32 @@ import java.util.concurrent.TimeUnit
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
 class GeminiToolDecisionTest {
+    @Test fun heavyManualRoutingRetainsGrantedCompactSignaturesAndDueManuals() {
+        val granted = listOf("read_book", "strict_supervision", "background_phone",
+            "phone_ui", "self_workshop", "manage_self_todo").map { checkNotNull(CapabilityRegistry.find(it)) }
+        val route = ToolDecision.withGrantedTools(
+            ToolDecision.Route(setOf("manage_self_todo"), emptySet(), emptySet()), granted)
+        assertEquals(setOf("read_book", "strict_supervision", "manage_self_todo"), route.tools)
+        assertEquals(granted.map { it.name }.toSet(), route.offeredTools)
+        val projection = com.jiacimu.lulu.data.ToolManualProjection.select(route.offeredTools, route.tools)
+        assertEquals(setOf("background_phone", "phone_ui", "self_workshop"), projection.unexpanded)
+        val signatures = com.jiacimu.lulu.data.ToolManualProjection.compactIndex(projection.unexpanded,
+            CapabilityRegistry::compactManualSignature)
+        projection.unexpanded.forEach { assertTrue(signatures.contains(it)) }
+        assertTrue(signatures.contains("work_resend"))
+        assertTrue(signatures.contains("commitmentTaskId"))
+        assertTrue(signatures.contains("memory_read"))
+        assertTrue(signatures.contains("expectedVersion"))
+        assertFalse(signatures.contains("【送一份有心意的作品】"))
+        assertTrue(com.jiacimu.lulu.data.ToolManualProjection.heavy.all {
+            !CapabilityRegistry.compactManualSignature(it).isNullOrBlank()
+        })
+        assertFalse(com.jiacimu.lulu.data.ToolManualProjection.needsPhoneManual(setOf("click_text", "screen_action", "screen_sequence")))
+        assertTrue(com.jiacimu.lulu.data.ToolManualProjection.needsPhoneManual(setOf("background_phone")))
+        val revoked = com.jiacimu.lulu.data.ToolManualProjection.select(setOf("read_book"), route.tools)
+        assertFalse("self_workshop" in revoked.granted)
+    }
+
     @Test fun optionalHeavyManualsAreCappedButDueAndLightToolsRemain() {
         val selected = linkedSetOf("digital_world_action", "background_phone", "gig_work", "manage_self_todo", "read_book")
         assertEquals(setOf("digital_world_action", "background_phone", "manage_self_todo", "read_book"),
