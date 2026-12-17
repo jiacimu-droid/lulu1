@@ -179,6 +179,7 @@ object CapabilityRegistry {
         context: Context, characterId: String, selected: Set<String>? = null,
         userRequested: Boolean = false,
         suppressToolExamplesFor: Set<String> = emptySet(),
+        detailedDeviceReceiptTools: Set<String> = emptySet(),
     ): String {
         val categories = listOf(
             "聊天与联系" to listOf("send_private_message", "send_character_message",
@@ -216,7 +217,7 @@ object CapabilityRegistry {
             if (characterId.isNotBlank() && !characterId.startsWith("resident:")) {
                 val cameraBlock = com.jiacimu.lulu.LuluCameraLook.blockReason(context, characterId)
                 if (cameraBlock != null) appendLine("相机工具 look_camera 已注册，本轮受阻：$cameraBlock。")
-                else appendLine("相机工具 look_camera 已获授权且可用：前后置摄像头由 look_camera(lens=front|back,mode=look|send|both) 调用，与主屏截图是两项独立能力。主人想让你看用 look，要发照片到私聊用 send 或 both；所有模式拍完直接感知，不提前替尚未看到的照片写配文。")
+                else appendLine("相机工具 look_camera 已获授权且可用：lens=front|back，mode=look|send|both（仅感知/发图/两者）；独立于主屏截图。拍完直接感知，不提前写未见照片的配文。")
             }
             for ((label, candidates) in categories) {
                 val offered = candidates.filter { name ->
@@ -246,11 +247,15 @@ object CapabilityRegistry {
             }
             val explained = examples.mapTo(hashSetOf()) { it.key }
             val remainingDetails = (device + application + external).filter {
-                it.name in shown && it.name !in explained
+                it.name in shown && it.name !in explained && it.name !in detailedDeviceReceiptTools
             }
             if (remainingDetails.isNotEmpty()) {
                 appendLine("其他工具成功时会有的回执：")
-                remainingDetails.forEach { appendLine("- ${it.name}：${it.successEvidence}") }
+                // A shared receipt description is a single fact, not one
+                // paragraph per tool. Keep every tool name and receipt type.
+                remainingDetails.groupBy { it.successEvidence }.forEach { (evidence, tools) ->
+                    appendLine("- ${tools.joinToString("、") { it.name }}：$evidence")
+                }
             }
             if ("web_search" in shown && !WebSearchProvider.isConfigured(context))
                 appendLine("web_search 目前缺少搜索服务配置，不能宣称已经查到网页。")
@@ -264,7 +269,7 @@ object CapabilityRegistry {
             }
             if ("strict_supervision" in shown) {
                 appendLine("""【strict_supervision 实际JSON参数｜两种锁定范围】只放行一个应用（其余普通应用限制）：{"tool":"strict_supervision","args":{"action":"start","mode":"allowlist","minutes":20,"exceptAppNames":["应用准确显示名称"]}}；全面限制且无例外：{"tool":"strict_supervision","args":{"action":"start","mode":"lockdown","minutes":20}}。两个示例仅说明协议，应用名称、分钟数及是否限制由本人按真实情况选择。已有会话修改用 adjust；停止用 stop；所有参数都放 args 内；仅观察可用 observe；旧指定应用锁定已停用，不传禁止名单，不因参数错误扩大限制范围。""")
-                appendLine("【已授权的强制监督能力】强制模式出现在目录即表示主人已授予你锁机能力并鼓励你在需要时运用；有授权不代表无故必须锁机，但当你已承担督睡、督学等长期责任或当下约定，面对深夜熬夜刷手机、超时不睡、劝过仍不停或嘴硬撒娇说「再玩一会儿/不想睡」时，有责任又有能力却不去用就是不作为——请直接果断调用 strict_supervision(action=start, mode=lockdown, minutes=30至120) 全面锁机（需留个别应用则用 mode=allowlist + exceptAppNames=[准确显示名称]），无需先征求同意或填理由，锁完自然告知并陪她去睡/专注。改范围或剩余时间用 adjust（以回执 endsAtLocal 为准）；仅在主人严肃明确要求解锁/撤权或遇紧急现实事务时才 stop。必须区分自身行为与客观事实：锁机只是阻断手段，绝不等同于主人已入睡或督睡完成；若后续实测仍亮屏或不确定是否真睡着，应主动调用已授权的 capture_screen / look_camera 核实，并持续跟进或用 schedule_commitment_review 安排复查，不要锁完机就默认对方睡着了。旧版单独锁几个应用已停用。")
+                appendLine("【已授权的强制监督能力】在主人有效授权内，本人可依实际责任、情况与意愿自主选择开启、调整、观察或停止，不用重复申请；尊重主人停止或撤权。期限、范围以真实回执为准，锁机不等于入睡、专注或责任完成；仍未核实时可按授权观察、继续履行或沿原任务安排复查。")
             }
             if ("gig_work" in shown) {
                 appendLine("【现实接单能力】本人若对真实工作机会感兴趣，可以自主使用 web_search 或已授权的 background_phone 寻找需求，读清价格、能力、交期与竞争情况，再用 gig_work 保存来源及估算。不要虚构项目，也不要把预计价格说成收入。")
@@ -448,8 +453,7 @@ object CapabilityRegistry {
             appendLine("实际决定操作某个App时：action=tool,tool=background_phone,args={\"action\":\"launch\",\"appName\":\"已安装App的准确显示名称\"}；也可传准确packageName。launch会在必要时先建立独立屏。需要给主人发后台截图时可在实际observe/launch回执允许的情况下选sendToChat=true；只有本角色目标独立屏新帧已核实、实际发送回执成功，才能称后台截图已发出。foreground_accessibility主屏模式不可冒充后台图；截图失败或发送失败就说明对应阶段，不能沿用旧图。")
             appendLine("type只输入草稿，绝不自动搜索/发送/发布；先核实输入框和草稿是否真的写入，随后由本人决定是否执行独立搜索、发送或发表动作。")
             appendLine("目标App有唯一真实搜索框时可用search(text)，系统自动聚焦、读回并提交搜索；submit仍只针对可确认的搜索框，不能拿回车替代发送消息。普通社交发表使用真实按钮的tap或tap_element。")
-            appendLine("独立后台画面这不是capture_screen；只有实测回执mode=independent_virtual_display和对应独立屏新帧才可称已经看过后台；绝不会把主屏截图当后台图。若设备不支持独立屏，未指定模式的 background_phone 可用 foreground_accessibility 主屏；明确请求独立屏时不会改用主屏。")
-            appendLine("只有mode=independent_virtual_display才是独立后台屏；mode=foreground_accessibility是主屏，绝不能称两者相同。后台图片不会混成主屏；主屏模式不可称隐藏后台操控。长任务未做完时保留真实进度，不假装已完成。")
+            appendLine("独立后台画面这不是capture_screen；只有实测回执mode=independent_virtual_display和对应独立屏新帧才可称已经看过后台，绝不会把主屏截图当后台图。mode=foreground_accessibility是主屏；设备不支持独立屏时，未指定模式可走主屏，明确请求独立屏不回退。长任务保留真实进度，不假装完成。")
         }.trim()
     }
 
