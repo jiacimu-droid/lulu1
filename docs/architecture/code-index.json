@@ -1095,7 +1095,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 470
+        "line": 488
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterActivityExpectation.kt",
@@ -1203,7 +1203,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 335
+        "line": 337
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldSceneParticipantProfile.kt",
@@ -4645,7 +4645,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 2005
+        "line": 2014
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
@@ -6039,7 +6039,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 366
+        "line": 368
       }
     ],
     "PendingTouch": [
@@ -9733,7 +9733,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-        "line": 103
+        "line": 129
       }
     ],
     "Ticket": [
@@ -10695,7 +10695,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 378
+        "line": 387
       }
     ],
     "BackgroundCompanionStatus": [
@@ -10793,31 +10793,31 @@
     "decisionCapabilityOverview": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 187
+        "line": 189
       }
     ],
     "scheduledActionName": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 306
+        "line": 308
       }
     ],
     "allows": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 318
+        "line": 320
       }
     ],
     "screenVisionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 364
+        "line": 366
       }
     ],
     "phoneOperationContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 422
+        "line": 439
       }
     ],
     "CareDutyBoard": [
@@ -11231,7 +11231,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 208
+        "line": 210
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
@@ -13883,65 +13883,65 @@
     "world": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1819
+        "line": 1828
       }
     ],
     "requestsPrivateReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1877
+        "line": 1886
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1878
+        "line": 1887
       }
     ],
     "recordedReceiptId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1904
+        "line": 1913
       }
     ],
     "completedEvidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1918
+        "line": 1927
       }
     ],
     "needsImmediatePerception": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1942
+        "line": 1951
       }
     ],
     "isStableWebReadReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1966
+        "line": 1975
       }
     ],
     "isStableImageLookupReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1973
+        "line": 1982
       }
     ],
     "firstUnacknowledged": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1988
+        "line": 1997
       }
     ],
     "awaitsPrimaryConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1998
+        "line": 2007
       }
     ],
     "requiresCompletion": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 2073
+        "line": 2082
       }
     ],
     "CompanionOnlineReason": [
@@ -14423,7 +14423,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-        "line": 442
+        "line": 468
       }
     ],
     "DigitalFurnitureKind": [
@@ -18777,7 +18777,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 299
+        "line": 301
       }
     ],
     "excluded": [
@@ -20145,37 +20145,37 @@
     "giftRef": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 242
+        "line": 244
       }
     ],
     "deliveredCards": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 247
+        "line": 249
       }
     ],
     "isPublished": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 297
+        "line": 299
       }
     ],
     "deliveredForRole": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 304
+        "line": 306
       }
     ],
     "deliveryLabel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 310
+        "line": 312
       }
     ],
     "addDeliveryFacts": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 318
+        "line": 320
       }
     ],
     "annotate": [
@@ -20191,25 +20191,25 @@
     "boundary": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 350
+        "line": 352
       }
     ],
     "readFeedback": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 357
+        "line": 359
       }
     ],
     "ok": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 375
+        "line": 377
       }
     ],
     "meta": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 376
+        "line": 378
       }
     ],
     "marker": [
@@ -25093,7 +25093,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-        "line": 46
+        "line": 72
       }
     ],
     "isGranted": [
@@ -27315,7 +27315,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-        "line": 398
+        "line": 424
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousActionTraceTest.kt",
@@ -40910,8 +40910,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-      "lines": 499,
-      "sha256": "eececd91660131ed5623743468a12aae7e1e14d2bafc867d2383ff49a76961f7",
+      "lines": 517,
+      "sha256": "fec74ccc1895dabc9b4567659bd242d67b7b2b03e660947412a9deace7a0ec17",
       "symbols": [
         {
           "name": "Capability",
@@ -40931,27 +40931,27 @@
         },
         {
           "name": "decisionCapabilityOverview",
-          "line": 187
+          "line": 189
         },
         {
           "name": "scheduledActionName",
-          "line": 306
+          "line": 308
         },
         {
           "name": "allows",
-          "line": 318
+          "line": 320
         },
         {
           "name": "screenVisionContext",
-          "line": 364
+          "line": 366
         },
         {
           "name": "phoneOperationContext",
-          "line": 422
+          "line": 439
         },
         {
           "name": "context",
-          "line": 470
+          "line": 488
         }
       ]
     },
@@ -43961,55 +43961,55 @@
         },
         {
           "name": "capabilityContext",
-          "line": 378
+          "line": 387
         },
         {
           "name": "world",
-          "line": 1819
+          "line": 1828
         },
         {
           "name": "requestsPrivateReply",
-          "line": 1877
+          "line": 1886
         },
         {
           "name": "requestsPrivateReply",
-          "line": 1878
+          "line": 1887
         },
         {
           "name": "recordedReceiptId",
-          "line": 1904
+          "line": 1913
         },
         {
           "name": "completedEvidence",
-          "line": 1918
+          "line": 1927
         },
         {
           "name": "needsImmediatePerception",
-          "line": 1942
+          "line": 1951
         },
         {
           "name": "isStableWebReadReceipt",
-          "line": 1966
+          "line": 1975
         },
         {
           "name": "isStableImageLookupReceipt",
-          "line": 1973
+          "line": 1982
         },
         {
           "name": "firstUnacknowledged",
-          "line": 1988
+          "line": 1997
         },
         {
           "name": "awaitsPrimaryConversation",
-          "line": 1998
+          "line": 2007
         },
         {
           "name": "from",
-          "line": 2005
+          "line": 2014
         },
         {
           "name": "requiresCompletion",
-          "line": 2073
+          "line": 2082
         }
       ]
     },
@@ -50388,8 +50388,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-      "lines": 458,
-      "sha256": "75bd3c5c9a0bd6eb911df048a12244b5ba5924a8219a70e500001e9c426317da",
+      "lines": 460,
+      "sha256": "1bf5d60a84aad472b4ad9f67dfce5311bfcf5c8203be07f0d8ee07cbd1819376",
       "symbols": [
         {
           "name": "formatDraftModificationTime",
@@ -50397,63 +50397,63 @@
         },
         {
           "name": "visible",
-          "line": 208
+          "line": 210
         },
         {
           "name": "giftRef",
-          "line": 242
+          "line": 244
         },
         {
           "name": "deliveredCards",
-          "line": 247
+          "line": 249
         },
         {
           "name": "isPublished",
-          "line": 297
-        },
-        {
-          "name": "published",
           "line": 299
         },
         {
+          "name": "published",
+          "line": 301
+        },
+        {
           "name": "deliveredForRole",
-          "line": 304
+          "line": 306
         },
         {
           "name": "deliveryLabel",
-          "line": 310
+          "line": 312
         },
         {
           "name": "addDeliveryFacts",
-          "line": 318
-        },
-        {
-          "name": "annotate",
           "line": 320
         },
         {
+          "name": "annotate",
+          "line": 322
+        },
+        {
           "name": "context",
-          "line": 335
+          "line": 337
         },
         {
           "name": "boundary",
-          "line": 350
+          "line": 352
         },
         {
           "name": "readFeedback",
-          "line": 357
+          "line": 359
         },
         {
           "name": "execute",
-          "line": 366
+          "line": 368
         },
         {
           "name": "ok",
-          "line": 375
+          "line": 377
         },
         {
           "name": "meta",
-          "line": 376
+          "line": 378
         }
       ]
     },
@@ -61131,8 +61131,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-      "lines": 603,
-      "sha256": "da26cb41ecae881f686be93300fdfb724690ff6e2f9c7b8b4f312d0244fcf70f",
+      "lines": 629,
+      "sha256": "140b2d2205e83eb62d6e763e3887d7a9d773067d745c87da5e5da28f51aacb7a",
       "symbols": [
         {
           "name": "GeminiToolDecisionTest",
@@ -61140,19 +61140,19 @@
         },
         {
           "name": "policy",
-          "line": 46
+          "line": 72
         },
         {
           "name": "user",
-          "line": 103
+          "line": 129
         },
         {
           "name": "event",
-          "line": 398
+          "line": 424
         },
         {
           "name": "names",
-          "line": 442
+          "line": 468
         }
       ]
     },
