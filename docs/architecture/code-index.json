@@ -1261,7 +1261,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 495
+        "line": 499
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterActivityExpectation.kt",
@@ -9893,7 +9893,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-        "line": 171
+        "line": 184
       }
     ],
     "Ticket": [
@@ -10963,31 +10963,31 @@
     "decisionCapabilityOverview": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 191
+        "line": 195
       }
     ],
     "scheduledActionName": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 310
+        "line": 314
       }
     ],
     "allows": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 322
+        "line": 326
       }
     ],
     "screenVisionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 368
+        "line": 372
       }
     ],
     "phoneOperationContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 445
+        "line": 449
       }
     ],
     "CareDutyBoard": [
@@ -14593,7 +14593,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-        "line": 510
+        "line": 523
       }
     ],
     "DigitalFurnitureKind": [
@@ -25251,7 +25251,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-        "line": 114
+        "line": 127
       }
     ],
     "isGranted": [
@@ -27473,7 +27473,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-        "line": 466
+        "line": 479
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousActionTraceTest.kt",
@@ -41135,8 +41135,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-      "lines": 524,
-      "sha256": "19beab2190875ca9ce0cead3c49a0513d504ade0d4b61abb833d3ac9008a97f7",
+      "lines": 528,
+      "sha256": "6a411592f6df563cc7cfa99be378e63b7a8430074e2231d58f2b12d547b16a67",
       "symbols": [
         {
           "name": "Capability",
@@ -41156,27 +41156,27 @@
         },
         {
           "name": "decisionCapabilityOverview",
-          "line": 191
+          "line": 195
         },
         {
           "name": "scheduledActionName",
-          "line": 310
+          "line": 314
         },
         {
           "name": "allows",
-          "line": 322
+          "line": 326
         },
         {
           "name": "screenVisionContext",
-          "line": 368
+          "line": 372
         },
         {
           "name": "phoneOperationContext",
-          "line": 445
+          "line": 449
         },
         {
           "name": "context",
-          "line": 495
+          "line": 499
         }
       ]
     },
@@ -61380,8 +61380,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-      "lines": 671,
-      "sha256": "9e35cfe45a3e5697daa991958f91d9790a222d523aad3b00c224358b06b8c5ad",
+      "lines": 684,
+      "sha256": "bfe7fe40b65c5d36e9d1fe44ede5d37abf7f275d31714d30f8262e7434eac8cf",
       "symbols": [
         {
           "name": "GeminiToolDecisionTest",
@@ -61389,19 +61389,19 @@
         },
         {
           "name": "policy",
-          "line": 114
+          "line": 127
         },
         {
           "name": "user",
-          "line": 171
+          "line": 184
         },
         {
           "name": "event",
-          "line": 466
+          "line": 479
         },
         {
           "name": "names",
-          "line": 510
+          "line": 523
         }
       ]
     },
@@ -61979,8 +61979,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/BackgroundPhoneCapabilityContextTest.kt",
-      "lines": 126,
-      "sha256": "c1f5642fc06440ae044d35cbd388b4845a0bb83173d2ad7fc686a03d04cba54e",
+      "lines": 138,
+      "sha256": "2bd11bab90cf01ff22dc1b3edb680e96c9fcd61398f12c3650fc9859e1c4244f",
       "symbols": [
         {
           "name": "BackgroundPhoneCapabilityContextTest",

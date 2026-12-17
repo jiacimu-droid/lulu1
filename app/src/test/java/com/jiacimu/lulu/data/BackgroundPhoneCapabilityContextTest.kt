@@ -30,6 +30,9 @@ class BackgroundPhoneCapabilityContextTest {
             "inputX/inputY", "独立屏mode", "三种定位互斥", "type只写草稿", "search核实唯一搜索框并提交",
             "linkSent=true", "capture_screen只看主屏", "accepted非任务完成", "发私信/朋友圈须统一手机授权")
         tokens.forEach { assertTrue("missing $it", schema.contains(it)) }
+        assertTrue("截图必须保留私聊去向与独立的送达回执",
+            schema.contains("sendToChat:可选true发真实后台截图到主人私聊(sentToChat=true才送达),") &&
+                schema.contains("linkSent=true才送达"))
         assertTrue(schema.length < 1400)
     }
 
