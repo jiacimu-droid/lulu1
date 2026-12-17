@@ -38,6 +38,38 @@ internal object MemoryEvidenceSelection {
         return if (raw.length <= toolCap) raw else raw.take(toolCap - 1) + "…"
     }
 
+    /** Read-only wire projection of old executor envelopes. Keep ALL result
+     * fields and nonempty causal links; unwrap nested JSON, omit only known
+     * empty optional envelope fields. No arbitrary tool-result truncation.
+     * Explicit historical/precise recall still receives original spans. */
+    internal fun historicalReceiptProjection(event: SharedTimelineEvent): String? {
+        if (event.source != "tool-router" || event.evidenceKind != EventEvidenceKind.ToolResult) return null
+        val raw = runCatching { org.json.JSONObject(event.content) }.getOrNull() ?: return null
+        val requestId = raw.optString("requestId")
+        val tool = raw.optString("tool")
+        if (requestId.isBlank() || tool.isBlank() ||
+            raw.optString("characterId") != event.characterId ||
+            event.id != "tool-${event.characterId}-$requestId") return null
+        val result = raw.optJSONObject("result") ?: runCatching {
+            org.json.JSONObject(raw.optString("result"))
+        }.getOrNull() ?: return null
+        val optionalEmpty = setOf("planId", "intentionId", "motiveId", "concernId",
+            "experienceId", "causeEvidenceId", "expectedPlanDueAt", "reason")
+        val out = org.json.JSONObject()
+        for (key in raw.keys()) {
+            val value = raw.get(key)
+            if (key in optionalEmpty && value == "") continue
+            if (key == "result") out.put(key, result)
+            else if (key == "fingerprint" && value is String && value.startsWith("$tool:")) {
+                // Decode the exact tool args, not a paraphrase of them.
+                val args = runCatching { org.json.JSONObject(value.substringAfter(':')) }.getOrNull()
+                if (args != null && !raw.has("args")) out.put("args", args) else out.put(key, value)
+            } else out.put(key, value)
+        }
+        val projected = "【历史执行回执投影｜原始记录仍可追溯，非新的执行】$out"
+        return projected.takeIf { it.length < event.evidenceContent.length }
+    }
+
     fun expand(seeds: List<SharedTimelineEvent>, live: List<SharedTimelineEvent>, limit: Int = 32): List<SharedTimelineEvent> =
         NarrativeEvidenceChain.expand(seeds, live, limit)
 
