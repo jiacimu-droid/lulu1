@@ -18587,55 +18587,55 @@
     "affordances": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1547
+        "line": 1545
       }
     ],
     "addBackground": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1690
+        "line": 1688
       }
     ],
     "recordDeliveryTiming": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 2172
+        "line": 2170
       }
     ],
     "recordDiscardedModelResult": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 2290
+        "line": 2288
       }
     ],
     "saveStudyCheckAfterSleep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3743
+        "line": 3741
       }
     ],
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4225
+        "line": 4223
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4434
+        "line": 4432
       }
     ],
     "finishOriginalReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4483
+        "line": 4481
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 5447
+        "line": 5445
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -48956,8 +48956,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 5530,
-      "sha256": "6a3334e868c3f1a354fb647065fe9eb089190b9f5af5650257b7b4dcb662ddc0",
+      "lines": 5528,
+      "sha256": "c731d46d15cd50005c97431fa325cfcb5bcd06a1a226c65c16d3a6361685b7a1",
       "symbols": [
         {
           "name": "start",
@@ -49013,39 +49013,39 @@
         },
         {
           "name": "affordances",
-          "line": 1547
+          "line": 1545
         },
         {
           "name": "addBackground",
-          "line": 1690
+          "line": 1688
         },
         {
           "name": "recordDeliveryTiming",
-          "line": 2172
+          "line": 2170
         },
         {
           "name": "recordDiscardedModelResult",
-          "line": 2290
+          "line": 2288
         },
         {
           "name": "saveStudyCheckAfterSleep",
-          "line": 3743
+          "line": 3741
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 4225
+          "line": 4223
         },
         {
           "name": "awaitsReadReply",
-          "line": 4434
+          "line": 4432
         },
         {
           "name": "finishOriginalReceipt",
-          "line": 4483
+          "line": 4481
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 5447
+          "line": 5445
         }
       ]
     },
