@@ -47,7 +47,7 @@ import {makeParcelProp} from './parcel-prop.mjs';
 import {createWanderWorld,createWalkSurface} from "./world-core.mjs";
 import {createWanderRenderer} from "./render-core.mjs";
 import {validateWanderManifest} from "./manifest.mjs";
-import {lightStudy,lightBlend,validLight,advanceLight,cottageShelter} from './lighting.mjs';
+import {lightStudy,lightBlend,validLight,advanceLight,cottageShelter,metroHallLighting} from './lighting.mjs';
 import {photoCrop,samePhotoPositions} from "./photo-readback.mjs";
 import {teaRoomPlan,insideTeaRoom} from './tea-room.mjs';
 import {createStreetSky} from './street-sky.mjs';
@@ -391,7 +391,7 @@ export async function mountWander({THREE,canvas,loader,manifest,lightProfile='am
     background:scene.background,fog:scene.fog.color,upper:sky.uniforms.upper.value,horizon:sky.uniforms.horizon.value,
     sky:hemi.color,ground:hemi.groundColor,key:sun.color,rim:rim.color
   };
-  const metroRoof=manifest.appearance?.metro?.interior;
+  const metroRoof=manifest.appearance?.metro?.interior,metroShade=metroHallLighting(manifest);
   const metroCovered=q=>Array.isArray(metroRoof)&&metroRoof.length===4&&metroRoof.every(Number.isFinite)&&
     q.x>=metroRoof[0]&&q.x<=metroRoof[1]&&q.z>=metroRoof[2]&&q.z<=metroRoof[3];
   function roofOver(q){
@@ -580,9 +580,10 @@ export async function mountWander({THREE,canvas,loader,manifest,lightProfile='am
     // Retain the binary shelter check for rain/gameplay. Overcast *light*
     // fades through shop doors alongside key light, not at the roof flag.
     const exteriorCloud=inGames||shopShelter===0&&roofOver(pose)?0:cover*(1-shelter);
-    hemi.intensity=activeTone.hemi*(inGames?.77:1-.16*shelter)*(1-.10*exteriorCloud);
-    sun.intensity=activeTone.keyI*(inGames?.15:1-.78*shelter)*(1-.41*exteriorCloud);
-    rim.intensity=activeTone.rimI*(inGames?.30:1-.55*shelter)*(1-.20*exteriorCloud);
+    const hallShade=metroShade?.(pose)??0;
+    hemi.intensity=activeTone.hemi*(inGames?.77:1-.16*shelter)*(1-.10*exteriorCloud)*(1-.32*hallShade);
+    sun.intensity=activeTone.keyI*(inGames?.15:1-.78*shelter)*(1-.41*exteriorCloud)*(1-.88*hallShade);
+    rim.intensity=activeTone.rimI*(inGames?.30:1-.55*shelter)*(1-.20*exteriorCloud)*(1-.48*hallShade);
     const cellX=Math.round(pose.x/3)*3,cellZ=Math.round(pose.z/3)*3,key=cellX+":"+cellZ;
     if(key!==lastFocus){
       lastFocus=key;

@@ -102,3 +102,22 @@ test('real shop doors ramp light without leaking across the wall or to other flo
   assert.deepEqual(retraced,[...actual].reverse(),'exit sees the same light at each point');
  }
 });
+
+import {metroHallLighting} from './lighting.mjs';
+test('the surveyed station shades both actual threshold paths, not the street or an unrelated floor',()=>{
+ const fixture={appearance:{metro:{chunk:'metro_hall',interior:[127.7,152,7.5,31.8]}},
+  layout:{chunks:[{id:'metro_hall',url:'models/metro-hall.glb'}]}};
+ const shade=metroHallLighting(fixture);
+ const at=(x,z=13.1,y=.30)=>shade({x,y,z});
+ assert.equal(at(124),0);assert.equal(at(136.9),1);
+ assert.equal(at(127.7,10),1);assert.equal(at(126.9,10),0);
+ assert.equal(at(127.7,13,1.4),0);assert.equal(at(137,13,.01),0);
+ assert.equal(at(154.1,22.9),0);assert.equal(at(150.9,22.9),1);assert.equal(at(153,18),0);
+ for(const [x,z,w] of [[126.70,13.1,2.2],[154,22.9,-3.1]]){
+  const samples=Array.from({length:201},(_,i)=>at(x+i*w/200,z));
+  assert.equal(samples[0],0);assert.equal(samples.at(-1),1);
+  assert(samples.every((v,i)=>i===0||v>=samples[i-1]&&v-samples[i-1]<.02));
+ }
+ assert.equal(metroHallLighting({...fixture,layout:{chunks:[{id:'metro_hall',url:'models/art-preview.glb'}]}}),null);
+ assert.equal(metroHallLighting(null),null);
+});

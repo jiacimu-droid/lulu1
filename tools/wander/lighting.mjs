@@ -70,3 +70,23 @@ export function cottageDeskLight(p,home,bed,inside){
  if(bed&&Math.abs(p.x-home.east)<.66)return doorway(home.east-p.x,bed.doorSouth,bed.doorNorth);
  return base;
 }
+
+// The installed Tokyo hall has its own rail of warm fixtures. Do not use
+// open-air directional light through its roof or let it switch at a step.
+// Bind only the surveyed pack; a different hall keeps its authored light.
+export function metroHallLighting(m){
+ const metro=m?.appearance?.metro,box=metro?.interior;
+ if(metro?.chunk!=='metro_hall'||!Array.isArray(box)||box.length!==4||
+    ![127.7,152,7.5,31.8].every((x,i)=>box[i]===x)||
+    !m?.layout?.chunks?.some(c=>c.id==='metro_hall'&&c.url==='models/metro-hall.glb'))return null;
+ return ({x,y,z}={})=>{
+  if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(z)||y<.045||y>.69)return 0;
+  // Actual threshold span from the bundled hall's brushed west plate
+  // (11.64–14.55); east clearance lies between the two visible jambs.
+  if(x>=126.75&&x<128.86&&z>11.64&&z<14.55)
+    return lightBlend((x-126.75)/2.11);
+  if(x>151&&x<=153.95&&z>21.57&&z<24.24)
+    return lightBlend((153.95-x)/2.95);
+  return x>=box[0]&&x<=box[1]&&z>=box[2]&&z<=box[3]?1:0;
+ };
+}

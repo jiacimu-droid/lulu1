@@ -76,6 +76,7 @@ import {RECORD,inRecordShop,recordOutsideBoom} from './record-shop.mjs';
 import {lockPackScenery,staticChunkBounds,createSceneryCuller} from './static-scenery.mjs';
 import {fillEastPlazaHorizon} from './east-horizon.mjs';
 import {stationSigns,bindStationSigns} from './station-sign.mjs';
+import {surveyStationCeramic,stationCeramicKey,finishStationCeramic} from './station-ceramic.mjs';
 import {stationBrickImages,fitBrickSurfaces} from './brick-surfaces.mjs';
 import {embeddedMapImageKeys,createMapImagePool} from './shared-map-images.mjs';
 import {isStreetscapeSource} from './authored-streetscape.mjs';
@@ -688,8 +689,11 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
       const classic=classicMap(rec.id,rec.url);
       const targets=classic?images:stationBrickImages(rec.id,rec.url,gltf.scene,images);
       const exit=!classic&&targets&&stationSigns(targets,images,gltf.scene,manifest.appearance?.metro);
-      const keys=!closed&&records.get(rec.id)===rec&&targets?
-        await embeddedMapImageKeys(gltf.scene,gltf.parser,targets).catch(()=>null):null;
+      const ceramic=!classic&&targets&&surveyStationCeramic(targets,images,gltf.scene);
+      const [keys,ceramicKey]=!closed&&records.get(rec.id)===rec&&targets?await Promise.all([
+        embeddedMapImageKeys(gltf.scene,gltf.parser,targets).catch(()=>null),
+        ceramic?stationCeramicKey(ceramic,gltf.parser).catch(()=>null):null,
+      ]):[null,null];
       if(closed||records.get(rec.id)!==rec){disposeTree(gltf.scene);closeMapImages(images);return;}
       if(!rec.wanted&&time-rec.lastWanted>=unloadDelay){
         // A decode cannot be canceled safely. Do not install a late chunk
@@ -716,6 +720,7 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
       fitWestLampWall(THREE,rec.id,rec.url,rec.root,keys);
       fitBrickSurfaces(THREE,rec.id,rec.url,rec.root,keys);
       if(exit)rec.signExposure=bindStationSigns(exit,keys);
+      if(ceramic)finishStationCeramic(ceramic,ceramicKey);
       hideBlankJunctionDecals(rec.id,rec.url,gltf);
       hideBlankTofuForegroundDecal(THREE,rec.id,rec.url,gltf);
       batchStreetMeshes(THREE,rec.id,rec.url,gltf);
