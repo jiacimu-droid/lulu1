@@ -110,6 +110,11 @@ export function recordLayout(layout){
  // Optional single-leaf station: never shorten or replace an old path.
  const hasRegroup=!all.has(regroup.id)&&view&&Math.hypot(view.x+42,view.y-.05,view.z-36)<.011&&
   surface.allowed(regroup.x,regroup.z)&&surface.clearLine(anchor,regroup)&&surface.clearLine(regroup,anchor);
- const base={...layout,terrain,recordShop:true,nodes:[...layout.nodes,...Object.values(q)],edges:[...layout.edges,...edges]};
- return hasRegroup?{...base,recordRegroup:regroup.id,nodes:[...base.nodes,regroup],edges:[...base.edges,[anchor.id,regroup.id]]}:base;
+ const eastShoulder=point('east_shoulder',-42.18,39.21),gate=all.get('river_near_gate');
+ const hasShoulder=!all.has(eastShoulder.id)&&gate&&Math.hypot(gate.x+44,gate.y-.05,gate.z-40.5)<.011&&
+  surface.allowed(eastShoulder.x,eastShoulder.z)&&view&&surface.clearLine(view,eastShoulder)&&surface.clearLine(eastShoulder,view);
+ return {...layout,terrain,recordShop:true,recordFollowBounds:[b.west,b.east,b.south,b.north],
+  ...(hasRegroup?{recordRegroup:regroup.id}:{}),...(hasShoulder?{recordFollowShoulder:eastShoulder.id}:{}),
+  nodes:[...layout.nodes,...Object.values(q),...(hasRegroup?[regroup]:[]),...(hasShoulder?[eastShoulder]:[])],
+  edges:[...layout.edges,...edges,...(hasRegroup?[[anchor.id,regroup.id]]:[]),...(hasShoulder?[[view.id,eastShoulder.id]]:[])]};
 }

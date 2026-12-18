@@ -842,6 +842,9 @@ export function createWanderWorld(layout,{arcadeUnlocked=false,savedCheckpoint=n
   }
   const recordRegroup=nodes.get(layout.recordRegroup);
   const recordView=recordRegroup&&nodes.get("river_view");
+  const recordBounds=layout.recordFollowBounds;
+  const recordChamber=box(recordBounds)&&[recordBounds[0]-.25,recordBounds[1]+.25,recordBounds[2],recordBounds[3]+.25];
+  const recordApproach=recordChamber&&recordChamber.map((v,i)=>v+(i%2?2.7:-2.7));
   function recordRegroupGoal(p,c){
     return recordView&&distance(p,recordView)<.16&&!p.drive&&!p.route.length&&
       (c.node.startsWith("record_")||c.route.at(-1)===recordRegroup.id)?recordRegroup.id:null;
@@ -879,7 +882,11 @@ export function createWanderWorld(layout,{arcadeUnlocked=false,savedCheckpoint=n
       }
       const sharedStop=closeStop&&
         (c.route.at(-1)===p.node||c.node===p.node&&!c.route.length&&!c.offPath);
-      if(separation>2.4||sharedStop){
+      const outdoorRecordStop=recordApproach&&!p.drive&&!p.route.length&&
+        within(recordApproach,p)&&!within(recordChamber,p);
+      const strandedInRecord=outdoorRecordStop&&separation>1.15&&
+        (within(recordChamber,c)||nodes.has(c.route.at(-1))&&within(recordChamber,nodes.get(c.route.at(-1))));
+      if(separation>2.4||sharedStop||strandedInRecord){
         let goal=p.node;
         if(spacing){
           const forwardX=Math.sin(p.yaw),forwardZ=Math.cos(p.yaw);
@@ -888,6 +895,7 @@ export function createWanderWorld(layout,{arcadeUnlocked=false,savedCheckpoint=n
           nearestWaypoint.within(p,4.25,(n,order,dx,dz,d)=>{
            if(d<1.05||sharedStop&&(!sideOf(p,n.id)||!allowed(n.x,n.z)))return;
            if(regroupGoal&&n.id!==regroupGoal||!regroupGoal&&n.id===recordRegroup?.id)return;
+           if(outdoorRecordStop&&within(recordChamber,n)||!outdoorRecordStop&&n.id===layout.recordFollowShoulder)return;
            const fit=Math.abs(d-2.15)+Math.abs(dx*forwardX+dz*forwardZ)*.55+.04*distance(c,n);
            if(fit<score||fit===score&&order<rank){score=fit;goal=n.id;rank=order;}
           });

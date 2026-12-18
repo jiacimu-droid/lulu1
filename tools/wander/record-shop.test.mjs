@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {RECORD as R,RECORD_KEY,RECORD_TRACKS,readRecord,recordLayout,recordReady,recordExitStep,recordOutsideBoom,saveRecord,saveSoloRecord} from './record-shop.mjs';
 import {recordRhythm,recordRhythmCues,readRecordRhythm,saveRecordRhythm,RECORD_RHYTHM_KEY} from './record-rhythm.mjs';
+import {createWanderWorld} from './world-core.mjs';
 import {createRecordAudio} from './record-audio.mjs';
 
 const at=p=>({...p,moving:false,target:null});
@@ -44,6 +45,37 @@ test('record exit regroup is one backward-compatible surveyed leaf, not a replac
  assert.deepEqual(next.edges.filter(e=>e.includes(next.recordRegroup)),[['river_turn','record_regroup']]);
  const blocked=recordLayout({...old,terrain:{...old.terrain,obstacles:[[-44.5,-44.3,34,34.3]]}});
  assert.equal(blocked.recordRegroup,undefined);
+});
+const exitFixture={
+ riverWalk:true,nodes:[
+  {id:'river_turn',x:-46.7,y:.05,z:34},{id:'river_view',x:-42,y:.05,z:36},
+  {id:'river_near_gate',x:-44,y:.05,z:40.5},{id:'river_west_4',x:-49.1,y:.05,z:35},
+ ],edges:[['river_turn','river_view'],['river_view','river_near_gate'],['river_turn','river_west_4']],
+ terrain:{walkable:[[-51,-39,31,42.5]]},chunks:[{id:'tea_outside',url:'models/tea-outside.glb',minX:-51,maxX:-39,minZ:31,maxZ:42.5}],
+ spawn:{player:'record_deck',companion:'record_guest'},
+};
+test('a follower walks out the record shop and regroups beside either outdoor stop instead of targeting back inside',()=>{
+ for(const [destination,companion] of [['river_near_gate','record_east_shoulder'],['river_west_4','record_porch'],['river_view','record_regroup']]){
+  const w=createWanderWorld(recordLayout(exitFixture));
+  assert(w.command('player',{type:'move',node:destination}));
+  for(let i=0;i<1700;i++)w.tick(.025);
+  const s=w.snapshot();
+  assert.equal(s.player.node,destination);
+  assert.equal(s.companion.node,companion);
+  assert.equal(s.companion.target,null);
+  assert.equal(s.companionMode,'follow');
+  assert(Math.hypot(s.player.x-s.companion.x,s.player.z-s.companion.z)<2.4);
+ }
+});
+test('waiting or missing walkable shoulder cannot start a new following action',()=>{
+ const blocked=recordLayout({...exitFixture,terrain:{...exitFixture.terrain,obstacles:[[-42.24,-42.12,39.14,39.27]]}});
+ assert.equal(blocked.recordFollowShoulder,undefined);
+ const w=createWanderWorld(recordLayout(exitFixture));
+ assert(w.command('companion',{type:'wait'}));
+ assert(w.command('player',{type:'move',node:'river_near_gate'}));
+ for(let i=0;i<1700;i++)w.tick(.025);
+ assert.equal(w.snapshot().companion.node,'record_guest');
+ assert.equal(w.snapshot().companionMode,'wait');
 });
 const param=()=>({setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}});
 test('audio is lazy; a suspended or canceled play does not yield a completed clock',async()=>{
