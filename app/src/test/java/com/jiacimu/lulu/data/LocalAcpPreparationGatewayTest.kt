@@ -11,6 +11,8 @@ import com.jiacimu.lulu.ai.ModelConnection
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import org.json.JSONObject
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -110,7 +112,7 @@ class LocalAcpPreparationGatewayTest {
             }
         } finally { MemoryTestEnvironment.release() }
     }
-    @Test fun declared413CanRepostOnlyOnceBeforeAnyModelDispatch() = runBlocking {
+    @Test fun declared413RejectsTheOriginalRequestWithoutAutomaticRepost() = runBlocking {
         MemoryTestEnvironment.release()
         try {
             val context = RuntimeEnvironment.getApplication() as Context
@@ -120,23 +122,39 @@ class LocalAcpPreparationGatewayTest {
             LuluAiServices.initialize(context)
             MockWebServer().use { server ->
                 server.start(8765)
-                repeat(2) {
-                    server.enqueue(MockResponse().setResponseCode(413).setHeader("Connection", "close")
-                        .setBody("""{"error":{"message":"synthetic early local limit","code":"local_acp_prompt_too_large"}}"""))
-                }
-                server.enqueue(MockResponse().setBody("""{"choices":[{"message":{"content":"unexpected third attempt"},"finish_reason":"stop"}]}"""))
+                server.enqueue(MockResponse().setResponseCode(413).setHeader("Connection", "close")
+                    .setBody("""{"error":{"message":"synthetic early local limit","code":"local_acp_prompt_too_large"}}"""))
+                server.enqueue(MockResponse().setBody("""{"choices":[{"message":{"content":"unexpected retry"},"finish_reason":"stop"}]}"""))
                 val connection = ModelConnection("http://127.0.0.1:8765/v1", "test-only", "agy-default")
-                val facts = "【较早观测】\n" + "可再读取的非当轮材料\n".repeat(3000)
-                val result = LuluAiServices.gateway.generate("local-acp-projected-fixture", facts,
-                    "当轮电话原话", "电话回复", "test", connectionOverride = connection,
+                val owner = MigratedDomainStores.characters.create("合成容量拒收角色").characterId
+                ProactivePerceptionPolicyStore.update(owner) { it.copy(enabled = false) }
+                val chat = MigratedDomainStores.chat
+                val thread = chat.ensureConversation(owner, "合成容量拒收私聊").id
+                val original = chat.sendUserMessage(thread, "当轮电话原话")
+                val facts = "【较早观测】\n" + "可再读取的非当轮材料\n".repeat(3000) + "【早前材料末尾】"
+                val result = LuluAiServices.gateway.generate(owner, facts,
+                    original.content, "电话回复", "test", connectionOverride = connection,
                     contextMode = CompanionContextMode.Full,
-                    memoryRequest = UnifiedMemoryRequest(currentInput = "当轮电话原话"))
-                assertTrue(result.isFailure)
-                assertEquals(2, server.requestCount)
-                val first = server.takeRequest().body.readUtf8()
-                val second = server.takeRequest().body.readUtf8()
-                assertTrue(second.toByteArray().size < first.toByteArray().size)
-                assertTrue(second.contains("当轮电话原话"))
+                    memoryRequest = UnifiedMemoryRequest(currentInput = original.content))
+
+                assertNull(result.getOrNull())
+                val failure = result.exceptionOrNull()
+                assertTrue(failure.toString(), failure is ModelHttpException)
+                val typed = failure as ModelHttpException
+                assertEquals(413, typed.status)
+                assertEquals("local_acp_prompt_too_large", typed.providerCode)
+                assertTrue(typed.message.orEmpty().contains("未裁剪重发"))
+                assertFalse(typed.verifiedLocalAcpPreparationFailure) // Reserved for a typed 502 ACK failure.
+                assertEquals(1, server.requestCount)
+                val request = requireNotNull(server.takeRequest(1, TimeUnit.SECONDS))
+                val messages = JSONObject(request.body.readUtf8()).getJSONArray("messages")
+                val sentText = (0 until messages.length()).joinToString("\n") { index ->
+                    messages.getJSONObject(index).optString("content")
+                }
+                assertTrue("完整现场上下文应进入原始请求", sentText.contains(facts))
+                assertTrue("当轮原话应进入原始请求", sentText.contains(original.content))
+                assertNull(server.takeRequest(100, TimeUnit.MILLISECONDS))
+                assertEquals(listOf(original), chat.messages(thread).value)
             }
         } finally { MemoryTestEnvironment.release() }
     }
