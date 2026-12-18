@@ -392,7 +392,6 @@ object RoleDayScheduleStore {
                 add("planId=${plan.id}")
                 add(plan.title)
                 add("原定本地时间=${plan.localDueTime()}${plan.overdueLabel(now)}")
-                if (plan.status in setOf("planned", "due")) add("expectedDueAt=${plan.dueAt}")
                 plan.intent.takeIf(String::isNotBlank)?.let { add("动机=$it") }
                 if (plan.repeat != "once") add("重复=${plan.repeat}")
                 add("状态=${plan.status}")
@@ -1226,10 +1225,21 @@ object RoleDayScheduleStore {
     ): Boolean = workAttemptCount < 3 &&
         (ownerMessagePending || ownerInputBusy || inCall)
 
+    // Shared only among normal due plans. Per-plan identity, arguments, wake
+    // handoff, unresolved results and special world/concern rules stay on their own rows.
+    private const val DUE_PLAN_SHARED_GUIDANCE =
+        "仅执行原日程的最终动作时，在动作 args 填入该 planId；只有成功回执才算完成。" +
+        "为判断下一步临时查证时使用独立工具参数，例如获准后单独调用 capture_screen(args={}) 获取当前主屏。" +
+        "主动消息是正常沟通；横幅和提示音由用户的通知设置控制。学习、忙碌、未回复本身不表示拒绝联系，也不自动取消已接受的监督提醒；不要靠脑补“怕扫兴/怕打扰/破坏气氛”就硬憋着或随手延后。真实阻碍、原场景已过、已经办完或不再需要都是复议原日程的依据。" +
+        STALE_PLAN_REVIEW_GUIDANCE +
+        "仅想一想、聊天、失败、没有证据都不能冒充完成。"
+
     /** A due plan is not a completed activity. Only wake the original role's decision loop. */
-    fun dueContext(context: Context, characterId: String, now: Instant = Instant.now()): String =
-        plans(context, characterId, now).filter { it.concernStillOpen(now) &&
+    fun dueContext(context: Context, characterId: String, now: Instant = Instant.now()): String {
+        val due = plans(context, characterId, now).filter { it.concernStillOpen(now) &&
             (it.status == "due" || it.status == "planned" && !it.dueAt.isAfter(now)) }
+        val shareGuidance = due.count { !it.isConcernCheck() } > 1
+        val rows = due
             .joinToString("\n") {
                 if (it.isConcernCheck()) {
                     val focus = it.title.substringAfter(" · ")
@@ -1260,12 +1270,14 @@ object RoleDayScheduleStore {
                             "文字内容等非身份参数可由本人调整。出发、到场等准备动作不附本项 planId。" else "") +
                     (if (it.locationCode.isNotBlank() && it.activityAction == "digital_world_action")
                         "与居民当面交流须先在约定地点；回执按真实会面地点核验，不能以参数声称到场。若决定换地点，取消原项并另行安排。" else "") +
-                    "仅执行原日程的最终动作时，在动作 args 填入该 planId；只有成功回执才算完成。" +
-                    "为判断下一步临时查证时使用独立工具参数，例如获准后单独调用 capture_screen(args={}) 获取当前主屏。" +
-                    "主动消息是正常沟通；横幅和提示音由用户的通知设置控制。学习、忙碌、未回复本身不表示拒绝联系，也不自动取消已接受的监督提醒；不要靠脑补“怕扫兴/怕打扰/破坏气氛”就硬憋着或随手延后。真实阻碍、原场景已过、已经办完或不再需要都是复议原日程的依据。" +
-                    STALE_PLAN_REVIEW_GUIDANCE +
-                    "仅想一想、聊天、失败、没有证据都不能冒充完成。"
+                    (if (shareGuidance) "" else DUE_PLAN_SHARED_GUIDANCE)
             }
+        // Prefix the same protected section; no row limit, moved deadline or
+        // second opportunity to invoke a model. A concern check keeps its own protocol.
+        return if (shareGuidance)
+            "下列普通到期日程共用以下执行与核验规则（到点回看挂心另按各行说明）：$DUE_PLAN_SHARED_GUIDANCE\n$rows"
+        else rows
+    }
 
     @Synchronized
     fun clearCharacter(context: Context, characterId: String) {

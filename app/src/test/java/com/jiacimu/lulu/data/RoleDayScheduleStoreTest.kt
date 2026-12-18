@@ -184,6 +184,50 @@ class RoleDayScheduleStoreTest {
         }
     }
 
+    @Test fun sharedDueProtocolKeepsEachOwnedActionAndItsExactAuthority() {
+        val now = Instant.now()
+        val role = "shared-due-guidance"
+        val common = "仅执行原日程的最终动作时，在动作 args 填入该 planId；只有成功回执才算完成。"
+        val travel = row("real-world-plan", role, now.minusSeconds(150)).put("activityAction", "digital_world_action")
+            .put("locationCode", "cafe").put("targetResidentId", "resident-original")
+            .put("activityArgs", """{"worldAction":"interact_resident","activityId":"chat","itemId":"resident-original"}""")
+            .put("lastWakeHandoffAt", now.minusSeconds(120).toString())
+        val book = row("real-reading-plan", role, now.minusSeconds(90)).put("activityAction", "read_book")
+            .put("activityArgs", """{"readingBookId":"one-real-book"}""")
+        val future = row("future-plan", role, now.plusSeconds(600), "planned")
+        val foreign = row("other-person-private-plan", "different-role", now.minusSeconds(240))
+        var originalRows = emptyList<String>()
+        for (record in listOf(travel, book)) {
+            withStoredPlans(JSONArray().put(record)) { app ->
+                val singleton = RoleDayScheduleStore.dueContext(app, role, now)
+                assertTrue(singleton.contains(common))
+                originalRows = originalRows + singleton.substringBefore(common)
+            }
+        }
+        withStoredPlans(JSONArray().put(travel).put(book).put(future).put(foreign)) { app ->
+            val source = RoleDayScheduleStore.storedPlans(app, role)
+            val due = RoleDayScheduleStore.dueContext(app, role, now)
+            assertEquals(due, 1, Regex(Regex.escape(common)).findAll(due).count())
+            originalRows.forEach { assertTrue(due, due.contains(it)) }
+            assertTrue(due, due.contains("回执按真实会面地点核验"))
+            val pressure = com.jiacimu.lulu.ai.RelayRequestPressurePolicy.compactLiveSceneFacts(
+                "【旧资料】\n" + "可删的旧背景。".repeat(9_000) +
+                    "\n【自己先前真正安排、现在待处理的日程】\n" + due)
+            assertTrue(pressure, pressure.contains(common))
+            originalRows.forEach { assertTrue(pressure, pressure.contains(it)) }
+            assertTrue(due, due.contains("上次选定的参数：{\"readingBookId\":\"one-real-book\"}"))
+            assertFalse(due, due.contains("future-plan"))
+            assertFalse(due, due.contains("other-person-private-plan"))
+            val before = RoleDayScheduleStore.plannedContext(app, role, now)
+            for (record in listOf(travel, book, future)) {
+                val line = before.lines().single { it.startsWith("planId=${record.getString("id")}，") }
+                assertEquals(line, 1, Regex("expectedDueAt=").findAll(line).count())
+                assertTrue(line, line.contains("expectedDueAt=${record.getString("dueAt")}"))
+            }
+            assertEquals(source, RoleDayScheduleStore.storedPlans(app, role))
+        }
+    }
+
     @Test fun liveProjectionIncludesAllPendingAndOverduePlansWithoutHistoryQuota() {
         val app = org.robolectric.RuntimeEnvironment.getApplication()
         val now = Instant.now()
