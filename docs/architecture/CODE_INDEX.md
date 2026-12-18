@@ -333,7 +333,7 @@
 | `app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt` | 937 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/XhsShareToRoleDialog.kt` | 115 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ActorBackgroundSnapshotPolicy.kt` | 66 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt` | 207 | 2 |
+| `app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt` | 255 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ActorSceneWirePolicy.kt` | 93 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/ai/CharacterClockAuthority.kt` | 19 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt` | 2618 | 38 |
@@ -1175,7 +1175,7 @@
 | `app/src/test/java/com/jiacimu/lulu/WorldLifeEpisodeParagraphsTest.kt` | 82 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/WorldReceiptGiftArtTest.kt` | 37 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/ActorBackgroundSnapshotPolicyTest.kt` | 85 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/ai/ActorPromptStaticCopiesTest.kt` | 177 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/ai/ActorPromptStaticCopiesTest.kt` | 213 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/ai/ActorSceneWirePolicyTest.kt` | 74 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/CharacterChatModelSelectionTest.kt` | 191 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/CharacterClockAuthorityTest.kt` | 30 | 1 |
@@ -1441,7 +1441,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/PrimaryTurnLifeHandoffTest.kt` | 90 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/PrivateChatExpressionContextTest.kt` | 138 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/PrivateChatModelFailurePolicyTest.kt` | 40 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/PrivateReplyAudienceTest.kt` | 231 | 3 |
+| `app/src/test/java/com/jiacimu/lulu/data/PrivateReplyAudienceTest.kt` | 261 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/PrivateReplyFormatRepairTest.kt` | 246 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ProactiveIncomingCallHistoryTest.kt` | 94 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ProactiveMessageGateTest.kt` | 317 | 25 |
@@ -1461,7 +1461,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/ReadingReactionIntegrationTest.kt` | 113 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ReanswerDeliveryTest.kt` | 188 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ReanswerMemoryBoundaryTest.kt` | 32 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/ReceiptLoopTest.kt` | 40 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/ReceiptLoopTest.kt` | 83 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/RecentSemanticPromptTest.kt` | 93 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/RecentSemanticTimelineIntegrationTest.kt` | 52 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/RecentSemanticTimelineTest.kt` | 225 | 1 |

@@ -6485,7 +6485,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/PrivateReplyAudienceTest.kt",
-        "line": 125
+        "line": 155
       }
     ],
     "time": [
@@ -9343,13 +9343,13 @@
     "compile": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt",
-        "line": 29
+        "line": 31
       }
     ],
     "range": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt",
-        "line": 59
+        "line": 61
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryPeriodSynthesis.kt",
@@ -31021,7 +31021,7 @@
     "workState": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/PrivateReplyAudienceTest.kt",
-        "line": 90
+        "line": 120
       }
     ],
     "PrivateReplyFormatRepairTest": [
@@ -31423,7 +31423,7 @@
     "ReceiptLoopTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ReceiptLoopTest.kt",
-        "line": 6
+        "line": 8
       }
     ],
     "RecentSemanticPromptTest": [
@@ -39819,16 +39819,16 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt",
-      "lines": 207,
-      "sha256": "ed92efdc349896edd421cc77b5ed140b36e7e11b6a662e1d35a3fd4ad777446d",
+      "lines": 255,
+      "sha256": "fe2e232a553144598189d4310991e1ddcd42da0bf8e6f90e1df87fcf9de7d9a8",
       "symbols": [
         {
           "name": "compile",
-          "line": 29
+          "line": 31
         },
         {
           "name": "range",
-          "line": 59
+          "line": 61
         }
       ]
     },
@@ -61426,8 +61426,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/ActorPromptStaticCopiesTest.kt",
-      "lines": 177,
-      "sha256": "a538268de82207fcf98f2313f95e5257fb9c4ac552bd954fce007ba4aaa69704",
+      "lines": 213,
+      "sha256": "a1e59d6e48b0efa61499f0f06c1995e196f4c10d9d1b2cb6d2d3f3871b110f11",
       "symbols": [
         {
           "name": "ActorPromptStaticCopiesTest",
@@ -65444,8 +65444,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/PrivateReplyAudienceTest.kt",
-      "lines": 231,
-      "sha256": "069dcb522dda21fa3385f7a61f0291e40c7520b61a54ad0dded912860f466b28",
+      "lines": 261,
+      "sha256": "5f5c8c996c8a23e855c2fbe348a557c0503e960166191a007af99c13c1afb91d",
       "symbols": [
         {
           "name": "PrivateReplyAudienceTest",
@@ -65453,11 +65453,11 @@
         },
         {
           "name": "workState",
-          "line": 90
+          "line": 120
         },
         {
           "name": "lines",
-          "line": 125
+          "line": 155
         }
       ]
     },
@@ -65867,12 +65867,12 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/ReceiptLoopTest.kt",
-      "lines": 40,
-      "sha256": "6b54e025bb56a0c4d2340b7581d3f810ad901879bf26963e129bb621eebf49ec",
+      "lines": 83,
+      "sha256": "ea2b3adcdd6985d35328efc0815cb9edb37e6a4873312418ec1c4955898de74f",
       "symbols": [
         {
           "name": "ReceiptLoopTest",
-          "line": 6
+          "line": 8
         }
       ]
     },

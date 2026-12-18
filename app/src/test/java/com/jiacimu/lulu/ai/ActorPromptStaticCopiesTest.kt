@@ -92,6 +92,42 @@ class ActorPromptStaticCopiesTest {
             "【未展开工具的简洁调用签名｜已获授权，可直接调用】"))
     }
 
+    @Test fun gameAndCallContractsStayInTheGeneratedCapabilityTable() {
+        val game = com.jiacimu.lulu.data.CompanionActionRuntime.gameInvitationCapabilityGuide
+        val call = com.jiacimu.lulu.CallOpeningTurn.incomingLineContract
+        val gameScene = "【可执行的共同游戏邀请】$game 想邀请时可选 action=game_invite，随后根据本人意愿决定。"
+        val callTool = "- start_call，args={真实参数}：独有权限说明。请遵守同一来电开场契约：$call"
+        val callScene = "moment 用 text；call 的 text 遵守来电开场契约：$call group_message 用原始 groupId；所有执行结果以执行器回执为准"
+        val compiler = ActorContextCompiler("后台主动感知", true, false)
+        val scene = listOf(
+            "【候选工具调用参数】", game, callTool,
+            "【原始对话】", "主人照样可以说出相同片段，但原话不作为规则。",
+        ).joinToString("\n")
+        val task = listOf(gameScene, "【当前互动】",
+            "【一次决策的动作协议】", callScene, "行动确实属于某个目标时，沿真实 motiveId。").joinToString("\n")
+        val sections = listOf("本轮任务指令" to task)
+        val result = compiler.compile(sections, scene)
+        assertEquals(sections, result.sections)
+        assertEquals(1, Regex(Regex.escape(game)).findAll(result.system + result.scene).count())
+        assertEquals(1, Regex(Regex.escape(call)).findAll(result.system + result.scene).count())
+        assertTrue(result.scene.contains("独有权限说明"))
+        assertTrue(result.scene.contains("- start_call，args={真实参数}"))
+        assertTrue(result.scene.endsWith("主人照样可以说出相同片段，但原话不作为规则。"))
+        assertTrue(result.removedCharacters > 300)
+        val pressure = RelayRequestPressurePolicy.compactLiveSceneFacts(
+            "【未读旧背景】\n" + "可按现有压力策略省去的合成往事。".repeat(2000) + "\n" + scene)
+        val rerendered = compiler.compile(sections, pressure)
+        assertTrue(rerendered.scene.contains("独有权限说明"))
+        assertTrue(rerendered.system.contains(game))
+        assertTrue(rerendered.system.contains(call))
+        assertEquals(scene, compiler.compile(emptyList(), scene).scene)
+        assertEquals(scene, compiler.compile(listOf("角色人设" to task), scene).scene)
+        val otherRole = ActorContextCompiler("后台主动感知", true, true)
+        assertEquals(scene, otherRole.compile(sections, scene).scene)
+        val wrongBoundary = scene.replace("【候选工具调用参数】", "【其他原始证据】")
+        assertEquals(wrongBoundary, compiler.compile(sections, wrongBoundary).scene)
+    }
+
     @Test fun dialogueAndBatchOnly() {
         assertTrue(ActorPromptStaticCopies.applicable("聊天工具规划", true, false))
         assertTrue(ActorPromptStaticCopies.applicable("后台主动感知", true, false))
