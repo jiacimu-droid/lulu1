@@ -74,6 +74,7 @@ function chunkDistance2(bounds,point){
 // The host owns the renderer, lighting, requestAnimationFrame and resize lifecycle.
 import {RECORD,inRecordShop,recordOutsideBoom} from './record-shop.mjs';
 import {lockPackScenery,staticChunkBounds,createSceneryCuller} from './static-scenery.mjs';
+import {fillEastPlazaHorizon} from './east-horizon.mjs';
 import {stationSigns,bindStationSigns} from './station-sign.mjs';
 import {stationBrickImages,fitBrickSurfaces} from './brick-surfaces.mjs';
 import {embeddedMapImageKeys,createMapImagePool} from './shared-map-images.mjs';
@@ -88,6 +89,7 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
   function disposeTree(root){
     const release=o=>{if(o&&typeof o.dispose==="function"&&!disposed.has(o)){disposed.add(o);o.dispose();}};
     root.traverse(o=>{
+      if(o.isInstancedMesh&&o.userData.eastSceneryInstance===true)release(o);
       release(o.geometry);release(o.skeleton);
       for(const m of Array.isArray(o.material)?o.material:[o.material]){
         if(!m)continue;
@@ -718,6 +720,7 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
       hideBlankTofuForegroundDecal(THREE,rec.id,rec.url,gltf);
       batchStreetMeshes(THREE,rec.id,rec.url,gltf);
       wetRoad.bind(rec.id,rec.url,rec.root);
+      fillEastPlazaHorizon(THREE,rec.id,rec.url,rec.root);
       const fixed=lockPackScenery(rec.id,rec.url,gltf);
       if(fixed&&sceneryCull)
         rec.boundsForDraw=staticChunkBounds(THREE,rec.id,rec.root);
