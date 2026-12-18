@@ -105,7 +105,11 @@ internal object CompanionActionRuntime {
                 appendLine("- groupId=${convo.id}；群名=${convo.groupChat?.name}；" +
                     "群主=${convo.groupChat?.creatorCharacterId.orEmpty().takeIf(String::isNotBlank)
                         ?.let { MigratedDomainStores.characters.get(it).displayName } ?: "主人"}；" +
-                    "最近消息=${convo.lastMessage.take(100)}")
+                    // The shared conversation card may still display a bubble
+                    // from before this role joined or from a withdrawn witness.
+                    "本人最近可核群消息=" + CharacterEverydaySocialContext.witnessedGroupDialogue(
+                        characterId, convo,
+                    ).lastOrNull()?.take(100).orEmpty().ifBlank { "暂无线索" })
             }
             append("可自主接话、开新话题或不发言；原有群可用时不重复建立同样的群。")
         }
