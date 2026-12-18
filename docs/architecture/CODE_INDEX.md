@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`db331a71e8d10ca8c89a84190b73b64354920aa3`
+- 基准提交：`76bcccd29abf8f1f702ac7d14a930c6beb4bbbb4`
 - 分支：`main`
 - 已索引文件：1708
-- 已索引代码/文本行：388485
-- 已发现符号：6064
+- 已索引代码/文本行：388522
+- 已发现符号：6065
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -14,7 +14,7 @@
 | `app/src/main/assets/live2d/stage.html` | 17 | 0 |
 | `app/src/main/cpp/cubism_native_probe.cpp` | 33 | 0 |
 | `app/src/main/cpp/whisper_jni.cpp` | 94 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/AutoLedger.kt` | 710 | 30 |
+| `app/src/main/java/com/jiacimu/lulu/AutoLedger.kt` | 729 | 30 |
 | `app/src/main/java/com/jiacimu/lulu/AutoLedgerEvidence.kt` | 83 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/AutoLedgerReviewPopup.kt` | 166 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/AutomaticVoiceForeground.kt` | 67 | 0 |
@@ -881,7 +881,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/CommitmentAlarmService.kt` | 113 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/system/Live2DPhoneMotionRepair.kt` | 78 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityEventBudget.kt` | 102 | 14 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt` | 3184 | 89 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt` | 3189 | 89 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt` | 324 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt` | 521 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockAttempt.kt` | 52 | 5 |
@@ -1006,7 +1006,7 @@
 | `app/src/main/res/xml/lulu_system_widget_info_wide.xml` | 17 | 0 |
 | `app/src/test/java/com/jiacimu/lulu/AutoLedgerContinuityTest.kt` | 417 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/AutoLedgerNotificationTest.kt` | 792 | 11 |
-| `app/src/test/java/com/jiacimu/lulu/AutoLedgerParserTest.kt` | 192 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/AutoLedgerParserTest.kt` | 205 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/AvatarPcmAvailabilityTest.kt` | 25 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/BundledCuteStickerCatalogTest.kt` | 33 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallAudioRecoveryPolicyTest.kt` | 16 | 1 |
