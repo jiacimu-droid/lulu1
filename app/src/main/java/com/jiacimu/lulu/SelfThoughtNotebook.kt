@@ -15,6 +15,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
@@ -65,6 +67,28 @@ internal fun nextThoughtDate(pages: List<SelfThoughtPage>, date: LocalDate, forw
     pages.asSequence().map { it.date }.filter { if (forward) it.isAfter(date) else it.isBefore(date) }
         .let { if (forward) it.minOrNull() else it.maxOrNull() }
 
+/** Search only the owner's already-loaded diary pages, never the model or network. */
+internal fun searchThoughtPages(pages: List<SelfThoughtPage>, query: String): List<SelfThoughtPage> {
+    val keyword = query.trim()
+    if (keyword.isEmpty()) return emptyList()
+    return pages.filter {
+        it.title.contains(keyword, ignoreCase = true) || it.body.contains(keyword, ignoreCase = true) ||
+            it.date.toString().contains(keyword) || it.date.toString().replace('-', '.').contains(keyword)
+    }.sortedWith(compareByDescending<SelfThoughtPage> { it.date }
+        .thenBy { it.createdAt }.thenBy { it.id })
+}
+
+/** A body match deep in a long entry still appears in the result preview. */
+internal fun thoughtSearchPreview(page: SelfThoughtPage, query: String): String {
+    val body = page.body
+    val keyword = query.trim()
+    val match = if (keyword.isEmpty()) -1 else body.indexOf(keyword, ignoreCase = true)
+    val start = if (match < 0) 0 else (match - 24).coerceAtLeast(0)
+    val end = minOf(body.length, start + 100)
+    return (if (start > 0) "…" else "") + body.substring(start, end).replace(Regex("\\s+"), " ").trim() +
+        (if (end < body.length) "…" else "")
+}
+
 private val BookInk = SelfPrefacePalette.ink
 private val BookMuted = SelfPrefacePalette.muted
 private val BookAccent = SelfPrefacePalette.honey
@@ -84,6 +108,7 @@ internal fun SelfThoughtNotebookScreen(
     var pageNumber by remember { mutableIntStateOf(0) }
     var turningForward by remember { mutableStateOf(true) }
     var chooseDate by remember { mutableStateOf(false) }
+    var searching by remember { mutableStateOf(false) }
     var writing by remember { mutableStateOf(false) }
     var editTarget by remember { mutableStateOf<SelfThoughtPage?>(null) }
     var title by remember { mutableStateOf("") }
@@ -106,7 +131,8 @@ internal fun SelfThoughtNotebookScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     BackHandler {
         when {
-            writing && keyboardVisible -> keyboardController?.hide()
+            (writing || searching) && keyboardVisible -> keyboardController?.hide()
+            searching -> searching = false
             writing -> writing = false
             else -> onBack()
         }
@@ -138,6 +164,25 @@ internal fun SelfThoughtNotebookScreen(
         mood = page?.mood.orEmpty()
         weather = page?.weather.orEmpty()
         writing = true
+    }
+
+    if (searching) {
+        ThoughtNotebookSearch(
+            pages = pages,
+            onBack = { keyboardController?.hide(); searching = false },
+            onOpen = { page ->
+                val index = thoughtPagesOn(pages, page.date).indexOfFirst { it.id == page.id }
+                if (index >= 0) {
+                    keyboardController?.hide()
+                    turningForward = !page.date.isBefore(date)
+                    focusId = null
+                    date = page.date
+                    pageNumber = index
+                    searching = false
+                }
+            },
+        )
+        return
     }
 
     var drag by remember { mutableFloatStateOf(0f) }
@@ -219,6 +264,10 @@ internal fun SelfThoughtNotebookScreen(
                 IconButton(onClick = { day(1) }, enabled = !writing,
                     modifier = Modifier.size(42.dp)) {
                     Icon(Icons.Outlined.ChevronRight, "后一天", tint = BookInk)
+                }
+                IconButton(onClick = { searching = true }, enabled = !writing,
+                    modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Outlined.Search, "搜索日记", tint = BookInk)
                 }
             }
         }
@@ -445,5 +494,90 @@ internal fun SelfThoughtNotebookScreen(
                 if (onDelete(selected)) deleting = null
             }) { Text("删除") } },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text("取消") } })
+    }
+}
+
+/** A dedicated search view keeps the original paper and writing controls unchanged. */
+@Composable
+private fun ThoughtNotebookSearch(
+    pages: List<SelfThoughtPage>,
+    onBack: () -> Unit,
+    onOpen: (SelfThoughtPage) -> Unit,
+) {
+    var query by remember { mutableStateOf("") }
+    val results = remember(pages, query) { searchThoughtPages(pages, query) }
+    Column(
+        Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(
+                listOf(SelfPrefacePalette.background, SelfPrefacePalette.sageLight)))
+            .statusBarsPadding().navigationBarsPadding().imePadding()
+            .padding(horizontal = 18.dp),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+                Icon(Icons.Outlined.ArrowBack, "返回日记", tint = BookInk)
+            }
+            Text("搜索日记", color = BookInk, fontSize = 23.sp,
+                fontWeight = FontWeight.SemiBold)
+        }
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            placeholder = { Text("标题、正文或日期", color = BookMuted) },
+            leadingIcon = { Icon(Icons.Outlined.Search, null, tint = BookMuted) },
+            trailingIcon = {
+                if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
+                    Icon(Icons.Outlined.Close, "清空搜索", tint = BookInk)
+                }
+            },
+            shape = RoundedCornerShape(18.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = BookInk, unfocusedTextColor = BookInk,
+                focusedBorderColor = BookInk, unfocusedBorderColor = SelfPrefacePalette.outline,
+                cursorColor = BookInk,
+            ),
+        )
+        if (query.isNotBlank()) {
+            Text("找到 ${results.size} 篇日记", color = BookMuted, fontSize = 12.sp,
+                modifier = Modifier.padding(vertical = 12.dp))
+        }
+        if (results.isEmpty()) {
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                Text(if (query.isBlank()) "输入关键词，查找所有历史日记"
+                    else "没有找到相关日记", color = BookMuted, fontSize = 14.sp)
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(bottom = 16.dp),
+            ) {
+                items(results, key = { it.id }) { page ->
+                    Surface(onClick = { onOpen(page) },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = SelfPrefacePalette.background,
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, SelfPrefacePalette.outline)) {
+                        Column(Modifier.padding(horizontal = 15.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(page.date.format(DateTimeFormatter.ofPattern("yyyy.MM.dd")),
+                                color = BookMuted, fontSize = 12.sp)
+                            thoughtPageVisibleTitle(page)?.let { title ->
+                                Text(title, color = BookInk, fontSize = 16.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            }
+                            val preview = thoughtSearchPreview(page, query)
+                            if (preview.isNotBlank()) Text(preview, color = BookInk,
+                                fontSize = 14.sp, lineHeight = 21.sp,
+                                maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
