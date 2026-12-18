@@ -26,29 +26,15 @@ internal object RelayRequestPressurePolicy {
         LocalModelRequestScheduler.laneKey(baseUrl) == "loopback:8765" &&
             (model == "agy-default" || model.startsWith("gemini-", ignoreCase = true))
 
-    fun compactBackgroundBridge(source: String, localAcp: Boolean, fullActor: Boolean): Boolean =
-        source == BACKGROUND && localAcp && fullActor
-
     fun spentLocalAcpPreparationReceipt(localAcp: Boolean, status: Int, providerCode: String): String? =
         if (localAcp && status == 502 && providerCode == "local_acp_preparation_unacknowledged")
             "反重力预加载已结束，但没有确认首段上下文；未发正式回复，也没有自动重发。原始消息和记忆未删除。"
         else null
 
     fun isLocalPromptLimit(providerCode: String): Boolean = providerCode == "local_acp_prompt_too_large"
-
-    fun canRecoverLocalPromptLimit(localAcp: Boolean, providerCode: String): Boolean =
-        localAcp && isLocalPromptLimit(providerCode)
-
-    /** Covers live local ACP chat turns as well as background perception so single-turn
-     * replies stay fast and avoid 413 rejections without touching persona, core memories,
-     * responsibilities, tools, or current user input. */
-    fun shouldCompactLocalAcpRequest(source: String, payloadBytes: Int, localAcp: Boolean,
-                                     fullActor: Boolean): Boolean =
-        localAcp && fullActor && source != "电话回复" && payloadBytes > LOCAL_ACP_LIVE_TEXT_TARGET_BYTES
-
-    fun compactLiveReply(baseUrl: String, model: String, hasActualPrivateTurn: Boolean,
-                         receiptContinuation: Boolean): Boolean =
-        hasActualPrivateTurn && !receiptContinuation && isLocalAcp(baseUrl, model)
+    /** ACP stages the full request itself. Even a 413 must not change Decision's selection. */
+    fun allowReducedRetry(localAcp: Boolean, source: String, status: Int, message: String): Boolean =
+        !localAcp && canRecover(source) && isMemoryGuard(status, message)
 
     fun localAcpTextBytes(system: String, user: String, history: List<ModelConversationMessage>): Int =
         payloadBytes(system, user, history, emptyList())
@@ -71,10 +57,6 @@ internal object RelayRequestPressurePolicy {
             .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
     }
 
-    /** An ordinary relay needs an explicit 503 before a compact retry.
-     * The known local ACP path can budget optional background before sending. */
-    fun shouldCompactBeforeSend(source: String, payloadBytes: Int, compactBackgroundBridge: Boolean = false): Boolean =
-        compactBackgroundBridge && source == BACKGROUND && payloadBytes > LOCAL_ACP_LIVE_TEXT_TARGET_BYTES
 
     /**
      * These aren't local-memory quotas. A relay failure may justify omitting

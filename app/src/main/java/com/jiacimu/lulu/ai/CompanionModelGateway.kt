@@ -815,14 +815,6 @@ class CompanionModelGateway(
                 CompanionContextMode.Full, CompanionContextMode.CharacterAndScenario,
             )
             val localAcp = RelayRequestPressurePolicy.isLocalAcp(connection.baseUrl, connection.model)
-            val compactLiveBridge = RelayRequestPressurePolicy.compactLiveReply(
-                connection.baseUrl, connection.model,
-                dialogueRequest && contextMode == CompanionContextMode.Full && source == "后台主动感知",
-                receiptContinuation,
-            )
-            val compactBackgroundBridge = RelayRequestPressurePolicy.compactBackgroundBridge(
-                source, localAcp, contextMode == CompanionContextMode.Full,
-            )
             val bridgeRequestKind = if (localAcp) {
                 // Legacy wire enum for old bridges; bridge 3.4 logs this as actor_perception.
                 // Gemini Decisions never enters this gateway.
@@ -865,7 +857,7 @@ class CompanionModelGateway(
             )
             val wantsDeep = decisionMaterials?.contains("history") == true || decisionDeepMemory == true
             val elasticLightHistory = fullActorDecision &&
-                !wantsDeep && (decisionDeepMemory == false || compactLiveBridge) &&
+                !wantsDeep && decisionDeepMemory == false &&
                 !baseBudget.precise
             val budget = when {
                 fullActorDecision && wantsDeep -> baseBudget.copy(
@@ -959,7 +951,7 @@ class CompanionModelGateway(
                 activeVoiceCall ||
                 source.contains("电话") || source.contains("通话") ||
                 "start_call" in decisionTools.orEmpty()
-            val broadActorFallback = !routedByDecision && (!compactLiveBridge || budget.precise || wantsDeep)
+            val broadActorFallback = !routedByDecision
             val needsWorldDetail = broadActorFallback ||
                 budget.worldDetails ||
                 decisionMaterials?.any { it in setOf("home", "shop", "places", "residents") } == true ||
@@ -1504,11 +1496,9 @@ class CompanionModelGateway(
                     "taskComponentUtf8Bytes=" + instructionAudit.entries
                         .sortedByDescending { it.value }.joinToString(",") { "${it.key}:${it.value}" }
             }
-            // Local interactive ACP can select the smaller wire projection before paying
-            // for a model turn. The general relay still uses it only on confirmed 503.
+            // Only an ordinary relay with a confirmed memory guard may request this fallback.
             val rawReducedSceneFacts by lazy(LazyThreadSafetyMode.NONE) {
                 when {
-                    compactBackgroundBridge -> RelayRequestPressurePolicy.compactLiveSceneFacts(sceneFacts)
                     fullContext -> RelayRequestPressurePolicy.compactActorSceneFacts(sceneFacts, phoneTurnFacts)
                     else -> ""
                 }
@@ -1529,20 +1519,7 @@ class CompanionModelGateway(
                 val rankedOverrides = working?.rankedSectionOverrides.orEmpty()
                 val ranked = if (rankedOverrides.isEmpty()) unreducedSystemSections
                     else unreducedSystemSections.map { (label, text) -> label to (rankedOverrides[label] ?: text) }
-                val compacted = if (localAcp) {
-                    val otherBytes = RelayRequestPressurePolicy.localAcpTextBytes("", userPrompt, fallbackHistory(rawReducedSceneFacts))
-                    if (localAcpPhoneInstruction != null)
-                        RelayRequestPressurePolicy.compactPhoneForLocalAcp(ranked, otherBytes, rankedEvidence) {
-                            "本次任务：${localAcpPhoneInstruction()}$momentProtocol"
-                        }
-                    else if (compactBackgroundBridge || (localAcp && contextMode == CompanionContextMode.Full))
-                        RelayRequestPressurePolicy.compactForLocalAcp(
-                            ranked, otherBytes, RelayRequestPressurePolicy.LOCAL_ACP_LIVE_TEXT_TARGET_BYTES,
-                            preserveActiveLife = true, rankedEvidence = rankedEvidence,
-                        )
-                    else RelayRequestPressurePolicy.compactForLocalAcp(ranked, otherBytes,
-                        rankedEvidence = rankedEvidence)
-                } else RelayRequestPressurePolicy.compactSectionPairs(ranked, rankedEvidence)
+                val compacted = RelayRequestPressurePolicy.compactSectionPairs(ranked, rankedEvidence)
                 // Trim the original ranked representation; render chronologically
                 // only if all of that section's original selected evidence survived.
                 val projected = if (rankedOverrides.isEmpty()) compacted else compacted.map { (label, text) ->
@@ -1577,17 +1554,15 @@ class CompanionModelGateway(
                             .joinToString("") { byte -> "%02x".format(byte) }
                     }
                 }
-            val precompacted = (RelayRequestPressurePolicy.shouldCompactBeforeSend(source, originalTextBytes, compactBackgroundBridge) ||
-                RelayRequestPressurePolicy.shouldCompactLocalAcpRequest(source, originalTextBytes, localAcp, contextMode == CompanionContextMode.Full)) &&
-                reducedTextBytes < originalTextBytes
-            var sentReduced = precompacted
-            val initialSections = if (sentReduced) reducedSections else systemOnlySections
-            val initialHistory = if (sentReduced) reducedHistory else wireHistory
+            // Decision selects context. The bridge owns framing and cache misses.
+            var sentReduced = false
+            val initialSections = systemOnlySections
+            val initialHistory = wireHistory
             var actorSnapshot = if (allowBackgroundSnapshot && localAcp && autonomousCacheOrder &&
                 fullContext && !receiptContinuation && imagesForThisTurn.isEmpty() && requestStillAllowed == null
             ) ActorBackgroundSnapshotPolicy.project(
                 initialSections, ActorSceneWirePolicy.history(worldBookMessages,
-                    if (sentReduced) reducedSceneFacts else deliveredSceneFacts, emptyList()), userPrompt,
+                    deliveredSceneFacts, emptyList()), userPrompt,
                 authoritativeClock, characterId,
                 unavailableEvidence,
                 (unifiedMemory.ownedRecentEvents + unifiedMemory.ownedSourceEvents)
@@ -1595,9 +1570,8 @@ class CompanionModelGateway(
                 decisionTools, currentProgramObservation,
             ) else null
             failedRequestNotes.append(";actorSnapshotV1=${actorSnapshot != null}")
-            failedRequestNotes.append(";preflightBytes=$originalBytes;precompact=$precompacted;localAcp=$localAcp;localAcpGuard=$compactBackgroundBridge")
+            failedRequestNotes.append(";preflightBytes=$originalBytes;precompact=false;localAcp=$localAcp")
             failedRequestNotes.append(";compilerRemovedChars=${if (sentReduced) reducedContext.removedCharacters else compiledContext.removedCharacters}")
-            if (precompacted) failedRequestNotes.append(";sentTextUtf8Bytes=$reducedTextBytes")
             var sentRequestBodyBytes = 0L
             // Include payload preflight and admission checks in local preparation,
             // not in upstream model latency. Preserve existing stage keys for history.
@@ -1642,7 +1616,7 @@ class CompanionModelGateway(
                     openAiCompatible(
                         connection = connection,
                         system = actorSnapshot?.sections?.joinToString("\n\n") { it.second }
-                            ?: if (sentReduced) reducedSystem else systemPrompt,
+                            ?: systemPrompt,
                         user = actorSnapshot?.user ?: userPrompt,
                         maxTokens = outputLimit,
                         streamResponse = streamResponse,
@@ -1674,54 +1648,16 @@ class CompanionModelGateway(
                         ?.let { receipt -> throw error.verifiedLocalAcpPreparationFailureWithReceipt(receipt) }
                     actorSnapshot = null // Existing rejection fallback always uses the complete legacy projection.
                     if (error.status == 413) {
-                        if (!sentReduced &&
-                            RelayRequestPressurePolicy.canRecoverLocalPromptLimit(localAcp, error.providerCode) &&
-                            RelayRequestPressurePolicy.savesEnough(originalBytes, reducedBytes)) {
-                            failedRequestNotes.append(";retry413ProjectedBytes=$reducedBytes;retry413TextUtf8Bytes=$reducedTextBytes")
-                            sentReduced = true
-                            LuluRepositories.performance.recordModelHandoff("本地ACP精简重试", connection.model)
-                            openAiCompatible(
-                                connection = connection,
-                                system = reducedSystem,
-                                user = userPrompt,
-                                maxTokens = outputLimit,
-                                streamResponse = streamResponse,
-                                readTimeoutMillis = readTimeoutMillis,
-                                onStreamText = onStreamText,
-                                imageDataUrls = imagesForThisTurn,
-                                conversationHistory = reducedHistory,
-                                bridgeRequestKind = bridgeRequestKind,
-                                bridgeConversationId = bridgeConversationId,
-                                bridgeSessionReuse = false,
-                                bridgeStablePrefixHash = bridgeStablePrefixHash(reducedSections),
-                                bridgeDefaultEffort = if (localAcp && connection.reasoningEffort == null &&
-                                    connection.model.startsWith("gemini-", ignoreCase = true))
-                                    (if (repairOrRendering) "low" else "medium") else null,
-                                onRequestBodyBytes = { sentRequestBodyBytes = it; failedRequestBytes = it },
-                                diagnosticUpload = PromptWireTextProjection.Attempt.REDUCED_RETRY_UPLOAD,
-                                onRequestTiming = { timing -> networkStages.addAll(timing.stages()) },
-                                onFirstVisible = { millis -> networkStages.add("响应头到首段模型正文" to millis) },
-                                onAdditionalHttpAttempt = {
-                                    if (requestStillAllowed?.invoke() == false)
-                                        throw kotlinx.coroutines.CancellationException("观察授权已结束")
-                                    check(ResidentDailyPolicy.recordModelAttemptIfEnabled(connectionStore.appContext, characterId)) {
-                                        "居民活动已暂停或无法记录请求；本次没有发送回退请求"
-                                    }
-                                },
-                            )
-                        } else {
-                            // The upstream refused the HTTP body before generation. The
-                            // actual JSON byte count is available even on failure;
-                            // it must not be confused with an estimated token count.
-                            val measured = sentRequestBodyBytes.takeIf { it > 0L }
-                                ?.let { "；本次实际发送约${it / 1024}KB" }.orEmpty()
-                            throw ModelHttpException(413, error.message.orEmpty() +
-                                measured + "；含${imagesForThisTurn.size}张输入图片", error.providerCode)
-                        }
-                    } else {
-                    if (sentReduced || !RelayRequestPressurePolicy.canRecover(source) ||
-                        !RelayRequestPressurePolicy.isMemoryGuard(error.status, error.message.orEmpty()))
-                        throw error
+                        // The upstream refused the HTTP body before generation. The
+                        // actual JSON byte count is available even on failure;
+                        // it must not be confused with an estimated token count.
+                        val measured = sentRequestBodyBytes.takeIf { it > 0L }
+                            ?.let { "；本次实际发送约${it / 1024}KB" }.orEmpty()
+                        throw ModelHttpException(413, error.message.orEmpty() +
+                            measured + "；含${imagesForThisTurn.size}张输入图片", error.providerCode)
+                    }
+                    if (!RelayRequestPressurePolicy.allowReducedRetry(
+                            localAcp, source, error.status, error.message.orEmpty())) throw error
                     if (!RelayRequestPressurePolicy.savesEnough(originalBytes, reducedBytes)) throw error
                     failedRequestNotes.append(";retryProjectedBytes=$reducedBytes;retryProjectedTextUtf8Bytes=$reducedTextBytes")
                     // The relay explicitly rejected body allocation: the provider
@@ -1770,14 +1706,13 @@ class CompanionModelGateway(
                             }
                         },
                     )
-                    }
                 }
             }
             val modelMillis = elapsedMillis(modelStartedAt)
             val postProcessingStartedAt = System.nanoTime()
             if (sentReduced) {
                 // Size-only diagnostic: never log plaintext memories, photos or keys.
-                val projection = if (precompacted) "本地 ACP · 发送前精简场景资料" else "Relay 请求负载保护"
+                val projection = "Relay 请求负载保护"
                 CompanionPresenceStore.recordPerceptionAttempt(characterId,
                     "$projection · 已完成模型请求（约" +
                         "${originalBytes / 1024}KB → ${reducedBytes / 1024}KB）")
@@ -2521,7 +2456,7 @@ class CompanionModelGateway(
                 val size = Regex("""(?:turn|prompt) is (\d+) bytes""").find(message)?.groupValues?.get(1)
                 val details = if (limit != null && size != null) "（文本 ${size} 字节，本地上限 ${limit} 字节）" else ""
                 return ModelHttpException(status,
-                    "本地 CLI 桥接在生成前拒收了超出本地文本预算的请求$details；不是模型拒绝，原始记录未删除。", code)
+                    "本地 CLI 桥接在生成前拒收了超出文本预算的请求$details；未裁剪重发。请检查桥的两段发送设置及容量。", code)
             }
             return ModelHttpException(status,
                 "模型线路返回 413：请求体过大，拒收方未确认是桥接还是上游；原始记录未删除。")
