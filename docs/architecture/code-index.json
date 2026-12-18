@@ -18605,37 +18605,37 @@
     "recordDiscardedModelResult": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 2288
+        "line": 2290
       }
     ],
     "saveStudyCheckAfterSleep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3741
+        "line": 3746
       }
     ],
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4223
+        "line": 4237
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4432
+        "line": 4446
       }
     ],
     "finishOriginalReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4481
+        "line": 4495
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 5445
+        "line": 5459
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -48956,8 +48956,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 5528,
-      "sha256": "c731d46d15cd50005c97431fa325cfcb5bcd06a1a226c65c16d3a6361685b7a1",
+      "lines": 5542,
+      "sha256": "53fca2e4b3b56f4a6c1daac8a72c8c2ac03aec38607f7874ef5ffa06f73a3878",
       "symbols": [
         {
           "name": "start",
@@ -49025,27 +49025,27 @@
         },
         {
           "name": "recordDiscardedModelResult",
-          "line": 2288
+          "line": 2290
         },
         {
           "name": "saveStudyCheckAfterSleep",
-          "line": 3741
+          "line": 3746
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 4223
+          "line": 4237
         },
         {
           "name": "awaitsReadReply",
-          "line": 4432
+          "line": 4446
         },
         {
           "name": "finishOriginalReceipt",
-          "line": 4481
+          "line": 4495
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 5445
+          "line": 5459
         }
       ]
     },
@@ -68876,8 +68876,8 @@
     },
     {
       "path": "scripts/verify_phone_apk_bytecode.py",
-      "lines": 51,
-      "sha256": "806f854cc76660caf95351c425e7144823da3e0ee0987dbd2ccc08f6d8222319",
+      "lines": 112,
+      "sha256": "f7408e6b8952256025719c5b7c0d19f8f242ff03b824d0b97e9936014a382c8b",
       "symbols": []
     },
     {

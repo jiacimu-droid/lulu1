@@ -36,7 +36,7 @@ def check_perception(blobs):
 
         def string(index):
             _, pos = leb(word(word(60) + index * 4))
-            return dex[pos:dex.index(b"\\0", pos)]
+            return dex[pos:dex.index(b"\x00", pos)]
 
         for index in range(word(96)):
             cls = word(100) + index * 32
