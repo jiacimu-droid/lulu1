@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-18T03:10:22.976548+00:00",
-  "commit": "4bd2f0c47bf49bc727fccb08488de359d36b9992",
+  "generatedAt": "2026-12-18T03:20:37.087072+00:00",
+  "commit": "d1167783ad480bc26a140f5bc52feb7c47504902",
   "branch": "main",
-  "sourceFingerprint": "8ea2c759e877fdc3adeb4633f125b4aa9dd9101375f4297820b3dda6c78a6c8c",
+  "sourceFingerprint": "f054d1f48bba9e1b4475b2a18691c80a8f9618b3fff7c8fe2a64a4708bf39ea5",
   "summary": {
     "files": 1710,
-    "lines": 388715,
+    "lines": 388758,
     "symbols": 6066
   },
   "symbolIndex": {
@@ -31527,7 +31527,7 @@
     "ReceiptLoopTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ReceiptLoopTest.kt",
-        "line": 6
+        "line": 8
       }
     ],
     "RecentSemanticPromptTest": [
@@ -66060,12 +66060,12 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/ReceiptLoopTest.kt",
-      "lines": 40,
-      "sha256": "6b54e025bb56a0c4d2340b7581d3f810ad901879bf26963e129bb621eebf49ec",
+      "lines": 83,
+      "sha256": "ea2b3adcdd6985d35328efc0815cb9edb37e6a4873312418ec1c4955898de74f",
       "symbols": [
         {
           "name": "ReceiptLoopTest",
-          "line": 6
+          "line": 8
         }
       ]
     },

@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`4bd2f0c47bf49bc727fccb08488de359d36b9992`
+- 基准提交：`d1167783ad480bc26a140f5bc52feb7c47504902`
 - 分支：`main`
 - 已索引文件：1710
-- 已索引代码/文本行：388715
+- 已索引代码/文本行：388758
 - 已发现符号：6066
 
 | 文件 | 行数 | 符号数 |
@@ -1465,7 +1465,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/ReadingReactionIntegrationTest.kt` | 113 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ReanswerDeliveryTest.kt` | 188 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ReanswerMemoryBoundaryTest.kt` | 32 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/ReceiptLoopTest.kt` | 40 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/ReceiptLoopTest.kt` | 83 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/RecentSemanticPromptTest.kt` | 93 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/RecentSemanticTimelineIntegrationTest.kt` | 52 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/RecentSemanticTimelineTest.kt` | 225 | 1 |
