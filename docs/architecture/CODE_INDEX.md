@@ -1375,7 +1375,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/LearningResearchPolicyTest.kt` | 18 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/LegacyPersonaTransferTest.kt` | 254 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/LexiconWorkingSetTest.kt` | 125 | 2 |
-| `app/src/test/java/com/jiacimu/lulu/data/LocalAcpPreparationGatewayTest.kt` | 144 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/data/LocalAcpPreparationGatewayTest.kt` | 162 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/LocationAddressCacheTest.kt` | 50 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/LocationReadPermitTest.kt` | 171 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/LuluAppearanceLibraryTest.kt` | 71 | 1 |
