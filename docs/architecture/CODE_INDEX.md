@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`76bcccd29abf8f1f702ac7d14a930c6beb4bbbb4`
+- 基准提交：`a25e2feb28c012d1187805abeb978ab7449c1e29`
 - 分支：`main`
 - 已索引文件：1708
-- 已索引代码/文本行：388522
+- 已索引代码/文本行：388578
 - 已发现符号：6065
 
 | 文件 | 行数 | 符号数 |
@@ -634,7 +634,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/ResidentSocialMailbox.kt` | 365 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/ResidentWorldLifeOpportunities.kt` | 84 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/RoleAvatarVisualActions.kt` | 151 | 6 |
-| `app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt` | 1542 | 26 |
+| `app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt` | 1554 | 26 |
 | `app/src/main/java/com/jiacimu/lulu/data/RoleDeviceGrants.kt` | 71 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/RoleReadablePerformanceBridge.kt` | 24 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/ScreenDemand.kt` | 126 | 1 |
@@ -1488,7 +1488,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/ResidentWorldLifeOpportunitiesTest.kt` | 59 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/RetiredHealthMcpRouteTest.kt` | 61 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/RoleAvatarCropPolicyTest.kt` | 31 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/RoleDayScheduleStoreTest.kt` | 789 | 3 |
+| `app/src/test/java/com/jiacimu/lulu/data/RoleDayScheduleStoreTest.kt` | 833 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/RoleDeviceGrantsTest.kt` | 31 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/RolePlanArgumentIdentityTest.kt` | 106 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/RoleScheduleOccurrenceTest.kt` | 295 | 1 |
