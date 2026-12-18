@@ -53,6 +53,15 @@ body[data-arcade-focus=left] #arcadePanel,body[data-arcade-focus=right] #arcadeP
 #arcadeLensStatus{margin:0;font-size:12px;color:#dfe6cb}
 @media(orientation:portrait){#arcadePanel{max-width:95vw}#arcadePanel .arcRow{flex-wrap:wrap}}
 
+/* A short landscape screen puts the floating speech bubble directly over
+   the cabinet's physical buttons. Only suspend its visibility in a close-up:
+   the same line and its playback state stay available in the pair view. */
+@media (orientation:landscape) and (max-height:460px) {
+ body[data-arcade-round]:not([data-arcade-round="idle"]):is([data-arcade-focus=left],[data-arcade-focus=right]) #speechDock {
+  visibility:hidden;pointer-events:none;
+ }
+}
+
 @media(max-width:730px) and (orientation:landscape) {
  body[data-arcade-focus=left] #arcadePanel:not([hidden]),body[data-arcade-focus=right] #arcadePanel:not([hidden]){
   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:3px 7px;
