@@ -423,8 +423,13 @@ def prompt_plan(blocks, limit, stage, size=None):
     # live-state change. Never exceed the byte limit or remove source text.
     bucket = 4096
     aligned = ((offset + bucket - 1) // bucket) * bucket
-    if aligned + 1024 <= limit:
+    # Reserve the actual receipt envelope. Cache alignment and nicer line
+    # breaks are optional and must never crowd out a valid two-turn reply.
+    envelope = len((PREPARE_INTRO + PREPARE_TRAILER + "LULU_READY_").encode("utf-8")) + 16
+    prefix_capacity = limit - envelope
+    if aligned + 3 <= prefix_capacity:
         offset = aligned
+    split_at = offset
     for index, block in enumerate(blocks):
         if block["type"] != "text":
             continue
@@ -435,12 +440,13 @@ def prompt_plan(blocks, limit, stage, size=None):
                 break
             offset -= len(data)
             continue
+        prior_bytes = split_at - offset
         while offset < len(data) and data[offset] & 0xC0 == 0x80:
             offset += 1
         # If the turn boundary is near a line break, keep an entire line in
         # the same turn. A split still preserves every byte of original text.
         line_end = data.find(b"\n", offset, offset + 512)
-        if line_end >= 0 and size - limit + intro_bytes + line_end - offset + 1 + 512 <= limit:
+        if line_end >= 0 and prior_bytes + line_end + 1 <= prefix_capacity:
             offset = line_end + 1
         prefix = blocks[:index] + [{"type": "text", "text": data[:offset].decode("utf-8")}]
         suffix = [{"type": "text", "text": data[offset:].decode("utf-8")}] + blocks[index + 1:]
@@ -1734,6 +1740,21 @@ def self_test():
             + part2[0]["text"].partition("\n")[2]) == ordered[0]["text"].removeprefix(CONVERSATION_HEADER)
     assert all(text_bytes(turn) <= 190000 for turn in (part1, part2))
     assert prompt_plan(ordered, 300000, True) == (ordered, None)
+    for count in (190000, 190001, 221804, 310000, 379000):
+        source = "汉🙂" * (count // 7) + "x" * (count % 7)
+        original = [{"type": "text", "text": source}]
+        tail, stage = prompt_plan(original, 190000, True)
+        if count <= 190000:
+            assert stage is None and tail == original
+            continue
+        head, receipt = stage
+        assert max(text_bytes(head), text_bytes(tail)) <= 190000
+        assert (head[0]["text"].removeprefix(PREPARE_INTRO).removesuffix(PREPARE_TRAILER + receipt)
+                + tail[0]["text"].partition("\n")[2]) == source
+    # Different live tails in the same bucket can reuse identical preparation.
+    def prep_for(tail):
+        return prompt_plan([{"type": "text", "text": "a" * 221804 + tail}], 190000, True)[1]
+    assert prep_for("末尾") == prep_for("末尾更新")
     assert classify_acp_error({"data": {"code": "input_truncated"}}).code == CONFIRMED_TRUNCATION
     assert classify_acp_error({"data": {"message": "input_truncated"}}) is None
     assert classify_input_truncation("max_tokens") is None

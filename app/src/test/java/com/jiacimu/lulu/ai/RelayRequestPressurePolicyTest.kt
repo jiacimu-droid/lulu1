@@ -29,15 +29,15 @@ class RelayRequestPressurePolicyTest {
         assertTrue(RelayRequestPressurePolicy.compactLiveSceneFacts(facts).contains(device))
     }
 
-    @Test fun localAcpPromptLimitRecoveryAndLiveCompactionRespectBoundaries() {
-        val target = RelayRequestPressurePolicy.LOCAL_ACP_LIVE_TEXT_TARGET_BYTES
-        assertTrue(RelayRequestPressurePolicy.canRecoverLocalPromptLimit(true, "local_acp_prompt_too_large"))
-        assertFalse(RelayRequestPressurePolicy.canRecoverLocalPromptLimit(false, "local_acp_prompt_too_large"))
-        assertFalse(RelayRequestPressurePolicy.canRecoverLocalPromptLimit(true, "context_length_exceeded"))
-        assertTrue(RelayRequestPressurePolicy.shouldCompactLocalAcpRequest("聊天回复", target + 1, localAcp = true, fullActor = true))
-        assertFalse(RelayRequestPressurePolicy.shouldCompactLocalAcpRequest("电话回复", target + 1, localAcp = true, fullActor = true))
-        assertFalse(RelayRequestPressurePolicy.shouldCompactLocalAcpRequest("聊天回复", target, localAcp = true, fullActor = true))
-        assertFalse(RelayRequestPressurePolicy.shouldCompactLocalAcpRequest("聊天回复", target + 1, localAcp = false, fullActor = true))
+    @Test fun localAcpNeverReplacesDecisionContextOnRejection() {
+        val policy = RelayRequestPressurePolicy
+        for (source in listOf("聊天回复", "后台主动感知", "电话回复")) {
+            assertFalse(policy.allowReducedRetry(true, source, 413, "local_acp_prompt_too_large"))
+            assertFalse(policy.allowReducedRetry(true, source, 503, "Relay request body memory"))
+        }
+        assertTrue(policy.allowReducedRetry(false, "后台主动感知", 503, "Relay request body memory"))
+        assertFalse(policy.allowReducedRetry(false, "后台主动感知", 413, "local_acp_prompt_too_large"))
+        assertFalse(policy.allowReducedRetry(false, "后台主动感知", 503, "busy"))
     }
     @Test fun localAcpProtectionIsScopedToKnownLoopbackBridge() {
         assertTrue(RelayRequestPressurePolicy.isLocalAcp("http://127.0.0.1:8765/v1", "gemini-4-hydrogen"))
@@ -53,36 +53,11 @@ class RelayRequestPressurePolicyTest {
         val current = "完整当前用户消息"
         val bytes = RelayRequestPressurePolicy.localAcpTextBytes(system, current, emptyList())
         assertTrue(bytes > 263 * 1024)
-        assertFalse(RelayRequestPressurePolicy.shouldCompactBeforeSend("后台主动感知", bytes))
-        assertFalse(RelayRequestPressurePolicy.shouldCompactBeforeSend("聊天回复", bytes))
+        assertEquals(270_000 + current.toByteArray().size, bytes)
     }
 
-    @Test fun compactPolicyIsLimitedToLiveLocalRepliesWithoutReceiptContinuation() {
-        val url = "http://127.0.0.1:8765/v1"
-        val model = "gemini-4-hydrogen"
-        assertTrue(RelayRequestPressurePolicy.compactLiveReply(url, model, true, false))
-        assertFalse(RelayRequestPressurePolicy.compactLiveReply(url, model, false, false))
-        assertFalse(RelayRequestPressurePolicy.compactLiveReply(url, model, true, true))
-        assertFalse(RelayRequestPressurePolicy.compactLiveReply(
-            "https://generativelanguage.googleapis.com/v1beta/openai", model, true, false))
-        val target = RelayRequestPressurePolicy.LOCAL_ACP_LIVE_TEXT_TARGET_BYTES
-        assertFalse(RelayRequestPressurePolicy.shouldCompactBeforeSend("后台主动感知", target, true))
-        assertTrue(RelayRequestPressurePolicy.shouldCompactBeforeSend("后台主动感知", target + 1, true))
-        assertFalse(RelayRequestPressurePolicy.shouldCompactBeforeSend("电话回复", target + 1, true))
-    }
-
-    @Test fun autonomousTurnPrecompactsOnKnownLocalBridgeWithoutPretendingThereWasChat() {
+    @Test fun localPromptLimitIsDistinctFromGenericRejection() {
         val policy = RelayRequestPressurePolicy
-        val autonomous = "后台主动感知"
-        val local = policy.isLocalAcp("http://127.0.0.1:8765/v1", "gemini-4-hydrogen")
-        val target = policy.LOCAL_ACP_LIVE_TEXT_TARGET_BYTES
-        val eligible = policy.compactBackgroundBridge(autonomous, local, fullActor = true)
-        assertTrue(eligible)
-        assertFalse(policy.shouldCompactBeforeSend(autonomous, target, eligible))
-        assertTrue(policy.shouldCompactBeforeSend(autonomous, target + 1, eligible))
-        assertFalse(policy.compactBackgroundBridge(autonomous, localAcp = false, fullActor = true))
-        assertFalse(policy.compactBackgroundBridge(autonomous, local, fullActor = false))
-        assertFalse(policy.compactBackgroundBridge("电话回复", local, fullActor = true))
         assertTrue(policy.isLocalPromptLimit("local_acp_prompt_too_large"))
         assertFalse(policy.isLocalPromptLimit("context_length_exceeded"))
         assertFalse(policy.isLocalPromptLimit(""))
@@ -193,10 +168,10 @@ class RelayRequestPressurePolicyTest {
     @Test fun evenAnOversizedActorTurnIsNotPreemptivelyTrimmed() {
         // Bytes measure transport size, not tokens; a billed-per-request model
         // should see the full live scene unless the upstream actually refuses it.
-        assertFalse(RelayRequestPressurePolicy.shouldCompactBeforeSend(
-            "后台主动感知", 1_000_000))
-        assertFalse(RelayRequestPressurePolicy.shouldCompactBeforeSend(
-            "后台主动感知", 500_000))
+        for (bytes in listOf(500_000, 1_000_000)) {
+            assertFalse(RelayRequestPressurePolicy.allowReducedRetry(true, "后台主动感知",
+                413, "Agy prompt is $bytes bytes and exceeds the two-turn budget."))
+        }
     }
 
     @Test fun exceptional503RecoveryKeepsEveryRegisteredToolAndItsArguments() {
@@ -365,28 +340,6 @@ class RelayRequestPressurePolicyTest {
         val withImage = RelayRequestPressurePolicy.payloadBytes(
             "江渡", "喂", emptyList(), listOf("data:image/jpeg;base64," + "A".repeat(128)))
         assertTrue(withImage > textOnly)
-        assertFalse(RelayRequestPressurePolicy.shouldCompactBeforeSend(
-            "后台主动感知", 500_000))
-        assertFalse(RelayRequestPressurePolicy.shouldCompactBeforeSend(
-            "后台主动感知", 360_000))
-        assertFalse(RelayRequestPressurePolicy.shouldCompactBeforeSend(
-            "后台主动感知", 263_226))
-        assertFalse(RelayRequestPressurePolicy.shouldCompactBeforeSend(
-            "后台主动感知", 280_000))
-        assertFalse(RelayRequestPressurePolicy.shouldCompactBeforeSend(
-            "后台主动感知", 196_618))
-        assertFalse(RelayRequestPressurePolicy.shouldCompactBeforeSend(
-            "后台主动感知", 220_000))
-        assertFalse(RelayRequestPressurePolicy.shouldCompactBeforeSend(
-            "后台主动感知", 160_000))
-        assertFalse(RelayRequestPressurePolicy.shouldCompactBeforeSend(
-            "后台主动感知", 100_001))
-        assertFalse(RelayRequestPressurePolicy.shouldCompactBeforeSend(
-            "后台主动感知", 100_000))
-        assertFalse(RelayRequestPressurePolicy.shouldCompactBeforeSend(
-            "电话生成", 500_000))
-        assertFalse(RelayRequestPressurePolicy.shouldCompactBeforeSend(
-            "后台主动感知", 60_000))
     }
 
     @Test fun relayFallbackNeverSlicesPersonaCoreCommitmentsOrWorldIdentifiers() {
