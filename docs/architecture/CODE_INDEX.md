@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`a25e2feb28c012d1187805abeb978ab7449c1e29`
+- 基准提交：`933f5a451510d250808fad1401bacb6c6e478326`
 - 分支：`main`
-- 已索引文件：1708
-- 已索引代码/文本行：388578
-- 已发现符号：6065
+- 已索引文件：1710
+- 已索引代码/文本行：388641
+- 已发现符号：6066
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -612,7 +612,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveMessageGate.kt` | 125 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt` | 177 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRecoveryPolicy.kt` | 39 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt` | 5521 | 22 |
+| `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt` | 5525 | 22 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt` | 1496 | 34 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveSendAttribution.kt` | 166 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/PromptContextPolicy.kt` | 209 | 8 |
@@ -622,6 +622,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/ReadingChatReceiptFormatter.kt` | 63 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/RealityWorldSourceAdapters.kt` | 655 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/RealityWorldWindow.kt` | 510 | 5 |
+| `app/src/main/java/com/jiacimu/lulu/data/ReceiptLoop.kt` | 19 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/RecentSemanticTimeline.kt` | 377 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/RelationshipExpressionGuard.kt` | 31 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/RelationshipRepairContinuity.kt` | 103 | 8 |
@@ -1464,6 +1465,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/ReadingReactionIntegrationTest.kt` | 113 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ReanswerDeliveryTest.kt` | 188 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ReanswerMemoryBoundaryTest.kt` | 32 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/ReceiptLoopTest.kt` | 40 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/RecentSemanticPromptTest.kt` | 93 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/RecentSemanticTimelineIntegrationTest.kt` | 52 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/RecentSemanticTimelineTest.kt` | 225 | 1 |

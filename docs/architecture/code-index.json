@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-18T02:46:17.809340+00:00",
-  "commit": "a25e2feb28c012d1187805abeb978ab7449c1e29",
+  "generatedAt": "2026-12-18T02:55:33.743762+00:00",
+  "commit": "933f5a451510d250808fad1401bacb6c6e478326",
   "branch": "main",
-  "sourceFingerprint": "2e2b2e91e9e852623ff689fb0ac9a96e322195064817b392f85742163ce61bc2",
+  "sourceFingerprint": "7524fe9464e46f4ac1f22861584b59da5b18cc08a049ab94895bbcb1598000f0",
   "summary": {
-    "files": 1708,
-    "lines": 388578,
-    "symbols": 6065
+    "files": 1710,
+    "lines": 388641,
+    "symbols": 6066
   },
   "symbolIndex": {
     "digest": [
@@ -18617,79 +18617,79 @@
     "batchSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1253
+        "line": 1259
       }
     ],
     "deferSupersededDecision": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1259
+        "line": 1265
       }
     ],
     "phase": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1285
+        "line": 1291
       }
     ],
     "groupSourcesCurrent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1332
+        "line": 1338
       }
     ],
     "affordances": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1541
+        "line": 1547
       }
     ],
     "addBackground": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1684
+        "line": 1690
       }
     ],
     "recordDeliveryTiming": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 2161
+        "line": 2167
       }
     ],
     "recordDiscardedModelResult": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 2279
+        "line": 2285
       }
     ],
     "saveStudyCheckAfterSleep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3732
+        "line": 3738
       }
     ],
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4216
+        "line": 4220
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4425
+        "line": 4429
       }
     ],
     "finishOriginalReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4474
+        "line": 4478
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 5438
+        "line": 5442
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -31521,6 +31521,12 @@
     "ReanswerMemoryBoundaryTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ReanswerMemoryBoundaryTest.kt",
+        "line": 6
+      }
+    ],
+    "ReceiptLoopTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/ReceiptLoopTest.kt",
         "line": 6
       }
     ],
@@ -48922,8 +48928,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 5521,
-      "sha256": "78a7830a2e0d04ddf0a3d9fa94ac8dd1a3777d29cd92e51c2e1c38309376bc35",
+      "lines": 5525,
+      "sha256": "54b20930144ba8ee46270d298266282958e643af1c9b3d338eec095b7a035e2d",
       "symbols": [
         {
           "name": "start",
@@ -48963,55 +48969,55 @@
         },
         {
           "name": "batchSuperseded",
-          "line": 1253
-        },
-        {
-          "name": "deferSupersededDecision",
           "line": 1259
         },
         {
+          "name": "deferSupersededDecision",
+          "line": 1265
+        },
+        {
           "name": "phase",
-          "line": 1285
+          "line": 1291
         },
         {
           "name": "groupSourcesCurrent",
-          "line": 1332
+          "line": 1338
         },
         {
           "name": "affordances",
-          "line": 1541
+          "line": 1547
         },
         {
           "name": "addBackground",
-          "line": 1684
+          "line": 1690
         },
         {
           "name": "recordDeliveryTiming",
-          "line": 2161
+          "line": 2167
         },
         {
           "name": "recordDiscardedModelResult",
-          "line": 2279
+          "line": 2285
         },
         {
           "name": "saveStudyCheckAfterSleep",
-          "line": 3732
+          "line": 3738
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 4216
+          "line": 4220
         },
         {
           "name": "awaitsReadReply",
-          "line": 4425
+          "line": 4429
         },
         {
           "name": "finishOriginalReceipt",
-          "line": 4474
+          "line": 4478
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 5438
+          "line": 5442
         }
       ]
     },
@@ -49377,6 +49383,12 @@
           "line": 492
         }
       ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/data/ReceiptLoop.kt",
+      "lines": 19,
+      "sha256": "0596d0fbbedfe191290883efdc62e823c6ad6c1bfe1f586c4e15081542cab713",
+      "symbols": []
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/RecentSemanticTimeline.kt",
@@ -66042,6 +66054,17 @@
       "symbols": [
         {
           "name": "ReanswerMemoryBoundaryTest",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/ReceiptLoopTest.kt",
+      "lines": 40,
+      "sha256": "6b54e025bb56a0c4d2340b7581d3f810ad901879bf26963e129bb621eebf49ec",
+      "symbols": [
+        {
+          "name": "ReceiptLoopTest",
           "line": 6
         }
       ]
