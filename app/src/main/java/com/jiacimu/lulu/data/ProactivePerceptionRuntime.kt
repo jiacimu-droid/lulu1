@@ -1927,7 +1927,10 @@ object ProactivePerceptionRuntime {
                 if (availableGroups.isNotEmpty() && (selectedTools == null || selectedTools.any { it in setOf("send_group_message", "send_group_sticker", "create_group_chat") })) {
                     appendLine("【候选工具背景：群聊对象】")
                     availableGroups.forEach {
-                        appendLine("- groupId=${it.id}；${it.groupChat?.name}；最近=${it.lastMessage.take(120)}")
+                        // Keep the executable address, not the conversation card's
+                        // shared lastMessage. Role-witnessed history is supplied by
+                        // the app catalogue and live social context above this lane.
+                        appendLine("- groupId=${it.id}；${it.groupChat?.name}")
                     }
                 }
                 CharacterSocialActionOpportunities.prompt(characterId, selectedTools).takeIf(String::isNotBlank)?.let(::appendLine)
