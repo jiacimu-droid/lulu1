@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`933f5a451510d250808fad1401bacb6c6e478326`
+- 基准提交：`4bd2f0c47bf49bc727fccb08488de359d36b9992`
 - 分支：`main`
 - 已索引文件：1710
-- 已索引代码/文本行：388641
+- 已索引代码/文本行：388715
 - 已发现符号：6066
 
 | 文件 | 行数 | 符号数 |
@@ -516,7 +516,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldReadingRoute.kt` | 16 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldResidentEpisodeStore.kt` | 211 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldResidentInteractionRuntime.kt` | 273 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt` | 1498 | 48 |
+| `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt` | 1526 | 48 |
 | `app/src/main/java/com/jiacimu/lulu/data/DriveState.kt` | 161 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt` | 387 | 26 |
 | `app/src/main/java/com/jiacimu/lulu/data/ExperienceApplicationPolicy.kt` | 268 | 0 |
@@ -1345,7 +1345,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/DeviceSituationHistoryTest.kt` | 86 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/DialogueMoveEngineTest.kt` | 109 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/DigitalWorldActionIdTest.kt` | 17 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/DigitalWorldActivityTransitionTest.kt` | 272 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/data/DigitalWorldActivityTransitionTest.kt` | 318 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/DigitalWorldArrivalAudienceTest.kt` | 20 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/DigitalWorldBulletinTest.kt` | 87 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/DigitalWorldEnvironmentTest.kt` | 48 | 1 |
