@@ -142,6 +142,8 @@ object CommitmentTurnAutomation {
 
         // Focused model output is a complete JSON decision, including date
         // and selected delivery action, not just a choice between call/alarm.
+        val cancellationView = if (active.isEmpty()) null else CommitmentProofView(active,
+            SharedExperienceTimeline.eventsByIds(characterId, evidenceIds))
         val drafts = extractCommitmentTaskDrafts(
             characterId = characterId,
             userText = userText,
@@ -154,7 +156,7 @@ object CommitmentTurnAutomation {
             recoveryTurnKey = sourceTurnId,
         )
         val changed = CommitmentDecisionRuntime.applyModelRecovery(
-            context, characterId, sourceTurnId, evidenceIds, drafts,
+            context, characterId, sourceTurnId, evidenceIds, drafts, cancellationView,
         )
         // The focused recovery has already interpreted this *entire* delivered
         // turn, not only the wake request. Its valid empty result means no
@@ -334,6 +336,8 @@ object CommitmentTurnAutomation {
             if (!permitAttempt(signature, characterId)) return@forEach
 
             val active = CommitmentTaskStore.active(characterId)
+            val cancellationView = if (active.isEmpty()) null else CommitmentProofView(active,
+                SharedExperienceTimeline.eventsByIds(characterId, evidenceIds))
             val drafts = extractCommitmentTaskDrafts(
                 characterId = characterId,
                 userText = combinedUserText,
@@ -365,7 +369,7 @@ object CommitmentTurnAutomation {
             // The recovery uses the same typed executor and receipt as the primary model.
             CommitmentDecisionRuntime.apply(
                 appContext ?: return@forEach, characterId, sourceTurnId,
-                userBatch.map(LuluChatMessage::id), commitmentDraftsToChanges(filtered),
+                evidenceIds, commitmentDraftsToChanges(filtered), cancellationView = cancellationView,
             )
             markProcessed(signature)
         }

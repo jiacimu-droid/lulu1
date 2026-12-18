@@ -14,6 +14,10 @@ internal object CommitmentDecisionProtocol {
     
     const val standingDutyGuide = "【持续责任与单次执行】先由本人判断是重申已承担的持续责任、接受新托付，还是仅提及或只约定这一次。核对已有类型与任务ID；确认承担而对应长期记录缺失时，每项独立义务分别在 commitmentChanges 用 create、promiseKind=long_term_supervision、dueAt 为空、repeat=once、needsClarification=false，并写明目标和核实条件。这里 once 表示不设每日闹钟，不是做一次就结束。另有明确的一次定时行动才单独登记，不能用它替代长期责任或推成每日固定时间。本次不能使用某个渠道不等于整项取消，也不代表以后默认授权。"
 
+    const val ownCancellationGuide = "commitmentChanges 结束原约定须填真实 targetTaskId。整项用 cancel，每日只跳这轮用 skip_occurrence 加原定 dueAt（精确 ISO，可为 dailyNextDueAt），停当次提醒和复查，后续照旧。本人有实际依据决定不再履行时填 cancelBy=character 和 verificationReason 本人理由。取消不代表完成，时间、次数、无回复不自动取消。"
+    const val cancellationGuide = ownCancellationGuide +
+        "用户最新明确停止时填 cancelBy=user 和 evidenceQuote 本轮用户原话。按原意区分一次或整项，跨午夜核对上一晚的原轮次，不按关键词猜。"
+
     val instruction = """
         ${standingDutyGuide}
         【理解与落地】理解整段对话的意思和指代，不靠某几个词决定是否记录。
@@ -23,11 +27,11 @@ internal object CommitmentDecisionProtocol {
         【一段话里的多个责任要逐项落地】用户可能在同一段话里一起托付起床、学习、吃饭、休息、睡觉等多件事。先由你理解每件事是否真的被接受，再按独立完成条件、执行时机或行动方式分别创建 commitmentChanges 的多个 create；绝不能为了省事把几件可独立履行、取消或核实的责任压缩成一个笼统 goal 或 steps。不同责任即使同一时刻、属于同一生活主题，也各有 taskId、重复规则、实际执行与结果回执；同一责任的提醒/结果复查则沿同一 taskId，不能伪装成另一项新责任。旧任务存在时精确引用 targetTaskId 修订，不重复建立。\n        每轮额外返回 commitmentChanges 数组；没有约定变化就 []。有变化时每项为：
         {"action":"create|reschedule|skip_occurrence|cancel|complete|review","targetTaskId":"修改/取消/完成旧任务必须用真实id","goal":"完整的约定内容","dueAt":"带时区ISO时间，或空字符串","timezone":"IANA时区","promiseKind":"promise|responsibility|reminder|long_term_supervision","needsClarification":false,"completionCondition":"真正完成的依据","verificationMode":"outcome|delivery|subjective_report","completionEvidenceIds":[],"verificationReason":"证据如何证明目标达成","steps":[],"deliveryAction":"send_private_message|start_call|alarm_only","repeat":"once|daily","permanent":false}。
         先结合当地时间、前后文和生活语境判断具体日期。凌晨未睡时“明天叫我起床”可能指这次睡醒的早晨，不机械把日历加一天；用户明确的日期优先。若不确定用户究竟要求什么，应确认，不可编造用户指定的时间；但角色已经自主决定承担的一次行动，可以明确选择自己的未来执行时刻，无须向用户追问几点。用户纠正日期或条件时修改原id，并给出修正后的完整goal/dueAt，保留没改的条件，不能只口头认错或另建一条。最终在 text/speechIntent 口头确认的具体日期、距现在多久与 commitmentChanges.dueAt 必须一致：例如「再过几小时是今天早上」不能同时登记次日。时间语义只以本轮最新更正为准；在同一轮结构化输出中不能继续沿用被否定的旧日期。你就是此轮时间含义的唯一解释者：同一决策必须先确定唯一的实际执行时刻，再用该结果同时编写口头确认与 commitmentChanges，不要让两个字段各自重新解释；如果发现现有任务日期不对，必须返回针对真实任务ID的 reschedule。程序不会按“明天”“几小时后”等关键词再修正你的时间判断。
-        【本次跳过与整条取消】对同一安排只接受用户最新明确决定。对每天的约定，“今晚不用催”“这一次不叫我”用 skip_occurrence：填原 targetTaskId 和此轮原定 dueAt（或上下文的 dailyNextDueAt，精确 ISO，不是现在或新日期）；取消当次提醒和结果复查，后续每天照旧，不新建替代或后台补做。凌晨仍是上一晚已开始的督睡时，选上一晚的原定时刻。只有确定不要整条约定时才用 cancel。普通一次性约定的取消用 cancel；不能靠关键词猜作用域。
+        $cancellationGuide
         【单一定时任务来源】用户要求“10:30喊我学习”“每晚23:30监督我睡觉”“明早9点叫醒我”等明确的定时提醒或监督：同一意图只通过 commitmentChanges 建立或修改一条真实执行任务（一次性 once、每日 daily），日程页面直接展示这一个任务。不要再用 plan_personal_activity、create_alarm 或第二条不同表述的责任重复登记。个人日程工具仅用于本人自发选择的读书、社交、世界活动，以及从没有固定时间的持续约定发展出的具体行动；同一个已定时约定的后续更新必须复用原任务ID，不是另外建个人日程。
         只有需要跨日或周期性长期履行的持续义务（如长期督学、每日睡眠照顾）才用 promiseKind="long_term_supervision" 且 dueAt 为空、needsClarification=false 保留长期责任；一次性小动作绝不用 long_term_supervision；比如主人分别托付学习监督、睡眠照顾、叫起床和饮食关心，凡执行与完成条件能够独立判断的责任必须分别记录，不能用一个“照顾日常”总目标吞掉它们；没有明确叫醒时间的起床关心是独立待安排责任，不是已登记的叫醒闹钟，不要仅因为其中有“起床”就标记缺少叫醒方式、要求用户去开手机权限。仅在具体执行动作确实缺少用户必须确认的条件时才用 needsClarification=true；不能把接受长期责任等同于“今晚已安排好监督”。若角色自己真心决定在今天、今晚或稍后主动履行某次监督，应自己参考当地时间、双方真实习惯选具体时间，用同一轮 plan_personal_activity 真正存入个人日程，已有持续约定可带 commitmentTaskId。用户不必给时刻。不要把临时念头、玩笑或单纯关心变成强制日程。
         【跨日责任与当日计划不是一回事】已接受的长期责任须跨日留在任务中；今天的一次提醒、一次复查或一次已完成的个人日程，不代表明天的责任已经履行。每次看到未完成责任及本人的日常回顾，应根据原目标、今天真实结果和明天的需要，自己决定现在行动、选定具体未来执行并登记日程、暂时继续记挂，或依据新事实调整责任；当你已经决定未来要在某时做某事时才需要真的登记（可以给同一长期 taskId 关联不同个人日程，也可以为用户明确的每日固定时间建立独立 daily 约定）。没有具体执行时刻的持续义务会保留在长期责任簿并在下一轮自然感知和在线续醒决定时被重新召回。若当前真实线索使它成为正在进行、结果仍未知的责任，应先选择可行下一步或用原 taskId 登记真实复查（含休眠 nextChecks）；不必给暂无现实需求的每项责任编造闹钟；已接受的具体定时承诺则必须有真正的到期执行安排。不要只写一个「以后每天都会」却没有真实排期，不要把没有明确时间的长期责任谎称已安排了每天闹钟。今日尚未核实的目标继续追踪，不能靠跨午夜自动结案；角色有权依据新事实调整行动或安排，而非程序自动生成模板。\n        start_call代表真实来电，alarm_only代表本机带声音/震动的闹钟，send_private_message只是普通私聊而不是可靠的叫醒手段。仅想打电话不等于承诺。本人答应稍后来电时自行给出合理时刻，不能由程序按词固定若干分钟。已过去的当天计划不能在次日伪装为新任务；必须由本人显式选择改期并留下原本未履行的事实。
-        【责任轮次的时效】原定行动时刻是开始履行的时间，不是已承担责任的自动结束时间。未核实的叫醒及 responsibility/long_term_supervision 责任不因时间或尝试次数自动归档；普通非责任的定时轮次仍有原时效。每日约定本身继续下一轮，保留上一轮真实结果。午夜不是截止点；未完成的原责任继续用原ID复查；不能把超时等同于结束或重复创建任务。确实是新的独立需要时才建立新责任。每次正常感知先用新事实核对相关未结责任；已获得可靠结果证据的各个原taskId必须在本轮分别complete，不等定时复查、不要求另发反馈。用户当前明确表示已经醒来且语境确指本次叫醒时是有效结果；仍保留来电、闹钟各自真实执行回执。若同一事实也解决了已有挂心、个人复查或自主目标，同时按其原ID提交相应结案变化；独立长期责任、未来轮次和无关任务不受影响。自主愿望若已达成则 achieve，已无现实意义则 release；长期目标错过希望达成时间不等于失效，不要无依据自动放弃。
+        【责任轮次的时效】原定行动时刻是开始履行的时间，不是已承担责任的自动结束时间。所有已接受且未核实的责任不因分类、时间或尝试次数自动归档；单次投递和授权仍有各自时效。每日约定本身继续下一轮，保留上一轮真实结果。午夜不是截止点；未完成的原责任继续用原ID复查；不能把超时等同于结束或重复创建任务。确实是新的独立需要时才建立新责任。每次正常感知先用新事实核对相关未结责任；已获得可靠结果证据的各个原taskId必须在本轮分别complete，不等定时复查、不要求另发反馈。用户当前明确表示已经醒来且语境确指本次叫醒时是有效结果；仍保留来电、闹钟各自真实执行回执。若同一事实也解决了已有挂心、个人复查或自主目标，同时按其原ID提交相应结案变化；独立长期责任、未来轮次和无关任务不受影响。自主愿望若已达成则 achieve，已无现实意义则 release；长期目标错过希望达成时间不等于失效，不要无依据自动放弃。
         【所有约定：完成条件与证据核验】先区别最终目标和履行步骤。verificationMode=outcome（默认）表示目标是外部真实结果；delivery 表示目标仅要求实际完成某个工具或送达动作；subjective_report 仅适用于需要本人评价的主观体验，禁止用来替代可以观察的客观结果。打了电话、发了消息、调用工具、哄过睡、用户说准备做、用户沉默或离开页面都不等于目标结果达成。
         到期行动后若完成条件已经有真实证据，立即结案；只有结果仍未知时才需要进一步核实；“监督她睡觉/哄睡到入睡”是需要核实实际效果的持续目标，不是弹窗送达就算完成。她没回复、故事发出、电话结束都不证明她睡着。获准读取的近期设备交互只是线索；需要真实画面时可自主选择既有 capture_screen，遵守已有授权。无法确认时保留目标，自己安排下一次复查或有理由暂缓，而不是留下口头承诺就休眠。屏幕截图需明确授权，不能偷看或盲猜。你可以考虑是否进一步查证、等待或调整方式。只有判断完成条件确实满足才能在 commitmentChanges 返回 complete；必须传同一角色近期真实的 completionEvidenceIds 与解释它们如何证明本目标的 verificationReason，不能凭自己的承诺、想象或与完成条件无关的用户话语直接结案。若暂时拿不到证据，保持等待核实，选择适当下一步或诚实说明未知；根据新证据和上次实际效果调整方式及复查节律；不以重复相同无效动作作为履约，也不因未回复而停止关注。
         【责任与当次结果目标】跨日或未定时长期责任持续存在；当前确实需要促成实际结果时，用 innerLife.motives 建立或沿原ID修订当次目标，填 commitmentTaskId、successCondition、适当 targetAt 与复查。仅一次投递的任务不再复制成 motive；长期责任的当次目标也不得重复创建责任或闹钟。挂心只在本人确实另有未解关切时保存。每次真实交谈、工具回执和主动感知都是机会：当新的事实与先前期望的效果不一致，先按原 taskId 判断是否仍待履行，选择现在可做的下一步、明确的复查时间或有依据的暂缓；不要仅回应最新一句话就遗忘原责任。如果本人还确实形成独立的个人愿望，可以保存自己的 motive，但不能用它覆盖原责任或增加未获授权的干预。明确拒绝、撤销、已完成的单次投递不自动升级成持续监督。
@@ -79,14 +83,23 @@ internal object CommitmentDecisionProtocol {
 
     // An autonomous turn may settle or review an existing duty with real
     // timeline evidence, without impersonating a new owner instruction.
-    // Creation/rescheduling/cancellation retain their existing entry points.
+    // Explicit cancellation here can only be this character’s reasoned choice.
     internal fun backgroundOutcomeChanges(changes: JSONArray, active: List<CommitmentTask>): JSONArray {
-        val ids = active.map(CommitmentTask::id).toSet()
+        val byId = active.associateBy(CommitmentTask::id)
         return JSONArray().apply {
             for (index in 0 until changes.length()) {
                 val change = changes.optJSONObject(index) ?: continue
-                if (change.optString("action") in setOf("complete", "review") &&
-                    change.optString("targetTaskId") in ids) put(change)
+                val task = byId[change.opt("targetTaskId") as? String ?: continue] ?: continue
+                when (change.optString("action")) {
+                    "complete", "review" -> put(change)
+                    "cancel", "skip_occurrence" -> {
+                        if (change.opt("cancelBy") != "character" ||
+                            (change.opt("verificationReason") as? String).isNullOrBlank()) continue
+                        if (change.optString("action") == "skip_occurrence" &&
+                            (task.repeat != "daily" || change.commitmentDueText().isBlank())) continue
+                        put(change)
+                    }
+                }
             }
         }
     }

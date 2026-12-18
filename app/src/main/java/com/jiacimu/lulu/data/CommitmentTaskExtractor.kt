@@ -122,7 +122,9 @@ internal fun parseCommitmentTaskDrafts(raw: String): List<CommitmentTaskDraft> =
                     verificationMode = item.optString("verificationMode")
                         .takeIf { it in setOf("outcome", "delivery", "subjective_report", "link_delivery") },
                     completionEvidenceIds = proof,
-                    verificationReason = item.optString("verificationReason").trim(),
+                    verificationReason = (item.opt("verificationReason") as? String).orEmpty().trim(),
+                    cancelBy = if (item.has("cancelBy")) (item.opt("cancelBy") as? String).orEmpty().trim() else null,
+                    evidenceQuote = (item.opt("evidenceQuote") as? String).orEmpty().trim(),
                     steps = steps,
                     deliveryAction = proposedRoute.takeIf {
                         it in setOf("start_call", "alarm_only", "send_private_message")
@@ -175,6 +177,8 @@ internal fun commitmentDraftsToChanges(drafts: List<CommitmentTaskDraft>): JSONA
             draft.workshopTarget?.let { put("workshopTarget", it.json()) }
             put("completionEvidenceIds", JSONArray(draft.completionEvidenceIds))
             put("verificationReason", draft.verificationReason)
+            draft.cancelBy?.let { put("cancelBy", it) }
+            if (draft.evidenceQuote.isNotBlank()) put("evidenceQuote", draft.evidenceQuote)
             put("steps", JSONArray(draft.steps))
             put("deliveryAction", draft.deliveryAction)
             put("repeat", draft.repeat.orEmpty())

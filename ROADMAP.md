@@ -16,4 +16,6 @@
 - [x] [检查器回归](checks/test_verify_contracts.py)覆盖标记丢失、跨文件移动、编号异常和暂存区差异。[导航检查](checks/test_skill_links.py)核对专项路径和测试类。
 - [x] [轻量 JVM 回归](checks/run_jvm_smoke.sh)可离线运行选定的正式源码和 JUnit 用例，补测[同版本不同回执与挂起期间新消息](app/src/test/java/com/jiacimu/lulu/data/ReceiptLoopTest.kt)。用法见[提交前快速检查](VERIFICATION.md#提交前快速检查)。
 
+- [x] **ARC-02a 实现**。取消记录区分界面、用户原话、角色决定和未知来源。整项取消和跳过一次分别存档，保护独立闹钟，补充重载和误归属回归用例。编译、行为和真机验收留在看板。
+
 勾选只代表对应内容已经交付。应用运行、真实模型费用和真机体验需要各自的验证证据。

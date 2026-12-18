@@ -28,7 +28,7 @@
 
 本节只列未完成项。按用户要求与当前证据一次做一个能独立验证、回退的闭环。额度有限时建议从 **ARC-02a** 开始。核对 [L-01～L-10](../../LOGIC_CONTRACTS.md) 和相关专项，完成后移除对应待办，避免另建状态表。
 
-- [ ] **ARC-02a · 取消回执归属（P0）**。从 `CommitmentDecisionProtocol.kt`、`CommitmentTaskApplier.kt` 到 Store、历史和界面核对。当前 cancel 分支固定写“用户取消了约定”。保留可验证的主体、实际理由、原 taskId 和轮次，旧记录未知时不猜。覆盖用户停止、角色有据取消、仅跳过当次和无证据不能完成。验证不误停无关计划，重载后仍可追溯。
+- [ ] **ARC-02a · 取消回执验收（P0）**。先查看最新 main APK 构建，再运行 `gradle :app:testPhoneUnitTest --tests "*CommitmentSemanticPersistenceTest" --tests "*CommitmentAlarmRecoveryTest" --tests "*CommitmentDecisionProtocolTest" --tests "*CommitmentInvitationTest" --tests "*PresenceGoalPresentationTest"`。补测旧档、撤回、改写、权限、独立和关联闹钟、重启后不误停其他计划。确认角色理由和原轮次可追溯，未核实不能报完成。
 - [ ] **ARC-02b · 行为回归（P0）**。补齐旧分类、跨日未完轮次、漏投和重启恢复，核查非叫醒复查是否被固定间隔替代。实测无安排 5 分钟、自选 1/50 分钟或更久无插队。覆盖人格自主、工具失败/未知和旧库旧档兼容，按 P-08d 分列真机与跨日证据。
 - [ ] **ARC-02c · CI 分层（P1）**。复用既有工作流接入[本地快速检查](../../VERIFICATION.md#提交前快速检查)，让仅测试改动获得对应验证且免打包。核对 `release.yml` 中未配置的 schedule 条件与完整回归触发策略，评估额度后再决定每日回归。保持 main 功能推送自动打包、ART 检查和 main → game 单向同步。用不同改动类型和同 SHA 记录验证结果。
 - [ ] **ARC-03a · 输入基线与静态去重（P1）**。复用 `PromptInputAudit`、`PromptRuleAssemblyPolicy`、`PromptCacheSectionOrder`。先以同一私聊样本对比常驻、连续、场景、检索各层的字符、字节和来源，再处理一个已证实的静态重复。保留所有人设、核心记忆、真实原话及独立执行证据。7 万、5 万、普通私聊 3～4 万字仅作分阶段观察目标。

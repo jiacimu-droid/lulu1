@@ -29,6 +29,7 @@ internal object CommitmentDecisionRuntime {
         sourceTurnId: String,
         evidenceIds: List<String>,
         drafts: List<CommitmentTaskDraft>,
+        cancellationView: CommitmentProofView? = null,
     ): List<CommitmentTask> = mutex.withLock {
         if (evidenceIds.isEmpty() || characterId.isBlank()) return@withLock emptyList()
         CommitmentTaskStore.initialize(context)
@@ -57,9 +58,10 @@ internal object CommitmentDecisionRuntime {
                 "恢复决策没有选中有效约定ID，未更改其他日程"
             }
         }
-        val outcomes = applyCommitmentTaskDrafts(characterId, sourceTurnId, evidenceIds, proposed)
+        val outcomes = applyCommitmentTaskDrafts(characterId, sourceTurnId, evidenceIds, proposed,
+            cancellationView = cancellationView)
         val schedulingReceipts = outcomes.filter {
-            it.action in setOf("skip_occurrence", "review")
+            it.action in setOf("skip_occurrence", "review") || (it.action == "cancel" && it.appliedTaskId == null)
         }.map { "id=${it.appliedTaskId ?: "未落成"}；${it.note}" }
         val changed = CommitmentTaskStore.snapshot(characterId).filter { after ->
             before.none { it.id == after.id && it.revision == after.revision }
@@ -131,13 +133,14 @@ internal object CommitmentDecisionRuntime {
     suspend fun apply(context: Context, characterId: String, sourceTurnId: String,
         evidenceIds: List<String>, changes: JSONArray,
         proofView: CommitmentProofView? = null,
+        cancellationView: CommitmentProofView? = proofView,
     ): String = mutex.withLock {
         if (handled(context, characterId, evidenceIds)) return@withLock "本轮约定变更已有保存回执，未重复执行。"
         CommitmentTaskStore.initialize(context)
         val active = CommitmentTaskStore.active(characterId)
         val drafts = CommitmentDecisionProtocol.drafts(changes, active)
         val before = CommitmentTaskStore.snapshot(characterId).associateBy(CommitmentTask::id)
-        val outcomes = applyCommitmentTaskDrafts(characterId, sourceTurnId, evidenceIds, drafts, proofView)
+        val outcomes = applyCommitmentTaskDrafts(characterId, sourceTurnId, evidenceIds, drafts, proofView, cancellationView)
         val completed = outcomes.filter { it.action == "complete" }.mapNotNull { it.appliedTaskId }.toSet()
         // A rejected completion suggestion cannot change music/alarms.
         if (evidenceIds.isNotEmpty() && CommitmentTaskStore.snapshot(characterId).any {

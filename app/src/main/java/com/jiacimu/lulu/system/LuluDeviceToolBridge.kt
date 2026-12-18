@@ -2128,14 +2128,12 @@ object LuluDeviceToolBridge {
                 args.optInt("targetPercent", 0), args.optInt("deltaPercent", 0))
             "cancel_alarm" -> {
                 val id = args.optString("id")
-                require(LuluAlarmSystem.list().any { it.id == id && it.characterId == characterId }) { "不能取消其他角色的闹钟或不存在的闹钟" }
-                val cancelled = LuluAlarmSystem.cancel(id)
-                if (cancelled) {
-                    CommitmentTaskStore.snapshot(characterId)
-                        .filter { it.linkedAlarmId == id }
-                        .forEach { CommitmentTaskStore.cancel(it.id, "角色主动取消本机闹钟") }
-                }
-                JSONObject().put("success", cancelled).put("id", id).toString()
+                val cancelled = CommitmentTaskStore.cancelStandaloneAlarm(context, characterId, id)
+                JSONObject().put("success", cancelled).put("id", id)
+                    .put("status", if (cancelled) "succeeded" else "failed")
+                    .put("summary", if (cancelled) "已撤销本人独立闹钟"
+                        else "没有可取消的本人独立闹钟。关联责任须沿原 taskId 在 commitmentChanges 选择 cancel 或 skip_occurrence")
+                    .toString()
             }
             "bring_lulu_front" -> LuluScreenAwareness.directReturn(context)
             "screen_action" -> {

@@ -163,7 +163,11 @@ import java.time.format.DateTimeFormatter
         if (expanded) {
             Text("执行方式 · " + method.ifBlank { "未设定" },
                 fontSize = 12.sp, color = Color(0xFF7A7A7E))
-            CharacterEvidenceDetails(task.characterId, task.sourceEventIds)
+            task.cancellation?.previousResult?.takeIf(String::isNotBlank)?.let {
+                Text("取消前的回执 · $it", fontSize = 12.sp, color = Color(0xFF7A7A7E))
+            }
+            CharacterEvidenceDetails(task.characterId,
+                (task.sourceEventIds + listOfNotNull(task.cancellation?.evidenceId?.takeIf(String::isNotBlank))).distinct())
         }
         if (error.isNotBlank())
             Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
@@ -176,8 +180,11 @@ import java.time.format.DateTimeFormatter
                 TextButton(onClick = {
                     confirm = null
                     if (action == "cancel") {
-                        runCatching { CommitmentTaskStore.cancel(task.id, "用户从日程取消约定") }
-                            .onFailure { error = it.message ?: "取消失败" }
+                        runCatching {
+                            checkNotNull(CommitmentTaskStore.cancelByUser(task, "从日程取消约定")) {
+                                "约定已更新，未取消，请核对最新记录"
+                            }
+                        }.onFailure { error = it.message ?: "取消失败" }
                     } else scope.launch {
                         runCatching {
                             check(CommitmentTaskStore.remove(task.id)) { "约定不存在" }

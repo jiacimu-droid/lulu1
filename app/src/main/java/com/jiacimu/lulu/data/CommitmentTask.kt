@@ -21,6 +21,7 @@ data class DailyCommitmentAttempt(
     val completionEvidenceIds: List<String> = emptyList(),
     val workshopRoom: String? = null,
     val workshopRole: String? = null,
+    val cancellation: CommitmentCancellation? = null,
 )
 
 data class CommitmentTask(
@@ -79,13 +80,18 @@ data class CommitmentTask(
     val immediateRetryAt: Instant? = null,
     /** Absent on legacy rows. Never infer a workshop target from the goal text. */
     val workshopTarget: WorkshopDeliveryTarget? = null,
+    val cancellation: CommitmentCancellation? = null,
 )
 
 /**
  * Legacy task receipts are evidence and remain unchanged on disk. Their old
  * destination label is translated only when projected into current UI/prompt.
  */
-internal fun CommitmentTask.readableLastResult(): String = lastActionResult
+internal fun CommitmentTask.readableLastResult(): String = when {
+    status == CommitmentTaskStatus.Cancelled && cancellation == null &&
+        lastActionResult == "用户取消了约定" -> "已取消约定，取消来源未记录"
+    else -> lastActionResult
+}
     .replace("持续约定已记入辞海", "持续约定已保存，可在日程的未定时约定中查看")
     .replace("对应辞海约定已删除", "对应约定记录已删除")
 
@@ -169,7 +175,7 @@ internal fun CommitmentTask.needsUnverifiedDailyRecovery(now: Instant): Boolean 
  * the owner has/has not slept.
  */
 internal const val DAILY_SKIP_STATUS = "Skipped"
-internal const val DAILY_SKIP_RECEIPT = "主人取消本次；停止当次未执行的提醒和复查，不代表已履行；每日约定保留"
+internal const val DAILY_SKIP_RECEIPT = "已跳过本次；停止当次未执行的提醒和复查，不代表已履行；每日约定保留"
 
 // A delivery failure is not a terminal result for the promised outcome.
 internal const val DAILY_DELIVERY_MISSED_STATUS = "DeliveryMissed"
@@ -357,7 +363,8 @@ internal object CommitmentClockFacts {
         val skip = task.dailyAttempts.lastOrNull { it.status == DAILY_SKIP_STATUS &&
             it.dueAt.isAfter(now.minus(Duration.ofHours(24))) &&
             it.dueAt.isBefore(now.plus(Duration.ofHours(48))) }?.let {
-            "主人已取消 ${local(it.dueAt)} 这一轮；不补做、不继续检查，之后的固定安排仍保留"
+            "${local(it.dueAt)} 这一轮已跳过；不补做、不继续检查，之后的固定安排仍保留；" +
+                (it.cancellation?.receipt(occurrence = true) ?: "取消来源未记录")
         }
         return (listOfNotNull(original, review, window, bedtimeContinuity, skip) +
             if (original != null && review != null)
@@ -493,7 +500,7 @@ internal object ActiveCommitmentAttention {
                         appendLine("  策略停滞提示：已多次以相近方式尝试仍未证实结果；可结合真实反馈自主调整方法，或以 innerLife.selfCorrection / evolve_behavior_policy 记录经验。")
                 }
                 if (previous != null && !summaryAlreadyListed) {
-                    appendLine("  最近一次每日轮次=${previous.dueAt}; 记录状态=${previous.status}; 实际回执=${previous.result.take(140)}")
+                    appendLine("  最近一次每日轮次=${previous.dueAt}; 记录状态=${previous.status}; 实际回执=${previous.readableResult().take(140)}")
                     appendLine(if (previous.status == "Completed")
                         "  该轮只核实了指定动作的投递；它不是用户已入睡等其他目标的证据。是否另有尚未完成的持续责任，须依原约定与最新事实由本人判断。"
                     else

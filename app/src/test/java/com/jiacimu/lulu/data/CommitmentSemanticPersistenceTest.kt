@@ -78,6 +78,33 @@ class CommitmentSemanticPersistenceTest {
         ))
     }
 
+    @Test fun cancellationRequiresAnOriginalAndRetainsTheCharactersOwnReasonAfterReload() = runBlocking {
+        val task = dueWake()
+        val view = CommitmentProofView(listOf(task), emptyList())
+        val change = JSONObject().put("action", "cancel").put("targetTaskId", task.id)
+        val changes = JSONArray().put(change)
+        change.put("cancelBy", "user").put("evidenceQuote", "停止")
+        val failure = CommitmentDecisionRuntime.apply(context, role, "no-proof", emptyList(), changes, view)
+        assertTrue(failure.contains("未落成"))
+        assertEquals(task, CommitmentTaskStore.active(role).single())
+        change.put("cancelBy", "character").remove("evidenceQuote")
+        fun background() = CommitmentDecisionProtocol.backgroundOutcomeChanges(changes, listOf(task))
+        assertEquals(0, background().length())
+        change.put("verificationReason", "原活动已经取消，叫醒不再有必要")
+        assertEquals(1, background().length())
+        CommitmentDecisionRuntime.apply(context, role, "own", emptyList(), background(), view)
+        resetTaskPreferences()
+        CommitmentTaskStore.initialize(context)
+        val saved = CommitmentTaskStore.snapshot(role).single()
+        assertEquals(CommitmentTaskStatus.Cancelled, saved.status)
+        assertEquals(CommitmentCancellation.Origin.Character, saved.cancellation?.origin)
+        assertEquals("own", saved.cancellation?.turnId)
+        assertEquals(task.id, saved.id)
+        assertTrue(saved.readableLastResult().contains("原活动已经取消"))
+        assertFalse(saved.readableLastResult().contains("用户取消"))
+        assertTrue(saved.completionEvidenceIds.isEmpty())
+    }
+
     private fun heardWake(): LuluChatMessage {
         MigratedDomainStores.initialize(context)
         val chat = MigratedDomainStores.chat
@@ -717,10 +744,15 @@ class CommitmentSemanticPersistenceTest {
 
         // A later explicit cancellation must not be undone by replaying the
         // already-handled recovery output, including after another reload.
+        val chat = MigratedDomainStores.chat
+        val room = chat.ensureConversation(role, "合成测试")
+        val stop = chat.sendUserMessage(room.id, "取消整项叫醒约定")
         val cancel = JSONArray().put(JSONObject().put("action", "cancel")
-            .put("targetTaskId", original.id).put("goal", original.goal))
+            .put("targetTaskId", original.id).put("goal", original.goal)
+            .put("cancelBy", "user").put("evidenceQuote", "取消整项叫醒约定"))
         CommitmentDecisionRuntime.apply(context, role, "chat:cancel:$role",
-            listOf("wake-cancel-user"), cancel)
+            listOf(stop.id), cancel)
+        assertEquals(stop.id, CommitmentTaskStore.snapshot(role).single().cancellation?.evidenceId)
         assertTrue(CommitmentTaskStore.active(role).none { it.id == original.id })
         resetTaskPreferences()
         CommitmentTaskStore.initialize(context)

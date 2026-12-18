@@ -510,7 +510,7 @@ object CapabilityRegistry {
             else if (cap.name == "stop_song") "；args={}；立即停止本机正在播放的生成歌曲"
             else if (cap.name == "bring_lulu_front") "；args={}；仅在主人于权限与能力独立开启直接切回授权、无障碍连接、主屏解锁且当前非敏感应用时，可由角色选择一次真实切回露露机；只核实主屏前台，不强行停止第三方App，也不保证用户之后不会再次打开。"
             else if (cap.name == "create_alarm") "；args={triggerAt:带时区ISO时间,label:用途}"
-            else if (cap.name == "cancel_alarm") "；args={id:本人已保存的闹钟ID}"
+            else if (cap.name == "cancel_alarm") "；args={id:本人独立闹钟ID}，关联责任沿原 taskId 用 commitmentChanges"
             else if (cap.name == "list_alarms" || cap.name == "list_media_sessions") "；args={}"
             else if (cap.name == "control_music") "；args={command:play|pause|next|previous,packageName:可选真实播放器包名}"
             else if (cap.name == "control_volume") "；args={action:status|set|adjust|restore,targetPercent:0..100,deltaPercent:-50..50}；只操作媒体音量，按实际观察及设备上限验证"

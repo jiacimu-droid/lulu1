@@ -114,7 +114,7 @@ internal object PresenceGoalPresentation {
                 add(if (task.verificationMode == "delivery") "核验方式：指定动作送达" else "核验方式：${task.verificationMode}")
                 task.readableLastResult().takeIf(String::isNotBlank)?.let { add("实际回执：$it") }
                 previous?.let {
-                    add("上一轮：${clock(it.dueAt.toString())} · ${it.result}")
+                    add("上一轮：${clock(it.dueAt.toString())} · ${it.readableResult()}")
                     clock(it.reviewAt?.toString().orEmpty())?.let { at -> add("上一轮复查：$at") }
                 }
                 val next = task.nextCheckAt
@@ -126,13 +126,15 @@ internal object PresenceGoalPresentation {
                 CommitmentTaskStatus.Completed -> "已确认完成"
                 CommitmentTaskStatus.Cancelled -> "已取消"
                 else -> "已过期 · 未确认完成"
-            }, listOfNotNull(clock(task.dueAt?.toString().orEmpty()), task.readableLastResult().takeIf(String::isNotBlank)))
+            }, listOfNotNull(clock(task.dueAt?.toString().orEmpty()), task.readableLastResult().takeIf(String::isNotBlank),
+                task.cancellation?.previousResult?.takeIf(String::isNotBlank)?.let { "取消前的回执：$it" }))
         } + tasks.flatMap { task -> task.dailyAttempts.map { attempt ->
             Responsibility(task.id + ":" + attempt.dueAt, task.goal, when (attempt.status) {
                 "Completed" -> "已确认完成"
                 "Cancelled" -> "已取消"
+                DAILY_SKIP_STATUS -> "已跳过本次"
                 else -> "历史轮次 · 未确认完成"
-            }, listOfNotNull(clock(attempt.dueAt.toString()), attempt.result.takeIf(String::isNotBlank)))
+            }, listOfNotNull(clock(attempt.dueAt.toString()), attempt.readableResult().takeIf(String::isNotBlank)))
         } }
         return View((rows.filter { it.active } + rows.filter { it.paused } + listOfNotNull(old)),
             rows.filter { !it.active && !it.paused }, duties, dutyHistory.sortedByDescending { it.lines.firstOrNull().orEmpty() })

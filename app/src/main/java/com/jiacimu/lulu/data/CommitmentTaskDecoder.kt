@@ -53,6 +53,7 @@ internal fun decodeCommitmentTasks(raw: String?): List<CommitmentTask> {
                                         (0 until ids.length()).mapNotNull { (ids.opt(it) as? String)?.takeIf(String::isNotBlank) }
                                     }.orEmpty(),
                                     workshopRoom = row.opt("workshopRoom") as? String,
+                                    cancellation = CommitmentCancellation.read(row),
                                     workshopRole = row.opt("workshopRole") as? String)
                             }
                         },
@@ -62,6 +63,7 @@ internal fun decodeCommitmentTasks(raw: String?): List<CommitmentTask> {
                         wakeAttemptHistory = item.optJSONArray("wakeAttemptHistory").strings().takeLast(6),
                         startNow = item.optBoolean("startNow"),
                         immediateRetryAt = item.nullInstant("immediateRetryAt"),
+                        cancellation = CommitmentCancellation.read(item),
                         workshopTarget = WorkshopDelivery.read(item, persisted = true),
                         revision = item.optLong("revision", 1L).coerceAtLeast(1L),
                         linkedAlarmId = item.nullString("linkedAlarmId"),
