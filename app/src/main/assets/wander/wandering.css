@@ -206,6 +206,24 @@ body:has(#residentTalk[open]) :is(.stick,.bottomTools){visibility:hidden}
  .quick{top:calc(var(--top) + 24px)}
  #atlasPlot{height:clamp(142px,50dvh,170px)}
 }
+@media(orientation:landscape) and (min-height:220px) and (max-height:330px){
+ /* Keep the destination selector and the route action in view together.
+    Only a long place description may scroll, never the whole map sheet. */
+ #routeAtlas[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:6px;
+  box-sizing:border-box;height:94dvh;padding:8px 12px;overflow:hidden}
+ #routeAtlas h2{font-size:clamp(20px,4vw,26px)}
+ #routeAtlas .atlasTools{gap:3px}
+ #routeAtlas .atlasTools button{padding-inline:6px;min-width:34px}
+ #routeAtlas .atlasBody{grid-template-columns:minmax(0,1.75fr) minmax(158px,1fr);margin:0;gap:8px;min-height:0}
+ #atlasPlot{height:100%;min-height:0}
+ #routeAtlas .atlasDetail{display:grid;grid-template-rows:minmax(0,1fr) auto;
+  min-height:0;gap:3px;padding:7px 8px}
+ #routeAtlas .atlasDetail>div:first-child{overflow:auto;overscroll-behavior:contain}
+ #routeAtlas .atlasDetail p{margin:2px 0;line-height:1.25;font-size:12px}
+ #routeAtlas .atlasActions{margin:0}
+ #routeAtlas #atlasControls{white-space:nowrap}
+ #atlasPlaces{margin:0;align-items:center;overflow-x:auto;overflow-y:hidden}
+}
 
 #activityBoard{width:min(830px,94vw)}
 #activityBoard .activityTabs{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
