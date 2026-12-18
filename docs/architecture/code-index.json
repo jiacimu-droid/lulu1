@@ -1737,7 +1737,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2610
+        "line": 2545
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -3407,7 +3407,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicyTest.kt",
-        "line": 112
+        "line": 87
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
@@ -9583,49 +9583,49 @@
     "worldBookSection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1186
+        "line": 1178
       }
     ],
     "positionedBooks": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1192
+        "line": 1184
       }
     ],
     "withProgramObservation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1478
+        "line": 1470
       }
     ],
     "fallbackHistory": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1518
+        "line": 1508
       }
     ],
     "bridgeStablePrefixHash": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1571
+        "line": 1548
       }
     ],
     "publishVisibleProgress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2280
+        "line": 2215
       }
     ],
     "consumeEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2297
+        "line": 2232
       }
     ],
     "LuluAiServices": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2600
+        "line": 2535
       }
     ],
     "cachedInput": [
@@ -10112,122 +10112,98 @@
         "line": 24
       }
     ],
-    "compactBackgroundBridge": [
+    "spentLocalAcpPreparationReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
         "line": 28
       }
     ],
-    "spentLocalAcpPreparationReceipt": [
+    "isLocalPromptLimit": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 31
+        "line": 33
       }
     ],
-    "isLocalPromptLimit": [
+    "allowReducedRetry": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
         "line": 36
       }
     ],
-    "canRecoverLocalPromptLimit": [
+    "localAcpTextBytes": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
         "line": 38
       }
     ],
-    "shouldCompactLocalAcpRequest": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 45
-      }
-    ],
-    "compactLiveReply": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 48
-      }
-    ],
-    "localAcpTextBytes": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 52
-      }
-    ],
     "rejectLocalAcpDiagnostic": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 55
+        "line": 41
       }
     ],
     "payloadBytes": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 65
-      }
-    ],
-    "shouldCompactBeforeSend": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 76
+        "line": 51
       }
     ],
     "compactActorSceneFacts": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 294
+        "line": 276
       }
     ],
     "compactLiveSceneFacts": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 301
+        "line": 283
       }
     ],
     "compactHistory": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 308
+        "line": 290
       }
     ],
     "compactSectionPairs": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 332
+        "line": 314
       }
     ],
     "compactSections": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 351
+        "line": 333
       }
     ],
     "savesEnough": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 354
+        "line": 336
       }
     ],
     "compactPhoneForLocalAcp": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 387
+        "line": 369
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 393
+        "line": 375
       }
     ],
     "compactForLocalAcp": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 418
+        "line": 400
       }
     ],
     "applyLimits": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 431
+        "line": 413
       }
     ],
     "ScopedModelSelections": [
@@ -39908,8 +39884,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-      "lines": 2618,
-      "sha256": "9f1fe376cd493cd0ea88b0c501080fb6373a88ddbcf1766b286c1bf2bec59480",
+      "lines": 2553,
+      "sha256": "c308a5a1e5719863caa078b402e861bbe9f41f26916f7442a56bef3733a18b44",
       "symbols": [
         {
           "name": "ApiConfiguration",
@@ -40029,39 +40005,39 @@
         },
         {
           "name": "worldBookSection",
-          "line": 1186
+          "line": 1178
         },
         {
           "name": "positionedBooks",
-          "line": 1192
+          "line": 1184
         },
         {
           "name": "withProgramObservation",
-          "line": 1478
+          "line": 1470
         },
         {
           "name": "fallbackHistory",
-          "line": 1518
+          "line": 1508
         },
         {
           "name": "bridgeStablePrefixHash",
-          "line": 1571
+          "line": 1548
         },
         {
           "name": "publishVisibleProgress",
-          "line": 2280
+          "line": 2215
         },
         {
           "name": "consumeEvent",
-          "line": 2297
+          "line": 2232
         },
         {
           "name": "LuluAiServices",
-          "line": 2600
+          "line": 2535
         },
         {
           "name": "initialize",
-          "line": 2610
+          "line": 2545
         }
       ]
     },
@@ -40471,8 +40447,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-      "lines": 499,
-      "sha256": "166974b1fc78eb2eabcea494fb36e5061410379c10632ea15a42c3668fc793e6",
+      "lines": 481,
+      "sha256": "3c72b2258e4e8cbc31988507e416011fe7b0840ee797fdd239f6a55c171ff1a8",
       "symbols": [
         {
           "name": "isMemoryGuard",
@@ -40487,84 +40463,68 @@
           "line": 24
         },
         {
-          "name": "compactBackgroundBridge",
+          "name": "spentLocalAcpPreparationReceipt",
           "line": 28
         },
         {
-          "name": "spentLocalAcpPreparationReceipt",
-          "line": 31
+          "name": "isLocalPromptLimit",
+          "line": 33
         },
         {
-          "name": "isLocalPromptLimit",
+          "name": "allowReducedRetry",
           "line": 36
         },
         {
-          "name": "canRecoverLocalPromptLimit",
+          "name": "localAcpTextBytes",
           "line": 38
         },
         {
-          "name": "shouldCompactLocalAcpRequest",
-          "line": 45
-        },
-        {
-          "name": "compactLiveReply",
-          "line": 48
-        },
-        {
-          "name": "localAcpTextBytes",
-          "line": 52
-        },
-        {
           "name": "rejectLocalAcpDiagnostic",
-          "line": 55
+          "line": 41
         },
         {
           "name": "payloadBytes",
-          "line": 65
-        },
-        {
-          "name": "shouldCompactBeforeSend",
-          "line": 76
+          "line": 51
         },
         {
           "name": "compactActorSceneFacts",
-          "line": 294
+          "line": 276
         },
         {
           "name": "compactLiveSceneFacts",
-          "line": 301
+          "line": 283
         },
         {
           "name": "compactHistory",
-          "line": 308
+          "line": 290
         },
         {
           "name": "compactSectionPairs",
-          "line": 332
+          "line": 314
         },
         {
           "name": "compactSections",
-          "line": 351
+          "line": 333
         },
         {
           "name": "savesEnough",
-          "line": 354
+          "line": 336
         },
         {
           "name": "compactPhoneForLocalAcp",
-          "line": 387
+          "line": 369
         },
         {
           "name": "compactPhoneForLocalAcp",
-          "line": 393
+          "line": 375
         },
         {
           "name": "compactForLocalAcp",
-          "line": 418
+          "line": 400
         },
         {
           "name": "applyLimits",
-          "line": 431
+          "line": 413
         }
       ]
     },
@@ -61836,8 +61796,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicyTest.kt",
-      "lines": 543,
-      "sha256": "f6a280729f878f9512cd1e77c24ba1b42b6d74c4a9ec00c98074e00e836e1a5b",
+      "lines": 496,
+      "sha256": "8968337f2914a1e1bcd17e45c7c45c943aee86fe976e4f895fe402758a18d0a2",
       "symbols": [
         {
           "name": "RelayRequestPressurePolicyTest",
@@ -61845,7 +61805,7 @@
         },
         {
           "name": "render",
-          "line": 112
+          "line": 87
         }
       ]
     },
