@@ -330,7 +330,17 @@ object DigitalWorldStore {
         return "【本人实时钱包与穿搭】余额=$balance 数字币；当前穿戴=${wearing.joinToString("、").ifBlank { "基础衣装" }}。背包、购物目录、家具和工作细节可按需展开 digital_world_action。"
     }
 
-    internal fun personalEconomyContext(characterId: String, now: Instant = Instant.now()): String {
+    private data class FullHomeInventory(
+        val owned: List<DigitalWorldItem>,
+        val visible: List<DigitalWorldItem>,
+    )
+
+    internal fun personalEconomyContext(characterId: String, now: Instant = Instant.now()): String =
+        personalEconomyContext(characterId, now, null)
+
+    private fun personalEconomyContext(
+        characterId: String, now: Instant, canonicalHome: FullHomeInventory?,
+    ): String {
         if (!DigitalLifeProfileStore.isEnabled(characterId) || !::economy.isInitialized) return ""
         // Settle an already elapsed, valid shift before reading the balance.
         DigitalWorldActivityStateStore.settleDueActivity(characterId, now)
@@ -368,7 +378,14 @@ object DigitalWorldStore {
                     DigitalWorldEconomy.products.joinToString("、") { "${it.name}${it.price}币" })
             }
             val ownHome = itemsAtHome(characterId)
-            appendLine("自己家的真实家具：" + ownHome.joinToString("、") { it.name }.ifBlank { "暂未添置家具" })
+            val visible = itemsAtLocation(characterId)
+            val sameHomeRows = canonicalHome != null && location == homeLocation(characterId) &&
+                ownHome == canonicalHome.owned && visible == canonicalHome.visible
+            // The caller renders that exact owned and visible snapshot in this
+            // same protected section. Compact/standalone economy still carries
+            // its own objects, and a concurrent change keeps the full originals.
+            if (!sameHomeRows)
+                appendLine("自己家的真实家具：" + ownHome.joinToString("、") { it.name }.ifBlank { "暂未添置家具" })
             appendLine("可考虑这些实际条件与你的审美、兴趣、关系、舒适感或近期经历是否有关；如果想到具体想做的事，可以主动形成自己的想法和下一步，不必等待用户先提出。没有兴趣就略过；身体进食饮水倾向可独立于购物兴趣存在，先考虑真实库存与免费基础供应，不制造假需求。")
             when (location) {
                 DigitalWorldPublicPlaces.SHOP -> appendLine("眼前生活商店价签：" +
@@ -382,8 +399,7 @@ object DigitalWorldStore {
             }
             if (location == homeLocation(characterId)) appendLine("本人在家，家具需按真实目录付费；" +
                 DigitalFurnitureKind.entries.joinToString("、") { "${DigitalFurnitureCatalog.kindLabel(it)}${DigitalWorldEconomy.furniturePrice(it)}币" })
-            val visible = itemsAtLocation(characterId)
-            if (visible.isNotEmpty()) appendLine("此刻可见家具：" + visible.take(16).joinToString("；") {
+            if (!sameHomeRows && visible.isNotEmpty()) appendLine("此刻可见家具：" + visible.take(16).joinToString("；") {
                 "${it.name}（itemId=${it.id}，${it.position}）"
             } + if (visible.size > 16) "；还有${visible.size - 16}件，可通过完整场景取得清单。" else "。")
             appendLine("这是本人可查看的实际资源，不表示刚刚专门打开了手机或亲自逛过别处。别人的私有余额与库存不可见。")
@@ -446,6 +462,11 @@ object DigitalWorldStore {
         val items = itemsAtHome(characterId)
         val currentLocationCode = locationOf(characterId)
         val currentItems = itemsAtLocation(characterId)
+        val canonicalHome = if (items.isNotEmpty() && items.all { it.ownerCharacterId == characterId } &&
+            items.map { it.id }.toSet().size == items.size &&
+            currentLocationCode == homeLocation(characterId) &&
+            currentItems == items.filterNot { it.position.startsWith("stored:") }
+        ) FullHomeInventory(items, currentItems) else null
         val recentEvents = mutable.value.events.filter { it.characterId == characterId }.takeLast(12)
         val knownDigitalIds = MigratedDomainStores.chat.conversations.value
             .asSequence()
@@ -458,7 +479,7 @@ object DigitalWorldStore {
             .toList()
         return buildString {
             appendLine("【数字世界权威状态｜只能据此描述，禁止凭空增加家具、房间或地点】")
-            appendLine(personalEconomyContext(characterId))
+            appendLine(personalEconomyContext(characterId, Instant.now(), canonicalHome))
             val ownedWallet="role:$characterId"
             economy.giftOrigins(ownedWallet).take(8).takeIf{it.isNotEmpty()}?.let { gifts -> appendLine("本人真实收到的礼物历史："+gifts.joinToString("；"){ "${it.sku}（来自${it.from}，凭证${it.receiptId}）" }) }
             economy.placedGifts(ownedWallet).takeIf{it.isNotEmpty()}?.let { gifts -> appendLine("本人摆出的纪念品："+gifts.joinToString("；"){ "${it.sku}，itemId=${it.id}，位置=${it.position}" }) }
@@ -473,12 +494,19 @@ object DigitalWorldStore {
             appendLine(resourceContext(characterId))
             appendLine("初始随身拥有：自己的数字身体和一部数字手机；手机不等于用户现实设备，也不代表能读取未授权消息。")
             appendLine("家中固定物品：")
+            val visibleHomeIds = canonicalHome?.visible?.mapTo(hashSetOf()) { it.id }
+            if (visibleHomeIds != null)
+                appendLine("当前位置可真实使用的家具与 activityId 均在对应物品行；已收进家中收纳的家具不能在现场使用。")
             if (items.isEmpty()) appendLine("- 空无一物") else items.forEach { item ->
-                appendLine("- itemId=${item.id}；${item.name}；${item.appearance}；位置=${item.position}")
+                append("- itemId=${item.id}；${item.name}；${item.appearance}；位置=${item.position}")
+                if (visibleHomeIds != null && item.id in visibleHomeIds)
+                    append("；可执行 activityId=" + DigitalWorldActivityCatalog.optionsFor(item)
+                        .joinToString("/") { (id, label) -> "$id=$label" })
+                appendLine()
             }
             appendLine("共享区域：云眠原、游戏馆、浮光咖啡角、共生庭院、生活商店。它们都是持久存在的数字地点，不是一次剧情临时生成的背景。")
             appendLine("云眠原由可承托数字身体的感官云质构成，能传递柔软、温度、重量和包裹感，不是现实水汽。")
-            if (currentItems.isNotEmpty()) {
+            if (canonicalHome == null && currentItems.isNotEmpty()) {
                 appendLine("当前位置可真实使用的家具：")
                 appendLine(DigitalWorldActivityCatalog.promptFor(currentItems))
             }
