@@ -729,6 +729,23 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
       const fixed=lockPackScenery(rec.id,rec.url,gltf);
       if(fixed&&sceneryCull)
         rec.boundsForDraw=staticChunkBounds(THREE,rec.id,rec.root);
+      if(fixed&&arcade&&rec.id==='east_candidate'&&rec.url==='models/arcade-east.glb'){
+        const shell=rec.root.getObjectByName('Box202');
+        const point=shell?.getWorldPosition(new THREE.Vector3());
+        if(point&&Math.hypot(point.x-177.21001,point.y-.16954,point.z-43.90)<.0001){
+          const roles=[['Mesh012','Street_M_storefronts_japan_01',30642,15859],
+            ['Mesh012_1','Street_M_glass_untransparent',2472,1313],
+            ['Mesh012_2','Street_M_walls_01',3078,665]];
+          const surfaces=roles.map(([name,material,indices,positions])=>shell.children.find(o=>
+            o.name===name&&o.isMesh&&o.material?.name===material&&o.material.side===THREE.DoubleSide&&
+            !o.material.transparent&&!o.material.alphaTest&&o.geometry?.index?.count===indices&&
+            o.geometry.attributes.position?.count===positions));
+          if(surfaces.every(Boolean)){
+            const nearest=fixedRoomNearest(THREE,surfaces);
+            if(nearest)rec.arcadeFacade={shell,surfaces,nearest};
+          }
+        }
+      }
       if(fixed&&rec.id==='west')rec.westPost=bindWestGatePost(THREE,rec.id,rec.url,rec.root);
       if(rec.id==='tea_outside')rec.teaSkin=bindTeaShell(rec.id,rec.url,rec.root);
       if(rec.id===tea?.chunk)rec.backedWall=teaBacking(rec.id,rec.url,rec.root);
@@ -1255,7 +1272,23 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
       head.set(p.x,p.y+h,p.z);
       line.set(tx-p.x,ty-head.y,tz-p.z).normalize();
       ray.set(head,line);ray.near=.12;ray.far=distance;
-      const nearest=()=>{
+      const arcadeOut=inGames&&p.x>=174.4&&!courseFollow&&!wave&&!soloWeight&&!dancing&&!glance&&!wardrobeView&&
+        !companionConversation&&!vendingFocus&&seat.kind==='idle'&&
+        (!arcadeParked(p,arcade.player)||!arcadeParked(snap.companion,arcade.companion)||arcadeFramingSuppressed)?
+        records.get('east_candidate'):null;
+      const facade=arcadeOut?.status==='loaded'&&arcadeOut.root.visible&&arcadeOut.arcadeFacade;
+      const checkArcade=facade&&facade.shell.visible&&facade.surfaces.every(o=>o.visible&&o.material.visible);
+      // Before the angled entrance glazing can suddenly cut the last part
+      // of the chase boom, ease inward over the actual arcade aisle. Going
+      // back out releases the same continuous curve. The ray is still the
+      // authority for geometry, including intermediate camera positions.
+      if(checkArcade&&line.x<-.26){
+        const ease=(x)=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x);};
+        const ahead=ease((p.x-174.7)/1.66)*ease((-line.x-.26)/.45);
+        const shorten=Math.max(0,ray.far-2.65)*ahead;
+        if(shorten>0){ray.far-=shorten;tx-=line.x*shorten;ty-=line.y*shorten;tz-=line.z*shorten;}
+      }
+      const nearestRoom=()=>{
         if(room.roomNearest){
           let gate=null;
           if(eastDoor&&room.eastPost&&room.root.visible&&room.eastPost.mesh.visible&&room.eastPost.mesh.material.visible&&
@@ -1271,13 +1304,18 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
         hits.length=0;ray.intersectObjects(room.cameraSolids,false,hits);
         return hits[0]?.distance??null;
       };
+      const nearest=()=>{
+        const inside=nearestRoom();
+        const outside=checkArcade?facade.nearest(ray):null;
+        return outside===null?inside:inside===null?outside:Math.min(inside,outside);
+      };
       const hit=nearest();
       if(hit!==null){
         const good=Math.max(.27,hit-.22);
         tx=head.x+line.x*good;ty=head.y+line.y*good;tz=head.z+line.z*good;
         // Don't ease through a nearby wall while the player crosses a doorway.
         blend=1;
-      }else if(westNear&&blend<1){
+      }else if((westNear||checkArcade)&&blend<1){
         const q=camera.position;
         line.set(q.x+(tx-q.x)*blend-head.x,q.y+(ty-q.y)*blend-head.y,q.z+(tz-q.z)*blend-head.z);
         const length=line.length();
