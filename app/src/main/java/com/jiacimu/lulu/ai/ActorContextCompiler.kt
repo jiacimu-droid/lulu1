@@ -14,6 +14,7 @@ internal class ActorContextCompiler(
     source: String,
     fullActorDecision: Boolean,
     resident: Boolean,
+    private val verifiedPeerCopies: List<com.jiacimu.lulu.data.PeerMailWireCopies.Copy> = emptyList(),
 ) {
     private val coalesce = ActorPromptStaticCopies.applicable(source, fullActorDecision, resident)
 
@@ -30,7 +31,9 @@ internal class ActorContextCompiler(
         val projected = if (coalesce) shareResponsibilityColumns(
             ActorPromptStaticCopies.system(shareIdenticalRoleDriveSnapshot(sections))
         ) else sections
-        val sceneProjection = if (coalesce) compileScene(projected, scene) else scene
+        val sceneProjection = if (coalesce) com.jiacimu.lulu.data.PeerMailWireCopies.fold(
+            projected, compileScene(projected, scene), verifiedPeerCopies,
+        ) else scene
         return Projection(projected, sceneProjection,
             sections.sumOf { it.second.length } + scene.length -
                 projected.sumOf { it.second.length } - sceneProjection.length)

@@ -140,7 +140,11 @@ internal object ResidentSocialMailbox {
             "$name（联系人ID=${it.fromId}）发来的消息：${it.displayContent}"
         }
 
-    internal fun incomingThreadContext(characterId: String, pending: List<ResidentDirectMessage>): String {
+    internal fun incomingThreadContext(
+        characterId: String,
+        pending: List<ResidentDirectMessage>,
+        onVisibleOlderLine: ((ResidentDirectMessage, String) -> Unit)? = null,
+    ): String {
         val peers = pending.filter { it.toId == characterId }.map { it.fromId }.distinct()
         if (peers.isEmpty()) return ""
         val unread = pending.mapTo(hashSetOf()) { it.id }
@@ -155,7 +159,9 @@ internal object ResidentSocialMailbox {
                     (it.fromId == characterId && it.toId == peer) }
                     .filterNot { it.id in unread }.takeLast(24).forEach { msg ->
                         val speaker = if (msg.fromId == characterId) "本人" else "联系人"
-                        appendLine("[此前已送达 ${msg.createdAt}] $speaker：${msg.displayContent}")
+                        val line = "[此前已送达 ${msg.createdAt}] $speaker：${msg.displayContent}"
+                        onVisibleOlderLine?.invoke(msg, line)
+                        appendLine(line)
                     }
             }
             appendLine("本轮新来信见本人的未读消息现场；此前已送达的消息不等于新的未读。")
