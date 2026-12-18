@@ -6,7 +6,8 @@
 
 ## 修改代码前
 
-- 开发规则与修改流程：[`AGENTS.md`](AGENTS.md)
+- 修改前先读[开发入口](AGENTS.md)和[永久逻辑契约](LOGIC_CONTRACTS.md)。
+- [架构升级验收清单](ROADMAP.md) · [未完成项与下一步](docs/architecture/LULU_EXPERIENCE_ROADMAP.md#架构升级接力) · [验证命令](VERIFICATION.md)
 - **所有窗口修改人物之前必读**：[`docs/architecture/UNIFIED_CHARACTER_CONTRACT.md`](docs/architecture/UNIFIED_CHARACTER_CONTRACT.md)（统一因果架构、角色独立、可多行为）
 - 当前页面视觉基准：[`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md)
 - 代码文件与符号索引：[`docs/architecture/CODE_INDEX.md`](docs/architecture/CODE_INDEX.md)

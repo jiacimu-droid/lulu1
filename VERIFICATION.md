@@ -2,7 +2,31 @@
 
 先读 [AGENTS.md](AGENTS.md) 与 [LOGIC_CONTRACTS.md](LOGIC_CONTRACTS.md)。按实际改动选择下列验证，补足成功、失败、撤权、中断、重启和旧数据兼容的相关路径。保留业务逻辑和原断言，禁止假回执。至少做一次独立复查。
 
-## 不依赖 Android 的检查
+## 提交前快速检查
+
+Python 3.9+ 和 Git 即可运行以下命令，无需网络、Android SDK 或模型额度。在仓库根目录执行。
+
+```bash
+python3 checks/verify_contracts.py
+python3 checks/verify_contracts.py --staged
+python3 -B -m unittest discover -s checks
+```
+
+前两条分别用 HEAD 对照当前工作区（含未忽略的新文件）和暂存区。检查已有提交用 `python3 checks/verify_contracts.py --base HEAD^ --head HEAD`。多提交推送应传入推送前后的实际 SHA，确保本地有两端历史。缺少基准时先取回历史，不能把新 HEAD 当作旧基准。
+
+检查范围包括 L-01～L-10、契约永久原文，以及 `app/src/main` 中标记的路径、原文、相对次序和下方首行代码。普通增行不会因行号变化触发。失败时核对原位置、变更及用户授权。它不能识别所有整块移动、函数内部或未标记调用方的语义变化，仍需审查差异和跑行为回归。单测另外检查专项导航、源码路径和测试类。
+
+### 轻量 JVM 回归
+
+安装 JDK 21 与 Kotlin CLI 2.0.21 后执行 `bash checks/run_jvm_smoke.sh`。默认查本机 Gradle 缓存。已有独立依赖时可用下列形式，路径换成实际文件。
+
+```bash
+JUNIT_CP="/path/junit-4.13.2.jar:/path/hamcrest-core-1.3.jar" bash checks/run_jvm_smoke.sh
+```
+
+脚本只在临时目录编译选定的正式 Kotlin 文件和对应 JUnit 测试，不下载依赖。覆盖工具结果去重与让出、后台失败恢复、规则与前缀、通话节律与音频、无障碍事件预算。Android、Robolectric、设备和真实模型仍按下文单独验证。
+
+### 其他独立回归
 
 在仓库根目录执行。Python 3 和 JDK 即可检查时间线旧库迁移与世界事件规则，Linux 上另可测 Gradle 卡住时的诊断脚本。仅改文档时检查链接、源码引用与差异，不要求 APK。
 

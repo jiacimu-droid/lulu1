@@ -10,4 +10,10 @@
 - [x] 清除入口和看板中过时的固定排班表，保留现有未完成任务与主线到游戏版的单向同步规则。
 - [x] 根据实际实现校准[责任和感知核对说明](LOGIC_CONTRACTS.md#实现核对入口非契约条文)，保持永久条款原文。尚需实测的链路留在看板。
 
+## 第二批 · 已交付的本地检查
+
+- [x] [契约检查](checks/verify_contracts.py)可比较工作区、暂存区或两次提交，发现永久原文及锁定标记异常。
+- [x] [检查器回归](checks/test_verify_contracts.py)覆盖标记丢失、跨文件移动、编号异常和暂存区差异。[导航检查](checks/test_skill_links.py)核对专项路径和测试类。
+- [x] [轻量 JVM 回归](checks/run_jvm_smoke.sh)可离线运行选定的正式源码和 JUnit 用例，补测[同版本不同回执与挂起期间新消息](app/src/test/java/com/jiacimu/lulu/data/ReceiptLoopTest.kt)。用法见[提交前快速检查](VERIFICATION.md#提交前快速检查)。
+
 勾选只代表对应内容已经交付。应用运行、真实模型费用和真机体验需要各自的验证证据。
