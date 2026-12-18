@@ -26,5 +26,8 @@ data class CommitmentTaskDraft(
     val promiseKind: String? = null,
     val startNow: Boolean = false,
     val workshopTarget: WorkshopDeliveryTarget? = null,
+    /** Missing only for older decision formats; a malformed value is never an actor. */
+    val cancelBy: String? = null,
+    val evidenceQuote: String = "",
 )
 

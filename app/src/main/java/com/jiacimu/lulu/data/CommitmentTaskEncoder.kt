@@ -18,6 +18,7 @@ internal fun encodeCommitmentTasks(values: List<CommitmentTask>): String = JSONA
             put("nextCheckAt", task.nextCheckAt?.toString() ?: JSONObject.NULL)
             put("completionCondition", task.completionCondition)
             put("verificationMode", task.verificationMode)
+            task.cancellation?.let { put("cancellation", it.json()) }
             task.workshopTarget?.let { put("workshopTarget", it.json()) }
             put("completionEvidenceIds", JSONArray(task.completionEvidenceIds))
             put("lastVerificationReason", task.lastVerificationReason)
@@ -37,6 +38,7 @@ internal fun encodeCommitmentTasks(values: List<CommitmentTask>): String = JSONA
                     .put("reviewAt", old.reviewAt?.toString() ?: JSONObject.NULL)
                     .put("reviewReceivedAt", old.reviewReceivedAt?.toString() ?: JSONObject.NULL)
                     .apply {
+                        old.cancellation?.let { put("cancellation", it.json()) }
                         if (old.completionEvidenceIds.isNotEmpty()) {
                             put("completionEvidenceIds", JSONArray(old.completionEvidenceIds))
                             put("workshopRoom", old.workshopRoom)

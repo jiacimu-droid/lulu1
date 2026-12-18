@@ -92,6 +92,21 @@ object LuluAlarmSystem {
     }
 
     @Synchronized
+    internal fun cancelUnlinkedAlarm(id: String, characterId: String): Boolean {
+        val alarm = find(context ?: return false, id) ?: return false
+        if (alarm.characterId != characterId || alarm.commitmentTaskId != null) return false
+        return cancel(id)
+    }
+
+    /** A stale task must not revoke a reused id owned by another task or role. */
+    @Synchronized
+    internal fun cancelCommitmentAlarm(id: String, characterId: String, taskId: String): Boolean {
+        val alarm = find(context ?: return false, id) ?: return false
+        if (alarm.characterId != characterId || alarm.commitmentTaskId != taskId) return false
+        return cancel(id)
+    }
+
+    @Synchronized
     fun cancel(id: String): Boolean {
         val appContext = context ?: return false
         val alarms = list(appContext)

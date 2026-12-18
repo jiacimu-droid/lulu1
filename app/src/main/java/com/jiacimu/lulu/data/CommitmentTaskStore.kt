@@ -142,10 +142,10 @@ object CommitmentTaskStore {
         if (!persist(listOf(next) + mutableTasks.value.filterNot { it.id == id }, verifyWrite)) return null
         if (current.dailyNextAlarmId != next.dailyNextAlarmId &&
             current.dailyNextAlarmId != next.linkedAlarmId)
-            current.dailyNextAlarmId?.let(LuluAlarmSystem::cancel)
+            current.dailyNextAlarmId?.let { cancelOwnedAlarm(current, it) }
         val retainedReviews = next.dailyAttempts.mapNotNull { it.reviewAlarmId }.toSet()
         current.dailyAttempts.mapNotNull { it.reviewAlarmId }
-            .filterNot(retainedReviews::contains).forEach(LuluAlarmSystem::cancel)
+            .filterNot(retainedReviews::contains).forEach { cancelOwnedAlarm(current, it) }
         // Every completion/cancellation path (tool verification, model turns,
         // wake confirmation and UI) passes through this single durable store.
         // The old pending child wakeups cannot outlive their parent contract.
@@ -579,19 +579,59 @@ object CommitmentTaskStore {
         if (inFlight[taskId] == token) inFlight.remove(taskId)
     }
 
+    /** The generic alarm tool does not decide the scope of a recurring
+     * responsibility, a delivery, or an outstanding result review. */
+    @Synchronized
+    internal fun cancelStandaloneAlarm(context: Context, characterId: String, id: String): Boolean {
+        initialize(context)
+        val alarm = LuluAlarmSystem.find(context, id) ?: return false
+        if (alarm.characterId != characterId || !alarm.triggerAt.isAfter(Instant.now())) return false
+        val linked = mutableTasks.value.filter { task ->
+            task.id == alarm.commitmentTaskId || task.linkedAlarmId == id || task.dailyNextAlarmId == id ||
+                task.dailyAttempts.any { it.reviewAlarmId == id }
+        }
+        if (linked.isEmpty() && alarm.commitmentTaskId == null)
+            return LuluAlarmSystem.cancelUnlinkedAlarm(id, characterId)
+        val task = linked.singleOrNull() ?: return false
+        if (task.characterId != characterId || !task.isStandaloneDeviceAlarm() ||
+            task.id != alarm.commitmentTaskId || task.linkedAlarmId != id ||
+            task.dueAt != alarm.triggerAt || task.isOutcomeReview()) return false
+        return cancel(task.id, "通过取消闹钟工具停止独立本机闹钟") != null &&
+            LuluAlarmSystem.find(context, id) == null
+    }
+
     @Synchronized
     fun cancel(id: String, reason: String): CommitmentTask? {
-        val current = mutableTasks.value.firstOrNull { it.id == id } ?: return null
-        current.linkedAlarmId?.let(LuluAlarmSystem::cancel)
-        val cancelled = update(id) { task ->
-            task.copy(
-                status = CommitmentTaskStatus.Cancelled,
-                nextCheckAt = null,
-                linkedAlarmId = null,
-                lastActionResult = reason,
-            )
-        }
-        return cancelled
+        val current = mutableTasks.value.singleOrNull { it.id == id } ?: return null
+        return stopIfUnchanged(current, reason, null)
+    }
+
+    internal fun cancelByUser(expected: CommitmentTask, action: String): CommitmentTask? =
+        cancelIfUnchanged(expected, CommitmentCancellation(
+            CommitmentCancellation.Origin.UserControl, action, Instant.now()))
+
+    internal fun cancelIfUnchanged(expected: CommitmentTask, decision: CommitmentCancellation): CommitmentTask? =
+        stopIfUnchanged(expected, decision.receipt(occurrence = false),
+            decision.copy(previousResult = expected.lastActionResult))
+
+    @Synchronized
+    private fun stopIfUnchanged(expected: CommitmentTask, receipt: String,
+        decision: CommitmentCancellation?,
+    ): CommitmentTask? {
+        val saved = updateIfUnchanged(expected) { task ->
+            task.copy(status = CommitmentTaskStatus.Cancelled, nextCheckAt = null,
+                linkedAlarmId = null, executionToken = null, followUpKind = "",
+                startNow = false, immediateRetryAt = null, lastActionResult = receipt,
+                cancellation = decision)
+        } ?: return null
+        expected.linkedAlarmId?.let { cancelOwnedAlarm(expected, it) }
+        inFlight.remove(expected.id)
+        com.jiacimu.lulu.system.LuluAudibleWakeRinger.stop(expected.id)
+        return saved
+    }
+
+    private fun cancelOwnedAlarm(task: CommitmentTask, alarmId: String) {
+        LuluAlarmSystem.cancelCommitmentAlarm(alarmId, task.characterId, task.id)
     }
 
     /**
@@ -602,11 +642,14 @@ object CommitmentTaskStore {
     @Synchronized
     internal fun skipDailyOccurrence(characterId: String, id: String, at: Instant,
         evidenceIds: List<String>, now: Instant = Instant.now(),
+        decision: CommitmentCancellation? = null,
+        expected: CommitmentTask? = null,
     ): CommitmentTask? {
         val task = mutableTasks.value.firstOrNull {
             it.id == id && it.characterId == characterId && it.repeat == "daily" &&
                 it.status != CommitmentTaskStatus.Cancelled
         } ?: return null
+        if (expected != null && task != expected) return null
         if (task.dailyAttempts.any { it.dueAt == at && it.status == DAILY_SKIP_STATUS }) return task
         val upcoming = task.dailyNextDueAt == at
         val current = task.dueAt == at && task.isCurrentResponsibility(now)
@@ -636,21 +679,26 @@ object CommitmentTaskStore {
         } catch (_: java.time.DateTimeException) {
             return null // An unrepresentable legacy slot cannot safely identify a plan range.
         }
-        val result = update(id) { old ->
+        val receipt = decision?.receipt(occurrence = true) ?: DAILY_SKIP_RECEIPT
+        val previous = if (current) task.lastActionResult else ""
+        // A correction from a different conversation must never become a
+        // creation source whose removal would delete the whole daily task.
+        val result = updateLocked(id, verifyWrite = true) { old ->
             val saved = old.copy(
                 dailyBaseDueAt = old.dailyBaseDueAt ?: old.dueAt,
                 dailyAttempts = (old.dailyAttempts + DailyCommitmentAttempt(at, DAILY_SKIP_STATUS,
-                    (if (current) old.readableLastResult().take(180) + "；" else "") + DAILY_SKIP_RECEIPT,
-                    if (current) old.attemptCount else 0)).sortedBy { it.dueAt },
-                sourceEventIds = (old.sourceEventIds + evidenceIds).distinct(),
+                    listOf(previous, receipt).filter(String::isNotBlank).joinToString("；"),
+                    if (current) old.attemptCount else 0, cancellation = decision)).sortedBy { it.dueAt },
+                sourceEventIds = if (decision == null) (old.sourceEventIds + evidenceIds).distinct()
+                    else old.sourceEventIds,
             )
             if (upcoming) saved.copy(dailyNextDueAt = null, dailyNextAlarmId = null)
             else saved.copy(status = CommitmentTaskStatus.Expired, linkedAlarmId = null,
                 executionToken = null, nextCheckAt = null, followUpKind = "", startNow = false,
-                immediateRetryAt = null, lastActionResult = DAILY_SKIP_RECEIPT)
+                immediateRetryAt = null, lastActionResult = receipt)
         } ?: return null
         if (current && !upcoming) {
-            task.linkedAlarmId?.let(LuluAlarmSystem::cancel)
+            task.linkedAlarmId?.let { cancelOwnedAlarm(task, it) }
             inFlight.remove(id)
             com.jiacimu.lulu.system.LuluAudibleWakeRinger.stop(id)
         }

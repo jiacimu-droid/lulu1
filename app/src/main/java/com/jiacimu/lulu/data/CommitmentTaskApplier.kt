@@ -28,6 +28,7 @@ internal suspend fun applyCommitmentTaskDrafts(
     sourceEventIds: List<String>,
     drafts: List<CommitmentTaskDraft>,
     proofView: CommitmentProofView? = null,
+    cancellationView: CommitmentProofView? = proofView,
 ): List<CommitmentDraftOutcome> {
     return drafts.map { raw ->
         val timedWake = raw.dueAt != null && raw.action == "create" &&
@@ -39,30 +40,14 @@ internal suspend fun applyCommitmentTaskDrafts(
         val draft = if (timedWake) raw.copy(deliveryAction = "start_call") else raw
         when (draft.action) {
             "create" -> createCommitmentTask(characterId, sourceTurnId, sourceEventIds, draft)
-            "reschedule" -> updateCommitmentTask(characterId, draft, sourceEventIds, reschedule = true)
-            "skip_occurrence" -> skipCommitmentOccurrence(characterId, draft, sourceEventIds)
-            "cancel" -> updateCommitmentTask(characterId, draft, sourceEventIds, cancel = true)
+            "reschedule" -> rescheduleCommitmentTask(characterId, draft, sourceEventIds)
+            "skip_occurrence", "cancel" -> applyCommitmentCancellation(
+                characterId, sourceTurnId, sourceEventIds, draft, cancellationView)
             "complete" -> completeCommitmentTask(characterId, draft, proofView)
             "review" -> scheduleCommitmentReview(characterId, draft)
             else -> CommitmentDraftOutcome(draft.action, draft.goal, null, "未知的约定动作，未执行")
         }
     }
-}
-
-private suspend fun skipCommitmentOccurrence(
-    characterId: String,
-    draft: CommitmentTaskDraft,
-    sourceEventIds: List<String>,
-): CommitmentDraftOutcome {
-    val due = draft.dueAt
-    val id = draft.targetTaskId
-    val task = if (id != null && due != null && !draft.needsClarification)
-        CommitmentTaskStore.skipDailyOccurrence(characterId, id, due, sourceEventIds) else null
-    if (task == null) return CommitmentDraftOutcome(draft.action, draft.goal, null,
-        "没有匹配到该角色的确切每日轮次；既有安排未改，请核对原任务及当次时刻")
-    CommitmentLexiconSync.syncTask(task)
-    return CommitmentDraftOutcome(draft.action, draft.goal, task.id,
-        "${due}：$DAILY_SKIP_RECEIPT")
 }
 
 /** An explicitly accepted event-based delivery is not missing a clock time. */
@@ -285,12 +270,10 @@ private suspend fun completeCommitmentTask(
     return CommitmentDraftOutcome(draft.action, draft.goal, task.id, saved?.readableLastResult().orEmpty())
 }
 
-private suspend fun updateCommitmentTask(
+private suspend fun rescheduleCommitmentTask(
     characterId: String,
     draft: CommitmentTaskDraft,
     sourceEventIds: List<String>,
-    reschedule: Boolean = false,
-    cancel: Boolean = false,
 ): CommitmentDraftOutcome {
     // No silent drop: a change that names no existing responsibility must
     // say so in its outcome, so the receipt can tell the next turn that
@@ -301,7 +284,7 @@ private suspend fun updateCommitmentTask(
         )
     val ongoing = draft.dueAt == null && draft.promiseKind == "long_term_supervision"
     // A revision of an undated, already accepted work doesn't invent a clock.
-    val reviseWork = reschedule && target.workshopTarget != null && draft.workshopTarget != null &&
+    val reviseWork = target.workshopTarget != null && draft.workshopTarget != null &&
         target.dueAt == null && draft.dueAt == null && target.repeat == "once" && draft.repeat != "daily" &&
         target.promiseKind == "promise" && target.deliveryAction == "send_private_message" &&
         draft.deliveryAction in setOf("", "send_private_message") && !draft.needsClarification
@@ -322,13 +305,13 @@ private suspend fun updateCommitmentTask(
     val needsClarification = draft.needsClarification || (draft.dueAt == null && !ongoing)
     // An uncertain correction must not invalidate a previously registered alarm.
     // Retaining its ID while changing status to NeedsClarification stops its callback.
-    if (reschedule && needsClarification) return CommitmentDraftOutcome(
+    if (needsClarification) return CommitmentDraftOutcome(
         draft.action, draft.goal, null,
         "新的执行时间或必要条件尚未确认，原约定与真实闹钟保持不变；不可声称改期成功",
     )
     val requestedGoal = draft.goal.ifBlank { target.goal }
     val requestedCondition = draft.completionCondition.ifBlank { target.completionCondition }
-    val timedWake = reschedule && draft.dueAt != null &&
+    val timedWake = draft.dueAt != null &&
         listOf("叫醒", "起床", "喊醒", "醒来", "睡醒", "wake").any {
             (requestedGoal + requestedCondition).contains(it, ignoreCase = true)
         }
@@ -346,7 +329,7 @@ private suspend fun updateCommitmentTask(
     // When yesterday's attempt is still waiting for proof, today's future
     // daily alarm belongs to dailyNextDueAt, NOT yesterday's dueAt/receipt.
     // Change the upcoming alarm atomically after registering its replacement.
-    if (reschedule && resolvedRepeat == "daily" &&
+    if (resolvedRepeat == "daily" &&
         isUpcomingDailyOccurrenceCorrection(target, draft)) {
         return reviseNextDailyOccurrence(target, draft, sourceEventIds, resolvedDelivery)
     }
@@ -358,72 +341,60 @@ private suspend fun updateCommitmentTask(
         draft.permanent && draft.dueAt != null -> draft.dueAt
         else -> target.dailyBaseDueAt ?: target.dueAt
     }
-    val dailyRescheduleNote = if (reschedule && resolvedRepeat == "daily" &&
+    val dailyRescheduleNote = if (resolvedRepeat == "daily" &&
         draft.dueAt != null && draft.dueAt != target.dueAt
     ) {
         if (draft.permanent) "；每天本来时刻已改为新时间" else "；本次只改当次，每天本来时刻未变"
     } else ""
-    // No-gap rule: a reschedule that lands in "needs clarification" has no
-    // new time to schedule, so cancelling the old alarm would leave the
-    // responsibility with no alarm at all. Keep the old alarm until a clear
-    // new time actually replaces it. Cancel still cancels as before.
-    if (!(reschedule && needsClarification)) target.linkedAlarmId?.let(LuluAlarmSystem::cancel)
-    if (reschedule && !needsClarification) target.dailyNextAlarmId?.let(LuluAlarmSystem::cancel)
-    val revisedWork = if (reschedule && target.workshopTarget != null && draft.workshopTarget != null)
+    // Uncertain changes have already returned without touching the old alarm.
+    target.linkedAlarmId?.let(LuluAlarmSystem::cancel)
+    target.dailyNextAlarmId?.let(LuluAlarmSystem::cancel)
+    val revisedWork = if (target.workshopTarget != null && draft.workshopTarget != null)
         WorkshopDelivery.accept(characterId, sourceEventIds, draft.workshopTarget) else null
     val next = CommitmentTaskStore.update(target.id) { current ->
-        when {
-            cancel -> current.copy(status = CommitmentTaskStatus.Cancelled, nextCheckAt = null,
-                linkedAlarmId = null, executionToken = null, followUpKind = "", lastActionResult = "用户取消了约定")
-            reschedule -> current.copy(
-                goal = draft.goal.ifBlank { current.goal },
-                dueAt = draft.dueAt,
-                startNow = current.startNow && draft.dueAt == null,
-                timezone = draft.timezone ?: current.timezone,
-                nextCheckAt = draft.dueAt,
-                completionCondition = draft.completionCondition.ifBlank { current.completionCondition },
-                // Rescheduling does not silently downgrade the original proof standard.
-                verificationMode = current.verificationMode,
-                workshopTarget = revisedWork ?: current.workshopTarget,
-                steps = draft.steps.ifEmpty { current.steps },
-                deliveryAction = resolvedDelivery,
-                repeat = resolvedRepeat,
-                dailyBaseDueAt = newDailyBaseDueAt,
-                dailyNextDueAt = if (needsClarification) current.dailyNextDueAt else null,
-                dailyNextAlarmId = if (needsClarification) current.dailyNextAlarmId else null,
-                // When the new time is unclear, keep the old alarm's identity
-                // so the kept alarm above still belongs to this task.
-                linkedAlarmId = if (needsClarification) current.linkedAlarmId else null,
-                followUpKind = "",
-                completionEvidenceIds = emptyList(),
-                lastVerificationReason = "",
-                lastAlarmScheduledAt = if (needsClarification) current.lastAlarmScheduledAt else null,
-                executionToken = if (needsClarification) current.executionToken else null,
-                lastAlarmReceivedAt = null,
-                lastAlarmDeliverySource = "",
-                attemptCount = 0,
-                status = if (needsClarification) CommitmentTaskStatus.NeedsClarification
-                    else if (ongoing) CommitmentTaskStatus.WaitingForFeedback else CommitmentTaskStatus.Scheduled,
-                // Time and wording together: when the model reschedules to a
-                // new time but supplies no new title, the old title is carried
-                // over verbatim, so it can still name the old time (the
-                // screenshot case: a 09:30 item titled "after 8:30"). The
-                // program must not rewrite the model's wording, but it can
-                // record the plain fact that the title was not updated with
-                // the time, so the next turn and the schedule UI can see the
-                // mismatch instead of silently showing a stale title.
-                lastActionResult = (if (needsClarification) {
-                    "约定已更新，但仍缺少明确时间或条件；需要自然追问，禁止猜测"
-                } else if (draft.goal.isBlank() && draft.dueAt != null && draft.dueAt != current.dueAt) {
-                    "约定时间或条件已更新；旧执行计划已取消；标题沿用旧文字，未随时间一起更新"
-                } else {
-                    "约定时间或条件已更新；旧执行计划已取消"
-                }) + dailyRescheduleNote,
-            )
-            else -> current
-        }.let { it.copy(sourceEventIds = (it.sourceEventIds + sourceEventIds).distinct()) }
+        current.copy(
+            sourceEventIds = (current.sourceEventIds + sourceEventIds).distinct(),
+            goal = draft.goal.ifBlank { current.goal },
+            dueAt = draft.dueAt,
+            startNow = current.startNow && draft.dueAt == null,
+            timezone = draft.timezone ?: current.timezone,
+            nextCheckAt = draft.dueAt,
+            completionCondition = draft.completionCondition.ifBlank { current.completionCondition },
+            // Rescheduling does not silently downgrade the original proof standard.
+            verificationMode = current.verificationMode,
+            workshopTarget = revisedWork ?: current.workshopTarget,
+            steps = draft.steps.ifEmpty { current.steps },
+            deliveryAction = resolvedDelivery,
+            repeat = resolvedRepeat,
+            dailyBaseDueAt = newDailyBaseDueAt,
+            dailyNextDueAt = null,
+            dailyNextAlarmId = null,
+            linkedAlarmId = null,
+            followUpKind = "",
+            completionEvidenceIds = emptyList(),
+            lastVerificationReason = "",
+            lastAlarmScheduledAt = null,
+            executionToken = null,
+            lastAlarmReceivedAt = null,
+            lastAlarmDeliverySource = "",
+            attemptCount = 0,
+            status = if (ongoing) CommitmentTaskStatus.WaitingForFeedback else CommitmentTaskStatus.Scheduled,
+            // Time and wording together: when the model reschedules to a
+            // new time but supplies no new title, the old title is carried
+            // over verbatim, so it can still name the old time (the
+            // screenshot case: a 09:30 item titled "after 8:30"). The
+            // program must not rewrite the model's wording, but it can
+            // record the plain fact that the title was not updated with
+            // the time, so the next turn and the schedule UI can see the
+            // mismatch instead of silently showing a stale title.
+            lastActionResult = (if (draft.goal.isBlank() && draft.dueAt != null && draft.dueAt != current.dueAt) {
+                "约定时间或条件已更新；旧执行计划已取消；标题沿用旧文字，未随时间一起更新"
+            } else {
+                "约定时间或条件已更新；旧执行计划已取消"
+            }) + dailyRescheduleNote,
+        )
     }
-    if (reschedule && next?.status == CommitmentTaskStatus.Scheduled) scheduleTaskAlarm(next)
+    if (next?.status == CommitmentTaskStatus.Scheduled) scheduleTaskAlarm(next)
     CommitmentTaskStore.snapshot(characterId).firstOrNull { it.id == target.id }?.let { CommitmentLexiconSync.syncTask(it) }
     return CommitmentDraftOutcome(draft.action, draft.goal, target.id, next?.readableLastResult().orEmpty())
 }

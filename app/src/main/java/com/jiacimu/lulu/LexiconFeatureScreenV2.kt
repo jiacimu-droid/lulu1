@@ -435,8 +435,9 @@ private fun CharacterLifeMattersPage(characterId: String, modifier: Modifier = M
                                     "learning" -> CharacterLearningAgenda.deleteGoal(characterId, target.sourceId)
                                     "curiosity" -> CharacterCuriosityRuntime.deleteInterest(characterId, target.sourceId)
                                     "schedule" -> RoleDayScheduleStore.cancel(context, characterId, target.sourceId, "主人从心事取消")
-                                    "commitment" -> CommitmentTaskStore.snapshot(characterId).any { it.id == target.sourceId && it.status.isActive() } &&
-                                        CommitmentTaskStore.cancel(target.sourceId, "主人从心事取消长期责任") != null
+                                    "commitment" -> CommitmentTaskStore.snapshot(characterId)
+                                        .singleOrNull { it.id == target.sourceId && it.status.isActive() }
+                                        ?.let { CommitmentTaskStore.cancelByUser(it, "从心事取消长期责任") } != null
                                     else -> false
                                 }
                             }.getOrDefault(false)

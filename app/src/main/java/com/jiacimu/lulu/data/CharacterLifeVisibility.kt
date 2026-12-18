@@ -226,7 +226,12 @@ internal object CharacterLifeVisibility {
             task.dailyNextDueAt?.let { add("下一次每日执行：$it") }
             task.nextCheckAt?.let { add("本轮结果复查：$it") }
             task.dailyAttempts.lastOrNull()?.let { previous ->
-                add("之前的执行：${previous.dueAt} · ${if (previous.status == "Completed") "已核实" else "结果未确认"}")
+                val result = when (previous.status) {
+                    "Completed" -> "已核实"
+                    DAILY_SKIP_STATUS -> previous.readableResult()
+                    else -> "结果未确认"
+                }
+                add("之前的执行：${previous.dueAt} · $result")
             }
             task.completionCondition.takeIf(String::isNotBlank)?.let { add("完成条件：$it") }
             task.readableLastResult().takeIf(String::isNotBlank)?.let { add("最近回执：$it") }
