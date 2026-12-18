@@ -7,6 +7,19 @@ class AutoLedgerParserTest {
     private val alipay = "com.eg.android.AlipayGphone"
     private val wechat = "com.tencent.mm"
 
+    @Test fun accessibilityReceiptVariants() {
+        fun read(body: String) = AutoLedgerParser.parse(wechat, "", body, false)
+        assertEquals(1800L, AutoLedgerParser.parse(alipay, "", "支付成功，￥18.00\n完成", false)?.cents)
+        assertEquals("转账支出", read("转账成功 ¥0.01\n等待对方收款")?.category)
+        assertEquals("转账收入", read("转账详情\n已 收 款\n0.01元\n已转入你的零钱")?.category)
+        assertEquals("收到红包", read("朋友的红包\n0.01元\n已转入零钱")?.category)
+        assertEquals("发出红包", read("红包发送成功：0.01元")?.category)
+        assertNull(read("转账成功 ¥0.01"))
+        assertNull(read("红包详情\n待领取\n0.01元"))
+        assertNull(read("支付成功，￥18.00\n发送"))
+        assertNull(read("支付成功，￥18.00\n￥20.00"))
+    }
+
     @Test fun paidScreenUsesActualAmount() {
         val receipt = AutoLedgerParser.parse(alipay, "", "支付成功\n￥18.00\n商家：蜜雪冰城\n完成", false)
         assertNotNull(receipt)
