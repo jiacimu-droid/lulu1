@@ -61,6 +61,52 @@ class DigitalWorldActivityTransitionTest {
     private fun act(id: String, at: Instant) = DigitalWorldStore.performAction(role, "use_home_item",
         JSONObject().put("itemId", table.id).put("activityId", id), at)
 
+    @Test fun fullActorKeepsOneOwnedHomeObjectRowWithoutLosingActivityIds() = kotlinx.coroutines.runBlocking {
+        val fixture = DigitalWorldStore.itemsAtHome(role).first { it.id != table.id }
+        assertTrue(DigitalWorldStore.performAction(role, "move_home_item", JSONObject()
+            .put("itemId", fixture.id).put("position", "stored:测试收纳"), now.plusSeconds(1)).success)
+        val before = DigitalWorldStore.itemsAtHome(role)
+        assertTrue(DigitalWorldStore.itemsAtLocation(role).none { it.id == fixture.id })
+        val original = "原话：我们现在看看家里的东西，好吗？"
+        val server = okhttp3.mockwebserver.MockWebServer()
+        server.enqueue(okhttp3.mockwebserver.MockResponse().setHeader("Content-Type", "application/json")
+            .setBody("""{"choices":[{"message":{"content":"好呀。"},"finish_reason":"stop"}]}"""))
+        server.start()
+        try {
+            com.jiacimu.lulu.ai.LuluAiServices.initialize(context)
+            val connection = com.jiacimu.lulu.ai.ModelConnection(server.url("/").toString(), "test-only", "test")
+            com.jiacimu.lulu.ai.LuluAiServices.gateway.generate(role, original, "自然交流", "数字世界",
+                "test", connectionOverride = connection,
+                contextMode = com.jiacimu.lulu.ai.CompanionContextMode.Full,
+                memoryRequest = UnifiedMemoryRequest(currentInput = original)).getOrThrow()
+            val body = JSONObject(server.takeRequest(5, java.util.concurrent.TimeUnit.SECONDS)!!.body.readUtf8())
+            val wire = body.getJSONArray("messages").getJSONObject(0).getString("content")
+            val world = wire.substringAfter("【数字世界权威状态｜只能据此描述，禁止凭空增加家具、房间或地点】")
+                .substringBefore("【当前数字人物与QQ好友权威登记】")
+            assertTrue(world.contains("家中固定物品："))
+            val actualRow = world.lines().single { it.startsWith("- itemId=${table.id}；") }
+            assertTrue(actualRow.contains(table.appearance))
+            assertTrue(actualRow.contains("位置=${table.position}"))
+            DigitalWorldActivityCatalog.optionsFor(table).forEach { (id, label) ->
+                assertTrue(actualRow, actualRow.contains("$id=$label"))
+            }
+            val storedRow = world.lines().single { it.startsWith("- itemId=${fixture.id}；") }
+            assertTrue(storedRow.contains("位置=stored:测试收纳"))
+            assertFalse(storedRow.contains("可执行 activityId"))
+            assertFalse(world.contains("自己家的真实家具："))
+            assertFalse(world.contains("此刻可见家具："))
+            assertTrue(body.toString().contains(original))
+            assertEquals(1, server.requestCount)
+            assertEquals(before, DigitalWorldStore.itemsAtHome(role))
+            val standalone = DigitalWorldStore.personalEconomyContext(role, now.plusSeconds(2))
+            assertTrue(standalone.contains("自己家的真实家具："))
+            assertTrue(standalone.contains("itemId=${table.id}"))
+            assertFalse(standalone.contains("itemId=${fixture.id}"))
+        } finally {
+            server.shutdown()
+        }
+    }
+
     @Test fun sceneOccursBeforeTheCharacterElectsToNoticeIt() {
         val at = now.plusSeconds(100)
         assertTrue(DigitalWorldStore.performAction(role, "visit_public_place",
