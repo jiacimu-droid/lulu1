@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`9ac174d0b270104be19ed67201ba4b738ea23ca2`
+- 基准提交：`a6d3b8ed54e4b6d218b8ec78af115e3462326032`
 - 分支：`main`
 - 已索引文件：1712
-- 已索引代码/文本行：389082
+- 已索引代码/文本行：389100
 - 已发现符号：6068
 
 | 文件 | 行数 | 符号数 |
@@ -1379,7 +1379,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/LearningResearchPolicyTest.kt` | 18 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/LegacyPersonaTransferTest.kt` | 254 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/LexiconWorkingSetTest.kt` | 125 | 2 |
-| `app/src/test/java/com/jiacimu/lulu/data/LocalAcpPreparationGatewayTest.kt` | 144 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/data/LocalAcpPreparationGatewayTest.kt` | 162 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/LocationAddressCacheTest.kt` | 50 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/LocationReadPermitTest.kt` | 171 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/LuluAppearanceLibraryTest.kt` | 71 | 1 |

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-18T11:04:55.959891+00:00",
-  "commit": "9ac174d0b270104be19ed67201ba4b738ea23ca2",
+  "generatedAt": "2026-12-18T12:11:41.189514+00:00",
+  "commit": "a6d3b8ed54e4b6d218b8ec78af115e3462326032",
   "branch": "main",
-  "sourceFingerprint": "5db1a005aa7164efc7a328e712846df711f0c6deb8f3351f2d213151d44967e8",
+  "sourceFingerprint": "b6cef47ecad88b9f5bc4f924724538cc1cc20623aba1451e38bf65228fcef3e2",
   "summary": {
     "files": 1712,
-    "lines": 389082,
+    "lines": 389100,
     "symbols": 6068
   },
   "symbolIndex": {
@@ -30419,13 +30419,13 @@
     "LocalAcpPreparationGatewayTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/LocalAcpPreparationGatewayTest.kt",
-        "line": 23
+        "line": 25
       }
     ],
     "scope": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/LocalAcpPreparationGatewayTest.kt",
-        "line": 57
+        "line": 59
       }
     ],
     "LocationAddressCacheTest": [
@@ -64641,16 +64641,16 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/LocalAcpPreparationGatewayTest.kt",
-      "lines": 144,
-      "sha256": "87d840fcb2112fe33033510cfe3ec9d228783bbe9bfd063f4e9e90b6af9c0f00",
+      "lines": 162,
+      "sha256": "ef8942a53465c4977ba7faa5a05231b3f5f4fe101923c4802515f6ae0f4adb8a",
       "symbols": [
         {
           "name": "LocalAcpPreparationGatewayTest",
-          "line": 23
+          "line": 25
         },
         {
           "name": "scope",
-          "line": 57
+          "line": 59
         }
       ]
     },
@@ -69181,7 +69181,7 @@
     {
       "path": "scripts/verify_phone_apk_bytecode.py",
       "lines": 112,
-      "sha256": "f7408e6b8952256025719c5b7c0d19f8f242ff03b824d0b97e9936014a382c8b",
+      "sha256": "c8e296d84fa5057065457b46b8a1b211405880a7d7c47b7444376cd5dfb343a1",
       "symbols": []
     },
     {
