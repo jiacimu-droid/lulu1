@@ -1681,12 +1681,15 @@ object ProactivePerceptionRuntime {
                 var optionalCharacters = if (privateDialogue.isNotEmpty() &&
                     (decisionAttention != null || compactLiveBridge)) 3_500 else 8_500
                 var deferredBackground = false
-                fun addBackground(text: String) {
-                    if (text.isBlank()) return
+                fun addBackground(text: String): Boolean {
+                    if (text.isBlank()) return true
                     if (text.length + 1 <= optionalCharacters) {
                         appendLine(text)
                         optionalCharacters -= text.length + 1
-                    } else deferredBackground = true
+                        return true
+                    }
+                    deferredBackground = true
+                    return false
                 }
                 if (unreadPhotos.promptNote.isNotBlank()) appendLine(unreadPhotos.promptNote)
                 val compactStickers = privateDialogue.isNotEmpty() && (selectedTools != null || compactLiveBridge)
@@ -1864,7 +1867,11 @@ object ProactivePerceptionRuntime {
                 appendLine(affordances(selectedTools))
                 if (digital && (selectedTools == null || selectedTools.any { it in setOf("send_world_invite", "send_character_message", "send_friend_request") } ||
                     ("digital_world_action" in selectedTools && decisionMaterials?.contains("residents") != false))) {
-                    addBackground("【候选工具背景：居民交往资料】\n" + DigitalWorldResidentEpisodeStore.contextFor(characterId, now))
+                    val episodes = DigitalWorldResidentEpisodeStore.promptProjection(characterId, now)
+                    if (episodes.detailed.isNotBlank() &&
+                        !addBackground("【候选工具背景：居民交往资料】\n${episodes.detailed}")) {
+                        episodes.essentials.takeIf(String::isNotBlank)?.let(::appendLine)
+                    }
                     // Global world registry is NOT this character's perception:
                     // another resident's current/home location is private
                     // unless this role actually reaches/observes that place.

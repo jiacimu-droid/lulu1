@@ -132,17 +132,32 @@ internal object DigitalWorldResidentEpisodeStore {
         return entry
     }
 
-    @Synchronized fun contextFor(characterId: String, now: Instant = Instant.now()): String {
-        val selected = records(characterId).filter { entry ->
-            entry.optString("status") in setOf("waiting", "revision") ||
-                runCatching { Duration.between(Instant.parse(entry.getString("updatedAt")), now).toDays() in 0..3 }.getOrDefault(false)
-        }.takeLast(5)
-        if (selected.isEmpty()) return ""
-        return buildString {
+    internal data class PromptProjection(val detailed: String, val essentials: String)
+
+    fun contextFor(characterId: String, now: Instant = Instant.now()): String =
+        promptProjection(characterId, now).detailed
+
+    @Synchronized internal fun promptProjection(characterId: String, now: Instant): PromptProjection {
+        val (open, closed) = records(characterId).partition { entry ->
+            entry.optString("status") in setOf("waiting", "revision")
+        }
+        // Retained drafts and real commitments are not past highlights. The
+        // store groups open rows ahead of closed rows, so takeLast(5) over the
+        // combined list can otherwise hide all still executable episodes.
+        val recentClosed = closed.filter { entry ->
+            runCatching { Duration.between(Instant.parse(entry.getString("updatedAt")), now).toDays() in 0..3 }
+                .getOrDefault(false)
+        }.takeLast((5 - open.size).coerceAtLeast(0))
+        val selected = open + recentClosed
+        if (selected.isEmpty()) return PromptProjection("", "")
+        val detailed = buildString {
             appendLine("【与居民还记得的具体小事｜世界持久化进度】")
             selected.forEach { entry ->
+                // A witnessed past meeting grants its own evidence, not the
+                // resident's new whereabouts. Current presence is supplied by
+                // the scene's actor-scoped live context, not the global registry.
                 val resident = DigitalWorldExpansionStore.residents().firstOrNull { it.id == entry.optString("residentId") }
-                appendLine("- incidentId=${entry.optString("id")}；居民 itemId=${entry.optString("residentId")} ${resident?.name.orEmpty()}；当前位置=${resident?.currentLocationCode.orEmpty()}；类型=${entry.optString("kind")}；状态=${entry.optString("status")}；可再谈时间=${entry.optString("readyAt")}")
+                appendLine("- incidentId=${entry.optString("id")}；居民 itemId=${entry.optString("residentId")} ${resident?.name.orEmpty()}；类型=${entry.optString("kind")}；状态=${entry.optString("status")}；可再谈时间=${entry.optString("readyAt")}")
                 appendLine("  本人原文=${entry.optString("contribution")}")
                 val history = entry.optJSONArray("history")
                 history?.optJSONObject(history.length() - 1)?.let { last ->
@@ -151,6 +166,19 @@ internal object DigitalWorldResidentEpisodeStore {
             }
             append("若仍想继续，实际到同一居民所在地点后 interact_resident + activityId=continue_episode + incidentId=原ID；revision 还需 text=本人真正改后的原文。可以暂缓；决定放下用 worldAction=leave_resident_episode + incidentId=原ID，只结束自己的打算，不冒充已通知对方。约定再谈不证明对方已经在背后完成作品/研究。")
         }.trim()
+        // The scene can drop long prose as a whole under pressure. Keep all
+        // still-open executable identities and time/receipt constraints from
+        // the very same snapshot; never append both projections.
+        val essentials = if (open.isEmpty()) "" else buildString {
+            appendLine("【居民交往的未完事项｜原话此次未展开】")
+            open.forEach { entry ->
+                val history = entry.optJSONArray("history")
+                val evidence = history?.optJSONObject(history.length() - 1)?.optString("evidenceId").orEmpty()
+                appendLine("- incidentId=${entry.optString("id")}；居民 itemId=${entry.optString("residentId")}；类型=${entry.optString("kind")}；状态=${entry.optString("status")}；可再谈时间=${entry.optString("readyAt")}；evidenceId=$evidence")
+            }
+            append("实际到场后才可用 digital_world_action：interact_resident + activityId=continue_episode + 原 incidentId；revision 必须交本人真正修改的 text。也可留待以后，或用 leave_resident_episode 放下本人打算；勿猜该居民当前位置或进度。")
+        }.trim()
+        return PromptProjection(detailed, essentials)
     }
 
     @Synchronized fun invalidateEvidence(evidenceId: String) {
