@@ -88,6 +88,7 @@ class LuluAccessibilityService : AccessibilityService() {
                                  root: AccessibilityNodeInfo? = null): Boolean {
         // A metadata fallback needs a verified event window; payment reads
         // additionally require a positively identified owner-display root.
+        if (!ownerScreenInteractive()) return false
         val verified = root?.takeIf {
             Build.VERSION.SDK_INT < 30 || it.window?.displayId == Display.DEFAULT_DISPLAY
         } ?: ownerRoot(target.pkg) ?: return false
@@ -277,6 +278,10 @@ class LuluAccessibilityService : AccessibilityService() {
             }
         }
 
+        // Scrolling and typing alone are not settlement signals. Keep any
+        // pending tail from a prior click or window/content transition.
+        if (source.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED ||
+            source.eventType == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) return
         if (com.jiacimu.lulu.AutoLedgerParser.app(packageName) != null &&
             ledgerEpoch === LedgerStore.autoEpoch && com.jiacimu.lulu.AutoLedger.enabled(applicationContext)) {
             if (ledgerSample.epoch !== ledgerEpoch) {

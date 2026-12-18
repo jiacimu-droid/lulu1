@@ -298,6 +298,21 @@ internal object AutoLedgerParser {
     private val transferHeading = Regex("""已向[^\n，。]{1,48}转账(?:成功)?""")
     private val chatControls = setOf("发送", "聊天详情", "聊天记录", "输入消息", "发消息", "按住说话")
 
+    // Some payment views expose one accessibility description for title and price.
+    private val joinedReceipt = Regex("""^(支付成功|付款成功|支付完成|交易成功|转账成功|已收款|红包发送成功|红包领取成功|已存入零钱)[，,：:\s]*([￥¥]?\s*\d{1,10}(?:\.\d{1,2})?\s*元?)$""")
+    private val spacedStatus = Regex("""\s+""")
+
+    private fun screenFields(line: String): List<String> {
+        if (line.length > 64) return listOf(line)
+        val compact = line.replace(spacedStatus, "")
+        if (compact in headingWords || compact in ownCredit || compact in chatControls ||
+            compact in pendingCredit || compact in otherCredit) return listOf(compact)
+        val match = joinedReceipt.matchEntire(line) ?: return listOf(line)
+        val price = match.groupValues[2].trim()
+        if (!amountOnly.matches(price) && !bareDecimal.matches(price)) return listOf(line)
+        return listOf(match.groupValues[1], price)
+    }
+
     fun onlyPrice(body: String): Long? {
         if (!amountOnly.matches(body.trim())) return null
         val groups = money.find(body)?.groupValues ?: return null
@@ -310,7 +325,8 @@ internal object AutoLedgerParser {
     fun assess(pkg: String, title: String, body: String, notification: Boolean): LedgerDecision {
         val app = app(pkg) ?: return LedgerDecision(LedgerRejection.Source)
         if (title.length > 300 || body.length > 3_000) return LedgerDecision(LedgerRejection.Truncated)
-        val rawLines = body.lineSequence().map { it.trim() }.filter { it.isNotBlank() }.take(81).toList()
+        val rawLines = body.lineSequence().map { it.trim() }.filter { it.isNotBlank() }
+            .let { if (notification) it else it.flatMap { line -> screenFields(line).asSequence() } }.take(81).toList()
         if (rawLines.size > 80) return LedgerDecision(LedgerRejection.Truncated)
         val alipayNotice = notification && app == "支付宝"
         if (notification) {
@@ -352,7 +368,9 @@ internal object AutoLedgerParser {
         val special = refund || packet || transfer
         val pending = has(pendingCredit)
         val somebodyElse = has(otherCredit)
-        val credited = has(ownCredit)
+        val credited = has(ownCredit) || (!notification && pkg == "com.tencent.mm" &&
+            (packet || transfer) && lines.any { it == "已存入你的零钱账户" || it == "已存入零钱账户" ||
+                it == "已转入零钱" || it == "已转入你的零钱" || it == "已入账零钱" })
         val directed = if (alipayNotice && !special) directedPayment.find(text) else null
         // Never reclassify a mixed transfer, refund, pending or promotional
         // message as an ordinary purchase simply because one clause says 支出.
@@ -360,7 +378,8 @@ internal object AutoLedgerParser {
             return LedgerDecision(LedgerRejection.Ambiguous)
         val explicitPaid = settlement?.kind == LedgerKind.Expense || has(paid) ||
             directed != null || (alipayNotice && text.contains("消费成功"))
-        val debit = has(debitEvidence)
+        val debit = has(debitEvidence) || (!notification && pkg == "com.tencent.mm" &&
+            lines.any { it == "转账成功" } && lines.any { it == "等待对方收款" || it == "对方待收款" })
         val income: Boolean
         val category: String
         when {
