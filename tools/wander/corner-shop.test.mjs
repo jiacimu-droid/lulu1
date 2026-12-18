@@ -228,3 +228,17 @@ test('porch camera preserves azimuth outside the storefront and below the sign w
  // A previous indoor eye is still invalid on the first outdoor frame.
  assert(!cornerShopSightClear(p,head,SHOP.points.till.x,2,SHOP.points.till.z));
 });
+
+test('the corner shop floor uses one mipmapped ceramic surface without moving its authored footprint',()=>{
+ const art=buildCornerShop(T),floor=art.group.getObjectByName('CornerShopCeramicFloor');
+ assert(floor?.isMesh);assert(!floor.isInstancedMesh);assert.equal(floor.scale.x,SHOP.east-SHOP.west);
+ assert.equal(floor.scale.z,SHOP.north-SHOP.south);
+ assert(Math.abs(floor.position.y+floor.scale.y/2-SHOP.floor)<.000001);
+ const tex=floor.material.map;
+ assert(tex?.isDataTexture);assert.equal(tex.image.data.byteLength,64*64*4);
+ assert.deepEqual(tex.repeat.toArray(),[8,7]);assert(tex.generateMipmaps);
+ assert.equal(tex.minFilter,T.LinearMipmapLinearFilter);
+ assert(tex.image.data[0]+40 < tex.image.data[(64*32+32)*4]);
+ let disposed=0;tex.addEventListener('dispose',()=>disposed++);
+ art.dispose();assert.equal(disposed,1);
+});

@@ -1,6 +1,7 @@
 import {SHOP as S,SHOP_CANOPY,inShop,readShop,cornerOrderMenu,CORNER_PACKING_VIEW,SHOP_ITEMS} from './corner-shop.mjs';
 import {giftStyles} from './bedside-gift.mjs';
 import {buildGiftLamp} from './bedside-gift-scene.mjs';
+import {cornerFloorTexture} from './corner-floor.mjs';
 import {inHome} from './home-room.mjs';
 export function buildCornerShop(T,giftReady=false){
  const group=new T.Group(),roof=new T.Group(),homeSnack=new T.Group(),stock=new T.Group();
@@ -28,9 +29,10 @@ export function buildCornerShop(T,giftReady=false){
  }
  const {west:w,east:e,south:s,north:n,doorWest:dw,doorEast:de,floor:y,wall:t}=S,mx=(w+e)/2,mz=(s+n)/2;
  const slab=(m,a,b,c,d,lo,hi,g=group)=>part(m,(a+b)/2,(lo+hi)/2,(c+d)/2,b-a,hi-lo,d-c,g);
- slab(coffee,w,e,s,n,y-.24,y-.04);slab(tan,w,e,s,n,y-.046,y);
+ const floorTexture=cornerFloorTexture(T);
+ slab(coffee,w,e,s,n,y-.24,y-.04);
+ slab(mat(0xffffff,{map:floorTexture,roughness:.85}),w,e,s,n,y-.046,y).name='CornerShopCeramicFloor';
  slab(tan,57.01,59.11,15.02,s+.12,y-.25,y);
- for(let k=0;k<12;k++)part(k%2===0?cream:tan,w+.20+k*.43,y+.002,mz,.414,.007,n-s-.08);
  slab(cream,w,e,n-t,n,y,2.64);slab(cream,w,w+t,s,n,y,2.64);slab(cream,e-t,e,s,n,y,2.64);
  for(const [a,b] of [[w,dw],[de,e]]){
   slab(cream,a,b,s,s+t,y,.69);slab(glass,a,b,s+.02,s+.066,.69,2.29);
@@ -262,5 +264,5 @@ export function buildCornerShop(T,giftReady=false){
  return {group,homeSnack,set,setCarryScene:scene=>{carryScene=scene;},frameCarry,carryVisible:()=>carry?.visible===true,setShift,setOrder,setPacking,packingLens,pickServing,pickSample,frame(p){
    group.visible=p.x>36&&p.x<81&&p.z>-1&&p.z<40;
    roof.visible=!inShop(p,-.07);homeSnack.visible=record.stage==='home'&&inHome(p);
-  },dispose(){group.removeFromParent();homeSnack.removeFromParent();carry?.removeFromParent();carryArc?.dispose();sesameBatch.dispose();samples.forEach(o=>o.dispose());instances.forEach(o=>o.dispose());box.dispose();triangular.dispose();signTex?.dispose();labels.forEach(t=>t.dispose());mats.forEach(m=>m.dispose());}};
+  },dispose(){group.removeFromParent();homeSnack.removeFromParent();carry?.removeFromParent();carryArc?.dispose();sesameBatch.dispose();samples.forEach(o=>o.dispose());instances.forEach(o=>o.dispose());box.dispose();triangular.dispose();floorTexture.dispose();signTex?.dispose();labels.forEach(t=>t.dispose());mats.forEach(m=>m.dispose());}};
 }
