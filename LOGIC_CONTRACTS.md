@@ -32,11 +32,10 @@
 
 - L-10 取代所有旧文档、设置默认值、迁移、提示词及代码中关于普通感知默认1分钟、默认2小时、高低频双默认档位的冲突规定；L-02 的责任复查与 L-10 保持一致。五分钟不是最低/最高间隔、强制在线时长或定期额外模型调用。
 
-## 已知实现冲突（待修复，不是例外）
+## 实现核对入口（非契约条文）
 
-- `CommitmentTask.kt` 的 `retainsUnverifiedResponsibility` 仍仅识别叫醒及两种 promiseKind；`resultWindowEnd` 对部分督睡和其他定时轮次保留 90 分钟/4 小时/24 小时窗口；`boundResultReview` 仍可能夹限复查；`recentDailyOutcomeContext` 有 16 小时历史展示窗口。须区分有限展示与持久未完成责任，修复所有责任的自动失效及复查截断。
-- `CommitmentTaskStore.kt` 仍有历史每日复查 24 小时清理、旧轮次保留限制和漏回调归档分支；不得让这些分支清除未完成责任。必须区分旧闹钟投递失效与责任取消，并保留旧轮次待核实状态。
-- `CommitmentDecisionProtocol.kt`、`CommitmentReviewSchedule.kt`、通用责任提示及执行器须统一取消自动时效/次数上限；`CommitmentTaskApplier.kt` 的 cancel 回执当前统一写作用户取消，须区分角色自主取消与用户取消并保存真实原因。学习监督的截图授权边界继续保留，不得以授权到期自动结束责任。
-- 修复应补充多种责任、缺失旧分类、长时间未完成、跨日/每日轮次、角色自主复查与显式取消的回归，保留真实授权及单次执行限制；现有旧规则测试必须按用户本次明确授权的契约修订，不能简单删除断言。
+以下只说明从何处核查，不能据此宣称整条链路已验通。未完成的修复和实测统一记录在[接力看板 §二](docs/architecture/LULU_EXPERIENCE_ROADMAP.md#二跨窗口接力看板仅列未完成项)。
 
-- L-10 审计：`ProactiveDecisionPrompt.kt` 与 `ProactivePerceptionRuntime.chooseOrdinaryPerceptionDue` 已体现无本人计划时5分钟及自选未来时间；但 `ProactivePerceptionPolicyStore.kt` 仍有 legacy 2小时 baseInterval 与保留60秒 onlinePulse 的归一化，`CharacterInnerLifeStore.kt` 仍读取 baseInterval 计算恢复候选，运行时还有 onlinePulse 和60秒相关门控。须逐调用链确认并消除会实际造成独立普通感知偏离 L-10 的旧默认；技术防重/独立真实事件不盲目删除。回归应验证无安排=5分钟、本人1/50分钟/更久原样、在线与休眠一致、期间无默认插队、真实独立事件不被吞掉。
+- L-01、L-02、L-05 对照 `CommitmentTask.kt`。当前 `retainsUnverifiedResponsibility` 依活跃状态判断，排除待澄清和独立设备闹钟，不依赖 promiseKind。命中时 `resultWindowEnd` 返回 null。`boundResultReview` 检查闹钟注册提前量，不设复查上限。`recentDailyOutcomeContext` 的 16 小时是近期展示范围。另查 `CommitmentTaskStore.reconcileExpiredResponsibilities` 中的旧投递凭证、每日轮次保存和回调恢复，不能用有限展示或投递窗口结束责任。
+- L-03、L-04 对照 `CommitmentDecisionProtocol.kt`、`CommitmentTaskApplier.kt`、`CommitmentOutcomeVerification.kt` 和 `WakeGoalVerification.kt`，分辨用户停止、角色自主取消、仅跳过当次与有证据的完成。核对原任务、原轮次、理由、授权和关联计划。
+- L-10 对照 `CharacterSceneCadence.kt`、`ProactivePerceptionPolicyStore.kt`、`ProactivePerceptionRuntime.chooseOrdinaryPerceptionDue` 及 `PerceptionWakePlanStoreTest.kt`。旧间隔字段已按五分钟缺省值归一化，选择器优先有效安排。继续区分普通感知、独立事件、技术防重与恢复，核查实际模型调用次数。
