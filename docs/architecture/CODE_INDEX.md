@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`a3d46b42f3b06d1498cbb528dbea3be91661c6c1`
+- 基准提交：`9ac174d0b270104be19ed67201ba4b738ea23ca2`
 - 分支：`main`
 - 已索引文件：1712
-- 已索引代码/文本行：389007
+- 已索引代码/文本行：389082
 - 已发现符号：6068
 
 | 文件 | 行数 | 符号数 |
@@ -614,7 +614,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveMessageGate.kt` | 125 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt` | 177 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRecoveryPolicy.kt` | 39 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt` | 5528 | 22 |
+| `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt` | 5542 | 22 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt` | 1496 | 34 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveSendAttribution.kt` | 166 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/PromptContextPolicy.kt` | 209 | 8 |
@@ -1699,7 +1699,7 @@
 | `scripts/apk_size_report.py` | 38 | 0 |
 | `scripts/generate_code_index.py` | 33 | 0 |
 | `scripts/test_timeline_migration.py` | 28 | 1 |
-| `scripts/verify_phone_apk_bytecode.py` | 51 | 0 |
+| `scripts/verify_phone_apk_bytecode.py` | 112 | 0 |
 | `preview/ASSET_ORIGINS.md` | 4 | 0 |
 | `preview/WORLD_ASSETS.md` | 24 | 0 |
 | `preview/app.js` | 54 | 0 |
