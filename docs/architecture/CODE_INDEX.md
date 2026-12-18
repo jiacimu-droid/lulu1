@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`ec1c1c2061eff46b99530b3bdc101a4a3675eba2`
+- 基准提交：`08eb7973c14c6f78c5ee7cfec545a7853fbcea0d`
 - 分支：`main`
 - 已索引文件：1712
-- 已索引代码/文本行：389139
-- 已发现符号：6072
+- 已索引代码/文本行：389009
+- 已发现符号：6068
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -330,7 +330,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt` | 255 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ActorSceneWirePolicy.kt` | 93 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/ai/CharacterClockAuthority.kt` | 19 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt` | 2618 | 38 |
+| `app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt` | 2553 | 38 |
 | `app/src/main/java/com/jiacimu/lulu/ai/GeminiUsageRequestPolicy.kt` | 32 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/ai/GoogleKeyRotation.kt` | 57 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ai/JevDirections.kt` | 153 | 4 |
@@ -348,7 +348,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ai/PromptCacheSectionOrder.kt` | 97 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/ai/PromptInputAudit.kt` | 287 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/ai/PromptWireTextProjection.kt` | 96 | 11 |
-| `app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt` | 499 | 23 |
+| `app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt` | 481 | 19 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt` | 210 | 22 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt` | 954 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/ai/VisionModelService.kt` | 408 | 6 |
@@ -1205,7 +1205,7 @@
 | `app/src/test/java/com/jiacimu/lulu/ai/PromptCacheSectionOrderTest.kt` | 167 | 6 |
 | `app/src/test/java/com/jiacimu/lulu/ai/PromptCaptureWireTest.kt` | 202 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/PromptInputAuditTest.kt` | 206 | 2 |
-| `app/src/test/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicyTest.kt` | 543 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicyTest.kt` | 496 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/ai/ResponsesLifecycleTest.kt` | 186 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/VoiceCallModelSelectionTest.kt` | 105 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ActionFailureDiagnosticsTest.kt` | 147 | 1 |
