@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`d1167783ad480bc26a140f5bc52feb7c47504902`
+- 基准提交：`2020920d85ddeae13e43f2c015483d52c2a824d8`
 - 分支：`main`
 - 已索引文件：1710
-- 已索引代码/文本行：388758
+- 已索引代码/文本行：388872
 - 已发现符号：6066
 
 | 文件 | 行数 | 符号数 |
@@ -327,7 +327,7 @@
 | `app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt` | 937 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/XhsShareToRoleDialog.kt` | 115 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ActorBackgroundSnapshotPolicy.kt` | 66 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt` | 207 | 2 |
+| `app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt` | 255 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ActorSceneWirePolicy.kt` | 93 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/ai/CharacterClockAuthority.kt` | 19 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt` | 2618 | 38 |
@@ -1179,7 +1179,7 @@
 | `app/src/test/java/com/jiacimu/lulu/WorldLifeEpisodeParagraphsTest.kt` | 82 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/WorldReceiptGiftArtTest.kt` | 37 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/ActorBackgroundSnapshotPolicyTest.kt` | 85 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/ai/ActorPromptStaticCopiesTest.kt` | 177 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/ai/ActorPromptStaticCopiesTest.kt` | 213 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/ai/ActorSceneWirePolicyTest.kt` | 74 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/CharacterChatModelSelectionTest.kt` | 191 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/CharacterClockAuthorityTest.kt` | 30 | 1 |
@@ -1445,7 +1445,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/PrimaryTurnLifeHandoffTest.kt` | 90 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/PrivateChatExpressionContextTest.kt` | 138 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/PrivateChatModelFailurePolicyTest.kt` | 40 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/PrivateReplyAudienceTest.kt` | 231 | 3 |
+| `app/src/test/java/com/jiacimu/lulu/data/PrivateReplyAudienceTest.kt` | 261 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/PrivateReplyFormatRepairTest.kt` | 246 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ProactiveIncomingCallHistoryTest.kt` | 94 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ProactiveMessageGateTest.kt` | 317 | 25 |

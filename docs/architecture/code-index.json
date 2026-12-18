@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-18T03:20:37.087072+00:00",
-  "commit": "d1167783ad480bc26a140f5bc52feb7c47504902",
+  "generatedAt": "2026-12-18T03:50:24.880431+00:00",
+  "commit": "2020920d85ddeae13e43f2c015483d52c2a824d8",
   "branch": "main",
-  "sourceFingerprint": "f054d1f48bba9e1b4475b2a18691c80a8f9618b3fff7c8fe2a64a4708bf39ea5",
+  "sourceFingerprint": "dbed8c8f6fe3c236a53b39da1c62208389faf34ffa75b1be734f51b0954b4cff",
   "summary": {
     "files": 1710,
-    "lines": 388758,
+    "lines": 388872,
     "symbols": 6066
   },
   "symbolIndex": {
@@ -6505,7 +6505,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/PrivateReplyAudienceTest.kt",
-        "line": 125
+        "line": 155
       }
     ],
     "time": [
@@ -9379,13 +9379,13 @@
     "compile": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt",
-        "line": 29
+        "line": 31
       }
     ],
     "range": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt",
-        "line": 59
+        "line": 61
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryPeriodSynthesis.kt",
@@ -31125,7 +31125,7 @@
     "workState": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/PrivateReplyAudienceTest.kt",
-        "line": 90
+        "line": 120
       }
     ],
     "PrivateReplyFormatRepairTest": [
@@ -39821,16 +39821,16 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ActorContextCompiler.kt",
-      "lines": 207,
-      "sha256": "ed92efdc349896edd421cc77b5ed140b36e7e11b6a662e1d35a3fd4ad777446d",
+      "lines": 255,
+      "sha256": "fe2e232a553144598189d4310991e1ddcd42da0bf8e6f90e1df87fcf9de7d9a8",
       "symbols": [
         {
           "name": "compile",
-          "line": 29
+          "line": 31
         },
         {
           "name": "range",
-          "line": 59
+          "line": 61
         }
       ]
     },
@@ -61603,8 +61603,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/ActorPromptStaticCopiesTest.kt",
-      "lines": 177,
-      "sha256": "a538268de82207fcf98f2313f95e5257fb9c4ac552bd954fce007ba4aaa69704",
+      "lines": 213,
+      "sha256": "a1e59d6e48b0efa61499f0f06c1995e196f4c10d9d1b2cb6d2d3f3871b110f11",
       "symbols": [
         {
           "name": "ActorPromptStaticCopiesTest",
@@ -65637,8 +65637,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/PrivateReplyAudienceTest.kt",
-      "lines": 231,
-      "sha256": "069dcb522dda21fa3385f7a61f0291e40c7520b61a54ad0dded912860f466b28",
+      "lines": 261,
+      "sha256": "5f5c8c996c8a23e855c2fbe348a557c0503e960166191a007af99c13c1afb91d",
       "symbols": [
         {
           "name": "PrivateReplyAudienceTest",
@@ -65646,11 +65646,11 @@
         },
         {
           "name": "workState",
-          "line": 90
+          "line": 120
         },
         {
           "name": "lines",
-          "line": 125
+          "line": 155
         }
       ]
     },
