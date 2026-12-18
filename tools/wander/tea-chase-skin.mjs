@@ -16,6 +16,18 @@ export function behindTeaSkin(eye,head,near){
  return y>=.148&&y<=2.54&&z> -3.02&&z<.18&&distance2>=near*near&&distance2<.24*.24;
 }
 
+// The center ray may clear the clipped near plane while a corner of the
+// screen still sees the outer skin. Retract the actual interpolated chase
+// eye along its own boom, just onto the interior side of the verified sheet.
+export function retractTeaChaseFraction(eye,head){
+ if(!(eye.x>X-.27&&eye.x<X&&head.x>X+.07&&head.x<-42.30&&
+      head.z>-3.02&&head.z<.58&&eye.z>-3.02&&eye.z<.18&&head.z<eye.z))return 0;
+ const dx=head.x-eye.x,at=(X-eye.x)/dx;
+ const y=eye.y+(head.y-eye.y)*at,z=eye.z+(head.z-eye.z)*at;
+ if(!(y>=.148&&y<=2.54&&z>-3.02&&z<.18))return 0;
+ return (X+.012-eye.x)/dx;
+}
+
 function hash(a){
  let v=2166136261;
  for(const b of new Uint8Array(a.buffer,a.byteOffset,a.byteLength))v=Math.imul(v^b,16777619);

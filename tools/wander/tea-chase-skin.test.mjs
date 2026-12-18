@@ -26,3 +26,21 @@ test('foreign packages never bind from a similar name alone',()=>{
  assert.equal(teaBacking('tea_room','models/tea-room.glb',a),false);
  assert.equal(teaBacking('tea_room','models/anything.glb',a),false);
 });
+
+
+test('near-plane tea shell retracts only the obstructed chase eye along the same boom',async()=>{
+ const {retractTeaChaseFraction}=await import('./tea-chase-skin.mjs');
+ const head={x:-45.98,y:1.42,z:-.6};
+ const clipped={x:-47.292320833,y:1.776821161,z:-.119780874};
+ const t=retractTeaChaseFraction(clipped,head);
+ assert.ok(t>0&&t<.08);
+ const next={x:clipped.x+(head.x-clipped.x)*t,y:clipped.y+(head.y-clipped.y)*t,z:clipped.z+(head.z-clipped.z)*t};
+ assert.ok(Math.abs(next.x+47.19874449826317)<1e-9);
+ assert.equal(retractTeaChaseFraction(next,head),0);
+ const originalDefault={x:-47.1761344,y:1.8388927,z:.1346674};
+ assert.equal(retractTeaChaseFraction(originalDefault,head),0);
+ assert.equal(retractTeaChaseFraction(clipped,{...head,z:0}),0); // backwards/outward orbit
+ assert.equal(retractTeaChaseFraction({...clipped,z:.181},head),0); // protected jamb
+ assert.equal(retractTeaChaseFraction({...clipped,x:-47.5},head),0); // outside surveyed shell
+ assert.equal(retractTeaChaseFraction({...clipped,y:5},head),0);
+});

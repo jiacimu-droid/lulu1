@@ -22,7 +22,7 @@ import {bindPlayerOutfit,bindPlayerAccessories} from './player-outfit.mjs';
 import {bindMoonBrooch} from './moon-brooch.mjs';
 import {batchStreetMeshes} from './street-batches.mjs';
 import {hideBlankJunctionDecals,hideBlankTofuForegroundDecal} from './street-road-marks.mjs';
-import {bindTeaShell,teaBacking} from './tea-chase-skin.mjs';
+import {bindTeaShell,teaBacking,retractTeaChaseFraction} from './tea-chase-skin.mjs';
 import {bindOldStreetDetail,fitWestLampWall,oldStreetBarrier} from './old-street-detail.mjs';
 import {createLiveContact,streetAsphaltPads} from './live-contact.mjs';
 import {MALL,MALL_ATELIER,mallRoomAt,inMall,atelierChaseEye,atelierEyeClear,mallDressingSight} from './mall.mjs';
@@ -1697,6 +1697,10 @@ export function createWanderRenderer({THREE,renderer,scene,camera,loader,world,m
     const skin=inTea&&indoors&&room.backedWall&&room.status==='loaded'&&room.root.visible&&finalCamera===camera&&
       !courseFollow&&!readingActor&&!tableFocus&&!teaFocus&&!wave&&!roomFrame&&
       !soloWeight&&seat.kind==='idle'?records.get('tea_outside')?.teaSkin:null;
+    if(skin){
+      const t=retractTeaChaseFraction(camera.position,occlusion.head);
+      if(t>0){camera.position.lerp(occlusion.head,t);camera.lookAt(occlusion.head);}
+    }
     try{
       soften?.beforeMainCamera(camera.position);
       // Normal draw only. Keeping the roots out of this traversal must not
