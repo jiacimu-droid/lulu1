@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-18T00:45:03.676080+00:00",
-  "commit": "569c34901b36b7338f3a6b590f178aec68fd429c",
+  "generatedAt": "2026-12-18T02:01:50.524723+00:00",
+  "commit": "db331a71e8d10ca8c89a84190b73b64354920aa3",
   "branch": "main",
-  "sourceFingerprint": "96f0b33fe208d70a046e8716eb6b14513a5819b34a2b2bd2c05d6b26c5243b8b",
+  "sourceFingerprint": "d66516fc223382c2ff93fc70089bcc786bd7f61fb20a706b56e4f3c35e3fe9f8",
   "summary": {
-    "files": 1707,
-    "lines": 388291,
-    "symbols": 6061
+    "files": 1708,
+    "lines": 388485,
+    "symbols": 6064
   },
   "symbolIndex": {
     "digest": [
@@ -2720,6 +2720,10 @@
       {
         "path": "app/src/main/java/com/wangzan101/mika/core/adb/AdbConnectPort.kt",
         "line": 10
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentEpisodePromptAuthorityTest.kt",
+        "line": 32
       }
     ],
     "sceneLabel": [
@@ -14806,6 +14810,10 @@
         "line": 321
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldResidentEpisodeStore.kt",
+        "line": 136
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
         "line": 441
       },
@@ -18641,43 +18649,43 @@
     "recordDeliveryTiming": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 2154
+        "line": 2161
       }
     ],
     "recordDiscardedModelResult": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 2272
+        "line": 2279
       }
     ],
     "saveStudyCheckAfterSleep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3725
+        "line": 3732
       }
     ],
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4209
+        "line": 4216
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4418
+        "line": 4425
       }
     ],
     "finishOriginalReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4467
+        "line": 4474
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 5431
+        "line": 5438
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -31692,6 +31700,12 @@
         "line": 17
       }
     ],
+    "ResidentEpisodePromptAuthorityTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentEpisodePromptAuthorityTest.kt",
+        "line": 22
+      }
+    ],
     "ResidentFriendshipContinuityTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentFriendshipContinuityTest.kt",
@@ -41659,7 +41673,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
       "lines": 227,
-      "sha256": "d4d07949bd3fc6049dd8031b9029a18208d78d3e6d40d98e174b28edcdb0d696",
+      "sha256": "1603898548ab9e022975526211a47deb01a825e03e77b879e2090731681d3705",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -45434,12 +45448,16 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldResidentEpisodeStore.kt",
-      "lines": 183,
-      "sha256": "d07a37584eebb5020679e4856eac5882d29bba112af356949ade0d1c4bce9c01",
+      "lines": 211,
+      "sha256": "b95e10ab2e6a0a44271e86073b45592df526b8411d8414a97b13d6215fb3be71",
       "symbols": [
         {
           "name": "prompt",
           "line": 61
+        },
+        {
+          "name": "contextFor",
+          "line": 136
         }
       ]
     },
@@ -48900,8 +48918,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 5514,
-      "sha256": "98ff37968d40f77ccee7e0a05fe2d7765cefe07815fca2d7664e0731222d1744",
+      "lines": 5521,
+      "sha256": "78a7830a2e0d04ddf0a3d9fa94ac8dd1a3777d29cd92e51c2e1c38309376bc35",
       "symbols": [
         {
           "name": "start",
@@ -48965,31 +48983,31 @@
         },
         {
           "name": "recordDeliveryTiming",
-          "line": 2154
+          "line": 2161
         },
         {
           "name": "recordDiscardedModelResult",
-          "line": 2272
+          "line": 2279
         },
         {
           "name": "saveStudyCheckAfterSleep",
-          "line": 3725
+          "line": 3732
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 4209
+          "line": 4216
         },
         {
           "name": "awaitsReadReply",
-          "line": 4418
+          "line": 4425
         },
         {
           "name": "finishOriginalReceipt",
-          "line": 4467
+          "line": 4474
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 5431
+          "line": 5438
         }
       ]
     },
@@ -66285,6 +66303,21 @@
         {
           "name": "ResidentDailyPolicyTest",
           "line": 17
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentEpisodePromptAuthorityTest.kt",
+      "lines": 159,
+      "sha256": "5bc9b292f59b57fffbe13714afe1512cbdc3c4e54e3b083944979c44182265b1",
+      "symbols": [
+        {
+          "name": "ResidentEpisodePromptAuthorityTest",
+          "line": 22
+        },
+        {
+          "name": "save",
+          "line": 32
         }
       ]
     },
