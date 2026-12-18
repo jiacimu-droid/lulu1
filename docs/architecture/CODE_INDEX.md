@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`a6d3b8ed54e4b6d218b8ec78af115e3462326032`
+- 基准提交：`a8d7d2c424fd422dcd40f5b41f9f87abd50975be`
 - 分支：`main`
 - 已索引文件：1712
-- 已索引代码/文本行：389100
+- 已索引代码/文本行：389259
 - 已发现符号：6068
 
 | 文件 | 行数 | 符号数 |
@@ -277,7 +277,7 @@
 | `app/src/main/java/com/jiacimu/lulu/SelfPrefaceKeyboard.kt` | 34 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SelfPrefacePalette.kt` | 28 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt` | 778 | 5 |
-| `app/src/main/java/com/jiacimu/lulu/SelfThoughtNotebook.kt` | 450 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/SelfThoughtNotebook.kt` | 584 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/SelfThoughtNotebookArtwork.kt` | 180 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/SelfTodoArtwork.kt` | 381 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SelfTodoEditor.kt` | 385 | 2 |
@@ -1144,7 +1144,7 @@
 | `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTranscriptStateTest.kt` | 30 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTransportTest.kt` | 628 | 6 |
 | `app/src/test/java/com/jiacimu/lulu/SelfPrefaceHomeSummaryTest.kt` | 125 | 2 |
-| `app/src/test/java/com/jiacimu/lulu/SelfThoughtNotebookTest.kt` | 41 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/SelfThoughtNotebookTest.kt` | 66 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/SelfTodoCalendarTest.kt` | 179 | 15 |
 | `app/src/test/java/com/jiacimu/lulu/SelfTodoOvernightTest.kt` | 205 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt` | 577 | 6 |
