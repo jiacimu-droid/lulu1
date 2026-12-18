@@ -74,6 +74,36 @@ class PrivateReplyAudienceTest {
         return actor.characterId
     }
 
+    @Test(timeout = 60_000) fun ordinaryPrivateRequestSharesGameAndCallGuidesWithoutDroppingCapabilities() = runBlocking {
+        val actor = role()
+        val role = MigratedDomainStores.characters.get(actor)
+        // This fixture explicitly grants outgoing calls. Otherwise the actual
+        // tool table correctly omits start_call and the fallback keeps its guide.
+        MigratedDomainStores.characters.update(role.copy(
+            contactPolicy = role.contactPolicy.copy(proactiveCallsEnabled = true)))
+        val room = chat.ensureConversation(actor, "合成真实私聊")
+        val owner = "不急，你按自己的意思决定。"
+        val request = runPrivateAudienceTurn(app, actor, room.id,
+            JSONObject().put("action", "message").put("text", "好，我听见了。"), owner)
+        val messages = JSONObject(request).getJSONArray("messages")
+        val wire = (0 until messages.length()).joinToString("\n") {
+            messages.getJSONObject(it).optString("content")
+        }
+        val game = CompanionActionRuntime.gameInvitationCapabilityGuide
+        val call = com.jiacimu.lulu.CallOpeningTurn.incomingLineContract
+        assertEquals(1, Regex(Regex.escape(game)).findAll(wire).count())
+        assertEquals(1, Regex(Regex.escape(call)).findAll(wire).count())
+        assertTrue(wire.contains("- start_call，args="))
+        assertTrue(wire.contains("mediaMode"))
+        assertTrue(wire.contains("gameId"))
+        assertTrue(wire.contains("【候选工具调用参数】"))
+        assertTrue(wire.contains("想邀请时可选 action=game_invite"))
+        assertTrue(wire.contains("来电开场契约见本轮任务指令。"))
+        assertTrue(wire.contains("送达回执见本轮任务指令的【可执行的共同游戏邀请】"))
+        assertEquals(owner, messages.getJSONObject(messages.length() - 1).getString("content"))
+        assertTrue(chat.recordedMessages(room.id).any { it.content == "好，我听见了。" })
+    }
+
     @Test(timeout = 60_000) fun workshopUnknownAndFirsthandFeedbackReachTheSamePrivateRequest() = runBlocking {
         val explanation = "打开未知不代表未打开；用户明确说看过是本人反馈，不代表已读完或喜欢"
         for ((hasWork, ownerText) in listOf(true to "我已经看过这份作品了。",

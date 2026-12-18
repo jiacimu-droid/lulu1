@@ -1,6 +1,8 @@
 package com.jiacimu.lulu.ai
 
+import com.jiacimu.lulu.CallOpeningTurn
 import com.jiacimu.lulu.data.AutonomousAffordanceContext
+import com.jiacimu.lulu.data.CompanionActionRuntime
 import com.jiacimu.lulu.data.CharacterMotiveDrive
 import com.jiacimu.lulu.data.CharacterThoughtActionHandoff
 
@@ -157,10 +159,56 @@ internal class ActorContextCompiler(
         return lines.filterIndexed { index, _ -> index != scene }.joinToString("\n")
     }
 
+    /**
+     * The same two authored contracts can appear in the separate tool scene
+     * and the system task instructions. Keep the latter intact, and only
+     * shorten a catalogue row when its exact rule survives that same wire
+     * projection. User messages, profile, world-book and evidence are not
+     * considered as an alternative source.
+     */
+    private fun shareGameAndCallGuides(sections: List<Pair<String, String>>, facts: String): String {
+        val task = sections.singleOrNull { it.first == "本轮任务指令" }?.second?.lines() ?: return facts
+        val lines = facts.lines()
+        val catalogue = lines.indices.filter { lines[it] == "【候选工具调用参数】" }
+            .singleOrNull() ?: return facts
+        val end = (catalogue + 1 until lines.size).firstOrNull { lines[it].startsWith("【") }
+            ?: lines.size
+        val output = lines.toMutableList()
+        val game = CompanionActionRuntime.gameInvitationCapabilityGuide
+        val gameScenePrefix = "【可执行的共同游戏邀请】" + game + " 想邀请时可选 action=game_invite，"
+        val gameIntro = task.indices.filter {
+            task[it].startsWith(gameScenePrefix) && task.getOrNull(it + 1) == "【当前互动】"
+        }.singleOrNull()
+        val gameRow = (catalogue + 1 until end).filter { lines[it] == game }.singleOrNull()
+        if (gameIntro != null && gameRow != null) {
+            output[gameRow] = "- send_game_invite：调用参数、有效 gameId 和送达回执见本轮任务指令的【可执行的共同游戏邀请】。"
+        }
+        val call = CallOpeningTurn.incomingLineContract
+        val toolContract = "请遵守同一来电开场契约：$call"
+        val duplicate = "call 的 text 遵守来电开场契约：$call"
+        val actionProtocol = task.indices.filter { task[it] == "【一次决策的动作协议】" }.singleOrNull()
+        val actionNotes = actionProtocol?.let { from ->
+            (from + 1 until task.size).filter { index ->
+                val line = task[index]
+                (line.startsWith("moment 用 text；") || line.startsWith("私聊只发图用 action=sticker(stickerId)")) &&
+                    line.indexOf(duplicate) >= 0 && line.indexOf(duplicate) == line.lastIndexOf(duplicate) &&
+                    line.contains("以执行器回执为准") &&
+                    task.getOrNull(index + 1)?.startsWith("行动确实属于某个目标时，") == true
+            }.singleOrNull()
+        }
+        val callRow = (catalogue + 1 until end).filter {
+            lines[it].startsWith("- start_call，args=") && lines[it].endsWith(toolContract)
+        }.singleOrNull()
+        if (actionNotes != null && callRow != null) {
+            output[callRow] = lines[callRow].removeSuffix(toolContract) + "来电开场契约见本轮任务指令。"
+        }
+        return output.joinToString("\n")
+    }
+
     /** Re-evaluate after pressure reduction: never reference a removed rule. */
     private fun compileScene(sections: List<Pair<String, String>>, facts: String): String {
         val input = shareAttemptRows(sections,
-            shareWorldTransferContract(shareDeviceLegend(ActorPromptStaticCopies.scene(facts))))
+            shareWorldTransferContract(shareDeviceLegend(ActorPromptStaticCopies.scene(shareGameAndCallGuides(sections, facts)))))
         val guidance = CharacterThoughtActionHandoff.runtimeGuidance
         val protocol = sections.singleOrNull { it.first == "统一人物协议" }?.second ?: return input
         if (protocol.lineSequence().count { it == guidance } != 1) return input
