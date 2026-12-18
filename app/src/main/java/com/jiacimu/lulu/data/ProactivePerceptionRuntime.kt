@@ -1480,7 +1480,10 @@ object ProactivePerceptionRuntime {
         // aborted and call-owned turns must not advance a mailbox cursor.
         val pendingMail = ResidentSocialMailbox.pendingIncoming(characterId)
         val peerMailInput = ResidentSocialMailbox.incomingRecallText(characterId, pendingMail)
-        val peerMailThread = ResidentSocialMailbox.incomingThreadContext(characterId, pendingMail)
+        val oldPeerMailLines = mutableListOf<Pair<String, String>>()
+        val peerMailThread = ResidentSocialMailbox.incomingThreadContext(characterId, pendingMail) { mail, line ->
+            oldPeerMailLines += ResidentSocialMailbox.evidenceId(mail, characterId) to line
+        }
         // Consequential world and call events use this SAME autonomous action
         // decision as unread messages, not an extra paid pre-action appraisal.
         val salientInteraction = observedWorld.firstOrNull { event ->
@@ -1648,6 +1651,7 @@ object ProactivePerceptionRuntime {
             characterId = characterId,
             trustedContinuitySessionId = trustedContinuitySessionId,
             privateActivityCopies = privateActivityCopies.takeIf { trustedContinuitySessionId != null }.orEmpty(),
+            oldPeerMailLines = oldPeerMailLines.takeIf { trustedContinuitySessionId != null }.orEmpty(),
             turnTraceId = turnTraceId,
             decisionAttention = decisionAttention,
             decisionMaterials = decisionMaterials,

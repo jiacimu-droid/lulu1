@@ -718,6 +718,7 @@ class CompanionModelGateway(
         /** Trusted only from the initial one-room private reply Worker. */
         trustedContinuitySessionId: String? = null,
         privateActivityCopies: Map<com.jiacimu.lulu.data.LuluChatMessage, String> = emptyMap(),
+        oldPeerMailLines: List<Pair<String, String>> = emptyList(),
     ): Result<ModelReply> = withContext(Dispatchers.IO) {
         val admissionStartedAt = System.nanoTime()
         // Child recall/live-context work must finish or cancel before releasing the lease.
@@ -1445,8 +1446,14 @@ class CompanionModelGateway(
             )
             // Do not promote user-editable world-book data into a high-priority system role.
             val (unreducedSystemSections, worldBookReference) = WorldBookWireBoundary.project(systemSections)
+            val verifiedPeerCopies = if (oldPeerMailLines.isNotEmpty() && trustedContinuitySessionId != null &&
+                fullActorDecision && dialogueRequest && !receiptContinuation) {
+                com.jiacimu.lulu.data.PeerMailWireCopies.verified(
+                    characterId, oldPeerMailLines, unifiedMemory, unavailableEvidence,
+                )
+            } else emptyList()
             val contextCompiler = ActorContextCompiler(
-                source, fullActorDecision, characterId.startsWith("resident:"))
+                source, fullActorDecision, characterId.startsWith("resident:"), verifiedPeerCopies)
             val compiledContext = contextCompiler.compile(unreducedSystemSections, sceneFacts)
             val systemOnlySections = compiledContext.sections
             val deliveredSceneFacts = compiledContext.scene
