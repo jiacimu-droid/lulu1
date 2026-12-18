@@ -1395,7 +1395,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfThoughtNotebook.kt",
-        "line": 134
+        "line": 160
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
@@ -7797,7 +7797,7 @@
     "day": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfThoughtNotebook.kt",
-        "line": 114
+        "line": 140
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
@@ -7811,7 +7811,7 @@
     "turn": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfThoughtNotebook.kt",
-        "line": 121
+        "line": 147
       }
     ],
     "star": [
@@ -38551,20 +38551,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/SelfThoughtNotebook.kt",
-      "lines": 450,
-      "sha256": "59dd600c2c943a648f703c73b6dc7f079328db8d37dcd15f49d2803a4f0b1027",
+      "lines": 584,
+      "sha256": "e4a9324c67f1dd9bfbbfa5d8f480f6ebc0f037082c98d58b7331610094fef621",
       "symbols": [
         {
           "name": "day",
-          "line": 114
+          "line": 140
         },
         {
           "name": "turn",
-          "line": 121
+          "line": 147
         },
         {
           "name": "write",
-          "line": 134
+          "line": 160
         }
       ]
     },
@@ -60869,8 +60869,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/SelfThoughtNotebookTest.kt",
-      "lines": 41,
-      "sha256": "84a8b2ae912ac04c6a19d7b4cc529a3d13fe2df61a2c6318efe56c0bcc9ed239",
+      "lines": 66,
+      "sha256": "21c403f46e6eeb27353e63665b428dfff0b846c0a98bd9750e8ad5d52e0bf588",
       "symbols": [
         {
           "name": "SelfThoughtNotebookTest",
