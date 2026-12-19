@@ -4,7 +4,6 @@ package com.jiacimu.lulu
 
 import android.content.ClipboardManager
 import android.content.Context
-import android.os.Looper
 import android.view.View
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -24,9 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows
 import org.robolectric.annotation.Config
-import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = android.app.Application::class, manifest = Config.NONE, sdk = [28], qualifiers = "w430dp-h1200dp")
@@ -61,18 +58,17 @@ class TokenInputAuditClipboardTest {
 
         val ctl = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val activity = ctl.get()
+        val frames = RobolectricComposeFrames(activity)
         val view = ComposeView(activity).apply {
+            setParentCompositionContext(frames.parent)
             setContent { MaterialTheme { FastConsoleTab(onClear = {}) } }
         }
         val clipboard = activity.getSystemService(ClipboardManager::class.java)
         clipboard.clearPrimaryClip()
-        fun frame() {
-            repeat(4) {
-                Shadows.shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS)
-                view.measure(View.MeasureSpec.makeMeasureSpec(430, View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(1170, View.MeasureSpec.EXACTLY))
-                view.layout(0, 0, 430, 1170)
-            }
+        fun frame() = frames.settle {
+            view.measure(View.MeasureSpec.makeMeasureSpec(430, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1170, View.MeasureSpec.EXACTLY))
+            view.layout(0, 0, 430, 1170)
         }
         fun clickable(node: SemanticsNode, label: String): SemanticsNode? =
             node.children.firstNotNullOfOrNull { child -> clickable(child, label) }

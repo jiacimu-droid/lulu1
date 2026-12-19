@@ -1,21 +1,18 @@
 package com.jiacimu.lulu.ai
 
 import android.content.Context
-import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.BroadcastFrameClock
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.platform.ViewRootForTest
-import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import com.jiacimu.lulu.LuluRepositories
 import com.jiacimu.lulu.OptionalModelRolesSettings
+import com.jiacimu.lulu.RobolectricComposeFrames
 import com.jiacimu.lulu.ai.ToolDecision.DecisionModel
 import com.jiacimu.lulu.data.MemoryTestEnvironment
 import com.jiacimu.lulu.data.MigratedDomainStores
@@ -39,7 +36,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.net.InetAddress
@@ -246,20 +242,10 @@ class GeminiToolDecisionModelChoiceTest {
         val controller = Robolectric.buildActivity(ComponentActivity::class.java)
         try {
             val activity = controller.setup().get()
-            // A previous Robolectric activity can leave Compose's process-wide
-            // dispatcher bound to its old Choreographer. Drive this activity
-            // and its dialog with one fresh lifecycle-bound test frame clock.
-            val frames = BroadcastFrameClock()
-            val parent = activity.window.decorView.createLifecycleAwareWindowRecomposer(
-                Dispatchers.Main.immediate + frames, activity.lifecycle)
-            activity.setContent(parent = parent) { MaterialTheme { OptionalModelRolesSettings() } }
-            fun settle() {
-                repeat(12) {
-                    Snapshot.sendApplyNotifications()
-                    shadowOf(Looper.getMainLooper()).idleFor(20, TimeUnit.MILLISECONDS)
-                    frames.sendFrame(android.os.SystemClock.elapsedRealtimeNanos())
-                    observedRoots.filter { root -> root.view.isAttachedToWindow }.forEach { it.measureAndLayoutForTest() }
-                }
+            val frames = RobolectricComposeFrames(activity)
+            activity.setContent(parent = frames.parent) { MaterialTheme { OptionalModelRolesSettings() } }
+            fun settle() = frames.settle {
+                observedRoots.filter { root -> root.view.isAttachedToWindow }.forEach { it.measureAndLayoutForTest() }
             }
             fun walk(node: SemanticsNode): Sequence<SemanticsNode> =
                 sequenceOf(node) + node.children.asSequence().flatMap(::walk)

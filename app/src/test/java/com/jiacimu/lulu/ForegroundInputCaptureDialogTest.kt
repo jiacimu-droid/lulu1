@@ -2,7 +2,6 @@
 
 package com.jiacimu.lulu
 
-import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -30,10 +29,8 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
-import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = android.app.Application::class, manifest = Config.NONE, sdk = [29],
@@ -58,10 +55,11 @@ class ForegroundInputCaptureDialogTest {
         val activity = ctl.get()
         if (hostSecure) activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         val binding = if (original) null else LuluForegroundInputCapture.bindPrivateScreen(target, activity.lifecycle)
-        val view = ComposeView(activity)
+        val frames = RobolectricComposeFrames(activity)
+        val view = ComposeView(activity).apply { setParentCompositionContext(frames.parent) }
         var closeCount = 0
         view.setContent { MaterialTheme { ForegroundInputCaptureDialog(target, onDismiss = { closeCount++ }) } }
-        fun frame() { repeat(5) { Shadows.shadowOf(Looper.getMainLooper()).idleFor(250, TimeUnit.MILLISECONDS) } }
+        fun frame() = frames.settle()
         fun composeChild(view: View): View? = when (view) {
             is AndroidComposeView -> view
             is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { composeChild(view.getChildAt(it)) }
