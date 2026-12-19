@@ -903,8 +903,9 @@ object ProactivePerceptionScheduler {
                     !PerceptionStimulusLedger.hasSeen(context, characterId, event.id, event.revision) &&
                     !PerceptionStimulusLedger.immediateFeedbackClosed(context, event)
             }
-            val live = CharacterPerceptionContext.liveEvidenceIds(characterId, candidates.map { it.id })
-            return candidates.filter { it.id in live }.minWithOrNull(
+            val live = CharacterPerceptionContext.liveEvidence(characterId, candidates.map { it.id })
+                .associateBy { it.id }
+            return candidates.filter { live[it.id] == it }.minWithOrNull(
                 compareBy<SharedTimelineEvent> { it.occurredAt }.thenBy { it.id })
         }
         if (preferredId.isNotBlank()) {
@@ -934,12 +935,11 @@ object ProactivePerceptionScheduler {
             !SearchReceiptFeedback.needsImmediatePerception(event) ||
             PerceptionStimulusLedger.hasSeen(context, characterId, event.id, event.revision) ||
             PerceptionStimulusLedger.immediateFeedbackClosed(context, event)) return false
-        if (event.id !in CharacterPerceptionContext.liveEvidenceIds(characterId, listOf(event.id))) return false
-        val store = context.applicationContext.getSharedPreferences("lulu_search_result_reperception_v1", Context.MODE_PRIVATE)
-        val from = store.getLong("window:$characterId", 0L)
-        val now = System.currentTimeMillis()
-        return from > 0L && now >= from && now - from < 5 * 60_000L &&
-            "${event.id}:${event.revision}" in store.getStringSet("receipts:$characterId", emptySet()).orEmpty()
+        // The ticket is for a specific immutable receipt. An edited row must
+        // use its own booking, even if an older ticket has time remaining.
+        if (event.occurredAt.isAfter(Instant.now()) ||
+            !CharacterPerceptionContext.isCurrentEvidence(characterId, event)) return false
+        return ToolReceiptWakeBudget.isBooked(context, event)
     }
 
     /** Every completed result-bearing search re-enters the ONE ordinary character
@@ -961,25 +961,32 @@ object ProactivePerceptionScheduler {
         // Prioritize the exact new result, then fall back to any remaining
         // recent receipt if that result has already been understood.
         val earliestPending = pendingToolResult(app, characterId, evidenceId) ?: return
-        val store = app.getSharedPreferences("lulu_search_result_reperception_v1", Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
-        val from = store.getLong("window:$characterId", 0L)
-        val inWindow = from > 0L && now >= from && now - from < 5 * 60_000L
-        val count = if (inWindow) store.getInt("count:$characterId", 0) else 0
-        // Charge the bounded wake budget for distinct evidence revisions, not repeated
-        // scheduling of the very same durable receipt by multiple scene adapters.
-        val booked = if (inWindow) store.getStringSet("receipts:$characterId", emptySet()).orEmpty() else emptySet()
-        val receiptKey = "${earliestPending.id}:${earliestPending.revision}"
-        val alreadyBooked = receiptKey in booked
-        // Search-after-search may be personally chosen, but never an infinite paid loop.
-        val overflow = count >= 3 && !alreadyBooked
-        val eligibleAt = if (overflow) from + 5 * 60_000L else now
+        val eligibleAt = ToolReceiptWakeBudget.reserve(app, earliestPending, now) ?: return
+        enqueueToolResultWake(app, earliestPending, now, eligibleAt, appendAfterCurrent, recoveringWake)
+    }
+
+    internal enum class ReceiptWake { READY, DEFERRED, RETRY }
+
+    /** A coalesced worker can pick a different receipt or a corrected revision.
+     * Never let it inherit a slot that belonged to its former input. */
+    @Synchronized internal fun prepareToolResultWake(context: Context, event: SharedTimelineEvent): ReceiptWake {
+        val now = System.currentTimeMillis()
+        val eligibleAt = ToolReceiptWakeBudget.reserve(context, event, now) ?: return ReceiptWake.RETRY
+        if (eligibleAt <= now) return ReceiptWake.READY
+        enqueueToolResultWake(context.applicationContext, event, now, eligibleAt,
+            appendAfterCurrent = false, recoveringWake = true)
+        return ReceiptWake.DEFERRED
+    }
+
+    private fun enqueueToolResultWake(app: Context, event: SharedTimelineEvent, now: Long,
+        eligibleAt: Long, appendAfterCurrent: Boolean, recoveringWake: Boolean,
+    ) {
+        val characterId = event.characterId
+        val overflow = eligibleAt > now
         // A completed observation is not an optional lifestyle tick. Keep the
         // same receipt-specific wake after the budget window, even if the
         // character has gone offline in the meantime.
-        if (!overflow && !alreadyBooked && !store.edit().putLong("window:$characterId", if (inWindow) from else now)
-                .putInt("count:$characterId", count + 1)
-                .putStringSet("receipts:$characterId", booked + receiptKey).commit()) return
         val request = OneTimeWorkRequestBuilder<ProactivePerceptionWorker>()
             .addTag(toolResultWakeTag(characterId))
             .setInitialDelay(if (overflow) (eligibleAt - now).coerceAtLeast(100L) else 1_000L,
@@ -990,7 +997,7 @@ object ProactivePerceptionScheduler {
             .setInputData(Data.Builder()
                 .putString("trigger", "本人真实搜索/阅读刚得到执行回执：接续尚未处理的原回执，按原时间理解资料、屏幕观察、行动理由和疑问；历史结果不冒充刚发生，自主决定是否继续或开口，不重复执行旧工具，不把单帧当持续监看。")
                 .putString("characterId", characterId)
-                .putString("interactionEvidenceId", earliestPending.id)
+                .putString("interactionEvidenceId", event.id)
                 .putBoolean("force", true).build())
             .build()
         val operation = WorkManager.getInstance(app).enqueueUniqueWork(
@@ -1282,6 +1289,13 @@ class ProactivePerceptionWorker(
                 // conversation must not permanently consume an unseen result.
                 return@runCatching Result.retry()
             }
+            if (isSearchWake) {
+                when (ProactivePerceptionScheduler.prepareToolResultWake(applicationContext, searchReceipt)) {
+                    ProactivePerceptionScheduler.ReceiptWake.READY -> Unit
+                    ProactivePerceptionScheduler.ReceiptWake.DEFERRED -> return@runCatching Result.success()
+                    ProactivePerceptionScheduler.ReceiptWake.RETRY -> return@runCatching Result.retry()
+                }
+            }
         } else if (characterId != null && interactionId.isNotBlank() &&
             trigger != GroupSocialOpportunity.WAKE_TRIGGER &&
             CompanionOnlineStore.hasUnreadPrivateOwnerMessage(characterId)) {
@@ -1377,6 +1391,7 @@ class ProactivePerceptionWorker(
             preserveOffline = preserveOffline,
             requiredInteractionEvidenceId = if (isSearchWake) searchReceipt?.id
                 else inputData.getString("interactionEvidenceId"),
+            expectedToolReceipt = if (isSearchWake) searchReceipt else null,
             onlineExpiryAtMillis = onlineExpiryAtMillis,
             immediateCommitmentId = immediateCommitmentId,
             recoverExpiredWindowMillis = failedExpiry,
@@ -1398,7 +1413,7 @@ class ProactivePerceptionWorker(
             if (next != null && ProactivePerceptionPolicyStore.get(characterId).enabled) {
                 // A group round, call or newer chat may win the runtime lock after
                 // the worker's first check. Retry this ticket, not a new paid queue.
-                if (evaluated == 0 || next.id == searchReceipt?.id)
+                if (evaluated == 0 || (next.id == searchReceipt?.id && next.revision == searchReceipt.revision))
                     return@runCatching Result.retry()
                 ProactivePerceptionScheduler.scheduleToolResultPerception(
                     applicationContext, characterId, next.id, appendAfterCurrent = true)

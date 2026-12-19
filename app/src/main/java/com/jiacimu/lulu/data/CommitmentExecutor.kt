@@ -243,7 +243,7 @@ internal object CommitmentExecutor {
             val delivered = waiting || playing || connectedWakeQueued || localRing
             // @LOCKED-LOGIC [L-02] 优先角色明确选定的复查时间，默认值仅在缺失时使用。
             val reviewSeconds = if (wake) selected.reviewAfterSeconds ?: CommitmentCallRetryPolicy.nextInCallWakeReviewSeconds(attempt)
-                else 10L * 60L
+                else claimedTask.defaultResultReviewSeconds()
             // Even an audio failure remains an unfulfilled wake duty and gets a
             // bounded recovery decision instead of silently terminating.
             val review = if ((wake || delivered || notificationPosted) && reviewSeconds != null)
@@ -268,7 +268,21 @@ internal object CommitmentExecutor {
                              else if (connectedWakeQueued) "已排入原电话待播放" else if (waiting) "角色明确选择等待"
                              else if (notificationPosted) "仅通知送达，未确认任何闹钟音频" else "声音及通知投递失败") +
                             "；${selectionEvidence()}").takeLast(6),
-                    lastActionResult = if (waiting && !localRing)
+                    lastActionResult = if (!wake) buildString {
+                        // No wake planner ran. A local notification cannot
+                        // establish playback, a role choice or goal success.
+                        append(when {
+                            localRing -> "Android 闹钟音频已开始播放"
+                            connectedWakeQueued -> "提醒已排入原电话，尚未确认播放"
+                            else -> "闹钟音频未成功播放"
+                        })
+                        append(if (notificationPosted) "；已显示通知" else "；通知未确认")
+                        append(when {
+                            claimedTask.isStandaloneDeviceAlarm() -> "；独立闹钟仅投递一次"
+                            review != null -> "；已安排结果复查，目标仍未核实"
+                            else -> "；复查未安排，目标仍未核实"
+                        })
+                    } else if (waiting && !localRing)
                         "角色选择暂时等待下一次复查；本轮没有确认声音；尚未确认已醒"
                         else if (playing) "角色选择音乐叫醒，媒体会话已确认播放；未证明用户醒来"
                         else if (sameCall && connectedWakeQueued)
@@ -328,13 +342,13 @@ internal object CommitmentExecutor {
                 conversation?.id.orEmpty(),
             )
             val requested = JSONObject(popupResult).optBoolean("success", false)
-            val review = if (requested)
+            val review = if (requested) claimedTask.defaultResultReviewSeconds()?.let { seconds ->
                 LuluAlarmSystem.create(
-                    claimedTask.characterId, characterName,
-                    now.plusSeconds(if (claimedTask.isBedtimeResponsibility()) 5 * 60L else 10 * 60L),
+                    claimedTask.characterId, characterName, now.plusSeconds(seconds),
                     "${claimedTask.goal}（监督结果复查）", silentCallback = true,
                     commitmentTaskId = claimedTask.id,
-                ).getOrNull() else null
+                ).getOrNull()
+            } else null
             CommitmentTaskStore.update(claimedTask.id) { old ->
                 if (old.status != CommitmentTaskStatus.Running ||
                     old.executionToken != claimedTask.executionToken) old else old.copy(

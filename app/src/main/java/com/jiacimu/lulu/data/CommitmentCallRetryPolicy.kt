@@ -49,13 +49,19 @@ internal object CommitmentCallRetryPolicy {
     /** Missing role timing gets a review, not an automatic replay of the old action. */
     fun nextDelaySeconds(task: CommitmentTask, attempt: Int, callsEnabled: Boolean): Long? = when {
         task.isWakeResponsibility() -> nextInCallWakeReviewSeconds(attempt)
-        task.deliveryAction == "start_call" ->
-            if (attempt == 1) 150L else null
+        task.deliveryAction == "start_call" && attempt == 1 -> task.defaultResultReviewSeconds()
         else -> null
     }
 }
 
+/** Used only when no time was selected. A technical alarm has no outcome to review. */
+internal fun CommitmentTask.defaultResultReviewSeconds(): Long? =
+    if (retainsUnverifiedResponsibility()) CharacterSceneCadence.PRIVATE_ONLINE_PULSE_SECONDS.toLong() else null
+
 internal fun CommitmentTask.isWakeResponsibility(): Boolean {
+    // A user-supplied create_alarm label is not a promise to call, even if
+    // it mentions waking up. The local alarm still rings through alarm_only.
+    if (isStandaloneDeviceAlarm()) return false
     val text = "$goal $completionCondition".lowercase()
     // Asking someone to GO to sleep is not a request to WAKE them up.
     // Misclassifying "每天叫我睡觉" caused bedtime calls to retry as wake alarms.
