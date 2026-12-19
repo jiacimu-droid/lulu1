@@ -86,6 +86,55 @@ class CommitmentAlarmRecoveryTest {
         assertEquals(3, current(task).attemptCount)
     }
 
+    @Test fun actualAlarmExecutionSeparatesOneShotClocksFromUnverifiedDuties() = runBlocking {
+        val now = Instant.now()
+        val manager = context.getSystemService(android.app.NotificationManager::class.java)
+        val sound = context.getSystemService(android.media.AudioManager::class.java)
+        val alarmStream = android.media.AudioManager.STREAM_ALARM
+        val previousVolume = sound.getStreamVolume(alarmStream)
+        // A posted notification is observable, but cannot prove the alarm was
+        // audible or that a user performed the task.
+        sound.setStreamVolume(alarmStream, 0, 0)
+        try {
+            suspend fun deliver(id: String, title: String): CommitmentTask {
+                val task = CommitmentTaskStore.save(CommitmentTask(id = id, characterId = "role",
+                    goal = title, dueAt = now, status = CommitmentTaskStatus.Running,
+                    deliveryAction = "alarm_only", executionToken = "claimed-$id"))
+                CommitmentExecutor.onAlarm(context, task, "合成角色", now)
+                val delivered = current(task)
+                assertEquals(1, delivered.attemptCount)
+                assertTrue(manager.activeNotifications.any { it.id == id.hashCode() })
+                assertNotEquals(CommitmentTaskStatus.Completed, delivered.status)
+                assertTrue(delivered.completionEvidenceIds.isEmpty())
+                assertTrue(delivered.wakeAttemptHistory.isEmpty())
+                assertTrue(delivered.lastActionResult.contains("音频未成功播放"))
+                assertTrue(delivered.lastActionResult.contains("已显示通知"))
+                assertFalse(delivered.lastActionResult.contains("角色选择"))
+                assertFalse(delivered.lastActionResult.contains("重试"))
+                return delivered
+            }
+            val clock = deliver("tool-task-tool-role-test", "本机闹钟：叫醒我起床")
+            assertTrue(clock.lastActionResult.contains("独立闹钟仅投递一次"))
+            assertNull(clock.linkedAlarmId)
+            assertNull(clock.nextCheckAt)
+            assertTrue(LuluAlarmSystem.list().isEmpty())
+            val duty = deliver("exam-duty", "核对报名结果")
+            assertTrue(duty.lastActionResult.contains("已安排结果复查，目标仍未核实"))
+            val review = LuluAlarmSystem.list().single()
+            assertEquals(duty.id, review.commitmentTaskId)
+            assertEquals(duty.linkedAlarmId, review.id)
+            assertEquals(now.plusSeconds(300), review.triggerAt)
+            assertEquals(review.triggerAt, duty.nextCheckAt)
+            assertTrue(review.silentCallback)
+            assertEquals("verification", duty.followUpKind)
+            assertEquals(CommitmentTaskStatus.WaitingForFeedback, duty.status)
+            assertTrue(duty.retainsUnverifiedResponsibility())
+        } finally {
+            sound.setStreamVolume(alarmStream, previousVolume, 0)
+            manager.cancelAll()
+        }
+    }
+
     @Test fun oldUnclassifiedDutyKeepsExactChosenTimeAndOnlyOneSilentReviewAcrossRestarts() = runBlocking {
         val now = Instant.now()
         val original = CommitmentTaskStore.save(CommitmentTask(characterId = "role", goal = "核对报销到账",

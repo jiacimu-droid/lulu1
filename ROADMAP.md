@@ -18,8 +18,10 @@
 - [x] **ARC-02a 实现**。取消记录区分界面、用户原话、角色决定和未知来源。整项取消和跳过一次分别存档，保护独立闹钟，补充重载和误归属回归用例。
 - [x] **ARC-02a 本地验收**。[取消回归](app/src/test/java/com/jiacimu/lulu/data/CommitmentCancellationTest.kt)核对完整原话、否定、更正、撤回、同版本替换、旧档重载和闹钟归属。补测后复跑约定、邀请、日程、展示和恢复用例。
 - [x] **ARC-02b 复查和重启**。[恢复回归](app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt)覆盖无分类旧责任、1、50、180 分钟自主时刻、旧决定不得覆盖新轮次、仅跳过当天后重启复用明日闹钟。保留真实回执和独立安排。
+- [x] **ARC-02b 独立闹钟与普通提醒**。独立闹钟即使名叫“叫醒我”，也只投递一次。已接受的普通响铃和弹窗在缺少复查选择时使用 5 分钟。Robolectric 实际调用提醒执行器，分别核对静音、通知、目标证据和持久化的复查闹钟。普通来电成功分支仍在看板上。
 - [x] **主线回归修复**。群消息撤回后，工具对象和召回上下文均排除原文，历史留存。保留跨夜两个时段、简短工具经验、独立人格和表达示例。核对工坊实际送达与外部结果，以及协程取消传播。
 - [x] **ARC-02c 分层检查实现**。沿用 [release.yml](.github/workflows/release.yml)，接入契约、轻量 JVM、Live2D 和[路径分流](checks/release_scope.py)。测试改动单独验证，功能改动保留 APK 和字节码检查。
+- [x] **设置页测试隔离**。[模型选择回归](app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionModelChoiceTest.kt)在页面生命周期内驱动 Compose 帧，覆盖先运行剪贴板测试的顺序。保留点击、模拟请求和用量断言，应用配置不变。
 
 ## 第三批 · 输入审计与去重
 

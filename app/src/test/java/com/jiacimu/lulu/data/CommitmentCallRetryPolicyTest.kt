@@ -103,7 +103,7 @@ class CommitmentCallRetryPolicyTest {
     )
     private val simpleCall = CommitmentTask(
         characterId = "role", goal = "明天8点联系",
-        deliveryAction = "start_call",
+        deliveryAction = "start_call", status = CommitmentTaskStatus.Running,
     )
 
     @Test fun wakeCallRetriesContinueUntilOutcomeOrCancellation() {
@@ -117,7 +117,10 @@ class CommitmentCallRetryPolicyTest {
     }
 
     @Test fun normalPromisedPhoneDoesNotRedial() {
-        assertEquals(150L, CommitmentCallRetryPolicy.nextDelaySeconds(simpleCall, 1, true))
+        assertEquals(300L, CommitmentCallRetryPolicy.nextDelaySeconds(simpleCall, 1, true))
+        assertNull(CommitmentCallRetryPolicy.nextDelaySeconds(simpleCall, 2, true))
+        assertNull(CommitmentCallRetryPolicy.nextDelaySeconds(
+            simpleCall.copy(status = CommitmentTaskStatus.NeedsClarification), 1, true))
         assertTrue(CommitmentCallRetryPolicy.isFinalCheck(simpleCall, 2, true))
     }
     @Test fun promisedWakeCallAndLocalAlarmAreComplementaryOnlyAtFirstDeadline() {
