@@ -118,9 +118,9 @@ internal fun CommitmentTask.needsUnverifiedCommitmentRecoveryCandidate(now: Inst
 internal fun CommitmentTask.isBedtimeResponsibility(): Boolean {
     if (isWakeResponsibility()) return false
     val text = "$goal $completionCondition"
-    return listOf("哄睡", "督睡", "催睡", "催促睡觉", "监督睡觉", "监督入睡", "准时入睡", "真正入睡",
+    return listOf("哄睡", "督睡", "催睡", "催促睡觉", "监督睡觉", "监督入睡", "准时入睡", "真正入睡", "已经入睡",
         "催我睡觉", "叫我睡觉", "催她睡觉", "督促睡觉").any(text::contains) ||
-        (text.contains("监督") && text.contains("睡觉"))
+        (text.contains("监督") && (text.contains("睡觉") || text.contains("入睡")))
 }
 
 /** The create_alarm tool also stores a technical one-shot row, not a role undertaking. */
@@ -490,13 +490,17 @@ internal object ActiveCommitmentAttention {
                                 (if (plan.isNotBlank()) "；$plan" else "") + "）")
                         }
                     } else if (task.status != CommitmentTaskStatus.Running) {
-                        if (!summaryAlreadyListed)
+                        if (summaryAlreadyListed)
+                            appendLine("  当次结果目标=尚未建立；关联字段 commitmentTaskId=${task.id}")
+                        else
                             appendLine("  当次结果目标=尚未建立（目前仅停留在长期责任层；若本次真要促成实际结果，可用 innerLife.motives.start 并填 commitmentTaskId=${task.id}、明确本次 targetAt 截止时刻与 successCondition，便于按时效和效果推进；本次达标只结目标，不取消长期责任）")
                     }
                 }
                 val motiveStagnated = linkedMotives.any { CharacterMotiveProgress.repeatedTacticSummary(it).isNotBlank() }
                 if ((effectiveAttempts >= 2 || motiveStagnated) && task.status != CommitmentTaskStatus.Completed) {
-                    if (!summaryAlreadyListed || motiveStagnated)
+                    if (summaryAlreadyListed && !motiveStagnated)
+                        appendLine("  策略停滞提示：同类尝试多次，效果仍待核实。")
+                    else
                         appendLine("  策略停滞提示：已多次以相近方式尝试仍未证实结果；可结合真实反馈自主调整方法，或以 innerLife.selfCorrection / evolve_behavior_policy 记录经验。")
                 }
                 if (previous != null && !summaryAlreadyListed) {

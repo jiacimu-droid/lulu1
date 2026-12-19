@@ -617,8 +617,14 @@ object CommitmentTaskStore {
     @Synchronized
     private fun stopIfUnchanged(expected: CommitmentTask, receipt: String,
         decision: CommitmentCancellation?,
+        retireDuplicate: Boolean = false,
     ): CommitmentTask? {
-        val saved = updateIfUnchanged(expected) { task ->
+        // Only duplicate reconciliation can retire an old, already expired
+        // registration. A stale user/model decision cannot rewrite history.
+        if (mutableTasks.value.singleOrNull { it.id == expected.id } != expected) return null
+        if (!expected.status.isActive() &&
+            !(retireDuplicate && expected.status == CommitmentTaskStatus.Expired)) return null
+        val saved = updateLocked(expected.id, verifyWrite = true) { task ->
             task.copy(status = CommitmentTaskStatus.Cancelled, nextCheckAt = null,
                 linkedAlarmId = null, executionToken = null, followUpKind = "",
                 startNow = false, immediateRetryAt = null, lastActionResult = receipt,
@@ -863,8 +869,8 @@ object CommitmentTaskStore {
                             sourceEventIds = (current.sourceEventIds + task.sourceEventIds).distinct())
                     }
                 }
-                cancel(task.id, "重复定时约定已整理：保留原约定 ${original.id}；" +
-                    "旧任务回执：${task.readableLastResult().take(130)}")
+                stopIfUnchanged(task, "重复定时约定已整理：保留原约定 ${original.id}；" +
+                    "旧任务回执：${task.readableLastResult()}", decision = null, retireDuplicate = true)
             }
         }
     }

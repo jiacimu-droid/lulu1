@@ -38,13 +38,13 @@ internal object CharacterSpeechIdentity {
                 // User-authored examples are complete exchanges. Cutting by character
                 // count can remove the user's next turn and teach a monologue.
                 appendLine(illustrativeDialogues)
-                appendLine("以上仅作语感与节奏示范（非真实经历或逐字台词），按当下关系与真实情绪自由组织措辞。")
+                appendLine("例子里的用户台词只供示范，不能当作本轮消息或真实经历。可按本人意愿顺势连着说几句、主动关心或提出自己感兴趣的话题。")
             }
             if (acquired.isNotEmpty()) {
                 appendLine("已在真实交流中逐渐熟悉的个人表达习惯：")
                 acquired.forEach { appendLine("- ${it.content}") }
             }
-            appendLine("最近消息用来理解上下文，不是语言模仿范本；表达习惯已融入本人语感，情绪真正涌上来时让真实的波动、停顿与偏爱直接落在语气里。")
+            appendLine("最近消息用来理解上下文，不是语言模仿范本。措辞与情绪由本人决定。")
         }
     }
 }

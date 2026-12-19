@@ -50,17 +50,22 @@ internal object SelfTodoRoleRead {
         // A task scheduled at 12:00 is still current at 12:00:40.
         fun isCurrent(start: Instant, end: Instant?): Boolean =
             !now.isBefore(start) && now.isBefore(end ?: start.plusSeconds(60))
-        val current = timed.filter { (_, start, end) -> isCurrent(start, end) }
         val next = timed.firstOrNull { (_, start, _) ->
             start.isAfter(now) && !start.isAfter(now.plusSeconds(6 * 60 * 60L))
         }
         // Keep simultaneous current plans, and ties at the next start, so
         // presentation order never silently chooses which obligation matters.
-        val visible = current + timed.filter { next != null && it.second == next.second }
-        val past = timed.count { (_, start, end) ->
+        val today = now.atZone(zone).toLocalDate()
+        // Two occurrences of a daily overnight plan can coexist. Always
+        // identify tonight's own slot, even when the carried slot is over.
+        val visible = timed.filter { (occurrence, start, end) ->
+            isCurrent(start, end) || start == next?.second ||
+                (occurrence.task.endsNextDay && occurrence.date == today && start.isAfter(now))
+        }
+        val past = timed.filter { (_, start, end) ->
             !start.isAfter(now) && !isCurrent(start, end)
         }
-        val omittedFuture = timed.size - visible.size - past
+        val omittedFuture = timed.size - visible.size - past.size
         val lines = visible.map { (occurrence, start, end) ->
             val task = occurrence.task
             val phase = when {
@@ -81,7 +86,13 @@ internal object SelfTodoRoleRead {
                 "；startAt=$start" + (end?.let { "；endAt=$it" } ?: "") + "；$phase"
         }
         val folded = buildList {
-            if (past > 0) add("${past}项原时段已结束；实际结果仍未知")
+            if (past.isNotEmpty()) {
+                // Preserve the latest end boundary without re-sending every
+                // past title or turning the end of a time slot into an outcome.
+                val lastEnd = past.mapNotNull { it.third }.maxOrNull()
+                add("${past.size}项原时段已结束；实际结果仍未知" +
+                    (lastEnd?.let { "（最近结束 endAt=$it）" } ?: ""))
+            }
             if (omittedFuture > 0) add("${omittedFuture}项其他未来时段未展开")
         }
         if (lines.isEmpty() && folded.isEmpty()) return ""
@@ -334,7 +345,7 @@ internal object SelfTodoRoleRead {
                 appendLine("今天在自序中勾选的事项：")
                 completedToday.forEach { (title, _) -> appendLine("- ${title}") }
             }
-            append("这是本次从本机权威待办存储即时读取的今日清单统计、无时段事项、当前及最近下一时段与勾选记录；其他时段按数量折叠，不改变未完成状态；")
+            append("这是本次从本机权威待办存储即时读取的今日清单统计、无时段事项、当前、最近下一时段、跨夜轮次与勾选记录；其他时段按数量折叠，不改变未完成状态；")
             append("如需备注或详细记录可调用 read_self_todo(scope=today)；要查历史逾期和未来安排时再使用 scope=all，按 nextOffset 翻页，无需主人截图。")
             append("清单未勾选不能证明主人没学习，须结合真实学习计时或获许可的监督证据。")
         }.trim()

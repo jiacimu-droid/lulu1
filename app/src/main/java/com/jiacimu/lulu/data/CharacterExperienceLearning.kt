@@ -493,7 +493,11 @@ internal object CharacterExperienceLearning {
         val topic = proposal.optString("topic").trim()
         val understanding = proposal.optString("understanding").trim()
         val whenToUse = proposal.optString("applicableWhen").trim()
-        if (topic.length < 2 || understanding.length < 5 || whenToUse.isBlank()) return null
+        // recordMethod sends the same observation as understanding and
+        // impression. A concise, evidence-linked method can be meaningful
+        // without padding it to the long-form reflection minimum.
+        val methodNote = impression.isNotBlank() && impression == understanding
+        if (topic.length < 2 || (!methodNote && understanding.length < 5) || whenToUse.isBlank()) return null
         val evidence = JSONObject().put(action.id, action.revision)
         situation?.let { evidence.put(it.id, it.revision) }
         cause?.let { evidence.put(it.id, it.revision) }

@@ -246,6 +246,10 @@ class GeminiToolDecisionModelChoiceTest {
             activity.setContent { MaterialTheme { OptionalModelRolesSettings() } }
             fun settle() {
                 repeat(12) {
+                    // Direct semantics clicks happen outside a normal Android
+                    // input frame. Flush snapshot writes before advancing the
+                    // test clock so the dialog gets its own Compose root.
+                    androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
                     shadowOf(Looper.getMainLooper()).idleFor(20, TimeUnit.MILLISECONDS)
                     observedRoots.filter { root -> root.view.isAttachedToWindow }.forEach { it.measureAndLayoutForTest() }
                 }

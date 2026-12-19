@@ -652,7 +652,10 @@ object SharedExperienceTimeline {
         originalOnly: Boolean = false,
     ): Set<String> {
         val suffix = ":group:$viewerId"
-        return eventsByIds(viewerId, messageIds.map { it + suffix }).asSequence()
+        // A witness row survives recall for audit. It cannot authorize
+        // replay in the group directory, tool targets or unread context.
+        val events = eventsByIds(viewerId, messageIds.map { it + suffix })
+        return withoutRecalledGroupSpeech(events).asSequence()
             .filter { it.sessionId == conversationId && it.source in setOf("message", "owner-on-behalf") }
             .filter { !originalOnly || it.revision == 1L }
             .mapTo(hashSetOf()) { it.id.removeSuffix(suffix) }

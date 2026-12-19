@@ -2138,6 +2138,13 @@ class ConversationExpressionGatewayTest {
         assertTrue(LuluRepositories.memory.contextTimelineEvents(id).any { it.id == eventId })
         assertTrue(chat.retractCharacterMessage(bubble.id, peer.displayName))
         assertTrue(SharedExperienceTimeline.eventsByIds(id, listOf(eventId)).any { it.content == recalled })
+        for (originalOnly in listOf(false, true)) {
+            assertTrue(SharedExperienceTimeline.witnessedGroupMessageIds(id, group.id,
+                listOf(bubble.id), originalOnly).isEmpty())
+        }
+        val dialogue = CharacterEverydaySocialContext.witnessedGroupDialogue(id, group)
+        assertTrue(dialogue.any { it.contains(retained) })
+        assertFalse(dialogue.any { it.contains(recalled) })
         assertFalse(memoryHasLiveSources(memory, id))
         assertFalse(LuluRepositories.memory.contextTimelineEvents(id).any { it.id == eventId })
         assertFalse(LuluRepositories.memory.pendingTimelineEvents(id).any { it.id == eventId })
