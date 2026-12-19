@@ -16685,7 +16685,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionModelChoiceTest.kt",
-        "line": 257
+        "line": 264
       }
     ],
     "validateZip": [
@@ -22739,7 +22739,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionModelChoiceTest.kt",
-        "line": 247
+        "line": 256
       }
     ],
     "settleRoleDuel": [
@@ -26999,7 +26999,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionModelChoiceTest.kt",
-        "line": 259
+        "line": 266
       }
     ],
     "awaitReceipt": [
@@ -27357,7 +27357,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionModelChoiceTest.kt",
-        "line": 267
+        "line": 274
       }
     ],
     "GameInviteMessageParserTest": [
@@ -28475,7 +28475,7 @@
     "GeminiToolDecisionModelChoiceTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionModelChoiceTest.kt",
-        "line": 49
+        "line": 52
       }
     ],
     "GeminiToolDecisionTest": [
@@ -61524,28 +61524,28 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionModelChoiceTest.kt",
-      "lines": 299,
-      "sha256": "ec745dec5bf9da102259c419ea952bff60eaa128b0432ad3c23eed8368916f51",
+      "lines": 309,
+      "sha256": "1dfe9d52960fc28fef9f72cf5ce16d482e44bb1117944883068c8c9119342485",
       "symbols": [
         {
           "name": "GeminiToolDecisionModelChoiceTest",
-          "line": 49
+          "line": 52
         },
         {
           "name": "settle",
-          "line": 247
+          "line": 256
         },
         {
           "name": "walk",
-          "line": 257
+          "line": 264
         },
         {
           "name": "node",
-          "line": 259
+          "line": 266
         },
         {
           "name": "click",
-          "line": 267
+          "line": 274
         }
       ]
     },
