@@ -39,7 +39,7 @@ internal suspend fun applyCommitmentCancellation(
             // Compatibility for the old format requires a real turn and an
             // explanation too. It cannot establish who made the decision.
             val legacy = draft.cancelBy == null
-            if (legacy && draft.verificationReason.isBlank())
+            if (legacy && (draft.verificationReason.isBlank() || draft.evidenceQuote.isNotBlank()))
                 return failed("未指明取消来源和理由，保留原安排")
             if (!legacy && draft.evidenceQuote.isBlank())
                 return failed("缺少本轮用户明确停止的原话，保留原安排")
@@ -49,8 +49,10 @@ internal suspend fun applyCommitmentCancellation(
                 event.characterId == characterId && event.source == "message" &&
                     event.evidenceKind == EventEvidenceKind.UserStatement &&
                     (event.taskId.isBlank() || event.taskId == task.id) &&
-                    (view == null || view.evidence.any { it == event }) &&
-                    (legacy || event.content.contains(draft.evidenceQuote)) &&
+                    (view == null || view.evidence.firstOrNull { it.id == event.id } == event) &&
+                    // A fragment can omit a negation or correction. Compare
+                    // the exact original, without interpreting its meaning.
+                    (legacy || event.content.trim() == draft.evidenceQuote.trim()) &&
                     TimelineStatementOwnership.involvesUser(event)
             } ?: return failed("未核对到本轮用户停止的原始消息，未取消")
             var result: CommitmentTask? = null

@@ -128,6 +128,33 @@ class ActorPromptStaticCopiesTest {
         assertEquals(wrongBoundary, compiler.compile(sections, wrongBoundary).scene)
     }
 
+    @Test fun sharedInvitationIdsRequireBothCompleteTablesInThisProjection() {
+        val runtime = com.jiacimu.lulu.data.CompanionActionRuntime
+        val full = runtime.duelInvitationGuide()
+        val ids = runtime.gameIdTargetRow
+        val catalogue = "【候选工具调用参数】\n$full\n- another_tool，args={}"
+        val targets = "【本轮真实工具对象ID】\n- location=keep\n$ids"
+        val evidence = "【原始对话】\n$full\n$ids"
+        val scene = "$catalogue\n$targets\n$evidence"
+        val compiler = ActorContextCompiler("聊天工具规划", true, false)
+        val sections = listOf("本轮任务指令" to "工具按现场核对", "角色人设" to ids)
+        val actual = compiler.compile(sections, scene)
+        assertEquals(sections, actual.sections)
+        assertEquals(scene.replaceFirst(full, runtime.duelInvitationGuide(true)), actual.scene)
+        assertTrue(actual.removedCharacters > 0)
+        assertTrue(actual.scene.contains("targetCharacterId"))
+        assertTrue(actual.scene.contains("不会假称已玩完"))
+        assertTrue(actual.scene.endsWith(evidence))
+        // A projection without the map, a stale map or a quoted copy alone
+        // cannot authorize a dangling reference after a pressure retry.
+        for (unchanged in listOf(catalogue, "$catalogue\n$evidence", scene.replaceFirst(ids, ids.dropLast(1)),
+            scene.replaceFirst(full, full + "新增参数"), "$scene\n$targets",
+            "$catalogue\n【本轮真实工具对象ID】\n【原始对话】\n$ids")) {
+            assertEquals(unchanged, compiler.compile(sections, unchanged).scene)
+        }
+        assertEquals(scene, ActorContextCompiler("聊天工具规划", true, true).compile(sections, scene).scene)
+    }
+
     @Test fun dialogueAndBatchOnly() {
         assertTrue(ActorPromptStaticCopies.applicable("聊天工具规划", true, false))
         assertTrue(ActorPromptStaticCopies.applicable("后台主动感知", true, false))

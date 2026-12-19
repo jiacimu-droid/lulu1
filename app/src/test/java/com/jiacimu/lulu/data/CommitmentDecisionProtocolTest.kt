@@ -11,6 +11,36 @@ import java.time.Instant
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
 class CommitmentDecisionProtocolTest {
+    @Test fun recoveryRendersEachTaskOnceWithoutMergingRepeatedTurnsOrReceipts() {
+        val now = Instant.parse("2026-04-01T21:00:00Z")
+        val zone = java.time.ZoneId.of("Asia/Shanghai")
+        val words = "核对这笔到账，由你决定何时再查 📝"
+        val past = "她：$words\n他：$words"
+        val tasks = (1..12).map { n ->
+            CommitmentTask(id = "row-$n", characterId = "role", goal = words, revision = n.toLong(),
+                dueAt = now.plusSeconds(n * 3600L), deliveryAction = "send_private_message",
+                status = CommitmentTaskStatus.WaitingForFeedback, lastActionResult = "已提交，仍待确认")
+        }
+        val facts = commitmentExtractionFacts(words, words, tasks, past, now, zone)
+        assertTrue(facts.contains("此前真实对话：\n$past"))
+        assertTrue(facts.contains("用户本轮：$words\n角色本轮完整回复：$words"))
+        assertTrue(facts.contains("当前时间=$now"))
+        assertTrue(facts.contains("当前当地时间=${now.atZone(zone)}"))
+        assertTrue(facts.contains("时区=${zone.id}"))
+        assertEquals(tasks.size, facts.lines().count { it.contains("lastReceipt=已提交，仍待确认") })
+        for (task in tasks) {
+            val row = facts.lines().single { it.contains("id=${task.id};") }
+            assertTrue(row.contains("goal=$words;"))
+            assertTrue(row.contains("dueAt=${task.dueAt};"))
+            assertTrue(row.contains("action=${task.deliveryAction};"))
+            assertTrue(row.contains("repeat=${task.repeat};"))
+            assertTrue(row.contains("status=${task.status}; revision=${task.revision};"))
+        }
+        val empty = commitmentExtractionFacts(words, "", emptyList(), "", now, zone)
+        assertTrue(empty.contains("暂无现有约定"))
+        assertFalse(empty.contains("此前真实对话"))
+    }
+
     @Test fun sleepingOwnerWakeUsesExistingIncomingCallRatherThanAlarmAudio() {
         val contract = CommitmentDecisionProtocol.instruction
         val recovery = CommitmentDecisionProtocol.deliveredReplyReconciliation

@@ -44,7 +44,7 @@ internal suspend fun applyCommitmentTaskDrafts(
             "skip_occurrence", "cancel" -> applyCommitmentCancellation(
                 characterId, sourceTurnId, sourceEventIds, draft, cancellationView)
             "complete" -> completeCommitmentTask(characterId, draft, proofView)
-            "review" -> scheduleCommitmentReview(characterId, draft)
+            "review" -> scheduleCommitmentReview(characterId, draft, proofView = proofView ?: cancellationView)
             else -> CommitmentDraftOutcome(draft.action, draft.goal, null, "未知的约定动作，未执行")
         }
     }

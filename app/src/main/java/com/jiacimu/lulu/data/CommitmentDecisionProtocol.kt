@@ -16,7 +16,7 @@ internal object CommitmentDecisionProtocol {
 
     const val ownCancellationGuide = "commitmentChanges 结束原约定须填真实 targetTaskId。整项用 cancel，每日只跳这轮用 skip_occurrence 加原定 dueAt（精确 ISO，可为 dailyNextDueAt），停当次提醒和复查，后续照旧。本人有实际依据决定不再履行时填 cancelBy=character 和 verificationReason 本人理由。取消不代表完成，时间、次数、无回复不自动取消。"
     const val cancellationGuide = ownCancellationGuide +
-        "用户最新明确停止时填 cancelBy=user 和 evidenceQuote 本轮用户原话。按原意区分一次或整项，跨午夜核对上一晚的原轮次，不按关键词猜。"
+        "用户最新明确停止时填 cancelBy=user 和 evidenceQuote 本轮用户该条完整原话，保留否定和更正。按原意区分一次或整项，跨午夜核对上一晚的原轮次，不按关键词猜。"
 
     val instruction = """
         ${standingDutyGuide}

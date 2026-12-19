@@ -9,6 +9,7 @@ internal object TokenInputAuditExport {
     private val fixedSectionNames = setOf(
         "统一人物协议", "基础身份与通用规则", "角色身份", "角色人设", "当前人物关系", "用户资料",
         "本轮背景依据", "本轮背景依据（后台事实输入，非用户发言）", "本轮任务指令", "任务规则/工具协议",
+        "不随现场变化的证据规则", "固定任务规则", "尾部人格语感锚点", "主人今日计划与时间约束",
         "核心记忆", "未完成责任", "近期时间线/未完成责任", "近期原始时间线", "近期时间线",
         "召回的原始依据", "召回原始证据", "召回记忆摘要", "历史对话",
         "本轮完整输入", "本轮完整用户输入", "本次感知/聊天素材",
@@ -54,6 +55,20 @@ internal object TokenInputAuditExport {
         if (record.requestBodyBytes > 0)
             appendLine("本机请求 JSON：" + record.requestBodyBytes + " 字节（含结构，不等于 Token）")
 
+        val layers = TokenConsolePresentation.inputLayers(record.breakdown)
+        if (layers.isNotEmpty()) {
+            appendLine("输入分层（按留存分项归类，和下方来源明细为同一笔文本，缓存以接口上报为准）")
+            for (layer in layers) {
+                appendInventory("- ", layer.title, layer.items)
+                // Only the fixed category names may escape, never a raw heading.
+                val sources = TokenConsolePresentation.groups(layer.items).flatMap { group ->
+                    group.items.map { item ->
+                        item.label.substringBefore(" / ").takeIf { it in fixedSectionNames } ?: group.title
+                    }
+                }.distinct()
+                appendLine("  来源分组 · " + sources.joinToString("、"))
+            }
+        }
         val groups = TokenConsolePresentation.groups(record.breakdown)
             .sortedByDescending { it.chars }
         appendLine("输入来源（字符与已有 UTF-8 字节；各项 Token 是字符粗估，不是接口分项）")

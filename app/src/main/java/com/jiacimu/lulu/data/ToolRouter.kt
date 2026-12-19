@@ -553,7 +553,7 @@ object ToolRouter {
                         val at = runCatching { Instant.parse(args.optString("at")) }.getOrNull()
                         val outcome = scheduleCommitmentReview(characterId, CommitmentTaskDraft(
                             action = "review", goal = "", targetTaskId = args.optString("taskId"),
-                            dueAt = at, verificationReason = args.optString("reason")))
+                            dueAt = at, verificationReason = args.optString("reason")), proofView = proofView)
                         JSONObject().put("success", outcome.appliedTaskId != null)
                             .put("status", if (outcome.appliedTaskId != null) "succeeded" else "failed")
                             .put("summary", outcome.note).toString()

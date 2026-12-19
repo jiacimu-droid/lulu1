@@ -86,7 +86,11 @@ class ResidentEpisodePromptAuthorityTest {
         if (pressure) repeat(4) { i ->
             val at = now.minusSeconds(2_700L - i)
             val old = "合成旧稿$i".repeat(80)
-            val oldReply = "合成旧回话$i".repeat(110)
+            // The local bridge preserves the same material as other routes.
+            // Exercise real optional-history pressure, independent of port/model:
+            // resultText quotes a passage of a longer witnessed dialogue.
+            val excerpt = "合成旧回话$i".repeat(110)
+            val oldReply = excerpt.repeat(3)
             val prior = DigitalWorldResidentEpisodeStore.prepare(role, resident.id, "share_text",
                 JSONObject().put("text", old), at)
             val eid = "fixture-pressure-closed-$role-$i"
@@ -96,7 +100,7 @@ class ResidentEpisodePromptAuthorityTest {
                 triggerExtraction = false, source = "meeting", evidenceKind = EventEvidenceKind.ToolResult)
             val closed = DigitalWorldResidentEpisodeStore.response(prior,
                 JSONObject().put("episode", JSONObject().put("response","declined")
-                    .put("resultText",oldReply).put("residentTurnIndex",1)),
+                    .put("resultText",excerpt).put("residentTurnIndex",1)),
                 listOf(MeetingTurn("viewer",role,viewer.displayName,"",old,at),
                     MeetingTurn("resident","resident:${resident.id}",resident.name,"",oldReply,at.plusMillis(1))))
             DigitalWorldResidentEpisodeStore.commit(prior,closed,eid,at)
@@ -116,6 +120,8 @@ class ResidentEpisodePromptAuthorityTest {
                 MeetingTurn("resident", "resident:${resident.id}", resident.name, "", reply, now.minusSeconds(701))))
         DigitalWorldResidentEpisodeStore.commit(step, result, evidenceId, now.minusSeconds(700))
         assertTrue(DigitalWorldResidentEpisodeStore.isReady(role, step.id, now))
+        val detailed = DigitalWorldResidentEpisodeStore.contextFor(role, now)
+        assertEquals("fixture must exercise the normal history budget", pressure, detailed.length > 8_500)
         MockWebServer().use { mock ->
             if (pressure) mock.start(8765) else mock.start()
             val store = LuluAiServices.connectionStore

@@ -196,6 +196,11 @@ class PendingScreenResultTest {
         val failure = runCatching {
             runBlocking { PendingScreenResult.submit<Unit>(observed()) { throw cause } }
         }.exceptionOrNull()
-        assertSame(cause, failure)
+        // Debug stack-trace recovery at withContext may copy the exception
+        // once. It must propagate the original object, never a screen stop.
+        assertTrue(failure is CancellationException)
+        assertEquals(cause.javaClass, failure!!.javaClass)
+        assertEquals(cause.message, failure.message)
+        assertSame(cause, if (failure === cause) failure else failure.cause)
     }
 }

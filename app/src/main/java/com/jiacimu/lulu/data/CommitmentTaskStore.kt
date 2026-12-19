@@ -337,7 +337,13 @@ object CommitmentTaskStore {
                     (task.dailyNextAlarmId == null ||
                         task.dailyNextDueAt?.let { due -> CommitmentAlarmTiming.expired(due, now) } == true ||
                         task.dailyNextAlarmId?.let { id -> LuluAlarmSystem.find(it, id) == null } == true ||
-                        task.status == CommitmentTaskStatus.Completed)
+                        task.status == CommitmentTaskStatus.Completed ||
+                        // A crash can split the durable skip from promotion of
+                        // tomorrow's already registered alarm. Only an explicit
+                        // skip for this exact slot authorizes that transition.
+                        (task.status == CommitmentTaskStatus.Expired && task.dailyAttempts.any {
+                            it.dueAt == task.dueAt && it.status == DAILY_SKIP_STATUS
+                        }))
             }.forEach { task -> ensureNextDailyOccurrence(it, task.id, now) }
             // Unknown outcomes of one-time AND daily promises must survive
             // process death. The next daily alarm is not last night's result;
@@ -617,8 +623,14 @@ object CommitmentTaskStore {
     @Synchronized
     private fun stopIfUnchanged(expected: CommitmentTask, receipt: String,
         decision: CommitmentCancellation?,
+        retireDuplicate: Boolean = false,
     ): CommitmentTask? {
-        val saved = updateIfUnchanged(expected) { task ->
+        // Only duplicate reconciliation can retire an old, already expired
+        // registration. A stale user/model decision cannot rewrite history.
+        if (mutableTasks.value.singleOrNull { it.id == expected.id } != expected) return null
+        if (!expected.status.isActive() &&
+            !(retireDuplicate && expected.status == CommitmentTaskStatus.Expired)) return null
+        val saved = updateLocked(expected.id, verifyWrite = true) { task ->
             task.copy(status = CommitmentTaskStatus.Cancelled, nextCheckAt = null,
                 linkedAlarmId = null, executionToken = null, followUpKind = "",
                 startNow = false, immediateRetryAt = null, lastActionResult = receipt,
@@ -766,7 +778,7 @@ object CommitmentTaskStore {
             return
         }
         if (existing != null) {
-            LuluAlarmSystem.cancel(existing)
+            cancelOwnedAlarm(task, existing)
             update(taskId) { old ->
                 val skipped = old.dailyNextDueAt
                     ?.takeIf { CommitmentAlarmTiming.expired(it, now) }
@@ -863,8 +875,8 @@ object CommitmentTaskStore {
                             sourceEventIds = (current.sourceEventIds + task.sourceEventIds).distinct())
                     }
                 }
-                cancel(task.id, "重复定时约定已整理：保留原约定 ${original.id}；" +
-                    "旧任务回执：${task.readableLastResult().take(130)}")
+                stopIfUnchanged(task, "重复定时约定已整理：保留原约定 ${original.id}；" +
+                    "旧任务回执：${task.readableLastResult()}", decision = null, retireDuplicate = true)
             }
         }
     }

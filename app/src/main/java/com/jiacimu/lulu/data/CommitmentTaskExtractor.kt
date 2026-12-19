@@ -24,6 +24,20 @@ internal fun commitmentBackgroundConnection(): ModelConnection =
     MemoryModelRuntime.extractionConnection()
         ?: LuluAiServices.connectionStore.resolveConnection()
 
+/** One authoritative rendering of every active row, including its local
+ * clock, delivery action and revision. Dialogues remain verbatim even when
+ * two speakers or two different receipts happen to contain identical text. */
+internal fun commitmentExtractionFacts(
+    userText: String, characterText: String, activeTasks: List<CommitmentTask>,
+    recentContext: String, now: Instant, zone: ZoneId,
+): String = buildString {
+    appendLine(CommitmentDecisionProtocol.context(activeTasks, now, zone))
+    if (recentContext.isNotBlank()) appendLine("此前真实对话：\n$recentContext")
+    appendLine("当前时间=$now")
+    appendLine("用户本轮：$userText")
+    appendLine("角色本轮完整回复：$characterText")
+}
+
 internal suspend fun extractCommitmentTaskDrafts(
     characterId: String,
     userText: String,
@@ -40,20 +54,7 @@ internal suspend fun extractCommitmentTaskDrafts(
 ): List<CommitmentTaskDraft> {
     val result = LuluAiServices.gateway.generate(
         characterId = characterId,
-        facts = buildString {
-            appendLine(CommitmentDecisionProtocol.context(activeTasks, now, zone))
-            if (recentContext.isNotBlank()) appendLine("此前真实对话：\n$recentContext")
-            appendLine("当前时间=$now")
-            appendLine("当前时区=${zone.id}")
-            appendLine("用户本轮：$userText")
-            appendLine("角色本轮完整回复：$characterText")
-            if (activeTasks.isNotEmpty()) {
-                appendLine("现有未完成任务（完整列表，不能因数量多忽略旧任务）：")
-                activeTasks.forEach { task ->
-                    appendLine("- id=${task.id}; goal=${task.goal}; deliveryAction=${task.deliveryAction}; repeat=${task.repeat}; dueAt=${task.dueAt}; status=${task.status}; revision=${task.revision}")
-                }
-            }
-        },
+        facts = commitmentExtractionFacts(userText, characterText, activeTasks, recentContext, now, zone),
         instruction = CommitmentDecisionProtocol.instruction +
             (if (reconcileDeliveredReply) "\n" + CommitmentDecisionProtocol.deliveredReplyReconciliation else "") +
             "\n只处理本轮已经表达或确认的约定；旧对话只用于理解指代，不重复创建。只返回约定变更JSON数组，没有变化返回[]。不返回thoughts/motives等心理状态。",

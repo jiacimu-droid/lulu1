@@ -61,9 +61,28 @@ python3 scripts/verify_phone_apk_bytecode.py "$(find app/build/outputs/apk/phone
 | L-10 | 无安排时 5 分钟，自选 1、50 分钟或更久不被覆盖，在线与休眠一致，真实独立事件仍能到达 |
 | 旧数据与发行 | 空白安装、保签升级、历史存档和撤回可追溯，检查真实 APK 的字节码与真机启动 |
 
+### 四层输入核对
+
+用控制台中单次请求的脱敏导出对照同一个场景。按既有来源归类，保留每条分项，分别统计 Kotlin 字符串长度（UTF-16 代码单元）和 UTF-8 字节。未知来源和分隔符单列，旧记录缺失的字节仍标未知。各层与下方来源明细是同一笔数据，不能相加。常驻层表达内容用途，缓存命中由供应商回报。
+
+以下是一次本地合成私聊样本。由 `ConversationExpressionGatewayTest.privateChatPreservesModelAuthoredTurnWithoutProgramTriggeredRewrite` 的 MockWebServer 读取实际发出文本。将同一份请求的工具参数行还原为原始完整说明作为基准，保持本轮 ID、时间、历史、人格和记忆逐字不动。仅在参数表与对象表均保留同一份完整游戏 ID 映射时省去一处副本。用 `ActorPromptStaticCopiesTest` 验证压力重试、缺失对象表、不同版本及引用相同文字时的行为。
+
+| 留存来源 | 原字符 | 现字符 | 原字节 | 现字节 |
+|---|---:|---:|---:|---:|
+| 常驻层，含人格、用户资料与固定规则 | 5,275 | 5,275 | 10,521 | 10,521 |
+| 连续层，含对话、近期事实和未完责任 | 3,004 | 3,004 | 8,361 | 8,361 |
+| 场景层，含本轮任务、工具说明和世界状态 | 46,429 | 46,357 | 100,922 | 100,808 |
+| 检索层，含回忆和候选经验 | 191 | 191 | 571 | 571 |
+| 系统分隔符 | 32 | 32 | 32 | 32 |
+| **合计** | **54,931** | **54,859** | **120,407** | **120,293** |
+
+独立的约定提取样本取自 `CommitmentDecisionProtocolTest.recoveryRendersEachTaskOnceWithoutMergingRepeatedTurnsOrReceipts`。对照原提取器和 `commitmentExtractionFacts`，12 项相同目标、不同 ID 和版本的任务，事实段从 7,514 字符、11,742 字节降为 5,626 字符、9,410 字节。两位说话人的重复原话、每条任务的动作、时间、状态、版本和回执均保留。
+
+两组数据只反映上述夹具。动态参数会改变总量。核对时优先检查分项之和与实际发出文本是否相等，再检查缺项和重复项，不以这些数值作硬上限。此处未测真实模型费用、命中率或召回质量。
+
 ## 提交与交接
 
 1. 先取目标最新 HEAD 和有关文件 blob SHA，检查 `git diff`、`git diff --cached`、未跟踪文件和最终提交差异。逐项复核涉及的契约。无证据就标明未验。
 2. 改 `app/`、`scripts/` 或 `preview/` 时，用 `INDEX_COMMIT=$(git rev-parse HEAD) INDEX_BRANCH=$(git branch --show-current) python3 scripts/generate_code_index.py` 在干净的已提交源码上生成 Markdown 与 JSON，或核对[索引工作流](.github/workflows/code-index.yml)的触发路径、来源 SHA 和结果。避免把本地生成的资源混入索引。
-3. 主线自动打包看路径过滤。手动选择 `full_tests` 或命中打包路径且末次提交含 `[full regression]` 才请求完整回归。仅测试文件变更不会自动打包。核对[单向同步](.github/workflows/sync-game.yml)是否保留游戏版发布规则。
+3. [主线工作流](.github/workflows/release.yml)按整次推送对比。先检查契约、Python、轻量 JVM 和 Live2D。仅改 `app/src/test` 时跑手机 JVM 套件，设备测试改动只核对编译，均免发布。功能路径更新或手动请求保留 APK 构建和 ART 校验。手动选择 `full_tests` 或在进入构建的推送末次提交写 `[full regression]` 增加完整回归和 Lint Vital。没有新增定时运行。核对[单向同步](.github/workflows/sync-game.yml)及游戏版开关。
 4. 按源码提交、已运行测试、同 SHA JVM、Lint、APK、真机、真实模型、跨日分别报告。排队、取消与旧提交通过不能当作本次成功。CI 异常附工作流、阶段和首错，设备或模型证据不足时写明下一步。

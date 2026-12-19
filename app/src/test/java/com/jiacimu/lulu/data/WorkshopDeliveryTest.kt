@@ -109,6 +109,10 @@ class WorkshopDeliveryTest {
     }
 
     @Test fun originalGiftLedgerTimeAndRecipientAreRequiredForOutcome() {
+        // The SDK sandbox reuses Kotlin objects between Applications. Bind
+        // the reader and buyer to this test's same, fresh wallet preferences.
+        DigitalWorldStore.javaClass.getDeclaredField("prefs").apply { isAccessible = true }
+            .set(DigitalWorldStore, null)
         DigitalWorldStore.initialize(app)
         val ledger = com.jiacimu.lulu.games.SkyfallLedger(app)
         val task = CommitmentTask(characterId = role, goal = "给佳辞买毛绒玩偶",
@@ -124,6 +128,10 @@ class WorkshopDeliveryTest {
                     .toString(), Instant.now(), source = "tool-router", taskId = request,
                 evidenceKind = EventEvidenceKind.ToolResult)
         val actual = receipt(key)
+        val purchase = ledger.receiptCard(key, "role:$role", "user")
+        assertNotNull(purchase)
+        assertEquals(purchase, DigitalWorldStore.commitmentGiftReceipt(role, key))
+        assertNull(DigitalWorldStore.commitmentGiftReceipt("other", key))
         assertTrue(CommitmentOutcomeVerification.eligibleEvidence(task, actual))
         assertFalse(CommitmentOutcomeVerification.eligibleEvidence(task, receipt(key, false)))
         assertFalse(CommitmentOutcomeVerification.eligibleEvidence(task, receipt("purchase-role:$role-missing")))
