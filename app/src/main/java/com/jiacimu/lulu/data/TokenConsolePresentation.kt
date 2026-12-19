@@ -145,6 +145,47 @@ internal object TokenConsolePresentation {
         }
     }
 
+    // Attribute only known audit sources. A layer describes what a section
+    // carries, not a cache hit or its position in the provider's prefix.
+    private enum class InputLayer(val title: String) {
+        Resident("常驻层"), Continuity("连续层"), Scene("场景层"), Retrieval("检索层"),
+        Other("未归类与分隔符"),
+    }
+
+    private fun layer(label: String): InputLayer {
+        val source = label.substringBefore(" / ")
+        return when (source) {
+            "统一人物协议", "基础身份与通用规则", "不随现场变化的证据规则", "固定任务规则",
+            "角色身份", "角色人设", "当前人物关系", "用户资料", "核心记忆", "尾部人格语感锚点" -> InputLayer.Resident
+            "近期原始时间线", "近期时间线", "近期时间线/未完成责任", "未完成责任",
+            "主人今日计划与时间约束", "近期自身行动连续性", "历史对话" -> InputLayer.Continuity
+            "召回的原始依据", "召回原始证据", "召回记忆摘要", "候选工具已有经验" -> InputLayer.Retrieval
+            "系统段落间隔", "段落分隔" -> InputLayer.Other
+            else -> when (category(label)) {
+                "真实聊天与历史", "本轮新消息与回执", "核心记忆与长期目标" -> InputLayer.Continuity
+                "历史记忆与知识召回" -> InputLayer.Retrieval
+                "近期证据与回忆" -> if (has(label, "【相关经历的检索线索", "【自主联想素材"))
+                    InputLayer.Retrieval else InputLayer.Continuity
+                "候选工具背景" -> if (has(label, "【亲手试过的办法】"))
+                    InputLayer.Retrieval else InputLayer.Scene
+                "行动与工具协议", "自主心理与生活规则", "现实设备与感知",
+                "世界书与世界状态", "Decision 输入" -> InputLayer.Scene
+                else -> if (starts(source, "本轮背景依据", "角色视频能力和通话实况",
+                        "本轮表达证据", "本轮头像观察说明", "本轮本人头像观察说明"))
+                    InputLayer.Scene else InputLayer.Other
+            }
+        }
+    }
+
+    /** Partition instead of matching each layer separately. Keep repeated
+     * events and unknown legacy sources, with their original byte counters. */
+    fun inputLayers(breakdown: List<TokenBreakdownItem>): List<TokenSourceGroup> {
+        val buckets = breakdown.groupBy { layer(it.label) }
+        return InputLayer.entries.mapNotNull { layer ->
+            buckets[layer]?.let { TokenSourceGroup(layer.title, it) }
+        }
+    }
+
     /** Stable subgroups for the existing memory bucket; every original item is counted once. */
     fun memorySubgroups(group: TokenSourceGroup): List<TokenSourceGroup> {
         if (group.title != "近期证据与回忆") return emptyList()

@@ -1,5 +1,8 @@
 package com.jiacimu.lulu.data
 
+import com.jiacimu.lulu.ai.ModelConversationMessage
+import com.jiacimu.lulu.ai.PromptCacheSectionOrder
+import com.jiacimu.lulu.ai.PromptInputAudit
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -25,6 +28,45 @@ class TokenInputAuditExportTest {
         contextMode = "PRIVATE-mode",
         turnTraceId = "PRIVATE-turn",
     )
+
+    @Test fun fourLayersCountActualWireTextAndKeepDuplicateEvidenceWithoutExportingIt() {
+        val repeated = "PRIVATE-原话与真实回执 📝"
+        val sections = PromptCacheSectionOrder.arrange(
+            topWorldBooks = emptyList(), normalWorldBooks = emptyList(), bottomWorldBooks = emptyList(),
+            fixedSections = listOf("角色人设" to repeated, "统一人物协议" to "以真实回执为准"),
+            memorySections = listOf("核心记忆" to repeated, "未完成责任" to repeated,
+                "召回记忆摘要" to repeated, "候选工具已有经验" to repeated),
+            liveScene = listOf("任务规则/工具协议" to "PRIVATE-可用工具"),
+            dynamicTail = listOf("PRIVATE-未知来源" to repeated))
+        val history = listOf(ModelConversationMessage(ModelConversationMessage.Role.USER, repeated),
+            ModelConversationMessage(ModelConversationMessage.Role.ASSISTANT, repeated))
+        val system = sections.joinToString("\n\n") { it.second }
+        val audit = PromptInputAudit.inspect(sections, system, repeated, history, emptyList())
+        val layers = TokenConsolePresentation.inputLayers(audit.breakdown)
+        assertEquals(audit.textCharacters.toLong(), layers.sumOf { it.chars })
+        assertEquals(audit.textUtf8Bytes, layers.flatMap { it.items }.sumOf { it.utf8Bytes!!.toLong() })
+        assertEquals(audit.breakdown.groupingBy { it }.eachCount(),
+            layers.flatMap { it.items }.groupingBy { it }.eachCount())
+        val byName = layers.associateBy { it.title }
+        assertEquals(3, byName.getValue("常驻层").items.size)
+        assertEquals(4L * repeated.length, byName.getValue("连续层").chars)
+        assertEquals(2L * repeated.length, byName.getValue("检索层").chars)
+        assertEquals("PRIVATE-可用工具".length.toLong(), byName.getValue("场景层").chars)
+        assertEquals(2, byName.getValue("未归类与分隔符").items.size)
+        val text = TokenInputAuditExport.format(sample().copy(breakdown = audit.breakdown))
+        for (layer in layers) assertTrue(text.contains("- ${layer.title}：${layer.items.size} 项，${layer.chars} 字符"))
+        assertTrue(text.contains("候选工具已有经验") || text.contains("候选工具背景"))
+        assertFalse(text.contains("PRIVATE"))
+    }
+
+    @Test fun unknownByteCountersStayUnknownAndLargeLegacyLayersDoNotOverflow() {
+        val row = TokenBreakdownItem("角色人设 / PRIVATE", Int.MAX_VALUE, 0, Int.MAX_VALUE)
+        val mixed = listOf(row, row, row.copy(utf8Bytes = null), row.copy(utf8Bytes = -1))
+        val text = TokenInputAuditExport.format(sample().copy(breakdown = mixed))
+        assertTrue(text.contains("常驻层：4 项，8589934588 字符，4294967294 UTF-8 字节（仅 2 项，其余未知）"))
+        assertFalse(text.contains("PRIVATE"))
+        assertFalse(TokenInputAuditExport.format(sample().copy(breakdown = emptyList())).contains("输入分层"))
+    }
 
     @Test fun legacyKeepsProviderTotalsAndSourceCountsWithoutInventingByteOrRepeatEvidence() {
         val export = TokenInputAuditExport.format(sample())

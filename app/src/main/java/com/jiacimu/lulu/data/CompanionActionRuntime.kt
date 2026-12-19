@@ -125,13 +125,19 @@ internal object CompanionActionRuntime {
             "可邀游戏（名称=gameId）：${gameTitles.entries.joinToString("、") { "${it.value}=${it.key}" }}。" +
             "发送、主人接受、游戏开局各有独立真实回执，不能凭口头说法当成已经邀请或已经开局。"
 
+    private val gameIds = gameTitles.entries.joinToString("、") { "${it.key}=${it.value}" }
+    internal val gameIdTargetRow = "可用游戏ID：$gameIds"
+
+    internal fun duelInvitationGuide(shareTargetRow: Boolean = false): String {
+        val games = if (shareTargetRow) "gameId 见【本轮真实工具对象ID】。" else "所有可邀游戏：$gameIds。"
+        return "- invite_duel_game，args={\"gameId\":\"游戏ID\",\"targetCharacterId\":\"真实熟人ID\",\"text\":\"本人邀约\",\"stake\":500,\"exit\":2.0}：主动邀请真正认识的角色或居民。${games}只在极限跳伞需要你独立决定 stake=100至100万、exit=1.05至百万倍；快艇、记忆配对、跳伞有自动对局引擎，其他游戏接受邀请只算约好去游戏馆，不会假称已玩完。"
+    }
+
     /** A real match offer goes to another digital person's inbox, never the owner's chat. */
     private fun duelCapabilityContext(context: Context, characterId: String): String {
         ResidentSocialMailbox.initialize(context)
-        val inviteable = com.jiacimu.lulu.games.GameInvitationCatalog.titles.entries
-            .joinToString("、") { it.key + "=" + it.value }
         return buildString {
-            appendLine("- invite_duel_game，args={\"gameId\":\"游戏ID\",\"targetCharacterId\":\"真实熟人ID\",\"text\":\"本人邀约\",\"stake\":500,\"exit\":2.0}：主动邀请真正认识的角色或居民。所有可邀游戏：$inviteable。只在极限跳伞需要你独立决定 stake=100至100万、exit=1.05至百万倍；快艇、记忆配对、跳伞有自动对局引擎，其他游戏接受邀请只算约好去游戏馆，不会假称已玩完。")
+            appendLine(duelInvitationGuide())
             appendLine("- respond_duel_invite，args={\"challengeId\":\"本人真实收到的邀请ID\",\"decision\":\"accept|decline\",\"stake\":500,\"exit\":2.0}：独立接受或拒绝；只有接受跳伞时需要本人选择 stake/exit。未经真实开局和结算的其他游戏，仅能记为约玩。")
             appendLine(com.jiacimu.lulu.games.AutonomousDuelGames.contextFor(context, characterId))
         }.trim()
@@ -629,7 +635,7 @@ internal object CompanionActionRuntime {
                 }
             }
         }
-        appendLine("可用游戏ID：${gameTitles.entries.joinToString("、") { "${it.key}=${it.value}" }}")
+        appendLine(gameIdTargetRow)
         val groups = MigratedDomainStores.chat.conversations.value.filter { conversation ->
             conversation.groupChat?.members?.any { it.characterId == characterId } == true
         }

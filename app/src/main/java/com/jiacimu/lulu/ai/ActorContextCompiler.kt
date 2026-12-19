@@ -183,6 +183,20 @@ internal class ActorContextCompiler(
         if (gameIntro != null && gameRow != null) {
             output[gameRow] = "- send_game_invite：调用参数、有效 gameId 和送达回执见本轮任务指令的【可执行的共同游戏邀请】。"
         }
+        // Normal and pressure-reduced requests must each carry the full map.
+        // Match both authored rows within adjacent generated tables. Quoted
+        // IDs in a chat, persona or earlier tool receipt never count.
+        if (lines.getOrNull(end) == "【本轮真实工具对象ID】" &&
+            lines.count { it == "【本轮真实工具对象ID】" } == 1) {
+            val targetEnd = (end + 1 until lines.size).firstOrNull { lines[it].startsWith("【") } ?: lines.size
+            val ids = CompanionActionRuntime.gameIdTargetRow
+            val duel = CompanionActionRuntime.duelInvitationGuide()
+            if ((end + 1 until targetEnd).count { lines[it] == ids } == 1) {
+                (catalogue + 1 until end).singleOrNull { lines[it] == duel }?.let {
+                    output[it] = CompanionActionRuntime.duelInvitationGuide(shareTargetRow = true)
+                }
+            }
+        }
         val call = CallOpeningTurn.incomingLineContract
         val toolContract = "请遵守同一来电开场契约：$call"
         val duplicate = "call 的 text 遵守来电开场契约：$call"

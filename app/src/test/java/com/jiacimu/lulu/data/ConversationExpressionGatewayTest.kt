@@ -469,6 +469,7 @@ class ConversationExpressionGatewayTest {
     @Test(timeout = 60_000) fun privateChatPreservesModelAuthoredTurnWithoutProgramTriggeredRewrite() = runBlocking {
         val context = RuntimeEnvironment.getApplication() as Context
         LuluRepositories.initialize(context)
+        MigratedDomainStores.initialize(context)
         SharedExperienceTimeline.initialize(context)
         LuluAiServices.initialize(context)
         LuluDeviceToolBridge.initialize(context)
@@ -508,7 +509,13 @@ class ConversationExpressionGatewayTest {
             assertTrue(messages.contains("不读书就没钱"))
             val audited = LuluRepositories.performance.consoleRecords.first()
                 .filter { it.turnTraceId == trace }
-            assertTrue(audited.any { it.requestSource == "聊天工具规划" })
+            val row = audited.single { it.requestSource == "聊天工具规划" }
+            val layers = TokenConsolePresentation.inputLayers(row.breakdown)
+            assertEquals(row.textCharacters.toLong(), layers.sumOf { it.chars })
+            assertEquals(row.textUtf8Bytes, layers.flatMap { it.items }.sumOf { it.utf8Bytes!!.toLong() })
+            val export = TokenInputAuditExport.format(row)
+            assertTrue(export.contains("常驻层") && export.contains("连续层") && export.contains("场景层"))
+            assertFalse(export.contains(current.content) || export.contains(role.characterId))
             assertFalse(audited.any { it.requestSource == "聊天表达渲染" })
         } finally { server.shutdown() }
     }
