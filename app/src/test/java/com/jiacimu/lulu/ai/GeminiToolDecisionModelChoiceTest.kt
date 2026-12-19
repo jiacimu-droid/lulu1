@@ -5,8 +5,11 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.BroadcastFrameClock
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -243,14 +246,18 @@ class GeminiToolDecisionModelChoiceTest {
         val controller = Robolectric.buildActivity(ComponentActivity::class.java)
         try {
             val activity = controller.setup().get()
-            activity.setContent { MaterialTheme { OptionalModelRolesSettings() } }
+            // A previous Robolectric activity can leave Compose's process-wide
+            // dispatcher bound to its old Choreographer. Drive this activity
+            // and its dialog with one fresh lifecycle-bound test frame clock.
+            val frames = BroadcastFrameClock()
+            val parent = activity.window.decorView.createLifecycleAwareWindowRecomposer(
+                Dispatchers.Main.immediate + frames, activity.lifecycle)
+            activity.setContent(parent = parent) { MaterialTheme { OptionalModelRolesSettings() } }
             fun settle() {
                 repeat(12) {
-                    // Direct semantics clicks happen outside a normal Android
-                    // input frame. Flush snapshot writes before advancing the
-                    // test clock so the dialog gets its own Compose root.
-                    androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+                    Snapshot.sendApplyNotifications()
                     shadowOf(Looper.getMainLooper()).idleFor(20, TimeUnit.MILLISECONDS)
+                    frames.sendFrame(android.os.SystemClock.elapsedRealtimeNanos())
                     observedRoots.filter { root -> root.view.isAttachedToWindow }.forEach { it.measureAndLayoutForTest() }
                 }
             }
@@ -291,8 +298,11 @@ class GeminiToolDecisionModelChoiceTest {
                 assertEquals(1, server.requestCount)
             }
         } finally {
-            controller.pause().stop().destroy()
-            ViewRootForTest.onViewCreatedCallback = old
+            try {
+                controller.pause().stop().destroy()
+            } finally {
+                ViewRootForTest.onViewCreatedCallback = old
+            }
         }
     }
 }
