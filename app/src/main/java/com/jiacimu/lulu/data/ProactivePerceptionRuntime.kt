@@ -479,9 +479,12 @@ object ProactivePerceptionRuntime {
         failedPerceptionAtMillis: Long = 0L,
         strictReviewSessionId: String = "",
         chatDispatchSource: String = "",
+        expectedToolReceipt: SharedTimelineEvent? = null,
         backgroundWakeLease: (() -> (() -> Unit))? = null,
     ): Int {
         // The targeted resumption must never fall through to the global sweep.
+        if (expectedToolReceipt != null && (targetCharacterId != expectedToolReceipt.characterId ||
+                requiredInteractionEvidenceId != expectedToolReceipt.id)) return 0
         if ((immediateCommitmentId.isNotBlank() || strictReviewSessionId.isNotBlank()) && targetCharacterId == null) return 0
         // Independent roles can prepare and perceive in parallel. The existing
         // per-role lease still serializes that individual's decisions and the
@@ -590,14 +593,14 @@ object ProactivePerceptionRuntime {
                 SharedExperienceTimeline.eventsByIds(targetCharacterId, listOf(requiredInteractionEvidenceId))
                     .firstOrNull { SearchReceiptFeedback.completedEvidence(it) ||
                         SearchReceiptFeedback.needsImmediatePerception(it) } else null
+            if (expectedToolReceipt != null && requiredToolReceipt != expectedToolReceipt) return@withLock 0
             if (requiredToolReceipt != null) {
                 // A queued receipt may already have been included by the preceding
                 // chat or tool-result turn while this coroutine waited for the lock.
                 if (PerceptionStimulusLedger.hasSeen(context, targetCharacterId,
                         requiredToolReceipt.id, requiredToolReceipt.revision) ||
                     PerceptionStimulusLedger.immediateFeedbackClosed(context, requiredToolReceipt, stoppedOnly = true) ||
-                    requiredToolReceipt.id !in CharacterPerceptionContext.liveEvidenceIds(
-                        targetCharacterId, listOf(requiredToolReceipt.id)) ||
+                    !CharacterPerceptionContext.isCurrentEvidence(targetCharacterId, requiredToolReceipt) ||
                     OnlineChatBatchStore.shouldDeferBackgroundWake(context, targetCharacterId)) return@withLock 0
             } else if (!requiredInteractionEvidenceId.isNullOrBlank() &&
                 CharacterCausalAppraisalStage.hasCompletedDecision(targetCharacterId, requiredInteractionEvidenceId)) {
@@ -889,6 +892,7 @@ object ProactivePerceptionRuntime {
                     val result = runCatching {
                         evaluateCharacter(appContext, conversation, effectiveTrigger, now,
                             requiredInteractionEvidenceId, onlineExpiryAtMillis, onlineRevision,
+                            wakeReceipt = expectedToolReceipt,
                             attemptTraceId = timingTraceId,
                             dispatchBubbleVersion = dispatchBubbleVersion,
                             includeStudyObservation = policy.enabled && !explicitUserWake &&
@@ -1115,10 +1119,11 @@ object ProactivePerceptionRuntime {
 
     // Scoped to one role execution lease. Never reuse routing across another
     // user's message, another role, a later periodic wake or process restart.
-    private class ResultContinuation {
+    private class ResultContinuation(val wakeReceipt: SharedTimelineEvent?) {
         var route: com.jiacimu.lulu.ai.ToolDecision.Route? = null
         var receipt: SharedTimelineEvent? = null
-        var resuming: Boolean = false
+        var inputReceipt: SharedTimelineEvent? = null
+        val resuming: Boolean get() = inputReceipt != null
         val recall = ActorRecallSession()
     }
 
@@ -1129,6 +1134,7 @@ object ProactivePerceptionRuntime {
         onlineRevision: Long? = null,
         attemptTraceId: String,
         dispatchBubbleVersion: Long,
+        wakeReceipt: SharedTimelineEvent?,
         deferToNewUserBubble: Boolean = false,
         includeStudyObservation: Boolean = false,
     ): Action? {
@@ -1155,7 +1161,7 @@ object ProactivePerceptionRuntime {
             awaitingModel = unread.text.isNotBlank(),
         ) { leaseId ->
             try {
-                val continuation = ResultContinuation()
+                val continuation = ResultContinuation(wakeReceipt)
                 val first = evaluateCharacterWithActivity(
                     appContext, conversation, trigger, now, requiredInteractionEvidenceId, onlineExpiryAtMillis,
                     onlineRevision, generationActivityId = leaseId, userBubbleVersion = userBubbleVersion,
@@ -1179,7 +1185,7 @@ object ProactivePerceptionRuntime {
                             },
                         ) { receipt, step ->
                             currentCoroutineContext().ensureActive()
-                            continuation.resuming = true
+                            continuation.inputReceipt = receipt
                             continuation.receipt = null
                             val trace = ChatTimingTrace.perceptionToolResult(attemptTraceId)
                             val action = evaluateCharacterWithActivity(
@@ -1476,6 +1482,11 @@ object ProactivePerceptionRuntime {
             .filter { it.source != "study-watch" || it.id == requiredInteractionEvidenceId }
             .plus(listOfNotNull(freshStudyFrame)).distinctBy { it.id }
         if (!sameBubble()) return deferSupersededDecision()
+        // A correction, withdrawal or another completed turn may have won
+        // during the reads above. Do not reuse this route or mark anything
+        // understood when the booked result is absent from this very input.
+        val inputReceipt = continuation.inputReceipt ?: continuation.wakeReceipt
+        if (inputReceipt != null && inputReceipt !in observedWorld) return null
         var focusedChoices = unfinishedChoices
         var decisionAttention: Set<String>? = null
         var decisionMaterials: Set<String>? = null

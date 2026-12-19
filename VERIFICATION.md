@@ -61,6 +61,22 @@ python3 scripts/verify_phone_apk_bytecode.py "$(find app/build/outputs/apk/phone
 | L-10 | 无安排时 5 分钟，自选 1、50 分钟或更久不被覆盖，在线与休眠一致，真实独立事件仍能到达 |
 | 旧数据与发行 | 空白安装、保签升级、历史存档和撤回可追溯，检查真实 APK 的字节码与真机启动 |
 
+### 责任与工具回执
+
+在上面的 Android 环境中，可以先做以下定向验证。
+
+```bash
+gradle :app:testPhoneUnitTest \
+  --tests '*CommitmentCallRetryPolicyTest' --tests '*ScheduledReminderDeliveryTest' \
+  --tests '*CommitmentAlarmRecoveryTest' --tests '*CommitmentCancellationTest' \
+  --tests '*ReceiptLoopTest' --tests '*ToolReceiptContinuationTest' \
+  --tests '*SearchReceiptFeedbackTest' --tests '*TimelineLedgerTest' --tests '*PerceptionScreenProofTest'
+```
+
+- 静音仍可能收到通知。分别核对音频、通知、后续复查、达成证据。独立闹钟应无复查，普通责任有合法自选时间时须按原时间保存。
+- 用同 ID 更正、不同 ID 同内容、撤回、同角色插话和超额回执覆盖续接。核对存储重开前后的版本、已读凭据和剩余待处理项。即时唤醒额度与模型实际计费分别验证。
+- Robolectric 可以验证关闭和重开存储后的结果。真机另需在工具执行后、续接完成前终止进程，重启后对照原回执、服务端请求和实际送达次数。只用合成数据及授权的测试目标，未知结果不得重发。
+
 ### 四层输入核对
 
 用控制台中单次请求的脱敏导出对照同一个场景。按既有来源归类，保留每条分项，分别统计 Kotlin 字符串长度（UTF-16 代码单元）和 UTF-8 字节。未知来源和分隔符单列，旧记录缺失的字节仍标未知。各层与下方来源明细是同一笔数据，不能相加。常驻层表达内容用途，缓存命中由供应商回报。

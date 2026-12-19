@@ -119,13 +119,20 @@ internal object CharacterPerceptionContext {
     }
 
     /** Exact evidence lookup for prompt projections that carry an earlier result forward. */
-    fun liveEvidenceIds(characterId: String, ids: Collection<String>): Set<String> {
+    fun liveEvidenceIds(characterId: String, ids: Collection<String>): Set<String> =
+        liveEvidence(characterId, ids).mapTo(hashSetOf()) { it.id }
+
+    fun isCurrentEvidence(characterId: String, event: SharedTimelineEvent): Boolean =
+        event.characterId == characterId && liveEvidence(characterId, listOf(event.id)).singleOrNull() == event
+
+    /** Keep the actual rows when a caller must verify the exact input it
+     * read earlier. A later edit can leave the ID live but change the facts. */
+    fun liveEvidence(characterId: String, ids: Collection<String>): List<SharedTimelineEvent> {
         val events = SharedExperienceTimeline.withoutRecalledGroupSpeech(
             SharedExperienceTimeline.eventsByIds(characterId, ids),
         )
         return withLiveOutcomeEvidence(characterId, events)
             .filterNot { SharedGameOutcome.reserved(it) && !SharedGameOutcome.available(it) }
-            .mapTo(hashSetOf()) { it.id }
     }
 
     /** A result can remain in the raw ledger after its backing observation is
