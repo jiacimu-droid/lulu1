@@ -337,7 +337,13 @@ object CommitmentTaskStore {
                     (task.dailyNextAlarmId == null ||
                         task.dailyNextDueAt?.let { due -> CommitmentAlarmTiming.expired(due, now) } == true ||
                         task.dailyNextAlarmId?.let { id -> LuluAlarmSystem.find(it, id) == null } == true ||
-                        task.status == CommitmentTaskStatus.Completed)
+                        task.status == CommitmentTaskStatus.Completed ||
+                        // A crash can split the durable skip from promotion of
+                        // tomorrow's already registered alarm. Only an explicit
+                        // skip for this exact slot authorizes that transition.
+                        (task.status == CommitmentTaskStatus.Expired && task.dailyAttempts.any {
+                            it.dueAt == task.dueAt && it.status == DAILY_SKIP_STATUS
+                        }))
             }.forEach { task -> ensureNextDailyOccurrence(it, task.id, now) }
             // Unknown outcomes of one-time AND daily promises must survive
             // process death. The next daily alarm is not last night's result;
@@ -772,7 +778,7 @@ object CommitmentTaskStore {
             return
         }
         if (existing != null) {
-            LuluAlarmSystem.cancel(existing)
+            cancelOwnedAlarm(task, existing)
             update(taskId) { old ->
                 val skipped = old.dailyNextDueAt
                     ?.takeIf { CommitmentAlarmTiming.expired(it, now) }

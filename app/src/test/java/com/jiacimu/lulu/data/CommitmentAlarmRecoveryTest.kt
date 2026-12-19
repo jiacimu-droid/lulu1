@@ -86,6 +86,89 @@ class CommitmentAlarmRecoveryTest {
         assertEquals(3, current(task).attemptCount)
     }
 
+    @Test fun oldUnclassifiedDutyKeepsExactChosenTimeAndOnlyOneSilentReviewAcrossRestarts() = runBlocking {
+        val now = Instant.now()
+        val original = CommitmentTaskStore.save(CommitmentTask(characterId = "role", goal = "核对报销到账",
+            dueAt = now.minusSeconds(4L * 86400), status = CommitmentTaskStatus.WaitingForFeedback,
+            attemptCount = 2, lastActionResult = "仅提交过申请", promiseKind = ""))
+        val unrelated = LuluAlarmSystem.create("role", "本人", now.plusSeconds(900), "独立安排").getOrThrow()
+        for (minutes in listOf(1L, 50L, 180L)) {
+            val at = now.plusSeconds(minutes * 60)
+            val draft = CommitmentTaskDraft("review", "", targetTaskId = original.id,
+                dueAt = at, verificationReason = "回执待核查")
+            val view = CommitmentProofView(listOf(current(original)), emptyList())
+            assertEquals(original.id, scheduleCommitmentReview("role", draft, now, view).appliedTaskId)
+            val saved = current(original)
+            detach(CommitmentTaskStore, "prefs")
+            CommitmentTaskStore.initialize(context)
+            CommitmentTaskStore.reconcileAfterRestart(now)
+            val reloaded = current(original)
+            assertEquals(saved, reloaded)
+            assertTrue(reloaded.isCurrentResponsibility(now))
+            assertNull(reloaded.resultWindowEnd())
+            assertEquals(original.dueAt, reloaded.dueAt)
+            assertEquals(original.attemptCount, reloaded.attemptCount)
+            assertEquals(original.lastActionResult, reloaded.lastActionResult)
+            assertEquals(at, reloaded.nextCheckAt)
+            val alarm = LuluAlarmSystem.list().single { it.commitmentTaskId == original.id }
+            assertEquals(saved.linkedAlarmId, alarm.id)
+            assertTrue(alarm.silentCallback)
+            assertEquals(at, alarm.triggerAt)
+            assertEquals(unrelated, LuluAlarmSystem.find(context, unrelated.id))
+        }
+    }
+
+    @Test fun staleReviewCannotReplaceAnotherOccurrenceOrCancelReusedAlarmId() = runBlocking {
+        val now = Instant.now()
+        val other = LuluAlarmSystem.create("other", "他人", now.plusSeconds(900), "别的约定",
+            commitmentTaskId = "foreign").getOrThrow()
+        val old = CommitmentTaskStore.save(CommitmentTask(characterId = "role", goal = "复查",
+            status = CommitmentTaskStatus.WaitingForFeedback, repeat = "daily",
+            dueAt = now.minusSeconds(86400), linkedAlarmId = other.id))
+        val stale = CommitmentProofView(listOf(old), emptyList())
+        val replacement = CommitmentTaskStore.save(old.copy(dueAt = now.minusSeconds(60)))
+        assertEquals(old.revision, replacement.revision)
+        val draft = CommitmentTaskDraft("review", "", targetTaskId = old.id, dueAt = now.plusSeconds(600),
+            verificationReason = "核对实际进展")
+        for (recovery in listOf(false, true)) {
+            val outcome = applyCommitmentTaskDrafts("role", "turn", emptyList(), listOf(draft),
+                proofView = if (recovery) null else stale, cancellationView = stale).single()
+            assertNull(outcome.appliedTaskId)
+            assertEquals(replacement, current(old))
+            assertEquals(listOf(other), LuluAlarmSystem.list())
+        }
+        assertEquals(old.id, scheduleCommitmentReview("role", draft, now,
+            CommitmentProofView(listOf(replacement), emptyList())).appliedTaskId)
+        assertNotEquals(other.id, current(old).linkedAlarmId)
+        assertEquals(other, LuluAlarmSystem.find(context, other.id))
+    }
+
+    @Test fun restartBetweenSavingTodaysSkipAndPromotingTomorrowKeepsTheRegisteredAlarmOnce() {
+        val now = Instant.now()
+        val due = now.minusSeconds(600)
+        val next = due.plusSeconds(86400)
+        val original = CommitmentTask(characterId = "role", goal = "核对练习", dueAt = due, repeat = "daily")
+        val alarm = LuluAlarmSystem.create("role", "本人", next, original.goal,
+            commitmentTaskId = original.id).getOrThrow()
+        val skip = DailyCommitmentAttempt(due, DAILY_SKIP_STATUS, "仅跳过这次", 1)
+        val interrupted = CommitmentTaskStore.save(original.copy(status = CommitmentTaskStatus.Expired,
+            dailyBaseDueAt = due, dailyAttempts = listOf(skip), dailyNextDueAt = next, dailyNextAlarmId = alarm.id))
+        repeat(2) {
+            detach(CommitmentTaskStore, "prefs")
+            CommitmentTaskStore.initialize(context)
+            CommitmentTaskStore.reconcileAfterRestart(now)
+            val restored = current(original)
+            assertEquals(CommitmentTaskStatus.Scheduled, restored.status)
+            assertEquals(interrupted.revision + 1, restored.revision)
+            assertEquals(next, restored.dueAt)
+            assertEquals(next, restored.nextCheckAt)
+            assertEquals(alarm.id, restored.linkedAlarmId)
+            assertNull(restored.dailyNextAlarmId)
+            assertEquals(listOf(skip), restored.dailyAttempts)
+            assertEquals(listOf(alarm), LuluAlarmSystem.list())
+        }
+    }
+
     @Test fun bedtimeChoosesExactNextReviewOnSameCardAndReplacesOnlyItsOldCallback() = runBlocking {
         val now = Instant.now()
         val first = now.minusSeconds(60)
