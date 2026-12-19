@@ -5,13 +5,12 @@ on:
     branches: [main]
     paths:
       - 'app/**'
-      - '!app/src/test/**'
-      - '!app/src/androidTest/**'
+      - 'checks/**'
+      - 'LOGIC_CONTRACTS.md'
       - 'ci/**'
       - 'scripts/**'
       - 'services/**'
       - 'tools/**'
-      - '!tools/live2d/test/**'
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
       - 'gradle.properties'
@@ -28,21 +27,78 @@ on:
 
 env:
   # Allow a source push to request the same full checks as a manual dispatch.
-  FULL_TESTS: ${{ github.event_name == 'schedule' || inputs.full_tests == true || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full regression]')) }}
+  FULL_TESTS: ${{ inputs.full_tests == true || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full regression]')) }}
 
 permissions:
-  contents: write
-  issues: write
-
-concurrency:
-  # Keep one automatic build running to avoid endless restart on busy main.
-  # Manual APK requests have a separate slot and cannot wait behind a stuck push build.
-  # Only the latest pending request of each kind is retained.
-  group: lulu-apk-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: false
+  contents: read
 
 jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      apk: ${{ steps.scope.outputs.apk }}
+      unit: ${{ steps.scope.outputs.unit }}
+      instrumented: ${{ steps.scope.outputs.instrumented }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Check contracts and classify the entire push
+        id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push && "$BEFORE" != 0000000000000000000000000000000000000000 ]]; then
+            [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]]
+            if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+              git fetch --no-tags --depth=1 origin "$BEFORE"
+            fi
+            python3 -B checks/verify_contracts.py --base "$BEFORE" --head "$GITHUB_SHA"
+            git diff --no-renames --name-only -z "$BEFORE" "$GITHUB_SHA" -- |
+              python3 -B checks/release_scope.py >> "$GITHUB_OUTPUT"
+          else
+            # A manual request is always an APK build. There is no push base.
+            python3 -B checks/verify_contracts.py
+            echo 'apk=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Run contract checks and offline JVM cases
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s checks
+          bash checks/ci_jvm_smoke.sh
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run Live2D checks
+        run: |
+          set -euo pipefail
+          for spec in tools/live2d/test/*.mjs; do node "$spec"; done
+
   build:
+    needs: verify
+    if: needs.verify.outputs.apk == 'true' || needs.verify.outputs.unit == 'true' || needs.verify.outputs.instrumented == 'true'
+    permissions:
+      contents: write
+      issues: write
+    concurrency:
+      # A tests-only push must never displace a queued APK build.
+      group: lulu-apk-${{ github.ref }}-${{ github.event_name }}-${{ needs.verify.outputs.apk }}
+      cancel-in-progress: false
+    env:
+      BUILD_APK: ${{ needs.verify.outputs.apk }}
+      UNIT_TESTS: ${{ needs.verify.outputs.unit }}
+      INSTRUMENTED: ${{ needs.verify.outputs.instrumented }}
     runs-on: ubuntu-latest
     # A hung Gradle/test step must not occupy the runner/queue for hours.
     # Normal full-phone builds are much shorter; failures still retain logs.
@@ -112,6 +168,7 @@ jobs:
           done
 
       - name: Build phone APK
+        if: env.BUILD_APK == 'true'
         timeout-minutes: 40
         run: |
           set -euo pipefail
@@ -127,6 +184,7 @@ jobs:
             2>&1 | tee ci-logs/gradle-build.log
 
       - name: Collect APK
+        if: env.BUILD_APK == 'true'
         id: collect_apk
         shell: bash
         run: |
@@ -141,6 +199,7 @@ jobs:
           cp "$phone_apk" apk-artifacts/Lulu-arm64.apk
 
       - name: Upload downloadable APK
+        if: env.BUILD_APK == 'true'
         id: apk_upload
         # Artifact quota must not block the independent Release delivery path.
         continue-on-error: true
@@ -160,7 +219,7 @@ jobs:
       # entire Kotlin suite has compiled. Probe actual POM bytes + checksum,
       # never just HEAD availability, and retain all original Android SDKs.
       - name: Select Robolectric test SDK mirror
-        if: env.FULL_TESTS == 'true'
+        if: env.FULL_TESTS == 'true' || (env.BUILD_APK != 'true' && env.UNIT_TESTS == 'true')
         run: |
           set -euo pipefail
           version='11-robolectric-6757853-i7'
@@ -203,7 +262,7 @@ jobs:
       # variant before testing, check both artifact hashes, and seed Robolectric's
       # normal ~/.m2 cache. Do not change/skip the Android 14 tests.
       - name: Preload checksum-verified Robolectric Android 14 test SDK
-        if: env.FULL_TESTS == 'true'
+        if: env.FULL_TESTS == 'true' || (env.BUILD_APK != 'true' && env.UNIT_TESTS == 'true')
         shell: bash
         run: |
           set -euo pipefail
@@ -255,15 +314,31 @@ jobs:
           echo "::error::Cannot obtain verified Android 14 Robolectric SDK from available mirrors; tests are not skipped"
           exit 1
 
+      - name: Compile changed device tests without installing an APK
+        if: env.INSTRUMENTED == 'true'
+        run: |
+          gradle --build-cache --no-daemon --max-workers=1 -Pkotlin.compiler.execution.strategy=in-process --stacktrace \
+            :app:compileDebugAndroidTestKotlin :app:compileDebugAndroidTestJavaWithJavac
+
+      - name: Run phone JVM suite for test-only pushes
+        if: env.BUILD_APK != 'true' && env.UNIT_TESTS == 'true' && env.FULL_TESTS != 'true'
+        timeout-minutes: 40
+        run: |
+          set -euo pipefail
+          mkdir -p ci-logs
+          gradle --build-cache --no-daemon --max-workers=1 -Pkotlin.compiler.execution.strategy=in-process --stacktrace \
+            :app:testPhoneUnitTest 2>&1 | tee ci-logs/gradle-regression.log
+
       - name: Run full regression and Lint Vital
         id: full_regression
         if: env.FULL_TESTS == 'true'
         timeout-minutes: 40
         run: |
           set -euo pipefail
-          python scripts/apk_size_report.py apk-artifacts/Lulu-arm64.apk | tee ci-logs/apk-size.log
-          node tools/live2d/test/parameters.mjs
-          node tools/live2d/test/touch-hit.mjs
+          mkdir -p ci-logs
+          if [ "$BUILD_APK" = true ]; then
+            python scripts/apk_size_report.py apk-artifacts/Lulu-arm64.apk | tee ci-logs/apk-size.log
+          fi
           bash scripts/test_ci_gradle_stall_watch.sh
           python scripts/test_timeline_migration.py
           : > ci-logs/gradle-regression.log
@@ -281,7 +356,7 @@ jobs:
         # Release and Actions artifacts are independent delivery paths.
         # The final delivery gate requires at least one to succeed.
         continue-on-error: true
-        if: github.event_name != 'schedule'
+        if: env.BUILD_APK == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_NUMBER: ${{ github.run_number }}
@@ -380,7 +455,7 @@ jobs:
       # A passing main build supersedes build-only tickets from older commits.
       # Do not touch feature/bug issues authored by humans.
       - name: Close superseded APK failure issues
-        if: success() && github.event_name != 'schedule'
+        if: success() && env.BUILD_APK == 'true'
         continue-on-error: true
         uses: actions/github-script@v7
         with:
@@ -435,7 +510,7 @@ jobs:
           retention-days: 7
 
       - name: Create failure issue
-        if: failure() && env.FULL_TESTS != 'true'
+        if: failure() && env.BUILD_APK == 'true' && env.FULL_TESTS != 'true'
         uses: actions/github-script@v7
         with:
           script: |

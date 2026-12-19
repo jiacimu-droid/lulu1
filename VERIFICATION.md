@@ -84,5 +84,5 @@ python3 scripts/verify_phone_apk_bytecode.py "$(find app/build/outputs/apk/phone
 
 1. 先取目标最新 HEAD 和有关文件 blob SHA，检查 `git diff`、`git diff --cached`、未跟踪文件和最终提交差异。逐项复核涉及的契约。无证据就标明未验。
 2. 改 `app/`、`scripts/` 或 `preview/` 时，用 `INDEX_COMMIT=$(git rev-parse HEAD) INDEX_BRANCH=$(git branch --show-current) python3 scripts/generate_code_index.py` 在干净的已提交源码上生成 Markdown 与 JSON，或核对[索引工作流](.github/workflows/code-index.yml)的触发路径、来源 SHA 和结果。避免把本地生成的资源混入索引。
-3. 主线自动打包看路径过滤。手动选择 `full_tests` 或命中打包路径且末次提交含 `[full regression]` 才请求完整回归。仅测试文件变更不会自动打包。核对[单向同步](.github/workflows/sync-game.yml)是否保留游戏版发布规则。
+3. [主线工作流](.github/workflows/release.yml)按整次推送对比。先检查契约、Python、轻量 JVM 和 Live2D。仅改 `app/src/test` 时跑手机 JVM 套件，设备测试改动只核对编译，均免发布。功能路径更新或手动请求保留 APK 构建和 ART 校验。手动选择 `full_tests` 或在进入构建的推送末次提交写 `[full regression]` 增加完整回归和 Lint Vital。没有新增定时运行。核对[单向同步](.github/workflows/sync-game.yml)及游戏版开关。
 4. 按源码提交、已运行测试、同 SHA JVM、Lint、APK、真机、真实模型、跨日分别报告。排队、取消与旧提交通过不能当作本次成功。CI 异常附工作流、阶段和首错，设备或模型证据不足时写明下一步。

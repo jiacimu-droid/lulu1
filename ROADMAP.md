@@ -19,6 +19,7 @@
 - [x] **ARC-02a 本地验收**。[取消回归](app/src/test/java/com/jiacimu/lulu/data/CommitmentCancellationTest.kt)核对完整原话、否定、更正、撤回、同版本替换、旧档重载和闹钟归属。补测后复跑约定、邀请、日程、展示和恢复用例。
 - [x] **ARC-02b 复查和重启**。[恢复回归](app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt)覆盖无分类旧责任、1、50、180 分钟自主时刻、旧决定不得覆盖新轮次、仅跳过当天后重启复用明日闹钟。保留真实回执和独立安排。
 - [x] **主线回归修复**。群消息撤回后，工具对象和召回上下文均排除原文，历史留存。保留跨夜两个时段、简短工具经验、独立人格和表达示例。核对工坊实际送达与外部结果，以及协程取消传播。
+- [x] **ARC-02c 分层检查实现**。沿用 [release.yml](.github/workflows/release.yml)，接入契约、轻量 JVM、Live2D 和[路径分流](checks/release_scope.py)。测试改动单独验证，功能改动保留 APK 和字节码检查。
 
 ## 第三批 · 输入审计与去重
 
