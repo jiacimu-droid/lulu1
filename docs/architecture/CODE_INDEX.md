@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`d1a3b0f9a8f7badae173e7a2000e23461ab3dc98`
+- 基准提交：`15d41b771dcd98844cb69870695fb8c91ab300f7`
 - 分支：`main`
-- 已索引文件：1713
-- 已索引代码/文本行：389763
-- 已发现符号：6071
+- 已索引文件：1716
+- 已索引代码/文本行：390170
+- 已发现符号：6075
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -428,7 +428,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveState.kt` | 98 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterObservedMoment.kt` | 148 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterOpenConcernRuntime.kt` | 395 | 17 |
-| `app/src/main/java/com/jiacimu/lulu/data/CharacterPerceptionContext.kt` | 475 | 11 |
+| `app/src/main/java/com/jiacimu/lulu/data/CharacterPerceptionContext.kt` | 482 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterPersonaDocument.kt` | 285 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterPersonalityArchitecture.kt` | 138 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterPhoneInbox.kt` | 239 | 7 |
@@ -459,12 +459,12 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CloudTaskBridge.kt` | 345 | 15 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentAlarmTiming.kt` | 21 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentCallFeedback.kt` | 88 | 5 |
-| `app/src/main/java/com/jiacimu/lulu/data/CommitmentCallRetryPolicy.kt` | 67 | 6 |
+| `app/src/main/java/com/jiacimu/lulu/data/CommitmentCallRetryPolicy.kt` | 73 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentCancellation.kt` | 58 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentCancellationApplier.kt` | 80 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt` | 154 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionRuntime.kt` | 196 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/data/CommitmentExecutor.kt` | 573 | 2 |
+| `app/src/main/java/com/jiacimu/lulu/data/CommitmentExecutor.kt` | 587 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentLexiconSync.kt` | 138 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentOutcomeVerification.kt` | 413 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentReviewSchedule.kt` | 53 | 1 |
@@ -614,8 +614,8 @@
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveMessageGate.kt` | 125 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt` | 177 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRecoveryPolicy.kt` | 39 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt` | 5542 | 22 |
-| `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt` | 1496 | 34 |
+| `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt` | 5553 | 22 |
+| `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt` | 1511 | 34 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveSendAttribution.kt` | 166 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/PromptContextPolicy.kt` | 209 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/PromptMemoryRenderer.kt` | 40 | 2 |
@@ -652,6 +652,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/TokenConsolePresentation.kt` | 275 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/TokenInputAuditExport.kt` | 107 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/ToolManualProjection.kt` | 34 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/data/ToolReceiptWakeBudget.kt` | 46 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt` | 948 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/TransientConversationStyle.kt` | 90 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt` | 588 | 11 |
@@ -1052,7 +1053,7 @@
 | `app/src/test/java/com/jiacimu/lulu/ElevenLabsMusicTest.kt` | 151 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ElevenLabsRoleSongPipelineTest.kt` | 147 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ElevenLabsVoiceCatalogTest.kt` | 70 | 2 |
-| `app/src/test/java/com/jiacimu/lulu/ForegroundInputCaptureDialogTest.kt` | 137 | 7 |
+| `app/src/test/java/com/jiacimu/lulu/ForegroundInputCaptureDialogTest.kt` | 135 | 7 |
 | `app/src/test/java/com/jiacimu/lulu/GameInviteMessageParserTest.kt` | 97 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/GroupCallPendingScreenTest.kt` | 296 | 4 |
 | `app/src/test/java/com/jiacimu/lulu/GroupChatTurnPlannerTest.kt` | 332 | 1 |
@@ -1130,6 +1131,7 @@
 | `app/src/test/java/com/jiacimu/lulu/QqShoppingProductLinkOpenerTest.kt` | 123 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/QqXhsShareCodecTest.kt` | 72 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/RainyDioramaOrbitTest.kt` | 37 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/RobolectricComposeFrames.kt` | 31 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/RoleAlbumHeaderTest.kt` | 54 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/RoleAlbumTransferTest.kt` | 88 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/RolePhoneActivityTest.kt` | 145 | 4 |
@@ -1165,7 +1167,7 @@
 | `app/src/test/java/com/jiacimu/lulu/SystemWidgetAuthorityVisibilityTest.kt` | 176 | 5 |
 | `app/src/test/java/com/jiacimu/lulu/SystemWidgetHistoryVisibilityTest.kt` | 147 | 9 |
 | `app/src/test/java/com/jiacimu/lulu/SystemWidgetHostVisibilityTest.kt` | 140 | 2 |
-| `app/src/test/java/com/jiacimu/lulu/TokenInputAuditClipboardTest.kt` | 114 | 4 |
+| `app/src/test/java/com/jiacimu/lulu/TokenInputAuditClipboardTest.kt` | 110 | 4 |
 | `app/src/test/java/com/jiacimu/lulu/ViduCallBudgetTest.kt` | 20 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/VoiceAcousticAnalyzerTest.kt` | 72 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/VoicePerformanceTest.kt` | 230 | 1 |
@@ -1185,7 +1187,7 @@
 | `app/src/test/java/com/jiacimu/lulu/ai/ActorSceneWirePolicyTest.kt` | 74 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/CharacterChatModelSelectionTest.kt` | 191 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/CharacterClockAuthorityTest.kt` | 30 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionModelChoiceTest.kt` | 309 | 5 |
+| `app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionModelChoiceTest.kt` | 295 | 5 |
 | `app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt` | 684 | 5 |
 | `app/src/test/java/com/jiacimu/lulu/ai/GeminiUsageRequestPolicyTest.kt` | 46 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/GoogleApiChannelTest.kt` | 72 | 1 |
@@ -1316,8 +1318,8 @@
 | `app/src/test/java/com/jiacimu/lulu/data/ChatTimingTraceTest.kt` | 50 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CloudTaskPollingTest.kt` | 52 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CloudTaskReceiptTest.kt` | 288 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt` | 1488 | 7 |
-| `app/src/test/java/com/jiacimu/lulu/data/CommitmentCallRetryPolicyTest.kt` | 144 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt` | 1537 | 7 |
+| `app/src/test/java/com/jiacimu/lulu/data/CommitmentCallRetryPolicyTest.kt` | 147 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CommitmentCancellationTest.kt` | 161 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/CommitmentDecisionProtocolTest.kt` | 232 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CommitmentInvitationTest.kt` | 396 | 4 |
@@ -1498,7 +1500,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/RolePlanArgumentIdentityTest.kt` | 106 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/RoleScheduleOccurrenceTest.kt` | 295 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/RuntimeInitiativeRegressionTest.kt` | 68 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/ScheduledReminderDeliveryTest.kt` | 34 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/ScheduledReminderDeliveryTest.kt` | 71 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ScheduledSocialEncounterVenueTest.kt` | 200 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ScreenDemandTest.kt` | 225 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ScreenVisionCapabilityContextTest.kt` | 180 | 1 |
@@ -1517,6 +1519,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/TokenConsolePresentationTest.kt` | 152 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/TokenInputAuditExportTest.kt` | 156 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ToolExecutionStatusTest.kt` | 139 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/ToolReceiptContinuationTest.kt` | 208 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/TransientConversationStyleTest.kt` | 89 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/UnifiedReplyAndActionPolicyTest.kt` | 93 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/UserAvatarVisionPolicyTest.kt` | 24 | 1 |
